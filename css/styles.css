@@ -1190,3 +1190,26 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 @media (prefers-reduced-motion: reduce) {
   .floor--3d .ava__ch, .floor--3d .ava__bubble { animation:none !important; transition:none !important; }
 }
+
+/* Daylight HQ — keep the existing map and interaction geometry intact. */
+html:not([data-theme="dark"]){
+ color-scheme:light;--bg-0:#eef1ed;--bg-1:#f8f9f6;--bg-2:#f1f3ef;--panel:#fff;--panel-2:#f5f7f4;
+ --text:#26332f;--muted:#53645e;--dim:#65766e;--line:#dce3dc;--line-2:#cbd6ce;
+ --mint:#217c59;--blue:#386ba8;--gold:#98651e;--coral:#ad5940;--lilac:#7661a9;--slate:#627788;--danger:#b83e3e;--shadow:0 12px 36px -22px #52675b;
+}
+html:not([data-theme="dark"]) body{background:linear-gradient(145deg,#fafbf8,#e8eee8)}
+html:not([data-theme="dark"]) :is(.topbar,.rail,.panel,.feed,.composer,.mcomposer,.dlg,.dlg__foot,.lane,.mcard,.tcard,.stat,.mentionpop){background:#fff;color:var(--text);box-shadow:none}
+html:not([data-theme="dark"]) :is(.btn,.iconbtn,.conn,.sender select,.taskadd select,.quick button){background:#f3f6f2;color:var(--text);border-color:var(--line-2)}
+html:not([data-theme="dark"]) .btn--primary{background:#247a59;color:#fff}
+html:not([data-theme="dark"]) :is(input,textarea,select){background:#f8faf7;color:var(--text);border-color:var(--line-2)}
+html:not([data-theme="dark"]) .msg__bubble{background:#f1f4f0;color:var(--text)}
+html:not([data-theme="dark"]) .msg--me .msg__bubble{background:#dceee2;color:#183e2c}
+html:not([data-theme="dark"]) :is(.badge,.mention){color:#344c40;background:#e9f0e9;border-color:#cad9cd}
+html:not([data-theme="dark"]) .floor3d{box-shadow:0 12px 36px -20px #53685b}
+html:not([data-theme="dark"]) .floor--3d{background:#e8eee7}
+html:not([data-theme="dark"]) .conn.is-live{background:#e1f2e7;color:#17623f}
+html:not([data-theme="dark"]) .conn.is-error{background:#fce8e6;color:#9c2929}
+html:not([data-theme="dark"]) .btn--danger{color:#a52f2f}
+html:not([data-theme="dark"]) .btn--meet{color:#315d91}
+html:not([data-theme="dark"]) .brand__name em{border-color:#b7d5c2}
+.theme-switch{white-space:nowrap}
