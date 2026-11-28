@@ -465,6 +465,7 @@
       rev: this._rev,
       updatedAt: nowIso(),
       members: members,
+      quotas: data.quotas || {},
       messages: msgs,
       tasks: tks,
       activity: []
@@ -627,6 +628,7 @@
   /* ── 폴링 ──────────────────────────────────────────────────── */
   OfficeApiAdapter.prototype._sig = function (doc) {
     return JSON.stringify({
+      quotas: doc.quotas,
       m: (doc.members || []).map(function (x) { return [x.id, x.name, x.room, x.status, x.task]; }),
       ms: (doc.messages || []).map(function (x) { return x.id + '|' + String(x.text || '').length; }),
       t: (doc.tasks || []).map(function (x) { return [x.id, x.title, x.status, x.assigneeId]; })
