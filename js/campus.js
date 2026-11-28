@@ -36,7 +36,7 @@
       var img = el.querySelector('.ava__ch img');
       return {
         id: el.dataset.id,
-        status: el.dataset.status || 'online',
+        status: ['claude','notion','gemini'].indexOf(el.dataset.id)>=0 ? 'offline' : (el.dataset.status || 'offline'),
         name: tag ? tag.textContent : el.dataset.id,
         icon: prop ? prop.textContent : '',
         speech: speech ? speech.textContent.trim() : '',
