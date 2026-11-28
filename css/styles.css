@@ -1213,3 +1213,15 @@ html:not([data-theme="dark"]) .btn--danger{color:#a52f2f}
 html:not([data-theme="dark"]) .btn--meet{color:#315d91}
 html:not([data-theme="dark"]) .brand__name em{border-color:#b7d5c2}
 .theme-switch{white-space:nowrap}
+
+/* Daylight contrast correction — mobile screenshot QA */
+html:not([data-theme="dark"]) :is(.modebar,.stage){background:#fff;color:#26332f;border-color:#dce3dc;box-shadow:none}
+html:not([data-theme="dark"]) .modebar__btn{color:#42564b;background:transparent}
+html:not([data-theme="dark"]) .modebar__btn:hover{color:#183e2c;background:#edf3ed}
+html:not([data-theme="dark"]) .modebar__btn.is-active{color:#185d40;background:#e0efe4;border-color:#a8cdb5}
+html:not([data-theme="dark"]) .modebar__btn.is-active .modebar__tx i{color:#38694f}
+html:not([data-theme="dark"]) .stage__title h1{color:#26332f}
+html:not([data-theme="dark"]) .floor--3d{background:#edf1eb;border-color:#dce3dc;box-shadow:none}
+html:not([data-theme="dark"]) .floor--3d::before,html:not([data-theme="dark"]) .floor--3d::after{opacity:0}
+html:not([data-theme="dark"]) .floor3d__glow{display:none}
+html:not([data-theme="dark"]) .stage__foot{color:#53645e}
