@@ -11,6 +11,41 @@
     [72.0, 62.0], [76.5, 65.5], [64.5, 73.0], [71.0, 77.0], [67.0, 67.0], [79.0, 70.0]
   ];
 
+  var ROOM_VIEWS = {
+    ceo: {
+      bg: 'assets/room-ceo.png?v=1',
+      alt: '대표실 클로즈업 — 집무 책상 및 한강뷰',
+      seats: [[52.0, 56.0]]
+    },
+    meeting: {
+      bg: 'assets/room-meeting.png?v=1',
+      alt: '대회의실 클로즈업 — 타원형 테이블 및 화이트보드',
+      seats: [[36.0, 54.0], [48.0, 48.0], [60.0, 52.0], [40.0, 68.0], [52.0, 72.0], [63.0, 64.0]]
+    },
+    desks: {
+      bg: 'assets/room-desks.png?v=1',
+      alt: '업무 파티션 6부스 클로즈업 — 독립 워크스테이션',
+      seats: [[24.0, 42.0], [48.0, 40.0], [73.0, 39.0], [22.0, 71.0], [49.0, 70.0], [76.0, 68.0]]
+    },
+    lounge: {
+      bg: 'assets/room-lounge.png?v=1',
+      alt: '라운지 클로즈업 — 소파 휴식 공간',
+      seats: [[41.0, 50.0], [56.0, 47.0], [67.0, 54.0], [38.0, 64.0], [55.0, 72.0], [66.0, 68.0]]
+    }
+  };
+
+  var ISO_MAP = {
+    jihun: 'assets/iso-jihun-sit.png',
+    pickle1: 'assets/iso-pickle1-sit.png',
+    pickle2: 'assets/iso-pickle2-sit.png',
+    gpt: 'assets/iso-gpt-sit.png',
+    claude: 'assets/iso-claude-sit.png',
+    notion: 'assets/iso-notion-sit.png',
+    gemini: 'assets/iso-gemini-sit.png'
+  };
+
+  var collabPeer = null; // { fromId, toId } when sharing work
+
   var ROOM_LABELS = [
     { zone: 'ceo', text: '대표실', pos: [14.5, 16.0] },
     { zone: 'meeting', text: '회의실', pos: [52.5, 17.0] },
@@ -110,7 +145,7 @@
   function render(force) {
     var actors = readActors();
     var mood = moodOverride || autoMood();
-    var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + actors.map(function (a) {
+    var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + (collabPeer ? collabPeer.fromId + '>' + collabPeer.toId : '') + '|' + actors.map(function (a) {
       return JSON.stringify([a.id, a.name, a.status, a.task, a.icon, a.speech]);
     }).join(',');
     if (!force && key === lastKey) return;
@@ -153,6 +188,61 @@
 
     if (selected === 'building') {
       renderBuilding(stage, actors);
+    } else if (ROOM_VIEWS[selected]) {
+      var rv = ROOM_VIEWS[selected];
+      var canvas = document.createElement('div');
+      canvas.className = 'campus-canvas campus-canvas--room';
+
+      var bg = document.createElement('img');
+      bg.className = 'campus-bg';
+      bg.src = rv.bg;
+      bg.alt = rv.alt;
+      canvas.append(bg);
+
+      var targetZone = ZONES.find(function (z) { return z.id === selected; });
+      var list = targetZone ? zoneMembers(targetZone, actors) : [];
+      list.forEach(function (m, idx) {
+        var seatIndex = targetZone.members.length ? targetZone.members.indexOf(m.id) : idx;
+        var spot = rv.seats[seatIndex % rv.seats.length];
+        var actor = document.createElement('button');
+        actor.type = 'button';
+        actor.className = 'campus-actor campus-actor--room' + (activeActorId === m.id ? ' is-focused' : '');
+        actor.dataset.id = m.id;
+        actor.dataset.status = m.status;
+        actor.style.left = spot[0] + '%';
+        actor.style.top = spot[1] + '%';
+        actor.title = m.name + ' · ' + targetZone.label + (m.speech ? ' — ' + m.speech : '');
+        actor.onclick = function () {
+          activeActorId = m.id;
+          render(true);
+          var det = view.querySelector(".campus-detail");
+          if (det && det.focus) det.focus({ preventScroll: true });
+        };
+
+        if (m.speech || (m.status === 'busy' && m.task && m.task !== '등록된 업무가 없습니다.')) {
+          var bubble = document.createElement('span');
+          bubble.className = 'campus-actor__speech';
+          var rawText = m.speech || ('🔧 ' + m.task);
+          bubble.textContent = rawText.length > 22 ? rawText.slice(0, 21) + '…' : rawText;
+          actor.append(bubble);
+        }
+
+        var art = document.createElement('img');
+        art.className = 'campus-actor__img';
+        art.src = ISO_MAP[m.id] || m.imgSrc;
+        art.alt = '';
+        art.draggable = false;
+        actor.append(art);
+
+        var tag = document.createElement('span');
+        tag.className = 'campus-actor__tag';
+        tag.textContent = (m.icon ? m.icon + ' ' : '') + m.name;
+        actor.append(tag);
+
+        canvas.append(actor);
+      });
+
+      stage.append(canvas);
     } else {
       var canvas = document.createElement('div');
       canvas.className = 'campus-canvas';
@@ -172,6 +262,15 @@
         canvas.append(lbl);
       });
 
+      var seatLookup = {};
+      ZONES.forEach(function (zone) {
+        var list = zoneMembers(zone, actors);
+        list.forEach(function (m, idx) {
+          var seatIndex = zone.members.length ? zone.members.indexOf(m.id) : idx;
+          seatLookup[m.id] = zone.seats[seatIndex % zone.seats.length];
+        });
+      });
+
       ZONES.forEach(function (zone) {
         var dim = selected !== 'all' && zone.id !== selected;
         var list = zoneMembers(zone, actors);
@@ -179,6 +278,10 @@
         list.forEach(function (m, idx) {
           var seatIndex = zone.members.length ? zone.members.indexOf(m.id) : idx;
           var spot = zone.seats[seatIndex % zone.seats.length];
+          var isCollab = collabPeer && collabPeer.fromId === m.id && seatLookup[collabPeer.toId];
+          if (isCollab) {
+            spot = [seatLookup[collabPeer.toId][0] + 4.5, seatLookup[collabPeer.toId][1] + 2.5];
+          }
 
           var actor = document.createElement('button');
           actor.type = 'button';
@@ -195,28 +298,21 @@
             if (det && det.focus) det.focus({ preventScroll: true });
           };
 
-          if ((m.speech || (m.status === 'busy' && m.task && m.task !== '등록된 업무가 없습니다.')) && (activeActorId === m.id || m.id === 'jihun' || m.status === 'busy')) {
+          if (isCollab || ((m.speech || (m.status === 'busy' && m.task && m.task !== '등록된 업무가 없습니다.')) && (activeActorId === m.id || m.id === 'jihun' || m.status === 'busy'))) {
             var bubble = document.createElement('span');
             bubble.className = 'campus-actor__speech';
-            var rawText = m.speech || ('🔧 ' + m.task);
+            var rawText = isCollab ? '📋 업무 공유 중' : (m.speech || ('🔧 ' + m.task));
             bubble.textContent = rawText.length > 20 ? rawText.slice(0, 19) + '…' : rawText;
             actor.append(bubble);
           }
 
-          if (m.imgSrc) {
-            var art = document.createElement('img');
-            art.className = 'campus-actor__img';
-            var isSeated = (zone.id === 'ceo' || zone.id === 'desks' || zone.id === 'meeting') && m.status !== 'idle';
-            art.src = isSeated ? m.imgSrc.replace(/(\.png)(\?.*)?$/, '-sitting$1$2') : m.imgSrc;
-            art.onerror = function () { this.onerror = null; this.src = m.imgSrc; };
-            art.alt = '';
-            art.draggable = false;
-            actor.append(art);
-          } else if (m.ch) {
-            var chClone = m.ch.cloneNode(true);
-            chClone.classList.add('campus-actor__ch');
-            actor.append(chClone);
-          }
+          var art = document.createElement('img');
+          art.className = 'campus-actor__img';
+          art.src = ISO_MAP[m.id] || m.imgSrc;
+          art.onerror = function () { this.onerror = null; this.src = m.imgSrc; };
+          art.alt = '';
+          art.draggable = false;
+          actor.append(art);
 
           var tag = document.createElement('span');
           tag.className = 'campus-actor__tag';
@@ -302,4 +398,20 @@
   }
 
   if (!view.hidden) render(true);
+
+  setInterval(function () {
+    if (document.hidden || view.hidden || selected !== 'all') return;
+    var active = readActors().filter(function (a) { return a.status === 'busy' || a.status === 'online'; });
+    if (active.length < 2) { collabPeer = null; return; }
+    if (collabPeer) {
+      collabPeer = null;
+      render(true);
+    } else {
+      var from = active[Math.floor(Math.random() * active.length)];
+      var others = active.filter(function (a) { return a.id !== from.id; });
+      var to = others[Math.floor(Math.random() * others.length)];
+      collabPeer = { fromId: from.id, toId: to.id };
+      render(true);
+    }
+  }, 9000);
 })();
