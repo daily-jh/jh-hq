@@ -5,16 +5,16 @@
   if (!btn || !view || !old) return;
 
   var MEETING_SPOTS = [
-    [16, 61], [21, 57], [26, 61], [18, 69], [23, 68], [28, 63]
+    [15, 59], [19, 55], [23, 51], [21, 66], [25, 62], [29, 58]
   ];
   var LOUNGE_SPOTS = [
-    [71, 69], [77, 73], [65, 78], [72, 82], [83, 61], [85, 68]
+    [69, 63], [74, 67], [78, 71], [63, 75], [70, 79], [77, 56]
   ];
 
   var ZONES = [
-    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[22.5, 25]] },
+    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[21.5, 26.5]] },
     { id: 'meeting', label: '대회의실', members: [], seats: MEETING_SPOTS },
-    { id: 'desks', label: '6계정 데스크', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[39, 36], [48, 30], [57, 25], [47, 51], [56, 45], [65, 39]] },
+    { id: 'desks', label: '6계정 데스크', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[38.5, 37.5], [45.0, 32.5], [51.5, 27.5], [47.0, 49.5], [53.5, 44.5], [60.0, 39.5]] },
     { id: 'lounge', label: '라운지', members: [], seats: LOUNGE_SPOTS }
   ];
 
@@ -137,7 +137,7 @@
 
       var bg = document.createElement('img');
       bg.className = 'campus-bg';
-      bg.src = mood === 'night' ? 'assets/office-panoramic-night.png?v=1' : 'assets/office-panoramic.png?v=1';
+      bg.src = mood === 'night' ? 'assets/office-panoramic-night.png?v=2' : 'assets/office-panoramic.png?v=2';
       bg.alt = '통유리 시티뷰 단층 오피스 — 대표실 · 대회의실 · 6계정 팀 데스크 · 소파 라운지';
       canvas.append(bg);
 
