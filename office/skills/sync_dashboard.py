@@ -40,8 +40,8 @@ def request(base_url: str, api_key: str, method: str, path: str, payload: dict |
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync agent status/task/message to jh-hq AWS API")
     parser.add_argument("--agent", required=True, help="Agent id (e.g. gpt, pickle1, pickle2)")
-    parser.add_argument("--status", choices=["online", "busy", "meeting", "approval", "idle", "offline"])
-    parser.add_argument("--task", help="Current task or speech bubble text")
+    parser.add_argument("--status", choices=["working", "busy", "meeting", "approval", "idle", "offline"])
+    parser.add_argument("--task", help="Current task summary text")
     parser.add_argument("--room", default="ceo", choices=["ceo", "lounge"], help="Chat room for log message")
     parser.add_argument("--message", help="Optional log message to post")
     parser.add_argument("--idempotency-key", help="Optional key to prevent duplicate sends on retry")
@@ -78,10 +78,10 @@ def main() -> int:
     if args.status or args.task:
         patch_body = {}
         if args.status:
-            patch_body["status"] = args.status
+            patch_body["status"] = "working" if args.status in ("busy", "approval") else args.status
         if args.task:
-            patch_body["task"] = args.task
-            patch_body["speech"] = args.task
+            prefix = "[승인대기] " if args.status == "approval" and not args.task.startswith("[승인대기]") else ""
+            patch_body["task_summary"] = prefix + args.task
         result["agent"] = request(args.api_base, api_key, "PATCH", f"/api/agents/{args.agent}", patch_body)
 
     if args.message:
