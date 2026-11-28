@@ -1,0 +1,996 @@
+/*!
+ * Pickle HQ · db.js  ── 저장소 어댑터
+ * ---------------------------------------------------------------------------
+ *  · local      : LocalStorage + BroadcastChannel (설정 없이 즉시 시연)
+ *  · office_api : AWS 비서실 서버 REST (/api/state · /api/messages · /api/agents · /api/tasks)
+ *  · supabase   : Supabase REST API (1.5초 폴링으로 실시간 동기화)
+ *  · firebase   : Firebase Realtime Database REST (EventSource 스트리밍)
+ *
+ *  공통 인터페이스
+ *    adapter.read()      -> Promise<doc|null>
+ *    adapter.write(doc)  -> Promise<void>
+ *    adapter.subscribe(cb) -> unsubscribe()
+ *    adapter.test()      -> Promise<{ok, detail}>
+ *
+ *  문서(doc) 구조는 README.md 의 "데이터 모델" 참고.
+ *  전체 문서를 한 행/한 경로에 저장하는 단순 프로토타입 방식이며,
+ *  실제 운영에서는 레코드 단위 테이블(hq_messages, hq_tasks ...)로 분리 권장.
+ *
+ *  ── 보안 ──
+ *  API 키는 소스에 하드코딩하지 않습니다. 브라우저 설정 모달에서 입력한 값이
+ *  이 브라우저의 localStorage(pickle-hq:config:v1)에만 저장됩니다.
+ *  #api_url=...&api_key=... 형태로 들어오면 읽어서 저장한 뒤 주소창 해시를 지웁니다.
+ * ---------------------------------------------------------------------------
+ */
+(function (global) {
+  'use strict';
+
+  var CONFIG_KEY = 'pickle-hq:config:v1';
+  var STATE_KEY = 'pickle-hq:state:v1';
+  var CHANNEL_NAME = 'pickle-hq';
+
+  var DEFAULT_CONFIG = {
+    mode: 'local',
+    office: { baseUrl: '', key: '', pollMs: 2000 },
+    supabase: { url: '', key: '', table: 'hq_state', rowId: 'main' },
+    firebase: { url: '', path: 'hq' }
+  };
+
+  function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function nowIso() { return new Date().toISOString(); }
+  function trimSlash(u) { return String(u || '').trim().replace(/\/+$/, ''); }
+  function merge(target) {
+    for (var i = 1; i < arguments.length; i++) {
+      var src = arguments[i] || {};
+      for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) target[k] = src[k];
+    }
+    return target;
+  }
+
+  function readConfig() {
+    try {
+      var raw = global.localStorage.getItem(CONFIG_KEY);
+      if (!raw) return clone(DEFAULT_CONFIG);
+      var c = JSON.parse(raw) || {};
+      return {
+        mode: c.mode || 'local',
+        office: merge(clone(DEFAULT_CONFIG.office), c.office),
+        supabase: merge(clone(DEFAULT_CONFIG.supabase), c.supabase),
+        firebase: merge(clone(DEFAULT_CONFIG.firebase), c.firebase)
+      };
+    } catch (e) {
+      return clone(DEFAULT_CONFIG);
+    }
+  }
+  function writeConfig(cfg) {
+    try { global.localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (e) { /* private mode */ }
+  }
+
+  /** 설정 모달을 거치지 않고 해시로 넘겨받은 접속 정보를 저장하고 주소창에서 지운다. */
+  function bootstrapFromHash() {
+    var raw = String(global.location.hash || '').replace(/^#/, '');
+    if (!raw) return false;
+    var params = {};
+    raw.split('&').forEach(function (kv) {
+      if (!kv) return;
+      var i = kv.indexOf('=');
+      var k = i < 0 ? kv : kv.slice(0, i);
+      var v = i < 0 ? '' : kv.slice(i + 1);
+      try { k = decodeURIComponent(k); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { /* 원문 유지 */ }
+      params[String(k).toLowerCase()] = v;
+    });
+    var url = params.api_url || params.base_url || params.office_url || '';
+    var key = params.api_key || params.office_key || '';
+    if (!url && !key) return false;
+    var cur = readConfig();
+    if (url) { cur.office.baseUrl = trimSlash(url); cur.mode = 'office_api'; }
+    if (key) cur.office.key = key;
+    writeConfig(cur);
+    try {
+      global.history.replaceState(null, '', global.location.pathname + global.location.search);
+    } catch (e) {
+      try { global.location.hash = ''; } catch (e2) {}
+    }
+    return true;
+  }
+  var bootstrappedFromHash = bootstrapFromHash();
+
+  /* ══════════════════════════ LOCAL ══════════════════════════ */
+  function LocalAdapter() {
+    this.mode = 'local';
+    this._channel = null;
+  }
+  LocalAdapter.prototype._ch = function () {
+    if (this._channel) return this._channel;
+    try {
+      if ('BroadcastChannel' in global) this._channel = new global.BroadcastChannel(CHANNEL_NAME);
+    } catch (e) { this._channel = null; }
+    return this._channel;
+  };
+  LocalAdapter.prototype.test = function () {
+    try {
+      global.localStorage.setItem('pickle-hq:probe', '1');
+      global.localStorage.removeItem('pickle-hq:probe');
+      return Promise.resolve({ ok: true, detail: '브라우저 저장소(LocalStorage) 사용 가능' });
+    } catch (e) {
+      return Promise.resolve({ ok: false, detail: '브라우저 저장소를 사용할 수 없습니다 (시크릿 모드 등)' });
+    }
+  };
+  LocalAdapter.prototype.read = function () {
+    try {
+      var raw = global.localStorage.getItem(STATE_KEY);
+      return Promise.resolve(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  };
+  LocalAdapter.prototype.write = function (doc) {
+    try { global.localStorage.setItem(STATE_KEY, JSON.stringify(doc)); } catch (e) { /* ignore quota */ }
+    var ch = this._ch();
+    if (ch) { try { ch.postMessage({ type: 'state', doc: doc }); } catch (e) {} }
+    return Promise.resolve();
+  };
+  LocalAdapter.prototype.subscribe = function (cb) {
+    var self = this;
+    var offs = [];
+
+    function onStorage(e) {
+      if (e.key !== STATE_KEY || !e.newValue) return;
+      try { cb(JSON.parse(e.newValue)); } catch (err) {}
+    }
+    global.addEventListener('storage', onStorage);
+    offs.push(function () { global.removeEventListener('storage', onStorage); });
+
+    var ch = self._ch();
+    if (ch) {
+      var onMsg = function (e) {
+        if (e && e.data && e.data.type === 'state' && e.data.doc) cb(e.data.doc);
+      };
+      ch.addEventListener('message', onMsg);
+      offs.push(function () { ch.removeEventListener('message', onMsg); });
+    }
+    return function () { offs.forEach(function (f) { try { f(); } catch (e) {} }); };
+  };
+
+  /* ══════════════════════════ AWS 비서실 서버 (office_api) ══════════════════════════ */
+  /*
+   *  서버 스펙(지훈 님 제공)
+   *    GET   {baseUrl}/api/state            -> { agents, messages, tasks }
+   *    GET   {baseUrl}/api/messages?since=<last_id>&limit=100
+   *    POST  {baseUrl}/api/messages         { sender, text, room, mentions }
+   *    PATCH {baseUrl}/api/agents/{id}      { room, status, task_summary }
+   *    POST  {baseUrl}/api/tasks            { title, assignee, status, priority }
+   *    PATCH {baseUrl}/api/tasks/{id}       { status, ... }
+   *  헤더: x-api-key, Content-Type: application/json
+   *
+   *  UI 문서(members/messages/tasks) <-> 서버 필드 변환은 아래 별칭표에서 처리한다.
+   *  room/status 값이 한국어("전략회의실", "업무 중")여도 받아들이고, 서버로 되돌려 보낼 때는
+   *  서버에서 처음 본 표기를 그대로 재사용한다(어휘 왕복 보존).
+   */
+
+  function officeKey(v) {
+    return String(v == null ? '' : v).trim().toLowerCase().replace(/[\s_\-·./]/g, '');
+  }
+  function aliasIndex(pairs) {
+    var idx = {};
+    pairs.forEach(function (pair) {
+      pair[1].forEach(function (alias) { idx[officeKey(alias)] = pair[0]; });
+    });
+    return idx;
+  }
+
+  var OFFICE_PROFILE = {
+    jihun:   { handle: 'DAILY-JH',    initials: 'JH', color: 'gold' },
+    pickle1: { handle: '@kimjihun13', initials: 'P1', color: 'mint' },
+    pickle2: { handle: '@jihun9',     initials: 'P2', color: 'blue' },
+    claude:  { handle: 'Anthropic',   initials: 'CL', color: 'coral' },
+    gpt:     { handle: 'OpenAI',      initials: 'G',  color: 'slate' }
+  };
+  var OFFICE_COLOR_CYCLE = ['lilac', 'mint', 'blue', 'gold', 'coral', 'slate'];
+
+  var OFFICE_ROOM_ALIAS = aliasIndex([
+    ['ceo',      ['ceo', 'ceo office', 'ceooffice', 'office', '대표이사', '대표이사 임원실', '임원실', '사장실', '대표실']],
+    ['strategy', ['strategy', 'strategy room', 'meeting', 'meeting room', '회의', '전략', '전략회의실', '대회의실', '회의실']],
+    ['ops',      ['ops', 'operation', 'operations', 'operations desk', 'ai 비서실', '비서실', '오퍼레이션', '운영', '운영실']],
+    ['rnd',      ['rnd', 'r&d', 'r&dlab', 'rndlab', 'lab', '리서치·개발실', '리서치개발실', '개발실', '연구소', '랩']],
+    ['lounge',   ['lounge', '휴식', '휴게', '라운지', '임원 라운지', '카페', 'cafe', '휴게실', 'break room']]
+  ]);
+
+  var OFFICE_STATUS_ALIAS = aliasIndex([
+    ['online',  ['online', 'active', 'available', 'on', 'ok', '온라인', '출근', '접속', '정상']],
+    ['busy',    ['busy', 'working', 'work', 'in_progress', 'inprogress', 'progress', '업무 중', '업무중', '작업 중', '작업중', '바쁨', '진행 중', '진행중']],
+    ['meeting', ['meeting', 'in_meeting', 'inmeeting', 'conference', '회의 중', '회의중', '회의']],
+    ['idle',    ['idle', 'break', 'rest', 'coffee', 'lunch', '휴식', '휴식 중', '휴식중', '쉬는 중', '쉬는중', '점심']],
+    ['away',    ['away', 'out', 'absent', '자리 비움', '자리비움', '외출', '부재 중', '부재중']],
+    ['waiting', ['waiting', 'pending', 'ready', '합류 대기', '합류대기', '대기', '대기 중', '대기중']],
+    ['offline', ['offline', 'off', 'inactive', 'ended', '오프라인', '종료', '비활성', '퇴근']]
+  ]);
+
+  var OFFICE_TASK_ALIAS = aliasIndex([
+    ['todo',  ['todo', 'to do', 'pending', 'backlog', 'new', 'open', '할 일', '할일', '대기', '예정']],
+    ['doing', ['doing', 'in_progress', 'inprogress', 'progress', 'working', 'active', '진행 중', '진행중', '진행', '작업 중', '작업중']],
+    ['done',  ['done', 'complete', 'completed', 'finished', 'closed', '완료', '끝', '종료']]
+  ]);
+
+  var OFFICE_MEMBER_ALIAS = aliasIndex([
+    ['jihun',   ['jihun', '지훈', '김지훈', '대표', '대표이사', 'ceo']],
+    ['pickle1', ['pickle1', 'pickle 1', '피클1', '피클 1']],
+    ['pickle2', ['pickle2', 'pickle 2', '피클2', '피클 2']],
+    ['claude',  ['claude', '클로드', 'claude.ai']],
+    ['gpt',     ['gpt', '지피티', 'chatgpt', 'openai']]
+  ]);
+
+  function officeInitials(name, id) {
+    var s = String(name || id || '?').trim();
+    if (/^[A-Za-z]/.test(s)) return s.replace(/\s+/g, '').slice(0, 2).toUpperCase();
+    return s.slice(0, 1) || '?';
+  }
+
+  function OfficeApiAdapter(cfg) {
+    this.mode = 'office_api';
+    this.cfg = cfg || {};
+    this.base = trimSlash(this.cfg.baseUrl || this.cfg.url || '');
+    this.pollMs = Math.min(30000, Math.max(1000, Number(this.cfg.pollMs) || 2000));
+    this._timer = null;
+    this._busy = false;
+    this._stopped = false;
+    this._seq = 0;
+    this._rev = 0;
+    this._cb = null;
+    this._lastSig = '';
+    this._lastRemote = null;   // 마지막 서버 스냅샷(UI 문서 형태)
+    this._lastMsgId = null;
+    this._rawRoom = {};        // uiRoom -> 서버 표기
+    this._rawStatus = {};      // uiStatus -> 서버 표기
+    this._rawTaskStatus = {};  // uiTaskStatus -> 서버 표기
+    this._memberIdOf = null;
+    this._sentMsg = {};        // 한 번 보낸 메시지 id (중복 POST 방지)
+    this._sentTask = {};
+    this._sentOps = {};
+    this._chain = null;
+    this._refreshTimer = null;
+    this._connectAt = Date.now();
+  }
+
+  OfficeApiAdapter.prototype._headers = function (withBody) {
+    var h = { 'Accept': 'application/json' };
+    if (this.cfg.key) h['x-api-key'] = this.cfg.key;
+    if (withBody) h['Content-Type'] = 'application/json';
+    return h;
+  };
+
+  OfficeApiAdapter.prototype._request = function (method, path, body) {
+    var opt = { method: method, headers: this._headers(!!body) };
+    if (body !== undefined && body !== null) opt.body = JSON.stringify(body);
+    return fetch(this.base + path, opt).then(function (res) {
+      return res.text().then(function (t) {
+        var data = null;
+        if (t) { try { data = JSON.parse(t); } catch (e) { data = t; } }
+        if (!res.ok) {
+          var msg = '';
+          if (data && typeof data === 'object') msg = data.error || data.message || data.detail || '';
+          else if (typeof data === 'string') msg = data;
+          var err = new Error('AWS API ' + method + ' ' + path + ' 실패 (' + res.status + ')' +
+            (msg ? ' · ' + String(msg).replace(/\s+/g, ' ').slice(0, 140) : ''));
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  };
+
+  OfficeApiAdapter.prototype.test = function () {
+    if (!this.base) return Promise.resolve({ ok: false, detail: 'Base URL을 입력해 주세요.' });
+    return this._request('GET', '/api/state').then(function (data) {
+      if (!data || typeof data !== 'object') return { ok: false, detail: '응답이 JSON이 아닙니다 — Base URL을 확인하세요.' };
+      var a = Array.isArray(data.agents) ? data.agents.length : 0;
+      var m = Array.isArray(data.messages) ? data.messages.length : 0;
+      var t = Array.isArray(data.tasks) ? data.tasks.length : 0;
+      if (!Array.isArray(data.agents) && !Array.isArray(data.messages) && !Array.isArray(data.tasks)) {
+        return { ok: false, detail: '응답에 agents·messages·tasks 가 없습니다 — 서버 버전/경로를 확인하세요.' };
+      }
+      return { ok: true, detail: '비서실 서버 응답 확인 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t };
+    }).catch(function (e) {
+      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — x-api-key를 확인하세요.' };
+      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요.' };
+      if (e && e.status === 404) return { ok: false, detail: '경로 없음(404) — Base URL 뒤에 /api 가 붙는지 확인하세요.' };
+      var msg = e && e.message ? e.message : String(e);
+      if (/Failed to fetch|NetworkError|Load failed|네트워크/i.test(msg)) {
+        msg = '서버에 연결할 수 없습니다 — 주소·HTTPS·CORS(Access-Control-Allow-Headers: x-api-key)를 확인하세요.';
+      }
+      return { ok: false, detail: msg };
+    });
+  };
+
+  /* ── 서버 → UI 문서 ───────────────────────────────────────── */
+  OfficeApiAdapter.prototype._roomId = function (raw, id) {
+    var k = officeKey(raw);
+    var hit = OFFICE_ROOM_ALIAS[k];
+    if (hit) {
+      this._rawRoom[hit] = String(raw).trim() || hit;
+      return hit;
+    }
+    if (!k) return 'ops';
+    // 모르는 구역: UI 기본 구역으로 두되, 그 에이전트의 표기는 보존
+    if (id) this._rawRoom[id] = String(raw).trim();
+    return 'ops';
+  };
+  OfficeApiAdapter.prototype._toRawRoom = function (uiRoom) {
+    return this._rawRoom[uiRoom] || uiRoom;
+  };
+  OfficeApiAdapter.prototype._statusId = function (raw) {
+    var k = officeKey(raw);
+    if (!k) return 'online';
+    var hit = OFFICE_STATUS_ALIAS[k];
+    if (hit) {
+      this._rawStatus[hit] = String(raw).trim() || hit;
+      return hit;
+    }
+    return 'online';
+  };
+  OfficeApiAdapter.prototype._toRawStatus = function (uiStatus) {
+    return this._rawStatus[uiStatus] || uiStatus;
+  };
+  OfficeApiAdapter.prototype._taskStatusId = function (raw) {
+    var hit = OFFICE_TASK_ALIAS[officeKey(raw)];
+    if (hit) {
+      this._rawTaskStatus[hit] = String(raw).trim() || hit;
+      return hit;
+    }
+    return 'todo';
+  };
+  OfficeApiAdapter.prototype._toRawTaskStatus = function (uiStatus) {
+    return this._rawTaskStatus[uiStatus] || uiStatus;
+  };
+
+  OfficeApiAdapter.prototype._toMessage = function (m) {
+    var sender = m.sender;
+    var authorId = sender == null ? 'system' : String(sender).trim();
+    if (authorId !== 'system' && this._memberIdOf) authorId = this._memberIdOf(authorId) || 'system';
+    var at = m.created_at || m.createdAt || m.at || nowIso();
+    return {
+      id: m.id == null ? ('srv_' + String(at)) : String(m.id),
+      authorId: authorId,
+      text: String(m.text == null ? '' : m.text),
+      at: at,
+      room: m.room ? String(m.room) : '',
+      mentions: Array.isArray(m.mentions) ? m.mentions : []
+    };
+  };
+
+  OfficeApiAdapter.prototype._docFromState = function (data) {
+    var self = this;
+    var agents = Array.isArray(data.agents) ? data.agents : [];
+    var messages = Array.isArray(data.messages) ? data.messages : [];
+    var tasks = Array.isArray(data.tasks) ? data.tasks : [];
+
+    var byId = {}, byName = {};
+    agents.forEach(function (a) {
+      var id = String(a && a.id != null ? a.id : '');
+      if (!id) return;
+      byId[id] = a;
+      if (a.name) byName[officeKey(a.name)] = id;
+    });
+
+    this._memberIdOf = function (value) {
+      var s = String(value == null ? '' : value).trim();
+      if (!s) return '';
+      if (byId[s]) return s;
+      var lc = s.toLowerCase();
+      if (byId[lc]) return lc;
+      var k = officeKey(s);
+      if (byName[k]) return byName[k];
+      if (OFFICE_MEMBER_ALIAS[k]) return OFFICE_MEMBER_ALIAS[k];
+      return s;
+    };
+
+    var members = agents.map(function (a, i) {
+      var id = String(a.id);
+      var prof = OFFICE_PROFILE[id] || {};
+      var name = String(a.name || id);
+      return {
+        id: id,
+        name: name,
+        role: String(a.role || ''),
+        handle: String(a.handle || prof.handle || ''),
+        initials: prof.initials || officeInitials(name, id),
+        color: prof.color || OFFICE_COLOR_CYCLE[i % OFFICE_COLOR_CYCLE.length],
+        room: self._roomId(a.room, id),
+        status: self._statusId(a.status),
+        task: String(a.task_summary == null ? (a.task == null ? '' : a.task) : a.task_summary),
+        updatedAt: a.updated_at || a.updatedAt || nowIso()
+      };
+    });
+
+    var msgs = messages.map(function (m) { return self._toMessage(m || {}); })
+      .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+
+    var tks = tasks.map(function (t, i) {
+      var id = t.id == null ? ('srvtask_' + i) : String(t.id);
+      return {
+        id: id,
+        title: String(t.title || '업무'),
+        status: self._taskStatusId(t.status),
+        assigneeId: self._memberIdOf(t.assignee || t.assigneeId || '') || '',
+        priority: t.priority == null ? '' : String(t.priority),
+        createdAt: t.created_at || t.createdAt || t.updated_at || nowIso(),
+        updatedAt: t.updated_at || t.updatedAt || nowIso()
+      };
+    });
+
+    this._rev += 1;
+    return {
+      v: 1,
+      rev: this._rev,
+      updatedAt: nowIso(),
+      members: members,
+      messages: msgs,
+      tasks: tks,
+      activity: []
+    };
+  };
+
+  OfficeApiAdapter.prototype._rememberMsgWatermark = function (doc) {
+    var last = (doc.messages || [])[doc.messages.length - 1];
+    if (last && last.id) this._lastMsgId = last.id;
+  };
+
+  OfficeApiAdapter.prototype.read = function () {
+    var self = this;
+    return this._request('GET', '/api/state').then(function (data) {
+      var doc = self._docFromState(data || {});
+      self._lastRemote = clone(doc);
+      self._rememberMsgWatermark(doc);
+      self._connectAt = self._connectAt || Date.now();
+      return doc;
+    });
+  };
+
+  /* ── UI 문서 → 서버 요청 ──────────────────────────────────── */
+  OfficeApiAdapter.prototype._mentionIds = function (text) {
+    var t = String(text || '');
+    var out = [];
+    if (/@\s*(피클\s?1|pickle\s?1)/i.test(t)) out.push('pickle1');
+    if (/@\s*(피클\s?2|pickle\s?2)/i.test(t)) out.push('pickle2');
+    if (/@\s*(클로드|claude)/i.test(t)) out.push('claude');
+    if (/@\s*(gpt|지피티)/i.test(t)) out.push('gpt');
+    if (/@\s*(김지훈|지훈|대표|jihun)/i.test(t)) out.push('jihun');
+    if (/@\s*(전체|all)/i.test(t)) out.push('all');
+    return out;
+  };
+
+  OfficeApiAdapter.prototype._toBackendMessage = function (m, doc) {
+    var member = (doc.members || []).filter(function (x) { return x.id === m.authorId; })[0];
+    return {
+      sender: String(m.authorId || 'system'),
+      text: String(m.text || ''),
+      room: member ? this._toRawRoom(member.room) : this._toRawRoom('ops'),
+      mentions: this._mentionIds(m.text)
+    };
+  };
+
+  OfficeApiAdapter.prototype._toBackendTask = function (t) {
+    var body = {
+      title: String(t.title || ''),
+      assignee: String(t.assigneeId || ''),
+      status: this._toRawTaskStatus(t.status || 'todo')
+    };
+    if (t.priority) body.priority = t.priority;
+    return body;
+  };
+
+  OfficeApiAdapter.prototype._diff = function (base, doc) {
+    var self = this;
+    var ops = [];
+    var baseMsg = {}, baseMem = {}, baseTask = {};
+    (base.messages || []).forEach(function (m) { baseMsg[String(m.id)] = m; });
+    (base.members || []).forEach(function (m) { baseMem[String(m.id)] = m; });
+    (base.tasks || []).forEach(function (t) { baseTask[String(t.id)] = t; });
+
+    /* 1) 새 메시지 */
+    (doc.messages || []).forEach(function (m) {
+      var key = String(m.id);
+      if (baseMsg[key] || self._sentMsg[key]) return;
+      if (!m.text) return;
+      // 시스템 안내문과 접속 이전에 만들어진 로컬 시드/데모 메시지는 서버로 보내지 않는다.
+      if (!m.authorId || m.authorId === 'system') return;
+      var at = Date.parse(m.at || '') || 0;
+      if (at && at < self._connectAt - 120000) return;
+      self._sentMsg[key] = true;
+      ops.push({ kind: 'message', data: self._toBackendMessage(m, doc) });
+    });
+
+    /* 2) 에이전트 상태(구역·상태·업무 요약) — 서버에 있는 에이전트만 PATCH */
+    (doc.members || []).forEach(function (m) {
+      var b = baseMem[String(m.id)];
+      if (!b) return;                      // 멤버 추가는 서버 API 미지원 → 로컬에만 반영
+      var patch = {};
+      if (String(m.room) !== String(b.room)) patch.room = self._toRawRoom(m.room);
+      if (String(m.status) !== String(b.status)) patch.status = self._toRawStatus(m.status);
+      if (String(m.task || '') !== String(b.task || '')) patch.task_summary = String(m.task || '');
+      if (Object.keys(patch).length) ops.push({ kind: 'agent_patch', id: String(m.id), data: patch });
+    });
+
+    /* 3) 업무 */
+    (doc.tasks || []).forEach(function (t) {
+      var key = String(t.id);
+      var b = baseTask[key];
+      if (!b) {
+        if (self._sentTask[key]) return;
+        self._sentTask[key] = true;
+        ops.push({ kind: 'task_create', data: self._toBackendTask(t) });
+        return;
+      }
+      var patch = {};
+      if (String(t.status) !== String(b.status)) patch.status = self._toRawTaskStatus(t.status);
+      if (String(t.title || '') !== String(b.title || '')) patch.title = String(t.title || '');
+      if (String(t.assigneeId || '') !== String(b.assigneeId || '')) patch.assignee = String(t.assigneeId || '');
+      if (Object.keys(patch).length) ops.push({ kind: 'task_patch', id: key, data: patch });
+    });
+
+    /* 4) 같은 요청의 즉시 재전송(폴링 되감김) 방지 */
+    var out = [];
+    var now = Date.now();
+    Object.keys(self._sentOps).forEach(function (sig) {
+      if (now - self._sentOps[sig] > 8000) delete self._sentOps[sig];
+    });
+    ops.forEach(function (op) {
+      var sig = op.kind + ':' + (op.id || '') + ':' + JSON.stringify(op.data || {});
+      if (self._sentOps[sig]) return;
+      self._sentOps[sig] = now;
+      out.push(op);
+    });
+    return out;
+  };
+
+  OfficeApiAdapter.prototype._runOp = function (op) {
+    if (op.kind === 'message') return this._request('POST', '/api/messages', op.data);
+    if (op.kind === 'agent_patch') return this._request('PATCH', '/api/agents/' + encodeURIComponent(op.id), op.data);
+    if (op.kind === 'task_create') return this._request('POST', '/api/tasks', op.data);
+    if (op.kind === 'task_patch') return this._request('PATCH', '/api/tasks/' + encodeURIComponent(op.id), op.data);
+    return Promise.resolve(null);
+  };
+
+  OfficeApiAdapter.prototype._runOps = function (ops) {
+    var self = this;
+    var run = (this._chain || Promise.resolve()).then(function () {
+      return ops.reduce(function (p, op) {
+        return p.then(function () { return self._runOp(op); });
+      }, Promise.resolve(null));
+    });
+    this._chain = run.catch(function () { /* 다음 요청이 이전 실패에 막히지 않도록 */ });
+    return run.then(function () { self._refreshSoon(); });
+  };
+
+  /** 서버가 반영한 결과를 곧바로 다시 읽어 UI와 스냅샷을 맞춘다. */
+  OfficeApiAdapter.prototype._refreshSoon = function () {
+    var self = this;
+    if (this._refreshTimer || this._stopped) return;
+    this._refreshTimer = global.setTimeout(function () {
+      self._refreshTimer = null;
+      self._poll(true);
+    }, 450);
+  };
+
+  OfficeApiAdapter.prototype.write = function (docIn) {
+    var base = this._lastRemote;
+    if (!base || !docIn) return Promise.resolve();
+    var ops = this._diff(base, clone(docIn));
+    if (!ops.length) return Promise.resolve();
+    return this._runOps(ops);
+  };
+
+  /* ── 폴링 ──────────────────────────────────────────────────── */
+  OfficeApiAdapter.prototype._sig = function (doc) {
+    return JSON.stringify({
+      m: (doc.members || []).map(function (x) { return [x.id, x.name, x.room, x.status, x.task]; }),
+      ms: (doc.messages || []).map(function (x) { return x.id + '|' + String(x.text || '').length; }),
+      t: (doc.tasks || []).map(function (x) { return [x.id, x.title, x.status, x.assigneeId]; })
+    });
+  };
+
+  OfficeApiAdapter.prototype._fetchMessages = function () {
+    var self = this;
+    if (!this._lastMsgId || !this._lastRemote) return this._fetchFull();
+    var q = '/api/messages?since=' + encodeURIComponent(this._lastMsgId) + '&limit=100';
+    return this._request('GET', q).then(function (data) {
+      var list = Array.isArray(data) ? data : (data && (data.messages || data.data || data.items)) || [];
+      if (!list.length) return null;
+      var doc = clone(self._lastRemote);
+      var known = {};
+      (doc.messages || []).forEach(function (m) { known[String(m.id)] = true; });
+      var added = 0;
+      list.forEach(function (raw) {
+        var msg = self._toMessage(raw || {});
+        if (known[String(msg.id)]) return;
+        known[String(msg.id)] = true;
+        doc.messages.push(msg);
+        added += 1;
+      });
+      if (!added) return null;
+      doc.messages.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      doc.rev = (doc.rev || 0) + 1;
+      doc.updatedAt = nowIso();
+      self._lastRemote = clone(doc);
+      self._rememberMsgWatermark(doc);
+      return doc;
+    });
+  };
+
+  OfficeApiAdapter.prototype._fetchFull = function () {
+    var self = this;
+    return this._request('GET', '/api/state').then(function (data) {
+      var doc = self._docFromState(data || {});
+      self._lastRemote = clone(doc);
+      self._rememberMsgWatermark(doc);
+      return doc;
+    });
+  };
+
+  OfficeApiAdapter.prototype._poll = function (force) {
+    var self = this;
+    if (this._busy || this._stopped) return;
+    this._busy = true;
+    this._seq += 1;
+    // 2초 폴링 · 3회 중 1회는 전체 스냅샷, 나머지는 since 기반 메시지 조회
+    var useFull = !!force || !this._lastRemote || (this._seq % 3 === 1);
+    var job = useFull ? this._fetchFull() : this._fetchMessages();
+    job.then(function (doc) {
+      if (!doc || self._stopped) return;
+      var sig = self._sig(doc);
+      if (sig === self._lastSig) return;
+      self._lastSig = sig;
+      if (self._cb) self._cb(doc);
+    }).catch(function () {
+      self._seq = 0;   // 실패하면 다음 회차는 전체 조회로 복구
+    }).then(function () { self._busy = false; });
+  };
+
+  OfficeApiAdapter.prototype.subscribe = function (cb) {
+    var self = this;
+    this._stopped = false;
+    this._cb = cb;
+    this._poll(true);
+    this._timer = global.setInterval(function () { self._poll(false); }, this.pollMs);
+    return function () {
+      self._stopped = true;
+      self._cb = null;
+      if (self._timer) { global.clearInterval(self._timer); self._timer = null; }
+      if (self._refreshTimer) { global.clearTimeout(self._refreshTimer); self._refreshTimer = null; }
+    };
+  };
+
+  /* ══════════════════════════ SUPABASE ══════════════════════════ */
+  function SupabaseAdapter(cfg) {
+    this.mode = 'supabase';
+    this.cfg = cfg || {};
+    this.base = trimSlash(this.cfg.url) + '/rest/v1/' + encodeURIComponent(this.cfg.table || 'hq_state');
+    this.rowId = this.cfg.rowId || 'main';
+    this._timer = null;
+    this._last = null;
+    this._busy = false;
+  }
+  SupabaseAdapter.prototype._headers = function (extra) {
+    return merge({
+      'apikey': this.cfg.key,
+      'Authorization': 'Bearer ' + this.cfg.key
+    }, extra);
+  };
+  SupabaseAdapter.prototype._check = function (res, what) {
+    if (res.ok) return res;
+    return res.text().then(function (t) {
+      var msg = t || '';
+      try { var j = JSON.parse(t); if (j && (j.message || j.hint)) msg = j.message + (j.hint ? ' · ' + j.hint : ''); } catch (e) {}
+      throw new Error('Supabase ' + what + ' 실패 (' + res.status + ') ' + String(msg).slice(0, 180));
+    });
+  };
+  SupabaseAdapter.prototype.test = function () {
+    var self = this;
+    if (!this.cfg.url || !this.cfg.key) {
+      return Promise.resolve({ ok: false, detail: 'URL과 anon key를 입력해 주세요.' });
+    }
+    return fetch(this.base + '?select=id&limit=1', { headers: this._headers() })
+      .then(function (r) { return self._check(r, '연결'); })
+      .then(function (r) { return r.json(); })
+      .then(function () { return { ok: true, detail: '테이블 응답 확인 (' + self.cfg.table + ')' }; })
+      .catch(function (e) { return { ok: false, detail: e.message }; });
+  };
+  SupabaseAdapter.prototype.read = function () {
+    var self = this;
+    return fetch(this.base + '?id=eq.' + encodeURIComponent(this.rowId) + '&select=data,updated_at', {
+      headers: this._headers()
+    })
+      .then(function (r) { return self._check(r, '읽기'); })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        if (!rows || !rows.length) return null;
+        var row = rows[0];
+        if (!row.data) return null;
+        if (!row.data.updatedAt && row.updated_at) row.data.updatedAt = row.updated_at;
+        return row.data;
+      });
+  };
+  SupabaseAdapter.prototype.write = function (doc) {
+    var self = this;
+    var body = [{ id: this.rowId, data: doc, updated_at: nowIso() }];
+    return fetch(this.base + '?on_conflict=id', {
+      method: 'POST',
+      headers: this._headers({
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      }),
+      body: JSON.stringify(body)
+    }).then(function (r) { return self._check(r, '쓰기'); }).then(function () {});
+  };
+  SupabaseAdapter.prototype.subscribe = function (cb) {
+    var self = this;
+    var alive = true;
+
+    function tick() {
+      if (self._busy) return;
+      self._busy = true;
+      self.read()
+        .then(function (doc) {
+          if (!alive || !doc) return;
+          var sig = String(doc.updatedAt || '') + '|' + String(doc.rev || 0);
+          var first = self._last === null;
+          self._last = sig;
+          if (!first) cb(doc);
+        })
+        .catch(function () { /* 네트워크 오류는 다음 폴링에서 재시도 */ })
+        .then(function () { self._busy = false; });
+    }
+    tick();
+    this._timer = global.setInterval(tick, 1500);
+    return function () { alive = false; global.clearInterval(self._timer); };
+  };
+
+  /* ══════════════════════════ FIREBASE RTDB ══════════════════════════ */
+  function FirebaseAdapter(cfg) {
+    this.mode = 'firebase';
+    this.cfg = cfg || {};
+    var base = trimSlash(this.cfg.url);
+    if (!/\.json(\?|$)/.test(base)) {
+      var path = String(this.cfg.path || 'hq').replace(/^\/+|\/+$/g, '');
+      base += '/' + (path ? path : 'hq') + '.json';
+    }
+    this.base = base;
+    this._timer = null;
+    this._last = null;
+  }
+  FirebaseAdapter.prototype.test = function () {
+    var self = this;
+    if (!this.cfg.url) return Promise.resolve({ ok: false, detail: 'Firebase RTDB URL을 입력해 주세요.' });
+    return fetch(this.base, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('Firebase 응답 ' + r.status + ' — URL과 보안 규칙을 확인하세요.');
+        return r.json();
+      })
+      .then(function () { return { ok: true, detail: 'REST 응답 확인 (' + self.base + ')' }; })
+      .catch(function (e) { return { ok: false, detail: e.message }; });
+  };
+  FirebaseAdapter.prototype.read = function () {
+    return fetch(this.base, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('Firebase 읽기 실패 (' + r.status + ')');
+        return r.json();
+      })
+      .then(function (doc) { return doc || null; });
+  };
+  FirebaseAdapter.prototype.write = function (doc) {
+    return fetch(this.base, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(doc)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Firebase 쓰기 실패 (' + r.status + ') — 쓰기 규칙을 확인하세요.');
+    });
+  };
+  FirebaseAdapter.prototype.subscribe = function (cb) {
+    var self = this;
+    var es = null;
+    var stopped = false;
+
+    function startPolling() {
+      if (self._timer || stopped) return;
+      var tick = function () {
+        self.read().then(function (doc) {
+          if (stopped || !doc) return;
+          var sig = String(doc.updatedAt || '') + '|' + String(doc.rev || 0);
+          if (self._last === null) { self._last = sig; return; }
+          if (sig !== self._last) { self._last = sig; cb(doc); }
+        }).catch(function () {});
+      };
+      self._timer = global.setInterval(tick, 2000);
+    }
+
+    try {
+      es = new global.EventSource(this.base);
+      es.onmessage = function (e) {
+        if (!e.data || e.data === 'null') return;
+        try {
+          var payload = JSON.parse(e.data);
+          var doc = payload && payload.data !== undefined ? payload.data : payload;
+          if (doc && doc.members) {
+            self._last = String(doc.updatedAt || '') + '|' + String(doc.rev || 0);
+            cb(doc);
+          }
+        } catch (err) { /* 무시 */ }
+      };
+      es.onerror = function () {
+        // 스트리밍이 막힌 환경(프록시 등)에서는 폴링으로 대체
+        if (es && es.readyState === 2) { try { es.close(); } catch (e) {} startPolling(); }
+      };
+    } catch (e) {
+      startPolling();
+    }
+
+    return function () {
+      stopped = true;
+      if (es) { try { es.close(); } catch (e) {} }
+      if (self._timer) global.clearInterval(self._timer);
+    };
+  };
+
+  /* ══════════════════════════ MANAGER ══════════════════════════ */
+  var status = { mode: 'local', state: 'idle', label: '로컬 데모 모드', detail: '' };
+  var statusSubs = [];
+  var dataSubs = [];
+  var cfg = readConfig();
+  var adapter = null;
+  var detach = null;
+  var saveTimer = null;
+  var pending = null;
+  var saving = false;
+
+  var MODE_NAME = {
+    local: '로컬',
+    office_api: 'AWS API',
+    supabase: 'Supabase',
+    firebase: 'Firebase'
+  };
+
+  function setStatus(patch) {
+    status = merge({}, status, patch);
+    statusSubs.forEach(function (fn) { try { fn(clone(status)); } catch (e) {} });
+  }
+
+  function labelFor(mode) {
+    if (mode === 'office_api') return 'AWS 비서실 서버';
+    if (mode === 'supabase') return '실시간 연결 · Supabase';
+    if (mode === 'firebase') return '실시간 연결 · Firebase';
+    return '로컬 데모 모드';
+  }
+
+  function build(c) {
+    if (c.mode === 'office_api' && c.office && c.office.baseUrl) return new OfficeApiAdapter(c.office);
+    if (c.mode === 'supabase' && c.supabase.url && c.supabase.key) return new SupabaseAdapter(c.supabase);
+    if (c.mode === 'firebase' && c.firebase.url) return new FirebaseAdapter(c.firebase);
+    return new LocalAdapter();
+  }
+
+  function attach() {
+    if (detach) { try { detach(); } catch (e) {} detach = null; }
+    detach = adapter.subscribe(function (doc) {
+      dataSubs.forEach(function (fn) { try { fn(doc); } catch (e) {} });
+    });
+  }
+
+  function flush() {
+    if (saving) { saveTimer = global.setTimeout(flush, 120); return; }
+    if (!pending) return;
+    var doc = pending; pending = null;
+    saving = true;
+    setStatus({ state: 'saving' });
+    adapter.write(doc).then(function () {
+      saving = false;
+      setStatus({ state: 'live', label: labelFor(adapter.mode), detail: '' });
+    }).catch(function (e) {
+      saving = false;
+      setStatus({ state: 'error', label: '저장 실패 · ' + MODE_NAME[adapter.mode], detail: e.message });
+    });
+  }
+
+  var HQDB = {
+    DEFAULT_CONFIG: clone(DEFAULT_CONFIG),
+    bootstrappedFromHash: bootstrappedFromHash,
+
+    init: function (c) {
+      cfg = c || readConfig();
+      adapter = build(cfg);
+      setStatus({
+        mode: adapter.mode,
+        state: adapter.mode === 'local' ? 'local' : 'connecting',
+        label: adapter.mode === 'local' ? '로컬 데모 모드' : labelFor(adapter.mode) + ' 연결 중',
+        detail: ''
+      });
+      attach();
+      return this;
+    },
+
+    getConfig: function () { return clone(cfg); },
+    getMode: function () { return adapter ? adapter.mode : 'local'; },
+    getStatus: function () { return clone(status); },
+    getEndpoint: function () {
+      if (!adapter) return '';
+      return adapter.base || '';
+    },
+
+    onStatus: function (fn) { statusSubs.push(fn); fn(clone(status)); return function () {}; },
+    onChange: function (fn) { dataSubs.push(fn); return function () {}; },
+
+    load: function () {
+      return adapter.read();
+    },
+
+    /** 즉시 저장(디바운스). 실패해도 UI는 계속 동작. */
+    save: function (doc) {
+      pending = doc;
+      setStatus({ state: 'saving' });
+      if (saveTimer) global.clearTimeout(saveTimer);
+      saveTimer = global.setTimeout(flush, 180);
+      return Promise.resolve();
+    },
+
+    /** 새 설정으로 교체하고 원격 문서를 읽어온다. */
+    apply: function (next) {
+      var cand = build(next);
+      return cand.test().then(function (t) {
+        if (!t.ok) return { ok: false, error: t.detail };
+        return cand.read().then(function (doc) {
+          cfg = {
+            mode: next.mode,
+            office: merge(clone(DEFAULT_CONFIG.office), next.office),
+            supabase: merge(clone(DEFAULT_CONFIG.supabase), next.supabase),
+            firebase: merge(clone(DEFAULT_CONFIG.firebase), next.firebase)
+          };
+          writeConfig(cfg);
+          adapter = cand;
+          attach();
+          setStatus({ mode: adapter.mode, state: 'live', label: labelFor(adapter.mode), detail: t.detail || '' });
+          return { ok: true, doc: doc, detail: t.detail || '' };
+        });
+      }).catch(function (e) {
+        return { ok: false, error: e.message || String(e) };
+      });
+    },
+
+    test: function (next) {
+      var cand = build(next);
+      return cand.test();
+    },
+
+    /** 로컬 데모 데이터 초기화 */
+    resetLocal: function () {
+      try { global.localStorage.removeItem(STATE_KEY); } catch (e) {}
+      if (adapter && adapter.mode === 'local') {
+        var ch = adapter._ch && adapter._ch();
+        if (ch) { try { ch.postMessage({ type: 'reset' }); } catch (e) {} }
+      }
+    },
+
+    /** 로컬 저장소로 되돌리기 */
+    useLocal: function () {
+      cfg = merge(clone(DEFAULT_CONFIG), { office: cfg.office, supabase: cfg.supabase, firebase: cfg.firebase, mode: 'local' });
+      writeConfig(cfg);
+      adapter = new LocalAdapter();
+      attach();
+      setStatus({ mode: 'local', state: 'local', label: '로컬 데모 모드', detail: '' });
+    }
+  };
+
+  global.HQDB = HQDB;
+
+  /* 다른 탭에서 초기화를 알린 경우 */
+  try {
+    if ('BroadcastChannel' in global) {
+      var bc = new global.BroadcastChannel(CHANNEL_NAME);
+      bc.addEventListener('message', function (e) {
+        if (e && e.data && e.data.type === 'reset') {
+          dataSubs.forEach(function (fn) { try { fn(null); } catch (err) {} });
+        }
+      });
+    }
+  } catch (e) {}
+})(window);

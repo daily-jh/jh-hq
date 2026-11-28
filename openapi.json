@@ -1,0 +1,476 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pickle HQ API",
+    "version": "0.1.0",
+    "summary": "PICKLE CORP. HQ 합동 비서실 — 외부 AI(Claude · GPT) 연동용 REST API 초안",
+    "description": "합동 비서실(오피스 평면도 · 상태 · 채팅 · 업무 보드)을 외부 AI가 읽고 쓰기 위한 논리 API 명세입니다.\n\n## 현재 상태\n- 이 파일은 **설계 초안**입니다. `work/pickle-hq` 는 정적 페이지라 자체 백엔드가 없고, 브라우저의 `js/db.js` 가 LocalStorage / Supabase REST / Firebase RTDB 를 직접 사용합니다.\n- 아래 경로를 실제로 열어 주려면 Supabase Edge Function, Firebase Functions, Cloudflare Worker 같은 얇은 게이트웨이가 필요합니다. 게이트웨이는 이 명세의 요청을 받아 `hq_state` 문서(또는 레코드 테이블)로 변환하면 됩니다.\n- 게이트웨이 없이 곧바로 붙이는 임시 방법: Supabase REST(`/rest/v1/hq_state`)를 그대로 쓰고 anon key 를 헤더에 넣습니다. 다만 키가 공개되므로 RLS·인증 없이 외부에 노출하면 안 됩니다.\n\n## 데이터 흐름\n1. `GET /state` 로 전체 스냅샷을 받아 초기화\n2. `GET /events` (SSE) 또는 2초 내외 폴링으로 변경 수신\n3. `POST /messages`, `PATCH /members/{id}`, `PATCH /tasks/{id}` 로 상태 변경\n\n## 멘션 규칙\n메시지 본문에서 `@피클1`, `@피클2`, `@클로드`, `@GPT`, `@전체` 를 사용합니다. 서버는 멘션된 멤버에게 알림을 라우팅하고, `mentions` 배열로 정규화해 돌려주는 것을 권장합니다.",
+    "contact": {
+      "name": "DAILY-JH GROUP · AI 비서실",
+      "url": "https://github.com/daily-jh"
+    },
+    "license": {
+      "name": "Internal prototype — not for public distribution"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://hq.example.com/api/v1",
+      "description": "게이트웨이 배포 후 실제 주소로 교체하세요. (예: Supabase Edge Function URL)"
+    }
+  ],
+  "security": [
+    { "ApiKeyAuth": [] }
+  ],
+  "tags": [
+    { "name": "state", "description": "전체 상태 스냅샷" },
+    { "name": "members", "description": "참여 멤버(임원·비서·외부 AI) 상태" },
+    { "name": "messages", "description": "합동 비서실 채팅" },
+    { "name": "tasks", "description": "공동 업무 보드" },
+    { "name": "events", "description": "실시간 변경 스트림" }
+  ],
+  "paths": {
+    "/state": {
+      "get": {
+        "tags": ["state"],
+        "operationId": "getHqState",
+        "summary": "전체 상태 조회",
+        "description": "멤버·메시지·업무·활동 기록을 한 번에 반환합니다. 외부 AI가 문맥을 파악할 때 가장 먼저 호출합니다.",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "이 시각 이후 변경분만 받고 싶을 때 ISO 8601 로 지정",
+            "schema": { "type": "string", "format": "date-time" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 상태",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/State" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/members": {
+      "get": {
+        "tags": ["members"],
+        "operationId": "listMembers",
+        "summary": "멤버 목록",
+        "responses": {
+          "200": {
+            "description": "멤버 배열",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Member" } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/members/{memberId}": {
+      "parameters": [
+        {
+          "name": "memberId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" },
+          "examples": { "default": { "value": "pickle1" } }
+        }
+      ],
+      "get": {
+        "tags": ["members"],
+        "operationId": "getMember",
+        "summary": "멤버 단건 조회",
+        "responses": {
+          "200": {
+            "description": "멤버",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Member" } }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["members"],
+        "operationId": "updateMemberStatus",
+        "summary": "멤버 상태 변경 (구역 이동 · 상태 · 진행 업무)",
+        "description": "상태를 바꾸면 평면도에서 캐릭터가 해당 구역으로 이동하고 활동 기록이 남습니다. 외부 AI가 작업을 시작/완료할 때 호출하세요.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MemberPatch" },
+              "examples": {
+                "startResearch": {
+                  "summary": "Claude가 리서치를 시작",
+                  "value": { "room": "rnd", "status": "busy", "task": "경쟁사 리서치 정리" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "변경된 멤버",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Member" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/messages": {
+      "get": {
+        "tags": ["messages"],
+        "operationId": "listMessages",
+        "summary": "채팅 메시지 조회",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "이 시각 이후 메시지만",
+            "schema": { "type": "string", "format": "date-time" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "메시지 배열 (오래된 순)",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Message" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["messages"],
+        "operationId": "postMessage",
+        "summary": "메시지 전송",
+        "description": "외부 AI가 합동 비서실에 보고하거나 질문할 때 사용합니다. `authorId` 를 생략하면 API 키에 연결된 멤버로 기록됩니다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MessageInput" },
+              "examples": {
+                "report": {
+                  "summary": "Claude의 작업 보고",
+                  "value": {
+                    "authorId": "claude",
+                    "text": "@피클1 리서치 초안 3건 정리했습니다. 검토 부탁드립니다."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "저장된 메시지",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Message" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/tasks": {
+      "get": {
+        "tags": ["tasks"],
+        "operationId": "listTasks",
+        "summary": "업무 목록",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["todo", "doing", "done"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "업무 배열",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["tasks"],
+        "operationId": "createTask",
+        "summary": "업무 추가",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TaskInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성된 업무",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Task" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/tasks/{taskId}": {
+      "parameters": [
+        {
+          "name": "taskId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" }
+        }
+      ],
+      "patch": {
+        "tags": ["tasks"],
+        "operationId": "updateTask",
+        "summary": "업무 상태·담당자 변경",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TaskPatch" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "변경된 업무",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Task" } }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["tasks"],
+        "operationId": "deleteTask",
+        "summary": "업무 삭제",
+        "responses": {
+          "204": { "description": "삭제됨" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "tags": ["events"],
+        "operationId": "streamEvents",
+        "summary": "실시간 변경 스트림 (SSE)",
+        "description": "`text/event-stream` 으로 `message.created`, `member.updated`, `task.updated` 이벤트를 전송합니다. 게이트웨이가 SSE 를 지원하지 않으면 2초 폴링으로 대체합니다.",
+        "responses": {
+          "200": {
+            "description": "SSE 스트림",
+            "content": {
+              "text/event-stream": {
+                "schema": { "type": "string" },
+                "example": "event: message.created\ndata: {\"id\":\"msg_1\",\"authorId\":\"claude\",\"text\":\"보고 드립니다\",\"at\":\"2026-11-28T09:00:00+09:00\"}\n\n"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "게이트웨이가 발급한 키. 브라우저에 넣는 Supabase anon key 와는 별개이며, 외부 AI 연동용 키는 멤버별로 발급하고 쓰기 범위를 제한하세요."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "잘못된 요청",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "인증 실패",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "NotFound": {
+        "description": "대상을 찾을 수 없음",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      }
+    },
+    "schemas": {
+      "State": {
+        "type": "object",
+        "required": ["v", "rev", "updatedAt", "members", "messages", "tasks"],
+        "properties": {
+          "v": { "type": "integer", "description": "문서 스키마 버전", "examples": [1] },
+          "rev": { "type": "integer", "description": "변경 리비전 (낙관적 동시성 제어에 사용)", "examples": [12] },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "members": { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
+          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/Message" } },
+          "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } },
+          "activity": {
+            "type": "array",
+            "description": "활동 기록 (최근 80건 권장)",
+            "items": { "$ref": "#/components/schemas/Activity" }
+          }
+        }
+      },
+      "Member": {
+        "type": "object",
+        "required": ["id", "name", "room", "status"],
+        "properties": {
+          "id": { "type": "string", "examples": ["pickle1"] },
+          "name": { "type": "string", "examples": ["피클 1"] },
+          "role": { "type": "string", "examples": ["수석비서"] },
+          "handle": { "type": "string", "examples": ["@kimjihun13"] },
+          "initials": { "type": "string", "maxLength": 2, "examples": ["P1"] },
+          "color": {
+            "type": "string",
+            "enum": ["mint", "blue", "gold", "coral", "lilac", "slate"],
+            "description": "UI 식별 색상 토큰"
+          },
+          "room": {
+            "type": "string",
+            "enum": ["ceo", "strategy", "ops", "rnd", "lounge"],
+            "description": "현재 구역"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["online", "busy", "away", "waiting", "offline"]
+          },
+          "task": { "type": "string", "description": "진행 중인 업무 한 줄", "maxLength": 80 },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MemberPatch": {
+        "type": "object",
+        "description": "보낸 필드만 변경합니다.",
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "handle": { "type": "string" },
+          "initials": { "type": "string", "maxLength": 2 },
+          "color": { "type": "string", "enum": ["mint", "blue", "gold", "coral", "lilac", "slate"] },
+          "room": { "type": "string", "enum": ["ceo", "strategy", "ops", "rnd", "lounge"] },
+          "status": { "type": "string", "enum": ["online", "busy", "away", "waiting", "offline"] },
+          "task": { "type": "string", "maxLength": 80 }
+        },
+        "additionalProperties": false
+      },
+      "Message": {
+        "type": "object",
+        "required": ["id", "authorId", "text", "at"],
+        "properties": {
+          "id": { "type": "string", "examples": ["msg_lx3k9a"] },
+          "authorId": {
+            "type": "string",
+            "description": "멤버 id 또는 `system`",
+            "examples": ["claude"]
+          },
+          "text": { "type": "string", "maxLength": 2000 },
+          "at": { "type": "string", "format": "date-time" },
+          "mentions": {
+            "type": "array",
+            "description": "서버가 본문에서 추출한 멘션 (선택)",
+            "items": { "type": "string", "enum": ["pickle1", "pickle2", "claude", "gpt", "all"] }
+          }
+        }
+      },
+      "MessageInput": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "authorId": { "type": "string", "examples": ["gpt"] },
+          "text": { "type": "string", "maxLength": 2000 }
+        },
+        "additionalProperties": false
+      },
+      "Task": {
+        "type": "object",
+        "required": ["id", "title", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string", "maxLength": 120 },
+          "status": { "type": "string", "enum": ["todo", "doing", "done"] },
+          "assigneeId": { "type": "string", "description": "담당 멤버 id (없으면 빈 문자열)" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TaskInput": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 120 },
+          "status": { "type": "string", "enum": ["todo", "doing", "done"], "default": "todo" },
+          "assigneeId": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "TaskPatch": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "maxLength": 120 },
+          "status": { "type": "string", "enum": ["todo", "doing", "done"] },
+          "assigneeId": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["system", "message", "move", "member", "task"] },
+          "text": { "type": "string" },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  },
+  "x-integration-notes": {
+    "chatgpt-custom-gpt": "Actions 에 이 파일을 붙일 때는 servers.url 을 실제 HTTPS 게이트웨이로 바꾸고, 인증은 API Key(Bearer 대신 Header)로 설정하세요. 한 Actions 당 operation 수 제한이 있으므로 getHqState · postMessage · updateMemberStatus · createTask · updateTask 다섯 개만 골라도 충분합니다.",
+    "claude": "Claude 의 tool use 에서는 위 operationId 를 도구 이름으로 쓰고, input_schema 는 components.schemas 의 요청 스키마를 그대로 사용하세요.",
+    "supabase-direct": "게이트웨이 없이 임시로 붙일 때: GET {SUPABASE_URL}/rest/v1/hq_state?id=eq.main&select=data,updated_at · POST {SUPABASE_URL}/rest/v1/hq_state?on_conflict=id (Prefer: resolution=merge-duplicates). apikey 헤더 필요.",
+    "firebase-direct": "GET/PUT {RTDB_URL}/hq.json · 실시간은 같은 URL 의 text/event-stream (EventSource). 보안 규칙으로 쓰기 범위를 제한하세요.",
+    "recommended-next": "레코드 단위 테이블(hq_members, hq_messages, hq_tasks)로 분리하고, 멤버별 API 키와 감사 로그를 추가하면 동시 편집 충돌과 권한 문제를 줄일 수 있습니다."
+  }
+}

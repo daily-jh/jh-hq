@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICKLE CORP. · AI 비서실 (HQ)</title>
+<meta name="description" content="PICKLE CORP. HQ — 한 층짜리 대기업 본사 오피스에 피클 1·2와 Claude·GPT가 함께 근무하는 합동 AI 비서실 웹 프로토타입. 캐릭터가 회의실·라운지·자기 자리로 움직이며 상태를 공유합니다.">
+<meta name="theme-color" content="#080b12">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="PICKLE CORP. · AI 비서실">
+<meta property="og:description" content="한 층 오피스 컨셉의 합동 AI 비서실 — 캐릭터가 자리·회의실·라운지를 오가며 실시간 상태·채팅·업무를 공유합니다">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="app">
+
+  <!-- ───────────────────────── HEADER ───────────────────────── -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+          <rect x="1" y="1" width="46" height="46" rx="12" fill="url(#g1)" stroke="rgba(255,255,255,.25)"/>
+          <path d="M17 36V13h9.6a7.4 7.4 0 0 1 0 14.8H21V36z" fill="#081018"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="48" y2="48">
+              <stop stop-color="#6ff0bd"/><stop offset="1" stop-color="#3fbf94"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">PICKLE CORP. <em>HQ</em></span>
+        <span class="brand__sub">DAILY-JH GROUP · AI 비서실 · FLOOR 42</span>
+      </span>
+    </div>
+
+    <div class="topbar__right">
+      <div class="clock" aria-label="현재 시각">
+        <span class="clock__time" id="clockTime">--:--</span>
+        <span class="clock__date" id="clockDate">—</span>
+      </div>
+      <button class="conn" id="connBtn" type="button" title="데이터베이스 연결 설정">
+        <span class="conn__dot" id="connDot"></span>
+        <span class="conn__label" id="connLabel">로컬 데모 모드</span>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9c.2.6.74 1.02 1.38 1.03H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+        </svg>
+      </button>
+      <button class="btn btn--ghost btn--demo" id="demoBtn" type="button" title="캐릭터 이동·회의 소집·메시지 변화를 시연합니다 (로컬 데모 모드 전용)">
+        <span class="btn__rec"></span> 데모 시나리오
+      </button>
+    </div>
+  </header>
+
+  <!-- ───────────────────────── LAYOUT ───────────────────────── -->
+  <main class="layout">
+
+    <!-- LEFT : 명부 -->
+    <aside class="rail" aria-label="임원 및 비서 명부">
+      <div class="rail__head">
+        <div>
+          <h2>임원 · 비서 명부</h2>
+          <p>EXECUTIVE DIRECTORY</p>
+        </div>
+        <button class="iconbtn" id="addMemberBtn" type="button" title="멤버 추가" aria-label="멤버 추가">＋</button>
+      </div>
+      <div class="rail__list" id="memberList"></div>
+      <div class="rail__foot">
+        <div class="sec">
+          <span class="sec__k">보안 등급</span>
+          <span class="sec__v">INTERNAL · LV.3</span>
+        </div>
+        <div class="sec">
+          <span class="sec__k">평면도</span>
+          <span class="sec__v">HQ / 42F / EAST WING</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER : 오피스 맵 -->
+    <section class="stage" aria-label="본사 오피스 평면도">
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>본사 오피스 평면도</h1>
+          <p>HEADQUARTERS FLOOR PLAN · 42F</p>
+        </div>
+        <div class="stage__tools">
+          <button class="btn btn--sm btn--meet" id="meetingBtn" type="button" title="전원을 대회의실로 부릅니다">
+            <span class="btn__ico" aria-hidden="true">🗣️</span><span class="btn__label">회의 소집</span>
+          </button>
+        </div>
+        <div class="stats" id="stats">
+          <div class="stat"><span class="stat__k">출근</span><span class="stat__v" id="statOnline">–</span></div>
+          <div class="stat"><span class="stat__k">진행 업무</span><span class="stat__v" id="statDoing">–</span></div>
+          <div class="stat"><span class="stat__k">메시지</span><span class="stat__v" id="statMsg">–</span></div>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="lg lg--busy"></i>💻 업무 중</span>
+          <span><i class="lg lg--meeting"></i>🗣️ 회의 중</span>
+          <span><i class="lg lg--idle"></i>☕ 휴식 중</span>
+          <span><i class="lg lg--away"></i>자리 비움</span>
+        </div>
+      </div>
+
+      <!-- 한 층 오피스 (구역이 하나의 바닥에 연결) -->
+      <div class="floor" id="floor">
+        <div class="floor__slab" aria-hidden="true"></div>
+
+        <section class="zone zone--ceo" data-zone="ceo">
+          <header class="zone__head">
+            <span class="zone__no">01</span>
+            <div class="zone__label"><h3>CEO OFFICE</h3><p>대표이사 임원실</p></div>
+            <span class="zone__n" data-count="ceo">0</span>
+          </header>
+          <div class="zone__furn" data-furn="ceo"></div>
+          <span class="zone__code">42F-E-01</span>
+        </section>
+
+        <section class="zone zone--strategy" data-zone="strategy">
+          <header class="zone__head">
+            <span class="zone__no">02</span>
+            <div class="zone__label"><h3>STRATEGY &amp; MEETING</h3><p>대회의실</p></div>
+            <span class="zone__n" data-count="strategy">0</span>
+          </header>
+          <div class="zone__furn" data-furn="strategy"></div>
+          <span class="zone__code">42F-E-02</span>
+        </section>
+
+        <section class="zone zone--lounge" data-zone="lounge">
+          <header class="zone__head">
+            <span class="zone__no">05</span>
+            <div class="zone__label"><h3>EXECUTIVE LOUNGE</h3><p>휴식공간 · 카페</p></div>
+            <span class="zone__n" data-count="lounge">0</span>
+          </header>
+          <div class="zone__furn" data-furn="lounge"></div>
+          <span class="zone__code">42F-E-05</span>
+        </section>
+
+        <section class="zone zone--ops" data-zone="ops">
+          <header class="zone__head">
+            <span class="zone__no">03</span>
+            <div class="zone__label"><h3>AI OPERATIONS</h3><p>AI 오퍼레이션 존 · 개인 파티션 워크스테이션 4석</p></div>
+            <span class="zone__n" data-count="ops">0</span>
+          </header>
+          <div class="zone__furn" data-furn="ops"></div>
+          <span class="zone__code">42F-E-03 · OPEN PLAN</span>
+        </section>
+
+        <div class="corridor" aria-hidden="true"><span>CORRIDOR 42-E</span></div>
+        <div class="actors" id="actors"></div>
+      </div>
+
+      <div class="plan-foot" aria-hidden="true">
+        <span class="scale"><i></i>0&nbsp;&nbsp;&nbsp;5&nbsp;&nbsp;&nbsp;10M</span>
+        <span class="mid">EAST WING · AI OFFICE SUITE · REV. 04</span>
+        <span class="compass"><b>N</b>▲</span>
+      </div>
+
+      <div class="stage__foot">
+        <div class="feed">
+          <div class="feed__head">
+            <h2>활동 기록</h2>
+            <span class="feed__live"><i></i>LIVE</span>
+          </div>
+          <ul class="feed__list" id="activityList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT : 채팅 / 보드 -->
+    <aside class="panel" aria-label="합동 비서실">
+      <div class="panel__tabs" role="tablist">
+        <button class="tab is-active" id="tabChat" role="tab" aria-selected="true" data-tab="chat" type="button">
+          합동 비서실 <span class="tab__count" id="chatCount">0</span>
+        </button>
+        <button class="tab" id="tabBoard" role="tab" aria-selected="false" data-tab="board" type="button">
+          공동 업무 보드 <span class="tab__count" id="boardCount">0</span>
+        </button>
+      </div>
+
+      <!-- CHAT -->
+      <div class="panel__body" id="viewChat">
+        <div class="chat" id="chatScroll" aria-live="polite"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="composer__top">
+            <label class="sender">
+              <span>발신자</span>
+              <select id="senderSelect"></select>
+            </label>
+            <div class="quick" id="mentionBtns"></div>
+          </div>
+          <div class="composer__box">
+            <textarea id="chatInput" rows="2" placeholder="@피클1 처럼 멘션해 지시하세요. Enter 전송 · Shift+Enter 줄바꿈" maxlength="2000"></textarea>
+            <button class="send" id="sendBtn" type="submit" title="전송" aria-label="전송">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12l16-8-6 8 6 8-16-8z"/></svg>
+            </button>
+          </div>
+          <div class="mentionpop" id="mentionPop" hidden></div>
+        </form>
+      </div>
+
+      <!-- BOARD -->
+      <div class="panel__body" id="viewBoard" hidden>
+        <form class="taskadd" id="taskForm" autocomplete="off">
+          <input id="taskTitle" type="text" placeholder="새 업무 제목" maxlength="120" aria-label="새 업무 제목">
+          <select id="taskAssignee" aria-label="담당자"></select>
+          <button class="btn btn--primary btn--sm" type="submit">추가</button>
+        </form>
+        <div class="board" id="board"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ───────────────────────── DB 설정 ───────────────────────── -->
+<dialog class="dlg" id="dbDialog" aria-labelledby="dbTitle">
+  <div class="dlg__inner" id="dbForm">
+    <header class="dlg__head">
+      <div>
+        <h2 id="dbTitle">데이터베이스 연결</h2>
+        <p>LOCAL DEMO / AWS SERVER API / SUPABASE / FIREBASE</p>
+      </div>
+      <button class="iconbtn" type="button" data-close="dbDialog" aria-label="닫기">✕</button>
+    </header>
+
+    <div class="dlg__body">
+      <fieldset class="modes">
+        <legend>저장소</legend>
+        <label class="mode"><input type="radio" name="dbmode" value="local"><span><b>로컬 데모</b><i>이 브라우저에만 저장 · 설정 없이 즉시 시연</i></span></label>
+        <label class="mode"><input type="radio" name="dbmode" value="office_api"><span><b>AWS 서버 API <em class="tag-new">NEW</em></b><i>지훈 님 비서실 서버 · x-api-key · 2초 폴링 동기화</i></span></label>
+        <label class="mode"><input type="radio" name="dbmode" value="supabase"><span><b>Supabase</b><i>REST API · 1.5초 폴링 동기화</i></span></label>
+        <label class="mode"><input type="radio" name="dbmode" value="firebase"><span><b>Firebase RTDB</b><i>REST 스트리밍 · 즉시 동기화</i></span></label>
+      </fieldset>
+
+      <div class="fieldset" id="officeFields" hidden>
+        <label class="field"><span>Base URL</span><input type="url" id="officeUrl" placeholder="https://15-165-23-228.sslip.io" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span>x-api-key</span><input type="password" id="officeKey" placeholder="서버에서 발급한 API 키" spellcheck="false" autocomplete="new-password"></label>
+        <p class="hint">
+          키는 소스에 저장되지 않고 이 브라우저의 <code>localStorage</code>에만 남습니다.
+          <code>#api_url=…&amp;api_key=…</code> 해시로 접속하면 자동 저장 후 주소창에서 즉시 지웁니다.
+        </p>
+        <label class="field"><span>폴링 주기 (ms)</span><input type="number" id="officePoll" value="2000" min="1000" max="30000" step="500" spellcheck="false"></label>
+      </div>
+
+      <div class="fieldset" id="sbFields" hidden>
+        <label class="field"><span>Supabase URL</span><input type="url" id="sbUrl" placeholder="https://abcdefgh.supabase.co" spellcheck="false"></label>
+        <label class="field"><span>Anon (public) key</span><input type="text" id="sbKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." spellcheck="false"></label>
+        <label class="field"><span>테이블 / 행 ID</span>
+          <span class="field__pair">
+            <input type="text" id="sbTable" value="hq_state" spellcheck="false" aria-label="테이블 이름">
+            <input type="text" id="sbRow" value="main" spellcheck="false" aria-label="행 ID">
+          </span>
+        </label>
+      </div>
+
+      <div class="fieldset" id="fbFields" hidden>
+        <label class="field"><span>Firebase RTDB URL</span><input type="url" id="fbUrl" placeholder="https://my-hq-default-rtdb.firebaseio.com" spellcheck="false"></label>
+        <label class="field"><span>저장 경로</span><input type="text" id="fbPath" value="hq" spellcheck="false"></label>
+      </div>
+
+      <p class="note">
+        <b>보안 안내</b> — 입력한 주소와 키는 이 브라우저의 <code>localStorage</code>에만 저장되고 서버로 전송되지 않습니다.
+        정적 페이지에 키를 넣는 방식은 페이지를 연 사람이면 누구나 읽고 쓸 수 있으므로, 실제 운영 시에는 인증·RLS·쓰기 제한을 반드시 함께 설정하세요.
+        (테이블 SQL·보안 규칙·AWS 서버 연동은 <code>README.md</code> 참고)
+      </p>
+
+      <p class="dlg__status" id="dbStatus" hidden></p>
+    </div>
+
+    <footer class="dlg__foot">
+      <button class="btn btn--ghost" type="button" id="testBtn">연결 테스트</button>
+      <button class="btn btn--ghost" type="button" id="resetBtn">데모 초기화</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close="dbDialog">취소</button>
+      <button class="btn btn--primary" type="button" id="applyBtn">저장 후 적용</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- ───────────────────────── 멤버 편집 ───────────────────────── -->
+<dialog class="dlg dlg--narrow" id="memberDialog" aria-labelledby="memberTitle">
+  <div class="dlg__inner" id="memberForm">
+    <header class="dlg__head">
+      <div>
+        <h2 id="memberTitle">멤버 편집</h2>
+        <p>MEMBER PROFILE &amp; STATUS</p>
+      </div>
+      <button class="iconbtn" type="button" data-close="memberDialog" aria-label="닫기">✕</button>
+    </header>
+    <div class="dlg__body">
+      <div class="grid2">
+        <label class="field"><span>이름</span><input type="text" id="mName" maxlength="24" required></label>
+        <label class="field"><span>직함 · 역할</span><input type="text" id="mRole" maxlength="30" placeholder="예: 수석비서"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>핸들</span><input type="text" id="mHandle" maxlength="30" placeholder="@pickle1"></label>
+        <label class="field"><span>이니셜 (2자)</span><input type="text" id="mInitials" maxlength="3" placeholder="P1"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>현재 구역</span><select id="mRoom"></select></label>
+        <label class="field"><span>상태</span><select id="mStatus"></select></label>
+      </div>
+      <label class="field"><span>진행 중인 업무 한 줄</span><input type="text" id="mTask" maxlength="80" placeholder="예: 아침 브리핑 초안 작성"></label>
+      <div class="field">
+        <span>식별 색상</span>
+        <div class="swatches" id="mColors"></div>
+      </div>
+      <p class="note note--dim">상태를 <b>회의 중</b>으로 바꾸면 대회의실 좌석으로, <b>휴식 중·자리 비움</b>이면 라운지로 이동합니다. 업무 중·온라인이면 자기 파티션 책상으로 돌아갑니다.</p>
+    </div>
+    <footer class="dlg__foot">
+      <button class="btn btn--danger" type="button" id="mDelete">명부에서 제외</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close="memberDialog">취소</button>
+      <button class="btn btn--primary" type="button" id="mSave">저장</button>
+    </footer>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
