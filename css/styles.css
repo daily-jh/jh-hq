@@ -1179,3 +1179,14 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 @media (max-width:1080px){.ava__ch img.ch--img{height:58px}}
 @media (max-width:720px){.ava__ch img.ch--img{height:46px}}
 @media (max-height:760px){.ava__ch img.ch--img{height:56px}}
+
+/* GPT UX: keep mobile input focus from triggering Safari zoom. */
+@media (max-width: 760px) {
+  .mcomposer input, .mcomposer textarea, .composer textarea, .taskadd input, .taskadd select, .field input, .field select { font-size:16px; }
+  .app { min-height:100svh; }
+  .floorwrap { width:100%; min-width:0; }
+  .floor--3d { width:100%; min-height:0; aspect-ratio:1327 / 1185; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floor--3d .ava__ch, .floor--3d .ava__bubble { animation:none !important; transition:none !important; }
+}
