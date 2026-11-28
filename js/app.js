@@ -106,12 +106,12 @@
     desk1:   { x: 64.8, y: 72.0 },   // 워크스테이션 02 의자
     desk2:   { x: 84.6, y: 68.3 },   // 워크스테이션 03 의자
     desk3:   { x: 40.0, y: 79.0 },   // 핫데스크(스탠딩) — 01 데스크 앞 통로
-    meet0:   { x: 54.6, y: 27.8 },   // 회의 테이블 머리
-    meet1:   { x: 48.4, y: 32.4 },
-    meet2:   { x: 46.4, y: 39.9 },
-    meet3:   { x: 53.0, y: 46.2 },
-    meet4:   { x: 60.2, y: 43.4 },
-    meet5:   { x: 61.4, y: 33.6 },
+    meet0:   { x: 51.9, y: 29.2 },   // 회의 테이블 위쪽 왼쪽 의자
+    meet1:   { x: 59.3, y: 30.9 },   // 위쪽 오른쪽 의자
+    meet2:   { x: 61.0, y: 37.6 },   // 오른쪽 의자
+    meet3:   { x: 59.4, y: 43.5 },   // 아래쪽 오른쪽 의자
+    meet4:   { x: 50.6, y: 45.4 },   // 아래쪽 왼쪽 의자
+    meet5:   { x: 46.2, y: 39.8 },   // 왼쪽 의자
     lounge0: { x: 86.6, y: 30.6 },   // 소파 왼쪽 쿠션
     lounge1: { x: 90.3, y: 37.4 },   // 소파 오른쪽 쿠션
     lounge2: { x: 73.8, y: 31.4 },   // 다크 암체어
@@ -249,6 +249,14 @@
   }
   function roomOf(m) { return ROOM_BY_ID[m && m.room] || ROOMS[2]; }
   function statusOf(m) { return STATUS[m && m.status] || STATUS.offline; }
+
+  /* 현재 위치: 3D 오피스 플로팅 배지와 같은 이름을 쓴다 → 명부·비서현황·지도가 한 좌표계로 읽힌다 */
+  var ZONE_LABEL = { ceo: '대표이사 임원실', strategy: '대회의실', ops: 'AI 워크스테이션', lounge: '휴식 라운지' };
+  function locOf(m) {
+    var key = (ui.seatKey && ui.seatKey[m.id]) || HOME_SEAT[m.id];
+    var zone = SEAT_ZONE[key] || (ROOM_BY_ID[m && m.room] || ROOMS[2]).zone;
+    return ZONE_LABEL[zone] || roomOf(m).ko;
+  }
 
   function renderText(text) {
     var out = esc(text);
@@ -391,7 +399,25 @@
     return pickleBody({ main: c, ink: '#0e1a24', cls: 'ch--gen' });
   }
 
+  /* 실바니안 패밀리 스타일 플로킹 미니어처 인형 (투명 PNG) — 5인 고정 캐릭터 */
+  var AVATAR_IMG = {
+    jihun:   'assets/avatar-jihun.png',
+    pickle1: 'assets/avatar-pickle1.png',
+    pickle2: 'assets/avatar-pickle2.png',
+    claude:  'assets/avatar-claude.png',
+    gpt:     'assets/avatar-gpt.png'
+  };
+
+  function charImg(m) {
+    var src = AVATAR_IMG[m && m.id];
+    if (!src) return null;
+    return '<img class="ch ch--img" src="' + src + '" alt="" aria-hidden="true" draggable="false" decoding="async">';
+  }
+
   function charSvg(m) {
+    var img = charImg(m);
+    if (img) return img;
+    /* 사용자가 추가한 멤버는 기존 인라인 SVG로 폴백 */
     var kind = CHAR_KIND[m && m.id];
     if (kind === 'ceo') return ceoSvg();
     if (kind === 'p1') return p1Svg();
@@ -904,7 +930,7 @@
   function renderRail() {
     if (!el.memberList) return;
     el.memberList.innerHTML = state.members.map(function (m) {
-      var st = statusOf(m), room = roomOf(m);
+      var st = statusOf(m), roomKo = locOf(m);
       return '<article class="mcard' + (ui.selected === m.id ? ' is-selected' : '') + '" data-id="' + esc(m.id) + '" tabindex="0">' +
         '<button class="mcard__edit" type="button" data-edit="' + esc(m.id) + '" title="프로필 편집" aria-label="' + esc(m.name) + ' 편집">✎</button>' +
         '<div class="mcard__top">' +
@@ -915,7 +941,7 @@
           '</div>' +
           '<span class="badge badge--' + st.cls + '">' + st.icon + ' ' + st.label + '</span>' +
         '</div>' +
-        '<div class="mcard__room">▸ <b>' + esc(room.ko) + '</b></div>' +
+        '<div class="mcard__room">▸ <b>' + esc(roomKo) + '</b></div>' +
         '<div class="mcard__task">' + esc(m.task || '진행 중인 업무 없음') + '</div>' +
       '</article>';
     }).join('');
@@ -1976,7 +2002,7 @@
     if (el.crewIdle) el.crewIdle.textContent = String(st.idle);
 
     el.crewGrid.innerHTML = state.members.map(function (m) {
-      var s = statusOf(m), room = roomOf(m);
+      var s = statusOf(m), roomKo = locOf(m);
       var doing = (state.tasks || []).filter(function (t) { return t.assigneeId === m.id && t.status === 'doing'; }).length;
       var quick = ['busy', 'meeting', 'idle', 'away'].map(function (k) {
         return '<button type="button" data-set-status="' + k + '" data-member="' + esc(m.id) + '" class="' + (m.status === k ? 'is-on' : '') + '" title="' + esc(STATUS[k].label) + '(으)로 변경">' +
@@ -1990,7 +2016,7 @@
         '</div>' +
         '<dl class="ccard__rows">' +
           '<div><dt>현재 작업</dt><dd>' + esc(m.task || '진행 중인 업무 없음') + '</dd></div>' +
-          '<div><dt>현재 위치</dt><dd>' + esc(room.ko) + '</dd></div>' +
+          '<div><dt>현재 위치</dt><dd>' + esc(roomKo) + '</dd></div>' +
           '<div><dt>마지막 업데이트</dt><dd>' + esc(relTime(m.updatedAt)) + ' · ' + esc(fmtTime(m.updatedAt)) + '</dd></div>' +
           '<div><dt>오늘 메시지 · 업무</dt><dd>' + (counts[m.id] || 0) + '건 · 진행 ' + doing + '</dd></div>' +
         '</dl>' +

@@ -216,8 +216,12 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 .stat__v{font-size:13.5px;font-weight:800;font-family:var(--mono);letter-spacing:-.02em}
 .legend{display:flex;gap:10px;font-size:9px;color:var(--dim);flex-wrap:wrap;width:100%;padding-top:2px}
 .legend span{display:inline-flex;align-items:center;gap:4px}
-.lg{width:5px;height:5px;border-radius:50%}
-.lg--busy{background:var(--gold)}.lg--meeting{background:var(--blue)}.lg--idle{background:var(--mint)}.lg--away{background:var(--slate)}
+.lg{width:6px;height:6px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.lg--busy{background:var(--gold);box-shadow:0 0 6px rgba(231,198,127,.75)}
+.lg--meeting{background:var(--blue);box-shadow:0 0 6px rgba(122,167,255,.75)}
+.lg--idle{background:var(--mint);box-shadow:0 0 6px rgba(95,227,174,.75)}
+.legend .lg--away{box-shadow:0 0 6px rgba(157,176,201,.9),0 0 0 1px rgba(255,255,255,.2)}
+.legend span.is-away{color:#b9c8dc}
 
 /* ── 한 층 오피스 ── */
 .floor{
@@ -1102,3 +1106,33 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   .meeting__people{gap:6px}
   .mperson{width:38px}
 }
+
+/* ==========================================================================
+   실바니안 패밀리 스타일 캐릭터 아바타 (투명 PNG)
+   · 5인 고정 캐릭터는 assets/avatar-{id}.png 인형 이미지를 쓰고,
+     사용자가 추가한 멤버는 기존 인라인 SVG(.ch)로 폴백한다.
+   ========================================================================== */
+.ch--img{
+  display:block;width:auto;max-width:none;object-fit:contain;
+  user-select:none;-webkit-user-drag:none;pointer-events:none;
+}
+.ava__ch img.ch--img{margin:0 auto;height:64px}
+
+/* 카드 · 채팅 · 명부 등 작은 아바타 박스: 박스 높이에 맞춰 인형 전체가 보이게 */
+.mcard__ava img.ch--img{height:38px}
+.msg__ava img.ch--img{height:29px}
+.tcard__who img.ch--img{height:17px}
+.mperson__ch img.ch--img{height:29px}
+.mrow__ava img.ch--img{height:20px}
+.ccard__ava img.ch--img{height:36px}
+.qrow__ava img.ch--img{height:29px}
+.mcard2__ava img.ch--img{height:19px}
+
+/* 3D 오피스: 바닥 폭에 맞춰 함께 줄어드는 인형 높이(--avaW × 1.4) */
+.floor--3d .ava__ch img.ch--img{height:calc(var(--avaW,36px) * 1.4)}
+.floor--3d .ava__ch{filter:drop-shadow(0 8px 9px rgba(0,0,0,.55))}
+
+@media (max-width:1500px){.ava__ch img.ch--img{height:60px}}
+@media (max-width:1080px){.ava__ch img.ch--img{height:58px}}
+@media (max-width:720px){.ava__ch img.ch--img{height:46px}}
+@media (max-height:760px){.ava__ch img.ch--img{height:56px}}

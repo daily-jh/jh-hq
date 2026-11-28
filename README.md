@@ -4,7 +4,8 @@
 
 **한 층짜리 대기업 본사 오피스**를 무대로 한 합동 AI 비서실 웹 프로토타입입니다.
 김지훈 대표와 피클 1·2, Claude·GPT가 **3D 아이소메트릭 오피스**의 각자 의자·회의실 테이블·라운지 소파에
-올라가 상태·채팅·업무를 공유합니다. 캐릭터는 인라인 SVG로 그린 ㅍ 모양 마스코트입니다.
+올라가 상태·채팅·업무를 공유합니다. 캐릭터는 실바니안 패밀리 스타일의 폭신한 플로킹 미니어처 동물 인형(투명 PNG)이고,
+사용자가 추가한 멤버는 인라인 SVG ㅍ 마스코트로 폴백합니다.
 
 - 빌드 도구 없음 — 순수 HTML / CSS / JS (GitHub Pages 에 디렉터리째 올리면 바로 동작)
 - 저장소 없이 열자마자 시연되는 **로컬 데모 모드**
@@ -108,14 +109,18 @@ python3 -m http.server 8000
 
 | 멤버 | 캐릭터 |
 | --- | --- |
-| 김지훈 (`jihun`) | 다크 네이비 정장 + 골드 넥타이의 귀여운 SD 대표님 |
-| 피클 1 (`pickle1`) | 민트/에메랄드 `ㅍ` 몸체, 반짝이는 눈, 헤드셋 + 넥타이 |
-| 피클 2 (`pickle2`) | 스카이블루 `ㅍ` 몸체, 동그란 안경 + 서류 뭉치 |
-| Claude (`claude`) | 테라코타/코랄 톤 AI 동료, 둥근 안경 + 노트북 |
-| GPT (`gpt`) | 틸/민트 톤 AI 동료, 헤드셋 + `</>` 코드 포인트 |
+| 김지훈 (`jihun`) | `assets/avatar-jihun.png` — 네이비 정장·넥타이의 리트리버 대표님 |
+| 피클 1 (`pickle1`) | `assets/avatar-pickle1.png` — 민트 재킷 + 헤드셋의 하얀 아기 토끼 수석비서 |
+| 피클 2 (`pickle2`) | `assets/avatar-pickle2.png` — 스카이블루 니트 + 동그란 안경의 아기 곰 전략비서 |
+| Claude (`claude`) | `assets/avatar-claude.png` — 코랄 스웨터에 책을 든 아기 여우 (리서치·기획) |
+| GPT (`gpt`) | `assets/avatar-gpt.png` — 틸 자켓 + 헤드폰의 아기 고양이 (분석·개발) |
 
 캐릭터 아래에 이름표, 위에 상태 말풍선(💻 업무 중 / 🗣️ 회의 중 / ☕ 휴식 중 / ✨ 온라인 / 🚶 자리 비움)이 붙습니다.
 이니셜 원형·사각 배지는 쓰지 않습니다(명부 카드·채팅 아바타도 같은 캐릭터).
+
+- 5인 아바타는 **흰 배경으로 생성한 인형 이미지를 잘라낸 투명 PNG**입니다(`assets/raw/cutout.py`: 테두리 플러드필 + 실루엣 소프트 매트 + 흰 프린지 언프리멀티플라이).
+- 표시 크기는 컨테이너별 CSS 높이 규칙(`.ch--img`)으로 맞춥니다. 3D 맵에서는 `--avaW × 1.4` 로 바닥 폭에 따라 함께 줄어듭니다.
+- 사용자 추가 멤버(`id` 가 위 5종이 아님)는 기존 인라인 SVG 캐릭터로 그려집니다.
 
 ### 좌석 · 움직임
 
@@ -298,8 +303,8 @@ Tailscale 등 사설 주소로 접속할 때는 브라우저가 사설 DNS를 �
 | 비활성 탭 | `document.hidden` 11초 동안 요청 0회, 복귀 직후 1회 즉시 조회 |
 | 키 보안 | 입력 키가 DOM/소스에 없음, `localStorage`(`pickle-hq:config:v1`)에만 저장 |
 
-스크린샷: `docs/preview-desktop.png` · `docs/preview-meeting.png` · `docs/preview-board.png` ·
-`docs/preview-crew.png` · `docs/preview-quota.png` · `docs/preview-db-modal.png` · `docs/preview-mobile.png`
+스크린샷: `docs/preview-desktop.png` · `docs/preview-plan.png` · `docs/preview-meeting.png` · `docs/preview-board.png` ·
+`docs/preview-crew.png` · `docs/preview-quota.png` · `docs/preview-db-modal.png` · `docs/preview-chat.png` · `docs/preview-mobile.png`
 
 ## 8. 다음 단계 후보
 
