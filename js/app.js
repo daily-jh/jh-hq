@@ -2040,7 +2040,7 @@
     el.crewGrid.innerHTML = state.members.map(function (m) {
       var s = statusOf(m), roomKo = locOf(m);
       var doing = (state.tasks || []).filter(function (t) { return t.assigneeId === m.id && t.status === 'doing'; }).length;
-      var quick = ['busy', 'meeting', 'idle', 'away'].map(function (k) {
+      var quick = ['busy', 'approval', 'meeting', 'idle', 'away'].map(function (k) {
         return '<button type="button" data-set-status="' + k + '" data-member="' + esc(m.id) + '" class="' + (m.status === k ? 'is-on' : '') + '" title="' + esc(STATUS[k].label) + '(으)로 변경">' +
           STATUS[k].icon + ' ' + STATUS[k].label + '</button>';
       }).join('');
