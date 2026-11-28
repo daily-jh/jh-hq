@@ -665,25 +665,27 @@
 
     /* AI 오퍼레이션 존 — 개인 파티션 워크스테이션 4석 */
     var ops = $('[data-furn="ops"]');
-    for (var i = 0; i < 4; i++) {
-      var ws = document.createElement('div');
-      ws.className = 'ws';
-      ws.dataset.desk = String(i);
-      ws.style.left = (i * 25 + 0.7) + '%';
-      ws.style.top = '11%';
-      ws.style.width = '23.6%';
-      ws.style.height = '85%';
-      ws.innerHTML =
-        '<div class="ws__panel"></div>' +
-        '<div class="ws__plate"><b></b><i>WORKSTATION 0' + (i + 1) + '</i></div>' +
-        '<div class="ws__mon ws__mon--l"><span></span></div>' +
-        '<div class="ws__mon ws__mon--r"><span></span></div>' +
-        '<div class="ws__desk"></div>' +
-        '<div class="ws__lamp"><i></i></div>' +
-        '<div class="ws__cab"><b></b><b></b></div>' +
-        '<div class="ws__chair"></div>' +
-        '<div class="ws__mat"></div>';
-      ops.appendChild(ws);
+    if (ops) {
+      for (var i = 0; i < 4; i++) {
+        var ws = document.createElement('div');
+        ws.className = 'ws';
+        ws.dataset.desk = String(i);
+        ws.style.left = (i * 25 + 0.7) + '%';
+        ws.style.top = '11%';
+        ws.style.width = '23.6%';
+        ws.style.height = '85%';
+        ws.innerHTML =
+          '<div class="ws__panel"></div>' +
+          '<div class="ws__plate"><b></b><i>WORKSTATION 0' + (i + 1) + '</i></div>' +
+          '<div class="ws__mon ws__mon--l"><span></span></div>' +
+          '<div class="ws__mon ws__mon--r"><span></span></div>' +
+          '<div class="ws__desk"></div>' +
+          '<div class="ws__lamp"><i></i></div>' +
+          '<div class="ws__cab"><b></b><b></b></div>' +
+          '<div class="ws__chair"></div>' +
+          '<div class="ws__mat"></div>';
+        ops.appendChild(ws);
+      }
     }
   }
 
