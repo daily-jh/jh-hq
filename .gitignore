@@ -1,2 +1,6 @@
 # 생성 원본(흰 배경) — cutout.py로 투명 PNG를 만든다
 assets/raw/*.png
+
+__pycache__/
+*.pyc
+office/workspace/.sync_cache.json
