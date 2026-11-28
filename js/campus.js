@@ -8,11 +8,11 @@
     [16, 61], [21, 57], [26, 61], [18, 69], [23, 68], [28, 63]
   ];
   var LOUNGE_SPOTS = [
-    [68, 67], [74, 72], [81, 75], [64, 79], [71, 83], [84, 60]
+    [71, 69], [77, 73], [65, 78], [72, 82], [83, 61], [85, 68]
   ];
 
   var ZONES = [
-    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[24.5, 28]] },
+    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[22.5, 25]] },
     { id: 'meeting', label: '대회의실', members: [], seats: MEETING_SPOTS },
     { id: 'desks', label: '6계정 데스크', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[39, 36], [48, 30], [57, 25], [47, 51], [56, 45], [65, 39]] },
     { id: 'lounge', label: '라운지', members: [], seats: LOUNGE_SPOTS }
@@ -20,6 +20,7 @@
 
   var selected = 'all';
   var activeActorId = null;
+  var lastKey = '';
 
   function timeMood() {
     var h = new Date().getHours();
@@ -55,8 +56,14 @@
     });
   }
 
-  function render() {
+  function render(force) {
     var actors = readActors();
+    var mood = timeMood();
+    var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + actors.map(function (a) {
+      return a.id + ':' + a.status + ':' + a.speech;
+    }).join(',');
+    if (!force && key === lastKey) return;
+    lastKey = key;
     view.replaceChildren();
 
     var nav = document.createElement('div');
@@ -67,7 +74,7 @@
       t.className = 'btn btn--sm';
       t.textContent = pair[1];
       t.setAttribute('aria-pressed', String(pair[0] === selected));
-      t.onclick = function () { selected = pair[0]; render(); };
+      t.onclick = function () { selected = pair[0]; render(true); };
       nav.append(t);
     });
     view.append(nav);
@@ -155,7 +162,7 @@
     old.hidden = on;
     btn.setAttribute('aria-expanded', String(on));
     btn.textContent = on ? '기존 1층 맵' : '통유리 오피스';
-    if (on) render();
+    if (on) render(true);
     else window.dispatchEvent(new Event('resize'));
   };
 
@@ -169,5 +176,5 @@
     }).observe(actorsEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'data-seat'] });
   }
 
-  if (!view.hidden) render();
+  if (!view.hidden) render(true);
 })();

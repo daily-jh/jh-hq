@@ -1241,6 +1241,7 @@ html:not([data-theme="dark"]) .stage__foot{color:#53645e}
 .campus-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .campus-tabs [aria-pressed=true]{outline:2px solid var(--mint)}
 .campus-stage{position:relative;width:100%;aspect-ratio:3/2;border-radius:14px;overflow:hidden;border:1px solid var(--line-2);background:#f6f7f4}
+.campus-tabs .btn{min-height:36px;padding:6px 11px}
 .campus-canvas{position:relative;width:100%;height:100%;transform-origin:50% 50%;transition:transform .38s cubic-bezier(.22,1,.36,1)}
 .campus-stage[data-zone="ceo"] .campus-canvas{transform-origin:22% 24%;transform:scale(1.65)}
 .campus-stage[data-zone="meeting"] .campus-canvas{transform-origin:18% 66%;transform:scale(1.65)}
