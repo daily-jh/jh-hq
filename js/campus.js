@@ -24,9 +24,9 @@
   ];
 
   var ZONES = [
-    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[21.2, 26.5]] },
+    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[21.4, 29.0]] },
     { id: 'meeting', label: '대회의실', members: [], seats: MEETING_SPOTS },
-    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[33.0, 48.0], [41.0, 43.0], [49.5, 38.0], [47.5, 59.5], [55.5, 54.0], [64.0, 49.0]] },
+    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[34.2, 50.8], [42.0, 45.8], [50.4, 40.8], [48.6, 62.2], [56.6, 56.8], [64.8, 51.8]] },
     { id: 'lounge', label: '라운지', members: [], seats: LOUNGE_SPOTS }
   ];
 
@@ -195,10 +195,11 @@
             if (det && det.focus) det.focus({ preventScroll: true });
           };
 
-          if (m.speech && (activeActorId === m.id || m.id === 'jihun')) {
+          if ((m.speech || (m.status === 'busy' && m.task && m.task !== '등록된 업무가 없습니다.')) && (activeActorId === m.id || m.id === 'jihun' || m.status === 'busy')) {
             var bubble = document.createElement('span');
             bubble.className = 'campus-actor__speech';
-            bubble.textContent = m.speech;
+            var rawText = m.speech || ('🔧 ' + m.task);
+            bubble.textContent = rawText.length > 20 ? rawText.slice(0, 19) + '…' : rawText;
             actor.append(bubble);
           }
 
