@@ -1318,4 +1318,4 @@ html:not([data-theme="dark"]) .stage__foot{color:#53645e}
 @keyframes campusIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
 .campus-actor{transition:left 1.1s cubic-bezier(.22,.61,.36,1),top 1.1s cubic-bezier(.22,.61,.36,1)}
 .campus-actor--room .campus-actor__img{width:clamp(42px,6.5vw,76px)!important}
-.campus-canvas--room{aspect-ratio:1/1;max-height:560px;margin:0 auto}
+.campus-canvas--room{aspect-ratio:1536/1280;width:100%;margin:0 auto}

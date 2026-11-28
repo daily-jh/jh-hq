@@ -214,7 +214,8 @@
           if (det && det.focus) det.focus({ preventScroll: true });
         };
 
-        if (m.speech || (m.status === 'busy' && m.task && m.task !== '등록된 업무가 없습니다.')) {
+        var isMobileRoom = window.innerWidth <= 760;
+        if ((activeActorId === m.id && (m.speech || m.task)) || (!isMobileRoom && m.id === 'jihun' && m.speech)) {
           var bubble = document.createElement('span');
           bubble.className = 'campus-actor__speech';
           var rawText = m.speech || ('🔧 ' + m.task);
@@ -395,19 +396,46 @@
 
   if (!view.hidden) render(true);
 
+  function updateCollabPositions() {
+    if (selected !== 'all') return;
+    var canvas = view.querySelector('.campus-canvas');
+    if (!canvas) return;
+    var actors = readActors();
+    var seatLookup = {};
+    ZONES.forEach(function (zone) {
+      var list = zoneMembers(zone, actors);
+      list.forEach(function (m, idx) {
+        var seatIndex = zone.members.length ? zone.members.indexOf(m.id) : idx;
+        seatLookup[m.id] = zone.seats[seatIndex % zone.seats.length];
+      });
+    });
+    canvas.querySelectorAll('.campus-actor').forEach(function (el) {
+      var id = el.dataset.id;
+      var spot = seatLookup[id];
+      if (!spot) return;
+      var isCollab = collabPeer && collabPeer.fromId === id && seatLookup[collabPeer.toId];
+      if (isCollab) {
+        el.style.left = (seatLookup[collabPeer.toId][0] + 4.5) + '%';
+        el.style.top = (seatLookup[collabPeer.toId][1] + 2.5) + '%';
+      } else {
+        el.style.left = spot[0] + '%';
+        el.style.top = spot[1] + '%';
+      }
+    });
+  }
+
   setInterval(function () {
     if (document.hidden || view.hidden || selected !== 'all') return;
     var active = readActors().filter(function (a) { return a.status === 'busy' || a.status === 'online'; });
     if (active.length < 2) { collabPeer = null; return; }
     if (collabPeer) {
       collabPeer = null;
-      render(true);
     } else {
       var from = active[Math.floor(Math.random() * active.length)];
       var others = active.filter(function (a) { return a.id !== from.id; });
       var to = others[Math.floor(Math.random() * others.length)];
       collabPeer = { fromId: from.id, toId: to.id };
-      render(true);
     }
+    updateCollabPositions();
   }, 9000);
 })();
