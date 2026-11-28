@@ -1298,3 +1298,6 @@ html:not([data-theme="dark"]) .stage__foot{color:#53645e}
 .campus-actor__img{width:clamp(16px,2.1vw,26px)!important;height:auto!important;filter:saturate(.95) drop-shadow(0 3px 4px rgba(32,24,14,.24))}
 .campus-stage[data-mood="night"] .campus-actor__img{filter:brightness(.84) contrast(1.06) sepia(.08) drop-shadow(0 4px 7px rgba(0,0,0,.65))}
 @media(max-width:760px){.campus-room-label{padding:2px 6px;font-size:8.5px}.campus-actor__tag{font-size:7.8px!important;padding:1px 3.5px!important}}
+
+.review-actions:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.review-actions button{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg-1);color:var(--text);font:inherit;cursor:pointer}

@@ -624,6 +624,7 @@
     doc.tasks = (doc.tasks || []).map(function (t) {
       return {
         id: t.id || uid(), title: t.title || '업무', assigneeId: t.assigneeId || '',
+        review: t.review || null,
         status: ['todo', 'doing', 'done'].indexOf(t.status) >= 0 ? t.status : 'todo',
         createdAt: t.createdAt || nowIso(), updatedAt: t.updatedAt || nowIso()
       };
@@ -1124,6 +1125,15 @@
 
   /* 보드 */
   function renderBoard() {
+    var counts = {todo: 0, doing: 0, queue: 0, done: 0};
+    state.tasks.forEach(function (task) {
+      counts[task.review && task.review.stage === 'pending' ? 'queue' : task.status]++;
+    });
+    document.querySelectorAll('.office-pipe').forEach(function (bar) {
+      bar.textContent = ['접수 ' + counts.todo, '진행 ' + counts.doing,
+        HQDB.getMode() !== 'local' ? '결재함 미연동' : '결재함 ' + counts.queue,
+        '완료 ' + counts.done].join('  →  ');
+    });
     var html = boardMarkup();
     if (el.board) el.board.innerHTML = html;
     if (el.boardWide) el.boardWide.innerHTML = html;
@@ -1139,6 +1149,34 @@
     if (el.workDone) el.workDone.textContent = String(c.done);
   }
 
+  function reviewActions(t) {
+    if (HQDB.getMode() !== 'local' || t.status !== 'doing') return '';
+    if (t.review && t.review.stage === 'pending') {
+      return '<button type="button" data-act="approve">승인</button><button type="button" data-act="reject">반려</button>';
+    }
+    return '<button type="button" data-act="submit">결재 상신</button>';
+  }
+
+  function reviewTask(task, action) {
+    if (HQDB.getMode() !== 'local' || task.status !== 'doing') return;
+    var review = task.review || { version: 0 };
+    if ((action === 'submit') === (review.stage === 'pending')) return;
+    var reason = '';
+    if (action === 'reject') {
+      reason = (window.prompt('수정이 필요한 내용을 입력해 주세요.') || '').trim();
+      if (!reason) return;
+    }
+    commit(function () {
+      var version = review.version + (action === 'submit' ? 1 : 0);
+      var stage = {submit: 'pending', approve: 'approved', reject: 'rejected'}[action];
+      task.review = {version: version, stage: stage, reason: reason};
+      if (action === 'approve') task.status = 'done';
+      task.updatedAt = nowIso();
+      pushActivity(state, 'task', task.title + ' v' + version + ' · ' +
+        {submit: '결재 상신', approve: '승인', reject: '반려'}[action] + (reason ? ' · ' + reason : ''));
+    });
+  }
+
   function boardMarkup() {
     return LANES.map(function (lane) {
       var tasks = state.tasks.filter(function (t) { return t.status === lane.id; });
@@ -1151,6 +1189,8 @@
                  '<span class="tcard__name">' + esc(m.name) + '</span>'
                : '<span class="tcard__name">담당 미정</span>') +
           '</div>' +
+          (t.review ? '<small>v' + esc(String(t.review.version)) + ' · ' + esc(({pending:'결재 대기',approved:'승인',rejected:'반려',reopened:'재개'})[t.review.stage] || '') + ' ' + esc(t.review.reason || '') + '</small>' : '') +
+          '<div class="review-actions">' + reviewActions(t) + '</div>' +
           '<div class="tcard__actions">' +
             (lane.id !== 'todo' ? '<button type="button" data-act="back" title="이전 단계" aria-label="이전 단계">‹</button>' : '') +
             (lane.id !== 'done' ? '<button type="button" data-act="next" title="다음 단계" aria-label="다음 단계">›</button>' : '') +
@@ -1585,10 +1625,12 @@
     if (!status || LANES.every(function (l) { return l.id !== status; })) return;
     var task = state.tasks.filter(function (t) { return t.id === id; })[0];
     if (!task || task.status === status) return;
+    if (task.review && (task.review.stage === 'pending' || (task.review.stage === 'rejected' && status === 'done'))) { toast('결재 대기 중입니다. 승인 또는 반려를 선택해 주세요.'); return; }
     var laneLabel = (LANES.filter(function (l) { return l.id === status; })[0] || {}).label || status;
     commit(function (s) {
       var t = s.tasks.filter(function (x) { return x.id === id; })[0];
       if (!t) return;
+      if (t.review && t.review.stage === 'approved') t.review = {version: t.review.version, stage: 'reopened'};
       t.status = status;
       t.updatedAt = nowIso();
       pushActivity(s, 'task', '업무가 ' + laneLabel + '(으)로 이동 · ' + t.title);
@@ -2309,7 +2351,8 @@
       var task = state.tasks.filter(function (t) { return t.id === card.dataset.task; })[0];
       if (!task) return;
       var act = btn.dataset.act;
-      if (act === 'next') moveTask(task.id, task.status === 'todo' ? 'doing' : 'done');
+      if (['submit','approve','reject'].includes(act)) reviewTask(task, act);
+      else if (act === 'next') moveTask(task.id, task.status === 'todo' ? 'doing' : 'done');
       else if (act === 'back') moveTask(task.id, task.status === 'done' ? 'doing' : 'todo');
       else if (act === 'del') removeTask(task.id);
     });
