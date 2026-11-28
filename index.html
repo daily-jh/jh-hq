@@ -82,7 +82,7 @@
       <span class="modebar__tx"><b>메모</b><i>MEMO</i></span>
     </button>
     <span class="modebar__sp"></span>
-    <span class="modebar__hint" aria-hidden="true">합동 비서실 <b>13인</b> · 실시간</span>
+    <span class="modebar__hint" aria-hidden="true">합동 비서실 <b>6계정·대표</b> · 실시간</span>
   </nav>
 
   <!-- ───────────────────────── LAYOUT ───────────────────────── -->
@@ -247,7 +247,7 @@
       <div class="stage__head">
         <div class="stage__title">
           <h1>비서현황</h1>
-          <p>SECRETARIAT STATUS · 13 MEMBERS</p>
+          <p>SECRETARIAT STATUS · 7 MEMBERS</p>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">가동</span><span class="stat__v" id="crewActive">–</span></div>
@@ -293,7 +293,7 @@
       </div>
       <div class="memo">
         <form class="memo__form" id="memoForm" autocomplete="off">
-          <textarea id="memoInput" rows="3" maxlength="600" placeholder="비서실 공유 메모 — 지훈 님과 13인이 함께 보는 짧은 메모 (Ctrl+Enter 저장)"></textarea>
+          <textarea id="memoInput" rows="3" maxlength="600" placeholder="비서실 공유 메모 — 지훈 님과 6계정이 함께 보는 짧은 메모 (Ctrl+Enter 저장)"></textarea>
           <div class="memo__row">
             <label class="sender">남기는 사람 <select id="memoSender"></select></label>
             <span class="spacer"></span>
@@ -467,9 +467,9 @@
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
 <script src="js/db.js?v=3"></script>
-<script src="js/app.js?v=21"></script>
+<script src="js/app.js?v=22"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
 </script>
-<script src="js/campus.js?v=3"></script></body>
+<script src="js/campus.js?v=4"></script></body>
 </html>
