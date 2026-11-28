@@ -5,10 +5,10 @@
   if (!btn || !view || !old) return;
 
   var MEETING_SPOTS = [
-    [48.0, 25.0], [52.5, 22.5], [56.5, 26.0], [49.0, 31.5], [54.0, 32.5], [58.0, 29.5]
+    [61.0, 22.0], [71.0, 19.5], [80.0, 22.0], [61.0, 32.5], [71.0, 35.0], [80.0, 32.5]
   ];
   var LOUNGE_SPOTS = [
-    [72.0, 62.0], [76.5, 65.5], [64.5, 73.0], [71.0, 77.0], [67.0, 67.0], [79.0, 70.0]
+    [76.5, 62.5], [83.0, 62.5], [86.5, 69.0], [73.5, 74.0], [78.5, 76.5], [85.5, 76.5]
   ];
 
   var ROOM_VIEWS = {
@@ -47,21 +47,16 @@
   var collabPeer = null; // { fromId, toId } when sharing work
 
   var ROOM_LABELS = [
-    { zone: 'ceo', text: '대표실', pos: [14.5, 16.0] },
-    { zone: 'meeting', text: '회의실', pos: [52.5, 17.0] },
-    { zone: 'desks', text: '운영총괄', pos: [30.5, 39.5] },
-    { zone: 'desks', text: '시스템실', pos: [38.5, 34.5] },
-    { zone: 'desks', text: 'QA검수실', pos: [47.0, 29.5] },
-    { zone: 'desks', text: '기술개발실', pos: [45.0, 51.0] },
-    { zone: 'desks', text: '문서혁신실', pos: [53.0, 45.5] },
-    { zone: 'desks', text: '전략연구실', pos: [61.5, 40.5] },
-    { zone: 'lounge', text: '라운지', pos: [81.5, 56.5] }
+    { zone: 'ceo', text: '대표실', pos: [17.0, 10.0] },
+    { zone: 'meeting', text: '회의실', pos: [60.0, 10.0] },
+    { zone: 'desks', text: '업무존', pos: [14.0, 41.0] },
+    { zone: 'lounge', text: '라운지', pos: [74.0, 52.0] }
   ];
 
   var ZONES = [
-    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[21.4, 29.0]] },
+    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[25.5, 29.0]] },
     { id: 'meeting', label: '대회의실', members: [], seats: MEETING_SPOTS },
-    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[34.2, 50.8], [42.0, 45.8], [50.4, 40.8], [48.6, 62.2], [56.6, 56.8], [64.8, 51.8]] },
+    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[20.0, 52.0], [36.0, 52.0], [52.0, 52.0], [20.0, 72.0], [36.0, 72.0], [52.0, 72.0]] },
     { id: 'lounge', label: '라운지', members: [], seats: LOUNGE_SPOTS }
   ];
 
@@ -249,8 +244,8 @@
 
       var bg = document.createElement('img');
       bg.className = 'campus-bg';
-      bg.src = mood === 'night' ? 'assets/office-panoramic-night.png?v=3' : 'assets/office-panoramic.png?v=3';
-      bg.alt = '통유리 시티뷰 단층 오피스 — 대표실 · 대회의실 · 업무별 6인 파티션 · 소파 라운지';
+      bg.src = 'assets/office-v34-day.png?v=1';
+      bg.alt = '밝은 3D 아이소메트릭 오피스 — 대표실 · 대회의실 · 6인 업무존 · 라운지';
       canvas.append(bg);
 
       ROOM_LABELS.forEach(function (rm) {
@@ -298,11 +293,12 @@
             if (det && det.focus) det.focus({ preventScroll: true });
           };
 
-          if (isCollab || ((m.speech || (m.status === 'busy' && m.task && m.task !== '등록된 업무가 없습니다.')) && (activeActorId === m.id || m.id === 'jihun' || m.status === 'busy'))) {
+          var isMobile = window.innerWidth <= 760;
+          if (isCollab || (activeActorId === m.id && (m.speech || m.task)) || (!isMobile && m.id === 'jihun' && m.speech)) {
             var bubble = document.createElement('span');
             bubble.className = 'campus-actor__speech';
             var rawText = isCollab ? '📋 업무 공유 중' : (m.speech || ('🔧 ' + m.task));
-            bubble.textContent = rawText.length > 20 ? rawText.slice(0, 19) + '…' : rawText;
+            bubble.textContent = rawText.length > 18 ? rawText.slice(0, 17) + '…' : rawText;
             actor.append(bubble);
           }
 
