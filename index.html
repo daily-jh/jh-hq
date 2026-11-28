@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PICKLE CORP. · AI 비서실 (HQ)</title>
-<meta name="description" content="PICKLE CORP. HQ — 한 층짜리 대기업 본사 오피스에 피클 1·2와 Claude·GPT가 함께 근무하는 합동 AI 비서실 웹 프로토타입. 캐릭터가 회의실·라운지·자기 자리로 움직이며 상태를 공유합니다.">
+<meta name="description" content="PICKLE CORP. HQ — 3D 아이소메트릭 오피스에 피클 1·2와 Claude·GPT가 함께 근무하는 합동 AI 비서실. 오피스 맵·회의실·작업실·비서현황·AI 한도·메모 6개 탭, 캐릭터가 좌석을 오가며 상태를 공유합니다.">
 <meta name="theme-color" content="#080b12">
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:title" content="PICKLE CORP. · AI 비서실">
-<meta property="og:description" content="한 층 오피스 컨셉의 합동 AI 비서실 — 캐릭터가 자리·회의실·라운지를 오가며 실시간 상태·채팅·업무를 공유합니다">
+<meta property="og:description" content="3D 오피스 컨셉의 합동 AI 비서실 — 캐릭터가 자리·회의실·라운지를 오가며 실시간 상태·채팅·업무를 공유합니다">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 </head>
 <body>
-<div class="app">
+<div class="app" id="app" data-view="map">
 
   <!-- ───────────────────────── HEADER ───────────────────────── -->
   <header class="topbar">
@@ -55,11 +55,41 @@
     </div>
   </header>
 
+  <!-- ───────────────────────── 6 TABS ───────────────────────── -->
+  <nav class="modebar" id="modebar" role="tablist" aria-label="비서실 화면 전환">
+    <button class="modebar__btn is-active" type="button" role="tab" aria-selected="true" data-view="map">
+      <span class="modebar__ico" aria-hidden="true">🏙️</span>
+      <span class="modebar__tx"><b>오피스 맵</b><i>OFFICE MAP</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="meeting">
+      <span class="modebar__ico" aria-hidden="true">🗣️</span>
+      <span class="modebar__tx"><b>회의실</b><i>MEETING</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="work">
+      <span class="modebar__ico" aria-hidden="true">🗂️</span>
+      <span class="modebar__tx"><b>작업실</b><i>WORKROOM</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="crew">
+      <span class="modebar__ico" aria-hidden="true">👥</span>
+      <span class="modebar__tx"><b>비서현황</b><i>SECRETARIAT</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="quota">
+      <span class="modebar__ico" aria-hidden="true">📊</span>
+      <span class="modebar__tx"><b>AI 한도</b><i>USAGE</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="memo">
+      <span class="modebar__ico" aria-hidden="true">📝</span>
+      <span class="modebar__tx"><b>메모</b><i>MEMO</i></span>
+    </button>
+    <span class="modebar__sp"></span>
+    <span class="modebar__hint" aria-hidden="true">합동 비서실 <b>5인</b> · 실시간</span>
+  </nav>
+
   <!-- ───────────────────────── LAYOUT ───────────────────────── -->
-  <main class="layout">
+  <main class="layout" id="layout" data-view="map">
 
     <!-- LEFT : 명부 -->
-    <aside class="rail" aria-label="임원 및 비서 명부">
+    <aside class="rail" id="rail" aria-label="임원 및 비서 명부">
       <div class="rail__head">
         <div>
           <h2>임원 · 비서 명부</h2>
@@ -80,15 +110,19 @@
       </div>
     </aside>
 
-    <!-- CENTER : 오피스 맵 -->
-    <section class="stage" aria-label="본사 오피스 평면도">
+    <!-- ═══════════ VIEW 1 : 오피스 맵 ═══════════ -->
+    <section class="stage view" id="viewMap" data-view="map" aria-label="본사 오피스 맵">
       <div class="stage__head">
         <div class="stage__title">
-          <h1>본사 오피스 평면도</h1>
-          <p>HEADQUARTERS FLOOR PLAN · 42F</p>
+          <h1>본사 오피스 <span class="hpill">3D</span></h1>
+          <p>HEADQUARTERS · 42F · EAST WING</p>
         </div>
         <div class="stage__tools">
-          <button class="btn btn--sm btn--meet" id="meetingBtn" type="button" title="전원을 대회의실로 부릅니다">
+          <div class="mode-toggle" id="mapModeToggle" role="group" aria-label="지도 보기 방식">
+            <button type="button" data-mapmode="3d" class="is-on" title="3D 아이소메트릭 오피스">3D 오피스</button>
+            <button type="button" data-mapmode="plan" title="CSS 도면 뷰">도면 뷰</button>
+          </div>
+          <button class="btn btn--sm btn--meet" data-meeting-btn type="button" title="전원을 대회의실로 부릅니다">
             <span class="btn__ico" aria-hidden="true">🗣️</span><span class="btn__label">회의 소집</span>
           </button>
         </div>
@@ -105,57 +139,69 @@
         </div>
       </div>
 
-      <!-- 한 층 오피스 (구역이 하나의 바닥에 연결) -->
-      <div class="floor" id="floor">
-        <div class="floor__slab" aria-hidden="true"></div>
+      <!-- 3D 오피스 / 도면 뷰 (같은 좌표계 위에 캐릭터가 올라간다) -->
+      <div class="floorwrap">
+        <div class="floor floor--3d" id="floor">
+          <div class="floor3d" id="floor3d">
+            <img class="floor3d__img" id="officeImg" src="assets/office-3d.png" alt="3D 아이소메트릭 오피스 — 대표이사 임원실 · 대회의실 · 휴식 라운지 · AI 워크스테이션" draggable="false">
+            <div class="badges" id="badges3d"></div>
+            <span class="floor3d__glow" aria-hidden="true"></span>
+          </div>
 
-        <section class="zone zone--ceo" data-zone="ceo">
-          <header class="zone__head">
-            <span class="zone__no">01</span>
-            <div class="zone__label"><h3>CEO OFFICE</h3><p>대표이사 임원실</p></div>
-            <span class="zone__n" data-count="ceo">0</span>
-          </header>
-          <div class="zone__furn" data-furn="ceo"></div>
-          <span class="zone__code">42F-E-01</span>
-        </section>
+          <div class="plan" id="plan">
+            <div class="floor__slab" aria-hidden="true"></div>
 
-        <section class="zone zone--strategy" data-zone="strategy">
-          <header class="zone__head">
-            <span class="zone__no">02</span>
-            <div class="zone__label"><h3>STRATEGY &amp; MEETING</h3><p>대회의실</p></div>
-            <span class="zone__n" data-count="strategy">0</span>
-          </header>
-          <div class="zone__furn" data-furn="strategy"></div>
-          <span class="zone__code">42F-E-02</span>
-        </section>
+            <section class="zone zone--ceo" data-zone="ceo">
+              <header class="zone__head">
+                <span class="zone__no">01</span>
+                <div class="zone__label"><h3>CEO OFFICE</h3><p>대표이사 임원실</p></div>
+                <span class="zone__n" data-count="ceo">0</span>
+              </header>
+              <div class="zone__furn" data-furn="ceo"></div>
+              <span class="zone__code">42F-E-01</span>
+            </section>
 
-        <section class="zone zone--lounge" data-zone="lounge">
-          <header class="zone__head">
-            <span class="zone__no">05</span>
-            <div class="zone__label"><h3>EXECUTIVE LOUNGE</h3><p>휴식공간 · 카페</p></div>
-            <span class="zone__n" data-count="lounge">0</span>
-          </header>
-          <div class="zone__furn" data-furn="lounge"></div>
-          <span class="zone__code">42F-E-05</span>
-        </section>
+            <section class="zone zone--strategy" data-zone="strategy">
+              <header class="zone__head">
+                <span class="zone__no">02</span>
+                <div class="zone__label"><h3>STRATEGY &amp; MEETING</h3><p>대회의실</p></div>
+                <span class="zone__n" data-count="strategy">0</span>
+              </header>
+              <div class="zone__furn" data-furn="strategy"></div>
+              <span class="zone__code">42F-E-02</span>
+            </section>
 
-        <section class="zone zone--ops" data-zone="ops">
-          <header class="zone__head">
-            <span class="zone__no">03</span>
-            <div class="zone__label"><h3>AI OPERATIONS</h3><p>AI 오퍼레이션 존 · 개인 파티션 워크스테이션 4석</p></div>
-            <span class="zone__n" data-count="ops">0</span>
-          </header>
-          <div class="zone__furn" data-furn="ops"></div>
-          <span class="zone__code">42F-E-03 · OPEN PLAN</span>
-        </section>
+            <section class="zone zone--lounge" data-zone="lounge">
+              <header class="zone__head">
+                <span class="zone__no">05</span>
+                <div class="zone__label"><h3>EXECUTIVE LOUNGE</h3><p>휴식공간 · 카페</p></div>
+                <span class="zone__n" data-count="lounge">0</span>
+              </header>
+              <div class="zone__furn" data-furn="lounge"></div>
+              <span class="zone__code">42F-E-05</span>
+            </section>
 
-        <div class="corridor" aria-hidden="true"><span>CORRIDOR 42-E</span></div>
-        <div class="actors" id="actors"></div>
+            <section class="zone zone--ops" data-zone="ops">
+              <header class="zone__head">
+                <span class="zone__no">03</span>
+                <div class="zone__label"><h3>AI OPERATIONS</h3><p>AI 오퍼레이션 존 · 개인 파티션 워크스테이션 4석</p></div>
+                <span class="zone__n" data-count="ops">0</span>
+              </header>
+              <div class="zone__furn" data-furn="ops"></div>
+              <span class="zone__code">42F-E-03 · OPEN PLAN</span>
+            </section>
+
+            <div class="corridor" aria-hidden="true"><span>CORRIDOR 42-E</span></div>
+          </div>
+
+          <!-- 캐릭터: 3D 이미지에서는 이미지 좌표, 도면에서는 평면 좌표 -->
+          <div class="actors" id="actors"></div>
+        </div>
       </div>
 
       <div class="plan-foot" aria-hidden="true">
         <span class="scale"><i></i>0&nbsp;&nbsp;&nbsp;5&nbsp;&nbsp;&nbsp;10M</span>
-        <span class="mid">EAST WING · AI OFFICE SUITE · REV. 04</span>
+        <span class="mid">EAST WING · AI OFFICE SUITE · REV. 05</span>
         <span class="compass"><b>N</b>▲</span>
       </div>
 
@@ -170,8 +216,144 @@
       </div>
     </section>
 
+    <!-- ═══════════ VIEW 2 : 회의실 ═══════════ -->
+    <section class="stage view" id="viewMeeting" data-view="meeting" aria-label="대회의실" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>대회의실</h1>
+          <p>STRATEGY &amp; MEETING · ROOM 02</p>
+        </div>
+        <div class="stage__tools">
+          <button class="btn btn--sm btn--meet" data-meeting-btn type="button" title="전원을 대회의실로 부릅니다">
+            <span class="btn__ico" aria-hidden="true">🗣️</span><span class="btn__label">회의 소집</span>
+          </button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">참석</span><span class="stat__v" id="meetPeopleN">–</span></div>
+          <div class="stat"><span class="stat__k">안건</span><span class="stat__v" id="meetAgendaN">–</span></div>
+          <div class="stat"><span class="stat__k">회의 메시지</span><span class="stat__v" id="meetMsgN">–</span></div>
+        </div>
+      </div>
+
+      <div class="meeting">
+        <figure class="meeting__hero">
+          <div class="meeting__shot" aria-hidden="true">
+            <span class="meeting__live" id="meetLive"><i></i>LIVE</span>
+          </div>
+          <div class="meeting__people" id="meetingPeople"></div>
+          <figcaption>대회의실 6석 · 타원 회의 테이블 · <span id="meetCap">참석 0명</span></figcaption>
+        </figure>
+
+        <section class="card meeting__agenda">
+          <header class="card__head">
+            <h2>회의 안건</h2>
+            <span class="card__sub">AGENDA</span>
+          </header>
+          <ul class="agenda" id="meetingAgenda"></ul>
+        </section>
+
+        <section class="card meeting__log">
+          <header class="card__head">
+            <h2>회의실 메시지</h2>
+            <span class="card__sub">#strategy</span>
+          </header>
+          <div class="mlog" id="meetingLog"></div>
+          <form class="mcomposer" id="meetingForm" autocomplete="off">
+            <input id="meetingInput" type="text" maxlength="300" placeholder="회의실 안건·결론을 남깁니다 — Enter 등록" aria-label="회의실 메시지">
+            <button class="btn btn--primary btn--sm" type="submit">등록</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <!-- ═══════════ VIEW 3 : 작업실 ═══════════ -->
+    <section class="stage view" id="viewWork" data-view="work" aria-label="작업실" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>작업실</h1>
+          <p>AI OPERATIONS · SHARED TASK BOARD</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">할 일</span><span class="stat__v" id="workTodo">–</span></div>
+          <div class="stat"><span class="stat__k">진행 중</span><span class="stat__v" id="workDoing">–</span></div>
+          <div class="stat"><span class="stat__k">완료</span><span class="stat__v" id="workDone">–</span></div>
+        </div>
+      </div>
+
+      <form class="taskadd taskadd--wide" id="taskForm2" autocomplete="off">
+        <input id="taskTitle2" type="text" placeholder="새 업무 제목 — 담당자를 골라 보드에 추가합니다" maxlength="120" aria-label="새 업무 제목">
+        <select id="taskAssignee2" aria-label="담당자"></select>
+        <button class="btn btn--primary btn--sm" type="submit">업무 추가</button>
+      </form>
+
+      <div class="board board--wide" id="boardWide"></div>
+    </section>
+
+    <!-- ═══════════ VIEW 4 : 비서현황 ═══════════ -->
+    <section class="stage view" id="viewCrew" data-view="crew" aria-label="비서현황" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>비서현황</h1>
+          <p>SECRETARIAT STATUS · 5 MEMBERS</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">가동</span><span class="stat__v" id="crewActive">–</span></div>
+          <div class="stat"><span class="stat__k">회의 중</span><span class="stat__v" id="crewMeeting">–</span></div>
+          <div class="stat"><span class="stat__k">휴식</span><span class="stat__v" id="crewIdle">–</span></div>
+        </div>
+      </div>
+      <div class="crew" id="crewGrid"></div>
+    </section>
+
+    <!-- ═══════════ VIEW 5 : AI 한도 ═══════════ -->
+    <section class="stage view" id="viewQuota" data-view="quota" aria-label="AI 한도" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>AI 한도</h1>
+          <p>USAGE DASHBOARD · TODAY</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">오늘 메시지</span><span class="stat__v" id="qMsgTotal">–</span></div>
+          <div class="stat"><span class="stat__k">진행 업무</span><span class="stat__v" id="qDoing">–</span></div>
+          <div class="stat"><span class="stat__k">가동 인원</span><span class="stat__v" id="qActive">–</span></div>
+        </div>
+      </div>
+      <div class="quota">
+        <div class="quota__head" aria-hidden="true">
+          <span>멤버</span><span>오늘 메시지</span><span>담당 업무</span><span>가동 상태</span>
+        </div>
+        <div class="quota__body" id="quotaBody"></div>
+        <p class="quota__note" id="quotaNote">오늘 00:00 이후 이 비서실에 쌓인 메시지·업무를 멤버별로 집계합니다. 저장소(로컬·AWS API)에서 실시간으로 다시 계산됩니다.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════ VIEW 6 : 메모 ═══════════ -->
+    <section class="stage view" id="viewMemo" data-view="memo" aria-label="비서실 공유 메모" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>메모</h1>
+          <p>SECRETARIAT SHARED MEMO · LOCAL</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">메모</span><span class="stat__v" id="memoCount">0</span></div>
+        </div>
+      </div>
+      <div class="memo">
+        <form class="memo__form" id="memoForm" autocomplete="off">
+          <textarea id="memoInput" rows="3" maxlength="600" placeholder="비서실 공유 메모 — 지훈 님과 5인이 함께 보는 짧은 메모 (Ctrl+Enter 저장)"></textarea>
+          <div class="memo__row">
+            <label class="sender">남기는 사람 <select id="memoSender"></select></label>
+            <span class="spacer"></span>
+            <button class="btn btn--primary btn--sm" type="submit">메모 추가</button>
+          </div>
+          <p class="memo__hint">메모는 이 브라우저(<code>localStorage</code>)에만 저장되고 서버로 전송되지 않습니다.</p>
+        </form>
+        <div class="memo__list" id="memoList"></div>
+      </div>
+    </section>
+
     <!-- RIGHT : 채팅 / 보드 -->
-    <aside class="panel" aria-label="합동 비서실">
+    <aside class="panel" id="panel" aria-label="합동 비서실">
       <div class="panel__tabs" role="tablist">
         <button class="tab is-active" id="tabChat" role="tab" aria-selected="true" data-tab="chat" type="button">
           합동 비서실 <span class="tab__count" id="chatCount">0</span>
@@ -202,7 +384,7 @@
         </form>
       </div>
 
-      <!-- BOARD -->
+      <!-- BOARD (패널용 컴팩트 보드) -->
       <div class="panel__body" id="viewBoard" hidden>
         <form class="taskadd" id="taskForm" autocomplete="off">
           <input id="taskTitle" type="text" placeholder="새 업무 제목" maxlength="120" aria-label="새 업무 제목">
@@ -214,6 +396,10 @@
     </aside>
   </main>
 </div>
+
+<button class="chatjump" id="chatJump" type="button" aria-label="합동 비서실 채팅으로 이동">
+  <span aria-hidden="true">💬</span><b>비서실 채팅</b><i id="chatJumpN">0</i>
+</button>
 
 <!-- ───────────────────────── DB 설정 ───────────────────────── -->
 <dialog class="dlg" id="dbDialog" aria-labelledby="dbTitle">
@@ -230,19 +416,24 @@
       <fieldset class="modes">
         <legend>저장소</legend>
         <label class="mode"><input type="radio" name="dbmode" value="local"><span><b>로컬 데모</b><i>이 브라우저에만 저장 · 설정 없이 즉시 시연</i></span></label>
-        <label class="mode"><input type="radio" name="dbmode" value="office_api"><span><b>AWS 서버 API <em class="tag-new">NEW</em></b><i>지훈 님 비서실 서버 · x-api-key · 2초 폴링 동기화</i></span></label>
+        <label class="mode"><input type="radio" name="dbmode" value="office_api"><span><b>AWS 서버 API <em class="tag-new">NEW</em></b><i>지훈 님 비서실 서버 · x-api-key · 5초 폴링(탭 숨김 시 일시정지)</i></span></label>
         <label class="mode"><input type="radio" name="dbmode" value="supabase"><span><b>Supabase</b><i>REST API · 1.5초 폴링 동기화</i></span></label>
         <label class="mode"><input type="radio" name="dbmode" value="firebase"><span><b>Firebase RTDB</b><i>REST 스트리밍 · 즉시 동기화</i></span></label>
       </fieldset>
 
       <div class="fieldset" id="officeFields" hidden>
         <label class="field"><span>Base URL</span><input type="url" id="officeUrl" placeholder="https://15-165-23-228.sslip.io" spellcheck="false" autocomplete="off"></label>
-        <label class="field"><span>x-api-key</span><input type="password" id="officeKey" placeholder="서버에서 발급한 API 키" spellcheck="false" autocomplete="new-password"></label>
+        <label class="field"><span>x-api-key</span>
+          <span class="field__secret">
+            <input type="password" id="officeKey" placeholder="서버에서 발급한 API 키" spellcheck="false" autocomplete="new-password">
+            <button type="button" class="keytoggle" id="officeKeyToggle" aria-pressed="false" aria-label="API 키 보기" title="입력한 키 보기/숨기기">👁</button>
+          </span>
+        </label>
         <p class="hint">
           키는 소스에 저장되지 않고 이 브라우저의 <code>localStorage</code>에만 남습니다.
           <code>#api_url=…&amp;api_key=…</code> 해시로 접속하면 자동 저장 후 주소창에서 즉시 지웁니다.
         </p>
-        <label class="field"><span>폴링 주기 (ms)</span><input type="number" id="officePoll" value="2000" min="1000" max="30000" step="500" spellcheck="false"></label>
+        <label class="field"><span>폴링 주기 (ms · 기본 5초, 비활성 탭에서는 일시중지)</span><input type="number" id="officePoll" value="5000" min="1000" max="30000" step="500" spellcheck="false"></label>
       </div>
 
       <div class="fieldset" id="sbFields" hidden>

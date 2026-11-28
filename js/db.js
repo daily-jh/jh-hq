@@ -31,7 +31,7 @@
 
   var DEFAULT_CONFIG = {
     mode: 'local',
-    office: { baseUrl: '', key: '', pollMs: 2000 },
+    office: { baseUrl: '', key: '', pollMs: 5000 },
     supabase: { url: '', key: '', table: 'hq_state', rowId: 'main' },
     firebase: { url: '', path: 'hq' }
   };
@@ -643,9 +643,21 @@
     });
   };
 
+  /* 폴링 타이머는 켜고 끌 수 있게 분리한다(비활성 탭에서 일시중지). */
+  OfficeApiAdapter.prototype._startTimer = function () {
+    var self = this;
+    this._stopTimer();
+    this._timer = global.setInterval(function () { self._poll(false); }, this.pollMs);
+  };
+  OfficeApiAdapter.prototype._stopTimer = function () {
+    if (this._timer) { global.clearInterval(this._timer); this._timer = null; }
+  };
+
   OfficeApiAdapter.prototype._poll = function (force) {
     var self = this;
     if (this._busy || this._stopped) return;
+    // 비활성 탭(document.hidden)에서는 서버를 두드리지 않는다 — 복귀 시 즉시 재조회.
+    if (global.document && global.document.hidden) return;
     this._busy = true;
     this._seq += 1;
     this._fetchFull().then(function (doc) {
@@ -669,11 +681,28 @@
     this._stopped = false;
     this._cb = cb;
     this._poll(true);
-    this._timer = global.setInterval(function () { self._poll(false); }, this.pollMs);
+    if (!(global.document && global.document.hidden)) this._startTimer();
+
+    this._onVisibility = function () {
+      if (self._stopped) return;
+      if (global.document && global.document.hidden) {
+        self._stopTimer();                 // 탭이 가려지면 폴링 일시중지
+      } else {
+        self._stopTimer();
+        self._poll(true);                  // 탭 복귀 → 즉시 재조회
+        self._startTimer();
+      }
+    };
+    if (global.document) global.document.addEventListener('visibilitychange', this._onVisibility);
+
     return function () {
       self._stopped = true;
       self._cb = null;
-      if (self._timer) { global.clearInterval(self._timer); self._timer = null; }
+      self._stopTimer();
+      if (self._onVisibility && global.document) {
+        global.document.removeEventListener('visibilitychange', self._onVisibility);
+        self._onVisibility = null;
+      }
       if (self._refreshTimer) { global.clearTimeout(self._refreshTimer); self._refreshTimer = null; }
     };
   };
