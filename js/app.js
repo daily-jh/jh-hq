@@ -1247,6 +1247,16 @@
     $$('[data-meeting-btn]').forEach(function (b) {
       b.addEventListener('click', function () { conveneMeeting(0); });
     });
+    var expandBtn = $('#expandBtn');
+    if (expandBtn) {
+      expandBtn.addEventListener('click', function () {
+        var layout = $('.layout');
+        if (!layout) return;
+        var on = layout.classList.toggle('is-expand');
+        expandBtn.textContent = on ? '◫ 기본 보기' : '⛶ 크게 보기';
+        requestAnimationFrame(fit3d);
+      });
+    }
 
     /* 6개 탭 · 3D/도면 토글 */
     $$('.modebar__btn').forEach(function (b) {
