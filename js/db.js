@@ -180,12 +180,30 @@
   }
 
   var OFFICE_PROFILE = {
-    jihun:   { handle: 'DAILY-JH',    initials: 'JH', color: 'gold' },
-    pickle1: { handle: '@kimjihun13', initials: 'P1', color: 'mint' },
-    pickle2: { handle: '@jihun9',     initials: 'P2', color: 'blue' },
-    claude:  { handle: 'Anthropic',   initials: 'CL', color: 'coral' },
-    gpt:     { handle: 'OpenAI',      initials: 'G',  color: 'slate' }
+    jihun:          { handle: 'DAILY-JH',    initials: 'JH', color: 'gold' },
+    pickle1:        { handle: '@kimjihun13', initials: 'P1', color: 'mint' },
+    pickle2:        { handle: '@jihun9',     initials: 'P2', color: 'blue' },
+    claude:         { handle: 'Anthropic',   initials: 'CA', color: 'coral' },
+    claude_fe:      { handle: 'Anthropic',   initials: 'CF', color: 'coral' },
+    claude_be:      { handle: 'Anthropic',   initials: 'CB', color: 'coral' },
+    claude_welfare: { handle: 'Anthropic',   initials: 'CW', color: 'lilac' },
+    gpt:            { handle: 'OpenAI',      initials: 'GA', color: 'slate' },
+    gpt_data:       { handle: 'OpenAI',      initials: 'GD', color: 'slate' },
+    gpt_research:   { handle: 'OpenAI',      initials: 'GR', color: 'blue' },
+    pickle_infra:   { handle: '@kimjihun13', initials: 'PI', color: 'mint' },
+    pickle_review:  { handle: '@jihun9',     initials: 'PR', color: 'mint' },
+    pickle_exp:     { handle: '@kimjihun13', initials: 'PE', color: 'mint' }
   };
+  var SQUAD_ROSTER = [
+    { id: 'claude_fe',      name: '클로드-프론트',   role: '시스템구축 · 웹앱 UI',     handle: 'Anthropic',   initials: 'CF', color: 'coral', room: 'ops', status: 'busy',   task: 'jh-hq 3차 고도화 및 travel-planner UI' },
+    { id: 'claude_be',      name: '클로드-백엔드',   role: '시스템구축 · API·서버',   handle: 'Anthropic',   initials: 'CB', color: 'coral', room: 'ops', status: 'online', task: 'AWS API · toss-autotrader PR #59' },
+    { id: 'gpt_data',       name: 'GPT-데이터',     role: '시스템구축 · 노션·DB',    handle: 'OpenAI',      initials: 'GD', color: 'slate', room: 'ops', status: 'busy',   task: '노션 워크스페이스 · 복지자원 DB 정제' },
+    { id: 'pickle_infra',   name: '피클-인프라',     role: '시스템구축 · GitHub·CI',  handle: '@kimjihun13', initials: 'PI', color: 'mint',  room: 'ops', status: 'busy',   task: 'GitHub Pages 배포 · 5분 감시 가동' },
+    { id: 'claude_welfare', name: '클로드-복지기획', role: '복지·행정 · 발표·문서',   handle: 'Anthropic',   initials: 'CW', color: 'lilac', room: 'ops', status: 'online', task: '세교 공동 사례포럼 PPT · 공문 지원' },
+    { id: 'gpt_research',   name: 'GPT-리서치',     role: '기획·조사 · 여행·수익',   handle: 'OpenAI',      initials: 'GR', color: 'blue',  room: 'ops', status: 'idle',   task: '후쿠오카 동선 · 수익모델 리서치' },
+    { id: 'pickle_review',  name: '피클-리뷰',       role: '생활자동화 · 리뷰·포인트', handle: '@jihun9',    initials: 'PR', color: 'mint',  room: 'ops', status: 'idle',   task: '쿠팡·네이버쇼핑 리뷰 및 포인트 적립' },
+    { id: 'pickle_exp',     name: '피클-체험단',     role: '생활자동화 · 체험단·마감', handle: '@kimjihun13', initials: 'PE', color: 'mint',  room: 'ops', status: 'busy',   task: '레뷰·강남맛집 주 10건 상한 관리' }
+  ];
   var OFFICE_COLOR_CYCLE = ['lilac', 'mint', 'blue', 'gold', 'coral', 'slate'];
 
   var OFFICE_ROOM_ALIAS = aliasIndex([
@@ -198,8 +216,9 @@
 
   var OFFICE_STATUS_ALIAS = aliasIndex([
     ['online',  ['online', 'active', 'available', 'on', 'ok', '온라인', '출근', '접속', '정상']],
-    ['busy',    ['busy', 'working', 'work', 'in_progress', 'inprogress', 'progress', '업무 중', '업무중', '작업 중', '작업중', '바쁨', '진행 중', '진행중']],
-    ['meeting', ['meeting', 'in_meeting', 'inmeeting', 'conference', '회의 중', '회의중', '회의']],
+    ['busy',     ['busy', 'working', 'work', 'in_progress', 'inprogress', 'progress', '업무 중', '업무중', '작업 중', '작업중', '바쁨', '진행 중', '진행중']],
+    ['approval', ['approval', 'approve', '승인 대기', '승인대기', '결재 대기', '결재대기', '승인요청']],
+    ['meeting',  ['meeting', 'in_meeting', 'inmeeting', 'conference', '회의 중', '회의중', '회의']],
     ['idle',    ['idle', 'break', 'rest', 'coffee', 'lunch', '휴식', '휴식 중', '휴식중', '쉬는 중', '쉬는중', '점심']],
     ['away',    ['away', 'out', 'absent', '자리 비움', '자리비움', '외출', '부재 중', '부재중']],
     ['waiting', ['waiting', 'pending', 'ready', '합류 대기', '합류대기', '대기', '대기 중', '대기중']],
@@ -400,8 +419,10 @@
       return s;
     };
 
+    var serverIds = {};
     var members = agents.map(function (a, i) {
       var id = String(a.id);
+      serverIds[id] = true;
       var prof = OFFICE_PROFILE[id] || {};
       var name = String(a.name || id);
       return {
@@ -416,6 +437,10 @@
         task: String(a.task_summary == null ? (a.task == null ? '' : a.task) : a.task_summary),
         updatedAt: a.updated_at || a.updatedAt || nowIso()
       };
+    });
+    this._serverAgents = serverIds;
+    SQUAD_ROSTER.forEach(function (extra) {
+      if (!serverIds[extra.id]) members.push(clone(extra));
     });
 
     var msgs = messages.map(function (m) { return self._toMessage(m || {}); })
@@ -561,7 +586,10 @@
 
   OfficeApiAdapter.prototype._runOp = function (op) {
     if (op.kind === 'message') return this._request('POST', '/api/messages', op.data);
-    if (op.kind === 'agent_patch') return this._request('PATCH', '/api/agents/' + encodeURIComponent(op.id), op.data);
+    if (op.kind === 'agent_patch') {
+      if (this._serverAgents && !this._serverAgents[op.id]) return Promise.resolve();
+      return this._request('PATCH', '/api/agents/' + encodeURIComponent(op.id), op.data);
+    }
     if (op.kind === 'task_create') return this._request('POST', '/api/tasks', op.data);
     if (op.kind === 'task_patch') return this._request('PATCH', '/api/tasks/' + encodeURIComponent(op.id), op.data);
     return Promise.resolve(null);

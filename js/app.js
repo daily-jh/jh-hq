@@ -21,13 +21,14 @@
   ROOMS.forEach(function (r) { ROOM_ZONE[r.id] = r.zone; });
 
   var STATUS = {
-    online:  { label: '온라인',    cls: 'online',  icon: '✨', seat: 'desk' },
-    busy:    { label: '업무 중',   cls: 'busy',    icon: '💻', seat: 'desk' },
-    meeting: { label: '회의 중',   cls: 'meeting', icon: '🗣️', seat: 'meeting' },
-    idle:    { label: '휴식 중',   cls: 'idle',    icon: '☕', seat: 'lounge' },
-    waiting: { label: '합류 대기', cls: 'waiting', icon: '🌙', seat: 'desk' },
-    away:    { label: '자리 비움', cls: 'away',    icon: '🚶', seat: 'lounge' },
-    offline: { label: '오프라인',  cls: 'offline', icon: '😴', seat: 'desk' }
+    online:   { label: '온라인',    cls: 'online',   icon: '✨', seat: 'desk' },
+    busy:     { label: '업무 중',   cls: 'busy',     icon: '💻', seat: 'desk' },
+    approval: { label: '승인 대기', cls: 'approval', icon: '⁉️', seat: 'desk' },
+    meeting:  { label: '회의 중',   cls: 'meeting',  icon: '🗣️', seat: 'meeting' },
+    idle:     { label: '휴식 중',   cls: 'idle',     icon: '☕', seat: 'lounge' },
+    waiting:  { label: '합류 대기', cls: 'waiting',  icon: '🌙', seat: 'desk' },
+    away:     { label: '자리 비움', cls: 'away',     icon: '🚶', seat: 'lounge' },
+    offline:  { label: '오프라인',  cls: 'offline',  icon: '😴', seat: 'desk' }
   };
 
   var COLORS = [
@@ -70,72 +71,89 @@
     return { x: +(z.x + z.w * x / 100).toFixed(3), y: +(z.y + z.h * y / 100).toFixed(3), zone: zone };
   }
 
-  /* 좌석 슬롯: 자기 책상(desk) · 회의실(meet) · 라운지(lounge) */
+  /* 좌석 슬롯: 임원실(ceo/exec) · 자기 책상(desk0~9) · 회의실(meet0~7) · 라운지(lounge0~6) */
   var SEATS = {
-    ceoDesk: ZP('ceo', 48, 60),
-    desk0: ZP('ops', 12.9, 65),
-    desk1: ZP('ops', 37.9, 65),
-    desk2: ZP('ops', 62.9, 65),
-    desk3: ZP('ops', 87.9, 65),
-    meet0: ZP('strategy', 31, 39),
-    meet1: ZP('strategy', 51, 39),
-    meet2: ZP('strategy', 71, 39),
-    meet3: ZP('strategy', 31, 79),
-    meet4: ZP('strategy', 51, 79),
-    meet5: ZP('strategy', 71, 79),
-    lounge0: ZP('lounge', 18, 66),
-    lounge1: ZP('lounge', 38, 66),
-    lounge2: ZP('lounge', 63.5, 35),
-    lounge3: ZP('lounge', 77.5, 35),
-    lounge4: ZP('lounge', 52, 88)
+    ceoDesk: ZP('ceo', 48, 52),
+    exec0:   ZP('ceo', 34, 82),
+    exec1:   ZP('ceo', 64, 82),
+    desk0: ZP('ops', 10, 32), desk1: ZP('ops', 30, 32), desk2: ZP('ops', 50, 32), desk3: ZP('ops', 70, 32), desk4: ZP('ops', 90, 32),
+    desk5: ZP('ops', 10, 74), desk6: ZP('ops', 30, 74), desk7: ZP('ops', 50, 74), desk8: ZP('ops', 70, 74), desk9: ZP('ops', 90, 74),
+    meet0: ZP('strategy', 26, 36), meet1: ZP('strategy', 46, 36), meet2: ZP('strategy', 66, 36), meet3: ZP('strategy', 82, 54),
+    meet4: ZP('strategy', 66, 78), meet5: ZP('strategy', 46, 78), meet6: ZP('strategy', 26, 78), meet7: ZP('strategy', 18, 54),
+    lounge0: ZP('lounge', 18, 30), lounge1: ZP('lounge', 36, 30), lounge2: ZP('lounge', 74, 42), lounge3: ZP('lounge', 74, 58),
+    lounge4: ZP('lounge', 32, 82), lounge5: ZP('lounge', 52, 82), lounge6: ZP('lounge', 72, 82)
   };
   var SEAT_ZONE = {
-    ceoDesk: 'ceo',
-    desk0: 'ops', desk1: 'ops', desk2: 'ops', desk3: 'ops',
-    meet0: 'strategy', meet1: 'strategy', meet2: 'strategy', meet3: 'strategy', meet4: 'strategy', meet5: 'strategy',
-    lounge0: 'lounge', lounge1: 'lounge', lounge2: 'lounge', lounge3: 'lounge', lounge4: 'lounge'
+    ceoDesk: 'ceo', exec0: 'ceo', exec1: 'ceo',
+    desk0: 'ops', desk1: 'ops', desk2: 'ops', desk3: 'ops', desk4: 'ops',
+    desk5: 'ops', desk6: 'ops', desk7: 'ops', desk8: 'ops', desk9: 'ops',
+    meet0: 'strategy', meet1: 'strategy', meet2: 'strategy', meet3: 'strategy',
+    meet4: 'strategy', meet5: 'strategy', meet6: 'strategy', meet7: 'strategy',
+    lounge0: 'lounge', lounge1: 'lounge', lounge2: 'lounge', lounge3: 'lounge',
+    lounge4: 'lounge', lounge5: 'lounge', lounge6: 'lounge'
   };
 
-  /* ── 3D 오피스(assets/office-3d.png · 1402×1122) 좌표 ──
-     이미지 안 실제 의자·소파·테이블 좌표를 픽셀로 재서 %로 옮긴 값이다.
-     left/top 은 캐릭터의 발 위치(=좌석 중심)이며 크기는 이미지 폭에 맞춰 줄어든다. */
-  var IMG3D = { w: 1402, h: 1122 };
+  /* ── 3D 오피스(assets/office-3d.png · 1327×1185) 좌표 ── */
+  var IMG3D = { w: 1327, h: 1185 };
   var SEATS_3D = {
-    ceoDesk: { x: 16.3, y: 38.6 },   // 대표이사 임원 의자
-    desk0:   { x: 45.5, y: 76.5 },   // 워크스테이션 01 의자
-    desk1:   { x: 64.8, y: 72.0 },   // 워크스테이션 02 의자
-    desk2:   { x: 84.6, y: 68.3 },   // 워크스테이션 03 의자
-    desk3:   { x: 40.0, y: 79.0 },   // 핫데스크(스탠딩) — 01 데스크 앞 통로
-    meet0:   { x: 51.9, y: 29.2 },   // 회의 테이블 위쪽 왼쪽 의자
-    meet1:   { x: 59.3, y: 30.9 },   // 위쪽 오른쪽 의자
-    meet2:   { x: 61.0, y: 37.6 },   // 오른쪽 의자
-    meet3:   { x: 59.4, y: 43.5 },   // 아래쪽 오른쪽 의자
-    meet4:   { x: 50.6, y: 45.4 },   // 아래쪽 왼쪽 의자
-    meet5:   { x: 46.2, y: 39.8 },   // 왼쪽 의자
-    lounge0: { x: 86.6, y: 30.6 },   // 소파 왼쪽 쿠션
-    lounge1: { x: 90.3, y: 37.4 },   // 소파 오른쪽 쿠션
-    lounge2: { x: 73.8, y: 31.4 },   // 다크 암체어
-    lounge3: { x: 70.4, y: 26.6 },   // 에스프레소 바 앞
-    lounge4: { x: 79.8, y: 42.4 }    // 커피 테이블 옆
+    ceoDesk: { x: 25.4, y: 21.5 },
+    exec0:   { x: 21.3, y: 35.5 },
+    exec1:   { x: 28.6, y: 35.5 },
+    desk0:   { x: 22.0, y: 58.5 },
+    desk1:   { x: 36.0, y: 58.5 },
+    desk2:   { x: 50.0, y: 58.5 },
+    desk3:   { x: 63.8, y: 58.5 },
+    desk4:   { x: 76.2, y: 58.5 },
+    desk5:   { x: 20.8, y: 75.5 },
+    desk6:   { x: 35.0, y: 75.5 },
+    desk7:   { x: 50.0, y: 75.5 },
+    desk8:   { x: 64.5, y: 75.5 },
+    desk9:   { x: 77.5, y: 75.5 },
+    meet0:   { x: 43.3, y: 25.0 },
+    meet1:   { x: 50.3, y: 21.5 },
+    meet2:   { x: 55.4, y: 25.0 },
+    meet3:   { x: 57.5, y: 30.0 },
+    meet4:   { x: 56.8, y: 35.5 },
+    meet5:   { x: 50.3, y: 39.2 },
+    meet6:   { x: 44.2, y: 35.5 },
+    meet7:   { x: 42.8, y: 30.0 },
+    lounge0: { x: 74.5, y: 19.5 },
+    lounge1: { x: 78.5, y: 19.5 },
+    lounge2: { x: 85.8, y: 25.0 },
+    lounge3: { x: 85.8, y: 30.5 },
+    lounge4: { x: 76.8, y: 36.2 },
+    lounge5: { x: 80.8, y: 36.2 },
+    lounge6: { x: 84.5, y: 36.2 }
   };
 
   /* 3D 이미지 위 반투명 플로팅 배지(방 이름) */
   var BADGES_3D = [
-    { x: 10.5, y: 52.0, label: '대표이사 임원실', sub: '01', color: '#e7c67f' },
-    { x: 46.0, y: 49.5, label: '대회의실',       sub: '02', color: '#7aa7ff', delay: '-1.7s' },
-    { x: 69.5, y: 38.5, label: '휴식 라운지',     sub: '05', color: '#5fe3ae', delay: '-3.3s' },
-    { x: 35.0, y: 57.0, label: 'AI 워크스테이션', sub: '03', color: '#b8a6ff', delay: '-4.6s' }
+    { x: 14.5, y: 42.5, label: '대표이사 임원실', sub: '01', color: '#e7c67f' },
+    { x: 44.0, y: 43.0, label: '대회의실',       sub: '02', color: '#7aa7ff', delay: '-1.7s' },
+    { x: 73.0, y: 43.0, label: '휴식 라운지',     sub: '05', color: '#5fe3ae', delay: '-3.3s' },
+    { x: 44.0, y: 49.0, label: '시스템 구축 · AI 오퍼레이션 존', sub: '03', color: '#b8a6ff', delay: '-4.6s' }
   ];
 
-  var DESK_KEYS = ['desk0', 'desk1', 'desk2', 'desk3'];
-  var MEET_KEYS = ['meet0', 'meet1', 'meet2', 'meet3', 'meet4', 'meet5'];
-  var LOUNGE_KEYS = ['lounge0', 'lounge1', 'lounge2', 'lounge3', 'lounge4'];
+  var DESK_KEYS = ['desk0', 'desk1', 'desk2', 'desk3', 'desk4', 'desk5', 'desk6', 'desk7', 'desk8', 'desk9', 'exec0', 'exec1'];
+  var MEET_KEYS = ['meet0', 'meet1', 'meet2', 'meet3', 'meet4', 'meet5', 'meet6', 'meet7'];
+  var LOUNGE_KEYS = ['lounge0', 'lounge1', 'lounge2', 'lounge3', 'lounge4', 'lounge5', 'lounge6'];
 
   /* 멤버별 전용석 · 복귀 구역 */
-  var HOME_SEAT = { jihun: 'ceoDesk', pickle1: 'desk0', pickle2: 'desk1', claude: 'desk2', gpt: 'desk3' };
-  var HOME_ROOM = { jihun: 'ceo', pickle1: 'ops', pickle2: 'ops', claude: 'ops', gpt: 'ops' };
+  var HOME_SEAT = {
+    jihun: 'ceoDesk',
+    pickle1: 'exec0', pickle2: 'exec1',
+    claude: 'desk0', claude_fe: 'desk1', claude_be: 'desk2', gpt: 'desk3', gpt_data: 'desk4',
+    pickle_infra: 'desk5', claude_welfare: 'desk6', gpt_research: 'desk7', pickle_review: 'desk8', pickle_exp: 'desk9'
+  };
+  var HOME_ROOM = {
+    jihun: 'ceo', pickle1: 'ceo', pickle2: 'ceo',
+    claude: 'ops', claude_fe: 'ops', claude_be: 'ops', gpt: 'ops', gpt_data: 'ops',
+    pickle_infra: 'ops', claude_welfare: 'ops', gpt_research: 'ops', pickle_review: 'ops', pickle_exp: 'ops'
+  };
   var SEAT_LABEL = {
-    ceoDesk: '대표이사 데스크', desk0: '피클1 전용석', desk1: '피클2 전용석', desk2: 'Claude 전용석', desk3: 'GPT 전용석'
+    ceoDesk: '대표이사 데스크', exec0: '수석비서 보좌석', exec1: '전략비서 보좌석',
+    desk0: '클로드-아키텍트석', desk1: '클로드-프론트석', desk2: '클로드-백엔드석', desk3: 'GPT-자동화석', desk4: 'GPT-데이터석',
+    desk5: '피클-인프라석', desk6: '클로드-복지기획석', desk7: 'GPT-리서치석', desk8: '피클-리뷰석', desk9: '피클-체험단석'
   };
 
   /* ── 가구 배치표 (구역 안 % 좌표) ── */
@@ -401,11 +419,19 @@
 
   /* 실바니안 패밀리 스타일 플로킹 미니어처 인형 (투명 PNG) — 5인 고정 캐릭터 */
   var AVATAR_IMG = {
-    jihun:   'assets/avatar-jihun.png',
-    pickle1: 'assets/avatar-pickle1.png',
-    pickle2: 'assets/avatar-pickle2.png',
-    claude:  'assets/avatar-claude.png',
-    gpt:     'assets/avatar-gpt.png'
+    jihun:          'assets/avatar-jihun.png',
+    pickle1:        'assets/avatar-pickle1.png',
+    pickle2:        'assets/avatar-pickle2.png',
+    pickle_infra:   'assets/avatar-pickle1.png',
+    pickle_review:  'assets/avatar-pickle2.png',
+    pickle_exp:     'assets/avatar-pickle1.png',
+    claude:         'assets/avatar-claude.png',
+    claude_fe:      'assets/avatar-claude.png',
+    claude_be:      'assets/avatar-claude.png',
+    claude_welfare: 'assets/avatar-claude.png',
+    gpt:            'assets/avatar-gpt.png',
+    gpt_data:       'assets/avatar-gpt.png',
+    gpt_research:   'assets/avatar-gpt.png'
   };
 
   function charImg(m) {
@@ -436,11 +462,19 @@
       rev: 1,
       updatedAt: new Date(t).toISOString(),
       members: [
-        { id: 'jihun', name: '김지훈', role: '대표이사', handle: 'DAILY-JH', initials: 'JH', color: 'gold', room: 'ceo', status: 'online', task: '오늘의 의사결정 3건 검토', updatedAt: ago(45) },
-        { id: 'pickle1', name: '피클 1', role: '수석비서', handle: '@kimjihun13', initials: 'P1', color: 'mint', room: 'ops', status: 'busy', task: '아침 브리핑 초안 작성 중', updatedAt: ago(18) },
-        { id: 'pickle2', name: '피클 2', role: '전략비서', handle: '@jihun9', initials: 'P2', color: 'blue', room: 'ops', status: 'busy', task: '주간 전략 보고서 정리', updatedAt: ago(9) },
-        { id: 'claude', name: 'Claude', role: '리서치 · 기획', handle: 'Anthropic', initials: 'CL', color: 'coral', room: 'ops', status: 'online', task: '리서치 자료 정리', updatedAt: ago(30) },
-        { id: 'gpt', name: 'GPT', role: '분석 · 개발', handle: 'OpenAI', initials: 'G', color: 'slate', room: 'ops', status: 'online', task: 'API 연동 테스트', updatedAt: ago(30) }
+        { id: 'jihun',          name: '김지훈',          role: '대표이사',               handle: 'DAILY-JH',    initials: 'JH', color: 'gold',  room: 'ceo', status: 'online',   task: '오늘의 의사결정 검토', updatedAt: ago(45) },
+        { id: 'pickle1',        name: '피클 1',          role: '수석비서 · 총괄',        handle: '@kimjihun13', initials: 'P1', color: 'mint',  room: 'ceo', status: 'busy',     task: '비서실 총괄 · 노션/일정 동기화', updatedAt: ago(18) },
+        { id: 'pickle2',        name: '피클 2',          role: '전략비서 · 감시',        handle: '@jihun9',     initials: 'P2', color: 'blue',  room: 'ceo', status: 'busy',     task: '교차 감시 · 체험단·항공권', updatedAt: ago(9) },
+        { id: 'claude',         name: '클로드-아키텍트', role: '시스템구축 · 설계',      handle: 'Anthropic',   initials: 'CA', color: 'coral', room: 'ops', status: 'busy',     task: 'ow-dms · osansegyo 시스템 설계', updatedAt: ago(30) },
+        { id: 'claude_fe',      name: '클로드-프론트',   role: '시스템구축 · 웹앱 UI',   handle: 'Anthropic',   initials: 'CF', color: 'coral', room: 'ops', status: 'busy',     task: 'jh-hq 3차 고도화 · travel-planner', updatedAt: ago(12) },
+        { id: 'claude_be',      name: '클로드-백엔드',   role: '시스템구축 · API·서버',  handle: 'Anthropic',   initials: 'CB', color: 'coral', room: 'ops', status: 'approval', task: 'toss-autotrader PR #59 승인 대기', updatedAt: ago(8) },
+        { id: 'gpt',            name: 'GPT-자동화',      role: '시스템구축 · 크롤러',    handle: 'OpenAI',      initials: 'GA', color: 'slate', room: 'ops', status: 'busy',     task: 'price-radar · 자동화 파이프라인', updatedAt: ago(25) },
+        { id: 'gpt_data',       name: 'GPT-데이터',      role: '시스템구축 · 노션·DB',   handle: 'OpenAI',      initials: 'GD', color: 'slate', room: 'ops', status: 'online',   task: '노션 트래커 · 복지자원 DB 정제', updatedAt: ago(20) },
+        { id: 'pickle_infra',   name: '피클-인프라',     role: '시스템구축 · GitHub·CI', handle: '@kimjihun13', initials: 'PI', color: 'mint',  room: 'ops', status: 'busy',     task: 'GitHub Pages 배포 · 5분 감시', updatedAt: ago(5) },
+        { id: 'claude_welfare', name: '클로드-복지기획', role: '복지·행정 · 발표·문서',  handle: 'Anthropic',   initials: 'CW', color: 'lilac', room: 'ops', status: 'online',   task: '세교 공동 사례포럼 PPT · 공문', updatedAt: ago(15) },
+        { id: 'gpt_research',   name: 'GPT-리서치',      role: '기획·조사 · 여행·수익',  handle: 'OpenAI',      initials: 'GR', color: 'blue',  room: 'ops', status: 'idle',     task: '후쿠오카 동선 · 수익모델 조사', updatedAt: ago(35) },
+        { id: 'pickle_review',  name: '피클-리뷰',       role: '생활자동화 · 리뷰·포인트', handle: '@jihun9',   initials: 'PR', color: 'mint',  room: 'ops', status: 'idle',     task: '쿠팡·네이버 리뷰 및 적립', updatedAt: ago(40) },
+        { id: 'pickle_exp',     name: '피클-체험단',     role: '생활자동화 · 체험단·마감', handle: '@kimjihun13', initials: 'PE', color: 'mint', room: 'ops', status: 'busy',   task: '레뷰·강남맛집 주 10건 관리', updatedAt: ago(10) }
       ],
       messages: [
         { id: 'm1', authorId: 'system', text: '합동 비서실 42층이 개설되었습니다. 캐릭터는 자기 파티션·회의실·라운지를 오가며 상태를 공유합니다.', at: ago(40) },
@@ -516,7 +550,7 @@
       quotaBody: $('#quotaBody'), qMsgTotal: $('#qMsgTotal'), qDoing: $('#qDoing'), qActive: $('#qActive'),
       memoForm: $('#memoForm'), memoInput: $('#memoInput'), memoSender: $('#memoSender'), memoList: $('#memoList'), memoCount: $('#memoCount'),
       chatJump: $('#chatJump'), chatJumpN: $('#chatJumpN'), officeKeyToggle: $('#officeKeyToggle'),
-      statOnline: $('#statOnline'), statDoing: $('#statDoing'), statMsg: $('#statMsg'),
+      statOnline: $('#statOnline'), statDoing: $('#statDoing'), statApproval: $('#statApproval'), statMsg: $('#statMsg'),
       activityList: $('#activityList'),
       tabChat: $('#tabChat'), tabBoard: $('#tabBoard'),
       viewChat: $('#viewChat'), viewBoard: $('#viewBoard'),
@@ -956,10 +990,12 @@
   /* 통계 */
   function renderStats() {
     var working = state.members.filter(function (m) {
-      return m.status === 'online' || m.status === 'busy' || m.status === 'meeting';
+      return m.status === 'online' || m.status === 'busy' || m.status === 'meeting' || m.status === 'approval';
     }).length;
+    var approval = state.members.filter(function (m) { return m.status === 'approval'; }).length;
     if (el.statOnline) el.statOnline.textContent = working + '/' + state.members.length;
     if (el.statDoing) el.statDoing.textContent = String(state.tasks.filter(function (t) { return t.status === 'doing'; }).length);
+    if (el.statApproval) el.statApproval.textContent = String(approval);
     var today = new Date().toDateString();
     if (el.statMsg) {
       el.statMsg.textContent = String(state.messages.filter(function (m) {
