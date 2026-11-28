@@ -1409,20 +1409,34 @@
     return findMember(el.senderSelect.value) || state.members[0];
   }
 
+  var lastSentSig = '';
+  var lastSentAt = 0;
+
   function sendMessage() {
     if (!state) return;
     var text = el.chatInput.value.trim();
     if (!text) return;
     var author = currentSender();
     if (!author) return;
+    var now = Date.now();
+    var sig = author.id + '|' + text;
+    if (sig === lastSentSig && now - lastSentAt < 2500) return;
+    lastSentSig = sig;
+    lastSentAt = now;
+
+    el.chatInput.value = '';
+    autosize();
+    hideMentionPop();
+    if (el.sendBtn) {
+      el.sendBtn.disabled = true;
+      setTimeout(function () { if (el.sendBtn) el.sendBtn.disabled = false; }, 550);
+    }
+
     commit(function (s) {
       s.messages.push({ id: 'msg_' + uid(), authorId: author.id, text: text, at: nowIso(), room: author.room || 'ops' });
       pushActivity(s, 'message', author.name + '님이 메시지를 보냈습니다');
     }, { zone: ROOM_ZONE[author.room] || 'ops', avatar: author.id });
     ui.lastSenderId = author.id;
-    el.chatInput.value = '';
-    autosize();
-    hideMentionPop();
     el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
     el.chatInput.focus({ preventScroll: true });
   }
