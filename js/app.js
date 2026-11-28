@@ -462,9 +462,9 @@
         { id: 'gpt',     name: 'GPT',    role: '운영총괄 · 기획·디자인·통합검수',     handle: 'OpenAI',      initials: 'GP', color: 'slate', room: 'ceo', status: 'busy',   task: 'UI/UX 설계 · 통합 검수', updatedAt: ago(10) },
         { id: 'pickle1', name: '피클1',  role: '시스템운영 · 인프라·배포·보안',       handle: '@kimjihun13', initials: 'P1', color: 'mint',  room: 'ceo', status: 'busy',   task: 'Pages 배포 · API/보안 운영', updatedAt: ago(5) },
         { id: 'pickle2', name: '피클2',  role: '운영지원 · 독립QA·생활·일정',         handle: '@jihun9',     initials: 'P2', color: 'blue',  room: 'ops', status: 'busy',   task: '교차 QA · 체험단·항공권 감시', updatedAt: ago(9) },
-        { id: 'claude',  name: 'Claude', role: '기술개발 · 아키텍처·풀스택',          handle: 'Anthropic',   initials: 'CL', color: 'coral', room: 'ops', status: 'online', task: 'API 계약 · 풀스택 아키텍처', updatedAt: ago(15) },
-        { id: 'notion',  name: 'Notion', role: '업무혁신 · 문서·DB·지식',             handle: 'Notion AI',   initials: 'NT', color: 'lilac', room: 'ops', status: 'online', task: '지식센터 · 공동자료 DB 관리', updatedAt: ago(20) },
-        { id: 'gemini',  name: 'Gemini', role: '전략연구 · 정책·시장·투자정보',       handle: 'Google',      initials: 'GM', color: 'blue',  room: 'ops', status: 'idle',   task: '연결 대기 · 정책/시장 리서치', updatedAt: ago(30) }
+        { id: 'claude',  name: 'Claude', role: '기술개발 · 아키텍처·풀스택',          handle: 'Anthropic',   initials: 'CL', color: 'coral', room: 'ops', status: 'offline', task: '연결 대기', updatedAt: ago(15) },
+        { id: 'notion',  name: 'Notion', role: '업무혁신 · 문서·DB·지식',             handle: 'Notion AI',   initials: 'NT', color: 'lilac', room: 'ops', status: 'offline', task: '연결 대기', updatedAt: ago(20) },
+        { id: 'gemini',  name: 'Gemini', role: '전략연구 · 정책·시장·투자정보',       handle: 'Google',      initials: 'GM', color: 'blue',  room: 'ops', status: 'offline',   task: '연결 대기', updatedAt: ago(30) }
       ],
       messages: [
         { id: 'm1', authorId: 'system', text: '합동 비서실 42층이 개설되었습니다. 캐릭터는 자기 파티션·회의실·라운지를 오가며 상태를 공유합니다.', at: ago(40) },
@@ -606,10 +606,10 @@
       return true;
     });
     if (!existing.notion) {
-      filtered.push({ id: 'notion', name: 'Notion', role: '업무혁신 · 문서·DB·지식', handle: 'Notion AI', initials: 'NT', color: 'lilac', room: 'ops', status: 'online', task: '지식센터 · 공동자료 DB 연결됨 (MCP 대기)', updatedAt: nowIso() });
+      filtered.push({ id: 'notion', name: 'Notion', role: '업무혁신 · 문서·DB·지식', handle: 'Notion AI', initials: 'NT', color: 'lilac', room: 'ops', status: 'offline', task: '연결 대기', updatedAt: nowIso() });
     }
     if (!existing.gemini) {
-      filtered.push({ id: 'gemini', name: 'Gemini', role: '전략연구 · 정책·시장·투자정보', handle: 'Google', initials: 'GM', color: 'blue', room: 'ops', status: 'offline', task: '미연결 · API/Actions 연결 대기', updatedAt: nowIso() });
+      filtered.push({ id: 'gemini', name: 'Gemini', role: '전략연구 · 정책·시장·투자정보', handle: 'Google', initials: 'GM', color: 'blue', room: 'ops', status: 'offline', task: '연결 대기', updatedAt: nowIso() });
     }
     doc.members = filtered.map(function (m) {
       return {
@@ -1170,6 +1170,7 @@
   }
 
   function renderMemberSelects() {
+    var assignable = state.members.filter(function(m){return ['jihun','gpt','pickle1','pickle2'].indexOf(m.id)>=0;});
     var sig = state.members.map(function (m) { return m.id + ':' + m.name; }).join('|');
     if (sig === ui.senderSig) return;
     ui.senderSig = sig;
@@ -1181,7 +1182,7 @@
       el.senderSelect.value = findMember(ui.lastSenderId) ? ui.lastSenderId : (state.members[0] && state.members[0].id);
     }
     if (el.taskAssignee) {
-      el.taskAssignee.innerHTML = state.members.map(function (m) {
+      el.taskAssignee.innerHTML = assignable.map(function (m) {
         return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>';
       }).join('');
       if (findMember(ui.lastAssignee)) el.taskAssignee.value = ui.lastAssignee;
