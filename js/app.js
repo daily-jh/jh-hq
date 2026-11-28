@@ -568,10 +568,19 @@
     buildBadges();
     applyMapMode(readMapMode(), true);
 
-    if (window.ResizeObserver && el.floor) {
-      try { new ResizeObserver(function () { fit3d(); }).observe(el.floor); } catch (e) {}
+    var lastWinW = window.innerWidth;
+    var fitRaf = 0;
+    function scheduleFit3d() {
+      if (fitRaf) return;
+      fitRaf = requestAnimationFrame(function () { fitRaf = 0; fit3d(); });
     }
-    window.addEventListener('resize', fit3d);
+    if (window.ResizeObserver && el.floor) {
+      try { new ResizeObserver(function () { scheduleFit3d(); }).observe(el.floor); } catch (e) {}
+    }
+    window.addEventListener('resize', function () {
+      var w = window.innerWidth;
+      if (w !== lastWinW) { lastWinW = w; scheduleFit3d(); }
+    });
 
     HQDB.init();
     HQDB.onStatus(renderStatus);
