@@ -36,10 +36,10 @@
       var ch = el.querySelector('.ava__ch');
       return {
         id: el.dataset.id,
-        status: el.dataset.status || 'online',
+        status: ['claude','notion','gemini'].indexOf(el.dataset.id)>=0 ? 'offline' : (el.dataset.status || 'offline'),
         name: tag ? tag.textContent : el.dataset.id,
-        icon: prop ? prop.textContent : '',
-        speech: speech ? speech.textContent.trim() : '',
+        icon: prop && !prop.hidden ? prop.textContent : '',
+        speech: speech && !speech.closest('.ava__bubble').hidden ? speech.textContent.trim() : '',
         ch: ch,
         sourceEl: el
       };
@@ -102,7 +102,8 @@
 
       var list = zoneMembers(zone, actors);
       list.forEach(function (m, idx) {
-        var spot = zone.seats[idx % zone.seats.length];
+        var seatIndex = zone.members.indexOf(m.id);
+        var spot = zone.seats[(seatIndex >= 0 ? seatIndex : idx) % zone.seats.length];
         var off = roamOffset[m.id] || [0, 0];
 
         var actor = document.createElement('button');
@@ -156,17 +157,8 @@
     else window.dispatchEvent(new Event('resize'));
   };
 
-  setInterval(function () {
-    if (view.hidden) return;
-    var actors = readActors().filter(function (a) {
-      return a.id !== 'jihun' && (a.status === 'busy' || a.status === 'online');
-    });
-    if (!actors.length) return;
-    var pick = actors[Math.floor(Math.random() * actors.length)];
-    var prev = roamOffset[pick.id];
-    roamOffset[pick.id] = prev ? [0, 0] : [((Math.random() - 0.5) * 3), ((Math.random() - 0.5) * 2)];
-    if (view.querySelector('.campus-actor[data-id="' + pick.id + '"]')) render();
-  }, 5500);
+  // No simulated roaming in the live office; movement follows reported status.
+  setInterval(function () { var stage = view.querySelector('.campus-stage'); if(stage) stage.dataset.mood = timeMood(); }, 60000);
 
   var timer;
   var actorsEl = document.getElementById('actors');
