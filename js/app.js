@@ -751,6 +751,20 @@
 
     if (HQDB.getMode() === 'office_api') {
       // 서버가 원본이므로 되쓰지 않는다. 원격 변경만 활동 기록에 남긴다.
+      // Match each optimistic local message to at most one server acknowledgement.
+      var acknowledged = new Set();
+      var remoteMessages = normalized.messages || [];
+      merged.messages = merged.messages.filter(function (m) {
+        if (!String(m.id).startsWith('msg_')) return true;
+        var match = remoteMessages.find(function (r) {
+          return !acknowledged.has(String(r.id)) && !String(r.id).startsWith('msg_') &&
+            r.authorId === m.authorId && r.text === m.text &&
+            Math.abs(Date.parse(r.at) - Date.parse(m.at)) <= 15000;
+        });
+        if (!match) return true;
+        acknowledged.add(String(match.id));
+        return false;
+      });
       pushRemoteActivity(state, merged);
       state = merged;
       renderAll();
