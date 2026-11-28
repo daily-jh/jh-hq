@@ -8,7 +8,7 @@
     [61.0, 22.0], [71.0, 19.5], [80.0, 22.0], [61.0, 32.5], [71.0, 35.0], [80.0, 32.5]
   ];
   var LOUNGE_SPOTS = [
-    [76.5, 68.5], [83.5, 68.5], [86.0, 74.5], [74.5, 77.5], [80.5, 79.0], [86.0, 80.5]
+    [78.0, 74.5], [84.5, 74.5], [86.0, 79.0], [74.5, 78.5], [81.0, 80.5], [86.5, 81.5]
   ];
 
   var ROOM_VIEWS = {
@@ -140,7 +140,7 @@
   function render(force) {
     var actors = readActors();
     var mood = moodOverride || autoMood();
-    var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + (collabPeer ? collabPeer.fromId + '>' + collabPeer.toId : '') + '|' + actors.map(function (a) {
+    var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + actors.map(function (a) {
       return JSON.stringify([a.id, a.name, a.status, a.task, a.icon, a.speech]);
     }).join(',');
     if (!force && key === lastKey) return;
@@ -276,7 +276,7 @@
           var spot = zone.seats[seatIndex % zone.seats.length];
           var isCollab = collabPeer && collabPeer.fromId === m.id && seatLookup[collabPeer.toId];
           if (isCollab) {
-            spot = [seatLookup[collabPeer.toId][0] + 4.5, seatLookup[collabPeer.toId][1] + 2.5];
+            spot = [Math.min(92, seatLookup[collabPeer.toId][0] + 7.5), seatLookup[collabPeer.toId][1] + 2.5];
           }
 
           var actor = document.createElement('button');
@@ -415,7 +415,7 @@
       if (!spot) return;
       var isCollab = collabPeer && collabPeer.fromId === id && seatLookup[collabPeer.toId];
       if (isCollab) {
-        el.style.left = (seatLookup[collabPeer.toId][0] + 4.5) + '%';
+        el.style.left = Math.min(92, seatLookup[collabPeer.toId][0] + 7.5) + '%';
         el.style.top = (seatLookup[collabPeer.toId][1] + 2.5) + '%';
       } else {
         el.style.left = spot[0] + '%';
