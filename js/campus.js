@@ -38,7 +38,9 @@
         id: el.dataset.id,
         status: el.dataset.status || 'online',
         name: tag ? tag.textContent : el.dataset.id,
-        icon: prop ? prop.textContent : '',
+        task: el.dataset.task || "등록된 업무가 없습니다.",
+        label: el.dataset.statusLabel,
+        icon: prop && !prop.hidden ? prop.textContent : '',
         speech: speech ? speech.textContent.trim() : '',
         imgSrc: img ? img.getAttribute('src') : '',
         ch: el.querySelector('.ava__ch'),
@@ -50,7 +52,7 @@
   function zoneMembers(zone, actors) {
     return actors.filter(function (a) {
       if (a.status === 'meeting') return zone.id === 'meeting';
-      if (a.status === 'idle') return zone.id === 'lounge';
+      if (a.status === 'idle' || a.status === 'away') return zone.id === 'lounge';
       return zone.members.indexOf(a.id) !== -1;
     });
   }
@@ -97,7 +99,7 @@
     var actors = readActors();
     var mood = moodOverride || autoMood();
     var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + actors.map(function (a) {
-      return a.id + ':' + a.status + ':' + a.speech;
+      return JSON.stringify([a.id, a.name, a.status, a.task, a.icon, a.speech]);
     }).join(',');
     if (!force && key === lastKey) return;
     lastKey = key;
@@ -146,7 +148,8 @@
         var list = zoneMembers(zone, actors);
 
         list.forEach(function (m, idx) {
-          var spot = zone.seats[idx % zone.seats.length];
+          var seatIndex = zone.members.length ? zone.members.indexOf(m.id) : idx;
+          var spot = zone.seats[seatIndex % zone.seats.length];
 
           var actor = document.createElement('button');
           actor.type = 'button';
@@ -158,7 +161,8 @@
           actor.title = m.name + ' · ' + zone.label + (m.speech ? ' — ' + m.speech : '');
           actor.onclick = function () {
             activeActorId = m.id;
-            m.sourceEl.click();
+            render(true);
+            view.querySelector(".campus-detail").focus();
           };
 
           if (m.speech && (activeActorId === m.id || m.id === 'jihun')) {
@@ -195,6 +199,24 @@
 
     view.append(stage);
 
+    var member = actors.find(function (a) { return a.id === activeActorId; });
+    if (member && selected !== 'building') {
+      var detail = document.createElement('section');
+      detail.className = 'campus-detail';
+      detail.tabIndex = -1;
+      detail.setAttribute('aria-label', '선택한 멤버 업무');
+      var title = document.createElement('strong');
+      title.textContent = member.name + ' · ' + member.label;
+      var task = document.createElement('p');
+      task.textContent = member.task;
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn btn--sm';
+      edit.textContent = '상태·업무 편집';
+      edit.onclick = function () { member.sourceEl.click(); };
+      detail.append(title, task, edit);
+      view.append(detail);
+    }
     var note = document.createElement('p');
     note.className = 'campus-note';
     note.textContent = selected === 'building'
@@ -220,7 +242,7 @@
       if (view.hidden) return;
       clearTimeout(timer);
       timer = setTimeout(render, 180);
-    }).observe(actorsEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'data-seat'] });
+    }).observe(actorsEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'data-seat', 'data-task'] });
   }
 
   if (!view.hidden) render(true);
