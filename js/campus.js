@@ -20,13 +20,12 @@
 
   var selected = 'all';
   var activeActorId = null;
+  var moodOverride = null;
   var lastKey = '';
 
-  function timeMood() {
+  function autoMood() {
     var h = new Date().getHours();
-    if (h >= 6 && h < 17) return 'day';
-    if (h >= 17 && h < 20) return 'evening';
-    return 'night';
+    return (h >= 18 || h < 6) ? 'night' : 'day';
   }
 
   function readActors() {
@@ -37,7 +36,7 @@
       var img = el.querySelector('.ava__ch img');
       return {
         id: el.dataset.id,
-        status: ['claude','notion','gemini'].indexOf(el.dataset.id)>=0 ? 'offline' : (el.dataset.status || 'offline'),
+        status: el.dataset.status || 'online',
         name: tag ? tag.textContent : el.dataset.id,
         icon: prop ? prop.textContent : '',
         speech: speech ? speech.textContent.trim() : '',
@@ -56,9 +55,47 @@
     });
   }
 
+  function summarizeList(list) {
+    if (!list.length) return '대기 중';
+    return list.map(function (a) {
+      var st = a.status === 'busy' ? '💻' : (a.status === 'meeting' ? '🗣️' : (a.status === 'idle' ? '☕' : (a.status === 'offline' ? '⏸️' : '🟢')));
+      var txt = a.speech && a.status !== 'offline' ? ' · ' + a.speech : '';
+      return st + ' ' + a.name + txt;
+    }).join('  |  ');
+  }
+
+  function renderBuilding(stage, actors) {
+    var wrap = document.createElement('div');
+    wrap.className = 'campus-building';
+
+    var bg = document.createElement('img');
+    bg.className = 'campus-bg';
+    bg.src = 'assets/campus-hq.png?v=1';
+    bg.alt = '전체 빌딩 한눈에 보기 — 3F 임원·회의 / 2F 6계정 전문실 / 1F 라운지·인프라';
+    wrap.append(bg);
+
+    var floors = [
+      { title: '3F · 임원 · 운영총괄 · 회의', target: 'ceo', top: '16%', members: actors.filter(function (a) { return a.id === 'jihun' || a.id === 'gpt' || a.status === 'meeting'; }) },
+      { title: '2F · 6계정 실무 (인프라 · 지원 · 기술 · 혁신 · 전략)', target: 'desks', top: '46%', members: actors.filter(function (a) { return ['pickle1', 'pickle2', 'claude', 'notion', 'gemini'].indexOf(a.id) !== -1 && a.status !== 'idle' && a.status !== 'meeting'; }) },
+      { title: '1F · 대형 라운지 · 시스템 운영실 · 자료실', target: 'lounge', top: '76%', members: actors.filter(function (a) { return a.status === 'idle'; }) }
+    ];
+
+    floors.forEach(function (fl) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'campus-floor-pill';
+      card.style.top = fl.top;
+      card.innerHTML = '<b>' + fl.title + '</b><span>' + summarizeList(fl.members) + '</span>';
+      card.onclick = function () { selected = fl.target; render(true); };
+      wrap.append(card);
+    });
+
+    stage.append(wrap);
+  }
+
   function render(force) {
     var actors = readActors();
-    var mood = timeMood();
+    var mood = moodOverride || autoMood();
     var key = selected + '|' + mood + '|' + (activeActorId || '') + '|' + actors.map(function (a) {
       return a.id + ':' + a.status + ':' + a.speech;
     }).join(',');
@@ -68,7 +105,7 @@
 
     var nav = document.createElement('div');
     nav.className = 'campus-tabs';
-    [['all', '전체 오피스'], ['ceo', '대표실'], ['meeting', '대회의실'], ['desks', '6계정 데스크'], ['lounge', '라운지']].forEach(function (pair) {
+    [['all', '전체 오피스'], ['ceo', '대표실'], ['meeting', '대회의실'], ['desks', '6계정 데스크'], ['lounge', '라운지'], ['building', '🏢 전체 빌딩']].forEach(function (pair) {
       var t = document.createElement('button');
       t.type = 'button';
       t.className = 'btn btn--sm';
@@ -77,82 +114,92 @@
       t.onclick = function () { selected = pair[0]; render(true); };
       nav.append(t);
     });
+
+    var moodBtn = document.createElement('button');
+    moodBtn.type = 'button';
+    moodBtn.className = 'btn btn--sm btn--ghost campus-mood-btn';
+    moodBtn.textContent = mood === 'night' ? '🌙 야경' : '☀️ 낮';
+    moodBtn.title = '낮/야경 배경 전환';
+    moodBtn.onclick = function () { moodOverride = (mood === 'night' ? 'day' : 'night'); render(true); };
+    nav.append(moodBtn);
     view.append(nav);
 
     var stage = document.createElement('div');
     stage.className = 'campus-stage';
     stage.dataset.zone = selected;
-    stage.dataset.mood = timeMood();
+    stage.dataset.mood = mood;
 
-    var canvas = document.createElement('div');
-    canvas.className = 'campus-canvas';
+    if (selected === 'building') {
+      renderBuilding(stage, actors);
+    } else {
+      var canvas = document.createElement('div');
+      canvas.className = 'campus-canvas';
 
-    var bg = document.createElement('img');
-    bg.className = 'campus-bg';
-    bg.src = 'assets/office-panoramic.png?v=1';
-    bg.alt = '통유리 시티뷰 단층 오피스 — 대표실 · 대회의실 · 6계정 팀 데스크 · 소파 라운지';
-    canvas.append(bg);
+      var bg = document.createElement('img');
+      bg.className = 'campus-bg';
+      bg.src = mood === 'night' ? 'assets/office-panoramic-night.png?v=1' : 'assets/office-panoramic.png?v=1';
+      bg.alt = '통유리 시티뷰 단층 오피스 — 대표실 · 대회의실 · 6계정 팀 데스크 · 소파 라운지';
+      canvas.append(bg);
 
-    var sky = document.createElement('div');
-    sky.className = 'campus-sky';
-    sky.setAttribute('aria-hidden', 'true');
-    canvas.append(sky);
+      ZONES.forEach(function (zone) {
+        var dim = selected !== 'all' && zone.id !== selected;
+        var list = zoneMembers(zone, actors);
 
-    ZONES.forEach(function (zone) {
-      var dim = selected !== 'all' && zone.id !== selected;
-      var list = zoneMembers(zone, actors);
+        list.forEach(function (m, idx) {
+          var spot = zone.seats[idx % zone.seats.length];
 
-      list.forEach(function (m, idx) {
-        var spot = zone.seats[idx % zone.seats.length];
+          var actor = document.createElement('button');
+          actor.type = 'button';
+          actor.className = 'campus-actor' + (dim ? ' is-dim' : '') + (activeActorId === m.id ? ' is-focused' : '');
+          actor.dataset.id = m.id;
+          actor.dataset.status = m.status;
+          actor.style.left = spot[0] + '%';
+          actor.style.top = spot[1] + '%';
+          actor.title = m.name + ' · ' + zone.label + (m.speech ? ' — ' + m.speech : '');
+          actor.onclick = function () {
+            activeActorId = m.id;
+            m.sourceEl.click();
+          };
 
-        var actor = document.createElement('button');
-        actor.type = 'button';
-        actor.className = 'campus-actor' + (dim ? ' is-dim' : '') + (activeActorId === m.id ? ' is-focused' : '');
-        actor.dataset.id = m.id;
-        actor.dataset.status = m.status;
-        actor.style.left = spot[0] + '%';
-        actor.style.top = spot[1] + '%';
-        actor.title = m.name + ' · ' + zone.label + (m.speech ? ' — ' + m.speech : '');
-        actor.onclick = function () {
-          activeActorId = m.id;
-          m.sourceEl.click();
-        };
+          if (m.speech && (activeActorId === m.id || m.id === 'jihun')) {
+            var bubble = document.createElement('span');
+            bubble.className = 'campus-actor__speech';
+            bubble.textContent = m.speech;
+            actor.append(bubble);
+          }
 
-        if (m.speech && (activeActorId === m.id || m.id === 'jihun')) {
-          var bubble = document.createElement('span');
-          bubble.className = 'campus-actor__speech';
-          bubble.textContent = m.speech;
-          actor.append(bubble);
-        }
+          if (m.imgSrc) {
+            var art = document.createElement('img');
+            art.className = 'campus-actor__img';
+            art.src = m.imgSrc;
+            art.alt = '';
+            art.draggable = false;
+            actor.append(art);
+          } else if (m.ch) {
+            var chClone = m.ch.cloneNode(true);
+            chClone.classList.add('campus-actor__ch');
+            actor.append(chClone);
+          }
 
-        if (m.imgSrc) {
-          var art = document.createElement('img');
-          art.className = 'campus-actor__img';
-          art.src = m.imgSrc;
-          art.alt = '';
-          art.draggable = false;
-          actor.append(art);
-        } else if (m.ch) {
-          var chClone = m.ch.cloneNode(true);
-          chClone.classList.add('campus-actor__ch');
-          actor.append(chClone);
-        }
+          var tag = document.createElement('span');
+          tag.className = 'campus-actor__tag';
+          tag.textContent = (m.icon ? m.icon + ' ' : '') + m.name;
+          actor.append(tag);
 
-        var tag = document.createElement('span');
-        tag.className = 'campus-actor__tag';
-        tag.textContent = (m.icon ? m.icon + ' ' : '') + m.name;
-        actor.append(tag);
-
-        canvas.append(actor);
+          canvas.append(actor);
+        });
       });
-    });
 
-    stage.append(canvas);
+      stage.append(canvas);
+    }
+
     view.append(stage);
 
     var note = document.createElement('p');
     note.className = 'campus-note';
-    note.textContent = '대표 지시 → GPT 지휘 → 피클1·2 실행 → 교차 검수 · 구역 탭으로 확대 · 캐릭터 클릭 시 편집';
+    note.textContent = selected === 'building'
+      ? '전체 빌딩 한눈에 보기 · 층 카드 클릭 시 해당 구역으로 바로 이동합니다'
+      : '대표 지시 → GPT 지휘 → 피클1·2 실행 → 교차 검수 · 시간대별 낮/야경 자동 전환';
     view.append(note);
   }
 
