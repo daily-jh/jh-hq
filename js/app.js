@@ -929,7 +929,11 @@
     node.querySelector('.ava__prop').textContent = avatarProp(m);
     var bub = node.querySelector('.ava__bubble');
     bub.querySelector('i').textContent = st.icon;
-    bub.querySelector('b').textContent = st.label;
+    var active = ['busy','meeting','approval'].includes(m.status);
+    var taskText = String(m.task || '').trim();
+    bub.querySelector('b').textContent = active ? (taskText ? Array.from(taskText).slice(0,24).join('') + (Array.from(taskText).length>24?'…':'') : st.label) : '';
+    bub.hidden = !active;
+    node.querySelector('.ava__prop').hidden = !active;
     node.querySelector('.ava__tag').innerHTML = '<b>' + esc(m.name) + '</b>' + (m.role ? '<i>' + esc(String(m.role).split('·')[0].trim()) + '</i>' : '');
     node.title = m.name + (m.role ? ' · ' + m.role : '') + '\n' + st.label + ' · ' + (m.task || '진행 중인 업무 없음');
     node.setAttribute('aria-label', m.name + ' 상세 · 상태 편집 열기');
