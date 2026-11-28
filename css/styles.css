@@ -415,8 +415,9 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 .ava__tag{
   position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);
   display:inline-flex;align-items:center;gap:3px;white-space:nowrap;
-  font-size:9px;color:#cfdcee;background:rgba(8,13,21,.8);
-  border:1px solid rgba(141,171,209,.2);border-radius:6px;padding:0 5px;line-height:14px;
+  font-size:9px;color:#dbe8f8;background:rgba(7,12,20,.84);
+  border:1px solid rgba(141,171,209,.26);border-radius:999px;padding:0 6px;line-height:15px;
+  box-shadow:0 4px 10px -4px rgba(0,0,0,.8);
 }
 .ava__tag b{font-weight:700}
 .ava__tag i{font-style:normal;font-size:8px;color:var(--dim)}
@@ -708,11 +709,12 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   .btn,.pill{height:30px;padding:0 9px;font-size:11px}
   .layout{padding:8px 10px calc(18px + env(safe-area-inset-bottom,0px));gap:10px}
   .stage{padding:10px;border-radius:14px}
-  .stage__head{gap:8px}
-  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:6px}
-  .stat{min-width:0;padding:6px 6px}
-  .stat i{font-size:9px}
-  .stat b{font-size:15px}
+  .stage__head{gap:6px}
+  .stage__title p{display:none}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px}
+  .stat{min-width:0;padding:5px 6px;border-radius:9px}
+  .stat i{font-size:8.5px}
+  .stat b{font-size:14px}
   .floor{min-height:460px}
   .zone__label h3{font-size:7px}
   .zone__label p{font-size:8.5px}
@@ -852,11 +854,12 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 .badges{position:absolute;inset:0;pointer-events:none;z-index:3}
 .badge3d{
   position:absolute;transform:translate(-50%,-50%);
-  display:inline-flex;align-items:center;gap:5px;
-  padding:3px 8px 3px 7px;border-radius:8px;white-space:nowrap;
-  background:rgba(7,12,20,.62);
-  border:1px solid rgba(168,200,238,.28);
-  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 7px;border-radius:999px;white-space:nowrap;
+  background:rgba(7,12,20,.54);
+  border:1px solid rgba(168,200,238,.22);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  opacity:.82;
   box-shadow:0 10px 24px -16px #000, inset 0 1px 0 rgba(255,255,255,.08);
   font-size:10px;font-weight:700;letter-spacing:-.01em;color:#e2edfb;
   animation:badgeFloat 6.5s ease-in-out infinite;
