@@ -206,7 +206,9 @@
           if (m.imgSrc) {
             var art = document.createElement('img');
             art.className = 'campus-actor__img';
-            art.src = m.imgSrc;
+            var isSeated = (zone.id === 'ceo' || zone.id === 'desks' || zone.id === 'meeting') && m.status !== 'idle';
+            art.src = isSeated ? m.imgSrc.replace(/(\.png)(\?.*)?$/, '-sitting$1$2') : m.imgSrc;
+            art.onerror = function () { this.onerror = null; this.src = m.imgSrc; };
             art.alt = '';
             art.draggable = false;
             actor.append(art);
