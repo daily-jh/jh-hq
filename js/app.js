@@ -892,6 +892,11 @@
   }
 
   /* 층 위 캐릭터 */
+  var ROLE_PROPS = {jihun:'📋',pickle1:'🔧',pickle2:'🔍',pickle_infra:'🛠️',pickle_review:'📝',pickle_exp:'📅',claude:'📐',claude_fe:'🎨',claude_be:'⚙️',claude_welfare:'📚',gpt:'📋',gpt_data:'📊',gpt_research:'🔎'};
+  function avatarProp(m) {
+    if (m.status === 'busy') return ROLE_PROPS[m.id] || '💻';
+    return {online:'',approval:'❗',meeting:'💬',idle:'☕',waiting:'⏳',away:'',offline:''}[m.status] || '';
+  }
   function ensureAvatar(m) {
     var node = avatarNodes[m.id];
     if (!node) {
@@ -901,7 +906,7 @@
       node.dataset.id = m.id;
       node.innerHTML =
         '<span class="ava__bubble"><i></i><b></b></span>' +
-        '<span class="ava__ch"></span>' +
+        '<span class="ava__ch"></span><span class="ava__prop" aria-hidden="true"></span>' +
         '<span class="ava__tag"></span>';
       /* 클릭 = 상세·상태 편집 (라벨과 실제 동작을 일치시킨다) */
       node.addEventListener('click', function () {
@@ -921,6 +926,7 @@
       node.querySelector('.ava__ch').innerHTML = charSvg(m);
       node._charFor = m.id;
     }
+    node.querySelector('.ava__prop').textContent = avatarProp(m);
     var bub = node.querySelector('.ava__bubble');
     bub.querySelector('i').textContent = st.icon;
     bub.querySelector('b').textContent = st.label;
@@ -947,7 +953,7 @@
       var node = ensureAvatar(m);
       var key = seats[m.id] || 'desk0';
       var pos = seatMap[key] || seatMap.desk0;
-      var roam = ui.roamPos && ui.roamPos[m.id];
+      var roam = HQDB.getStatus().mode === 'local' && ui.roamPos && ui.roamPos[m.id];
       var tx = roam ? roam.x : pos.x;
       var ty = roam ? roam.y : pos.y;
       var prevKey = ui.seatKey[m.id];

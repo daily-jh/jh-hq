@@ -1225,3 +1225,13 @@ html:not([data-theme="dark"]) .floor--3d{background:#edf1eb;border-color:#dce3dc
 html:not([data-theme="dark"]) .floor--3d::before,html:not([data-theme="dark"]) .floor--3d::after{opacity:0}
 html:not([data-theme="dark"]) .floor3d__glow{display:none}
 html:not([data-theme="dark"]) .stage__foot{color:#53645e}
+
+/* Character personality — state-driven, no synthetic live events */
+.ava__prop{position:absolute;right:-4px;bottom:23%;font-size:clamp(10px,1.5vw,17px);line-height:1;background:#fff;border:1px solid #dce3dc;border-radius:50%;padding:3px;box-shadow:0 2px 5px #0002;pointer-events:none}
+.ava__prop:empty{display:none}
+.ava[data-status="offline"] .ava__ch{opacity:.48;filter:grayscale(.75)}
+.ava[data-status="away"] .ava__ch{opacity:.65}
+.ava[data-status="busy"] .ava__prop{border-color:#a8cdb5}
+.ava[data-status="approval"] .ava__prop{border-color:#d99a90}
+.ava[data-status="idle"] .ava__prop{background:#fff8e8}
+@media(prefers-reduced-motion:reduce){.ava,.ava *{animation:none!important;transition:none!important}}
