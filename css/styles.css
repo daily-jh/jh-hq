@@ -393,14 +393,24 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   border:4px solid transparent;border-top-color:rgba(141,171,209,.34);
 }
 .ava[data-status="busy"] .ava__bubble{border-color:rgba(231,198,127,.5);background:rgba(38,32,18,.94)}
+.ava[data-status="busy"] .ava__ch{animation:workType 1.25s ease-in-out infinite}
 .ava[data-status="approval"] .ava__bubble{border-color:rgba(255,112,92,.85);background:rgba(68,20,16,.96);color:#ffd8d1}
 .ava[data-status="approval"] .ava__bubble b{color:#ffd8d1}
 .ava[data-status="approval"] .ava__ch{animation:approvalJump .72s ease-in-out infinite}
 .ava[data-status="meeting"] .ava__bubble{border-color:rgba(122,167,255,.6);background:rgba(18,28,50,.95)}
+.ava[data-status="meeting"] .ava__ch{animation:meetTalk 1.05s ease-in-out infinite}
 .ava[data-status="idle"] .ava__bubble{border-color:rgba(95,227,174,.5);background:rgba(14,35,29,.94)}
+.ava[data-status="idle"] .ava__ch{animation:idleSway 2.4s ease-in-out infinite}
+.ava[data-status="online"] .ava__ch{animation:softBreath 2.6s ease-in-out infinite}
 .ava[data-status="away"] .ava__bubble,.ava[data-status="offline"] .ava__bubble{opacity:.75}
+.ava:nth-child(3n+1) .ava__ch{animation-delay:-.35s}
+.ava:nth-child(3n+2) .ava__ch{animation-delay:-.8s}
 .lg--approval{background:#ff705c}
 @keyframes approvalJump{0%,100%{transform:translateY(0)}45%{transform:translateY(-9px) scale(1.06)}75%{transform:translateY(-2px)}}
+@keyframes workType{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-2px) rotate(-1.5deg)}50%{transform:translateY(0) rotate(1.2deg)}75%{transform:translateY(-1.5px) rotate(-.8deg)}}
+@keyframes meetTalk{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-4px) scale(1.03)}70%{transform:translateY(0) scale(.99)}}
+@keyframes idleSway{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(2.2deg)}}
+@keyframes softBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.02)}}
 
 .ava__tag{
   position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);

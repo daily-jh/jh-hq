@@ -634,6 +634,39 @@
     }
     tick();
     setInterval(tick, 1000);
+    setInterval(function () {
+      if (document.hidden || !state || !state.members) return;
+      var pool = state.members.filter(function (m) {
+        return m.id !== 'jihun' && m.status !== 'away' && m.status !== 'offline' && m.status !== 'meeting';
+      });
+      if (!pool.length) return;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      var spots = [
+        SEATS_3D.lounge0, SEATS_3D.lounge1,
+        SEATS_3D.meet0, SEATS_3D.meet2,
+        { x: 52, y: 48 }, { x: 42, y: 66 }, { x: 65, y: 58 }
+      ].filter(Boolean);
+      if (!spots.length) return;
+      var dest = spots[Math.floor(Math.random() * spots.length)];
+      ui.roamPos = ui.roamPos || {};
+      ui.roamPos[pick.id] = { x: dest.x + (Math.random() * 4 - 2), y: dest.y + (Math.random() * 3 - 1.5) };
+      var node = avatarNodes[pick.id];
+      if (node) {
+        node.classList.add('is-walk');
+        setTimeout(function () { if (node) node.classList.remove('is-walk'); }, 1100);
+      }
+      renderFloor();
+      setTimeout(function () {
+        if (!ui.roamPos) return;
+        delete ui.roamPos[pick.id];
+        var n2 = avatarNodes[pick.id];
+        if (n2) {
+          n2.classList.add('is-walk');
+          setTimeout(function () { if (n2) n2.classList.remove('is-walk'); }, 1100);
+        }
+        renderFloor();
+      }, 6500);
+    }, 7500);
   }
 
   /* ─────────────────────── 층 · 가구 ─────────────────────── */
@@ -891,9 +924,12 @@
       var node = ensureAvatar(m);
       var key = seats[m.id] || 'desk0';
       var pos = seatMap[key] || seatMap.desk0;
+      var roam = ui.roamPos && ui.roamPos[m.id];
+      var tx = roam ? roam.x : pos.x;
+      var ty = roam ? roam.y : pos.y;
       var prevKey = ui.seatKey[m.id];
-      node.style.left = pos.x + '%';
-      node.style.top = pos.y + '%';
+      node.style.left = tx + '%';
+      node.style.top = ty + '%';
       if (prevKey && prevKey !== key) {
         node.classList.remove('is-walk');
         void node.offsetWidth;
@@ -901,7 +937,7 @@
         setTimeout(function () { node.classList.remove('is-walk'); }, 1100);
       }
       ui.seatKey[m.id] = key;
-      ui.seatPos[m.id] = pos;
+      ui.seatPos[m.id] = { x: tx, y: ty };
     });
 
     /* 구역별 인원 · 워크스테이션 이름표 · 모니터 불빛 */
