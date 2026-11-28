@@ -419,19 +419,19 @@
 
   /* 실바니안 패밀리 스타일 플로킹 미니어처 인형 (투명 PNG) — 5인 고정 캐릭터 */
   var AVATAR_IMG = {
-    jihun:          'assets/avatar-jihun.png',
-    pickle1:        'assets/avatar-pickle1.png',
-    pickle2:        'assets/avatar-pickle2.png',
-    pickle_infra:   'assets/avatar-pickle1.png',
-    pickle_review:  'assets/avatar-pickle2.png',
-    pickle_exp:     'assets/avatar-pickle1.png',
-    claude:         'assets/avatar-claude.png',
-    claude_fe:      'assets/avatar-claude.png',
-    claude_be:      'assets/avatar-claude.png',
-    claude_welfare: 'assets/avatar-claude.png',
-    gpt:            'assets/avatar-gpt.png',
-    gpt_data:       'assets/avatar-gpt.png',
-    gpt_research:   'assets/avatar-gpt.png'
+    jihun: 'assets/character-jihun.svg',
+    gpt: 'assets/character-gpt.svg',
+    claude: 'assets/character-claude.svg',
+    pickle1: 'assets/character-pickle1.svg',
+    pickle2: 'assets/character-pickle2.svg',
+    gpt_data: 'assets/character-gpt_data.svg',
+    gpt_research: 'assets/character-gpt_research.svg',
+    claude_welfare: 'assets/character-claude_welfare.svg',
+    claude_fe: 'assets/character-claude_fe.svg',
+    claude_be: 'assets/character-claude_be.svg',
+    pickle_infra: 'assets/character-pickle_infra.svg',
+    pickle_review: 'assets/character-pickle_review.svg',
+    pickle_exp: 'assets/character-pickle_exp.svg'
   };
 
   function charImg(m) {
