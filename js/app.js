@@ -749,6 +749,7 @@
     if (!doc || !doc.members) return;
     var normalized = normalize(doc);
     var merged = mergeDocs(state, normalized);
+    if (HQDB.getMode() === 'office_api') merged.quotas = normalized.quotas || {};
     if (stripMeta(merged) === stripMeta(state)) return;
 
     if (HQDB.getMode() === 'office_api') {
@@ -2213,7 +2214,7 @@
     if (el.qDoing) el.qDoing.textContent = String(away);
     if (el.qActive) el.qActive.textContent = active + '/' + state.members.length;
 
-    el.quotaBody.innerHTML = state.members.map(function (m) {
+    el.quotaBody.innerHTML = state.members.filter(function (m) { return m.id !== "jihun"; }).map(function (m) {
       var s = statusOf(m), c = counts[m.id] || 0;
       var mine = (state.tasks || []).filter(function (t) { return t.assigneeId === m.id; });
       var myDoing = mine.filter(function (t) { return t.status === 'doing'; }).length;
@@ -2221,12 +2222,12 @@
       return '<div class="qrow" style="--c:' + colorOf(m) + '">' +
         '<div class="qrow__who"><span class="qrow__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
           '<span class="qrow__name"><b>' + esc(m.name) + '</b><i>' + esc(m.role || '—') + '</i></span></div>' +
-        '<div class="qrow__bar"><div class="qrow__nums"><b>' + c + '</b><span>건 · 오늘</span></div>' +
-          '<div class="qbar"><i style="width:' + pct + '%"></i></div></div>' +
+         '<div class="qrow__bar" data-token-quota="' + esc(m.id) + '"></div>' +
         '<div class="qrow__task"><b>' + mine.length + '</b><span>담당 · 진행 ' + myDoing + '</span></div>' +
         '<div class="qrow__state"><span class="badge badge--' + s.cls + '">' + s.icon + ' ' + s.label + '</span></div>' +
       '</div>';
     }).join('');
+    HQQuota.set(HQDB.getMode() === 'office_api' ? state.quotas : null);
   }
 
   /* ── 메모 (localStorage) ── */

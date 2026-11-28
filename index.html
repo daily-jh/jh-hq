@@ -273,10 +273,10 @@
       </div>
       <div class="quota">
         <div class="quota__head" aria-hidden="true">
-          <span>멤버</span><span>오늘 메시지</span><span>담당 업무</span><span>가동 상태</span>
+          <span>멤버</span><span>잔여 토큰 · 측정 시각</span><span>담당 업무</span><span>가동 상태</span>
         </div>
         <div class="quota__body" id="quotaBody"></div>
-        <p class="quota__note" id="quotaNote">오늘 00:00 이후 이 비서실에 쌓인 메시지·업무를 멤버별로 집계합니다. 저장소(로컬·AWS API)에서 실시간으로 다시 계산됩니다.</p>
+        <p class="quota__note" id="quotaNote">연결된 서버에서 계정별 잔여 토큰을 조회합니다. 1분 이상 지난 값은 마지막 관측값으로 표시합니다.</p>
       </div>
     </section>
 
@@ -469,10 +469,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
-<script src="js/db.js?v=3"></script>
-<script src="js/app.js?v=24"></script>
+<script src="js/quota.js?v=1"></script>
+<script src="js/db.js?v=4"></script>
+<script src="js/app.js?v=quota1"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
 </script>
-<script src="js/campus.js?v=16"></script></body>
+<script src="js/campus.js?v=17"></script></body>
 </html>

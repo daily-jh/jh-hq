@@ -260,20 +260,17 @@
     }
     var quota = document.createElement('div');
     quota.className = 'campus-quota';
-    var qItems = [
-      { id: '피클1', label: '활성 · 시스템', pct: 35, state: 'ok' },
-      { id: '피클2', label: '활성 · QA', pct: 28, state: 'ok' },
-      { id: 'GPT', label: '활성 · 운영총괄', pct: 22, state: 'ok' },
-      { id: 'Claude', label: '연결대기', pct: 0, state: 'wait' },
-      { id: 'Notion', label: '연결대기', pct: 0, state: 'wait' },
-      { id: 'Gemini', label: '연결대기', pct: 0, state: 'wait' }
-    ];
-    qItems.forEach(function (q) {
+    actors.filter(function (a) { return a.id !== 'jihun'; }).forEach(function (a) {
       var row = document.createElement('div');
       row.className = 'campus-quota__item';
-      row.innerHTML = '<span><b>' + q.id + '</b><i>' + q.label + '</i></span><s><u style="width:' + q.pct + '%"></u></s>';
+      var name = document.createElement('b');
+      name.textContent = a.name;
+      var value = document.createElement('span');
+      value.dataset.tokenQuota = a.id;
+      row.append(name, value);
       quota.append(row);
     });
+    HQQuota.paint(quota);
     view.append(quota);
 
     var note = document.createElement('p');
