@@ -5,22 +5,20 @@
   if (!btn || !view || !old) return;
 
   var LOUNGE_SPOTS = [
-    [13, 81], [21, 79], [28, 83], [36, 78], [44, 83],
-    [51, 77], [58, 82], [18, 72], [29, 71], [38, 70],
-    [47, 70], [56, 72], [24, 86]
+    [13, 81], [22, 79], [31, 82], [40, 78], [49, 82],
+    [57, 78], [18, 72], [29, 71], [39, 70], [49, 71]
   ];
 
   var ZONES = [
     { id: 'ceo', floor: '3F', label: '3F · 대표실', x: 16, y: 15, members: ['jihun'], seats: [[15, 29]] },
-    { id: 'ops_dir', floor: '3F', label: '3F · 운영부장실', x: 37, y: 15, members: ['gpt'], seats: [[37, 29]] },
-    { id: 'meeting', floor: '3F', label: '3F · 대회의실', x: 58, y: 15, members: [], seats: [[52, 27], [58, 26], [64, 27], [54, 32], [62, 32], [58, 34]] },
-    { id: 'dev_lead', floor: '3F', label: '3F · 개발실', x: 82, y: 15, members: ['claude'], seats: [[82, 29]] },
+    { id: 'ops_dir', floor: '3F', label: '3F · 운영총괄실 (GPT)', x: 37, y: 15, members: ['gpt'], seats: [[37, 29]] },
+    { id: 'meeting', floor: '3F', label: '3F · 대회의실', x: 58, y: 15, members: [], seats: [[52, 27], [58, 26], [64, 27], [54, 32], [62, 32]] },
+    { id: 'dev_lead', floor: '3F', label: '3F · 기술개발실 (Claude)', x: 82, y: 15, members: ['claude'], seats: [[82, 29]] },
 
-    { id: 'infra', floor: '2F', label: '2F · 인프라팀', x: 14, y: 41, members: ['pickle1', 'pickle_infra'], seats: [[11, 53], [17, 53]] },
-    { id: 'qa', floor: '2F', label: '2F · 품질관리팀', x: 31, y: 41, members: ['pickle2', 'pickle_review'], seats: [[28, 53], [34, 53]] },
-    { id: 'dev_team', floor: '2F', label: '2F · 개발팀', x: 47, y: 41, members: ['claude_fe', 'claude_be'], seats: [[44, 53], [50, 53]] },
-    { id: 'data', floor: '2F', label: '2F · 데이터·연구', x: 64, y: 41, members: ['gpt_data', 'gpt_research'], seats: [[61, 53], [67, 53]] },
-    { id: 'welfare', floor: '2F', label: '2F · 복지기획팀', x: 83, y: 41, members: ['claude_welfare', 'pickle_exp'], seats: [[80, 53], [86, 53]] },
+    { id: 'sys_ops', floor: '2F', label: '2F · 시스템운영 (피클1)', x: 18, y: 41, members: ['pickle1'], seats: [[18, 53]] },
+    { id: 'support', floor: '2F', label: '2F · 운영지원 (피클2)', x: 38, y: 41, members: ['pickle2'], seats: [[38, 53]] },
+    { id: 'notion_room', floor: '2F', label: '2F · 업무혁신 (Notion)', x: 59, y: 41, members: ['notion'], seats: [[59, 53]] },
+    { id: 'gemini_room', floor: '2F', label: '2F · 전략연구 (Gemini)', x: 82, y: 41, members: ['gemini'], seats: [[82, 53]] },
 
     { id: 'lounge', floor: '1F', label: '1F · 13석 대형 라운지', x: 35, y: 66, members: [], seats: LOUNGE_SPOTS },
     { id: 'server', floor: '1F', label: '1F · 시스템 운영실', x: 70, y: 66, members: [], seats: [[70, 78]] },
@@ -59,7 +57,7 @@
 
     var nav = document.createElement('div');
     nav.className = 'campus-tabs';
-    [['all', '전체 층'], ['3F', '3F · 임원/회의/개발'], ['2F', '2F · 팀별 독립실'], ['1F', '1F · 라운지/서버/자료실']].forEach(function (pair) {
+    [['all', '전체 층'], ['3F', '3F · 임원/회의/개발'], ['2F', '2F · 6계정 전문실'], ['1F', '1F · 라운지/서버/자료실']].forEach(function (pair) {
       var t = document.createElement('button');
       t.type = 'button';
       t.className = 'btn btn--sm';
@@ -77,7 +75,7 @@
     var img = document.createElement('img');
     img.className = 'campus-bg';
     img.src = 'assets/campus-hq.png?v=1';
-    img.alt = '3층 본사 아이소메트릭 배경 — 3F 임원·회의·개발, 2F 팀별 독립실, 1F 대형 라운지·서버실·자료실';
+    img.alt = '3층 본사 아이소메트릭 배경 — 3F 임원·회의·개발, 2F 6계정 전문실, 1F 대형 라운지·서버실·자료실';
     stage.append(img);
 
     ZONES.forEach(function (zone) {
@@ -124,7 +122,7 @@
 
     var note = document.createElement('p');
     note.className = 'campus-note';
-    note.textContent = '3층 본사 실시간 좌표 오버레이 · 3F 임원/회의/개발 · 2F 팀별 독립실 · 1F 13석 라운지/서버/자료실';
+    note.textContent = '실제 6계정 + 대표이사 7인 조직 · 3F 대표/GPT/회의/Claude · 2F 피클1/피클2/Notion/Gemini · 1F 라운지/서버/자료실';
     view.append(note);
   }
 

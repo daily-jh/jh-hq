@@ -138,22 +138,24 @@
   var MEET_KEYS = ['meet0', 'meet1', 'meet2', 'meet3', 'meet4', 'meet5', 'meet6', 'meet7'];
   var LOUNGE_KEYS = ['lounge0', 'lounge1', 'lounge2', 'lounge3', 'lounge4', 'lounge5', 'lounge6'];
 
-  /* 멤버별 전용석 · 복귀 구역 */
+  /* 멤버별 전용석 · 복귀 구역 (대표 + 실제 6계정) */
   var HOME_SEAT = {
     jihun: 'ceoDesk',
-    pickle1: 'exec0', pickle2: 'exec1',
-    claude: 'desk0', claude_fe: 'desk1', claude_be: 'desk2', gpt: 'desk3', gpt_data: 'desk4',
-    pickle_infra: 'desk5', claude_welfare: 'desk6', gpt_research: 'desk7', pickle_review: 'desk8', pickle_exp: 'desk9'
+    gpt: 'exec0', pickle1: 'exec1',
+    pickle2: 'desk0', claude: 'desk1', notion: 'desk2', gemini: 'desk3'
   };
   var HOME_ROOM = {
-    jihun: 'ceo', pickle1: 'ceo', pickle2: 'ceo',
-    claude: 'ops', claude_fe: 'ops', claude_be: 'ops', gpt: 'ops', gpt_data: 'ops',
-    pickle_infra: 'ops', claude_welfare: 'ops', gpt_research: 'ops', pickle_review: 'ops', pickle_exp: 'ops'
+    jihun: 'ceo', gpt: 'ceo', pickle1: 'ceo',
+    pickle2: 'ops', claude: 'ops', notion: 'ops', gemini: 'ops'
   };
   var SEAT_LABEL = {
-    ceoDesk: '대표이사 데스크', exec0: '수석비서 보좌석', exec1: '전략비서 보좌석',
-    desk0: '클로드-아키텍트석', desk1: '클로드-프론트석', desk2: '클로드-백엔드석', desk3: 'GPT-자동화석', desk4: 'GPT-데이터석',
-    desk5: '피클-인프라석', desk6: '클로드-복지기획석', desk7: 'GPT-리서치석', desk8: '피클-리뷰석', desk9: '피클-체험단석'
+    ceoDesk: '대표이사 데스크', exec0: '운영총괄석 (GPT)', exec1: '시스템운영석 (피클1)',
+    desk0: '운영지원석 (피클2)', desk1: '기술개발석 (Claude)', desk2: '업무혁신석 (Notion)', desk3: '전략연구석 (Gemini)'
+  };
+  var LEGACY_FAKE_IDS = {
+    claude_fe: 1, claude_be: 1, claude_welfare: 1,
+    gpt_data: 1, gpt_research: 1,
+    pickle_infra: 1, pickle_review: 1, pickle_exp: 1
   };
 
   /* ── 가구 배치표 (구역 안 % 좌표) ── */
@@ -417,12 +419,15 @@
     return pickleBody({ main: c, ink: '#0e1a24', cls: 'ch--gen' });
   }
 
-  /* 실바니안 패밀리 스타일 플로킹 미니어처 인형 (투명 PNG) — 5인 고정 캐릭터 */
+  /* 실바니안 패밀리 스타일 플로킹 미니어처 인형 (투명 PNG) — 대표 + 실제 6계정 */
   var AVATAR_IMG = {
-    jihun:'assets/avatar-jihun.png', pickle1:'assets/avatar-pickle1.png', pickle2:'assets/avatar-pickle2.png',
-    pickle_infra:'assets/avatar-pickle1.png', pickle_review:'assets/avatar-pickle2.png', pickle_exp:'assets/avatar-pickle1.png',
-    claude:'assets/avatar-claude.png', claude_fe:'assets/avatar-claude.png', claude_be:'assets/avatar-claude.png', claude_welfare:'assets/avatar-claude.png',
-    gpt:'assets/avatar-gpt.png', gpt_data:'assets/avatar-gpt.png', gpt_research:'assets/avatar-gpt.png'
+    jihun: 'assets/avatar-jihun.png?v=2',
+    gpt: 'assets/avatar-gpt.png',
+    pickle1: 'assets/avatar-pickle1.png',
+    pickle2: 'assets/avatar-pickle2.png',
+    claude: 'assets/avatar-claude.png',
+    notion: 'assets/avatar-notion.png',
+    gemini: 'assets/avatar-gemini.png'
   };
 
   function charImg(m) {
@@ -453,19 +458,13 @@
       rev: 1,
       updatedAt: new Date(t).toISOString(),
       members: [
-        { id: 'jihun',          name: '김지훈',          role: '대표이사',               handle: 'DAILY-JH',    initials: 'JH', color: 'gold',  room: 'ceo', status: 'online',   task: '오늘의 의사결정 검토', updatedAt: ago(45) },
-        { id: 'pickle1',        name: '피클 1',          role: '수석비서 · 총괄',        handle: '@kimjihun13', initials: 'P1', color: 'mint',  room: 'ceo', status: 'busy',     task: '비서실 총괄 · 노션/일정 동기화', updatedAt: ago(18) },
-        { id: 'pickle2',        name: '피클 2',          role: '전략비서 · 감시',        handle: '@jihun9',     initials: 'P2', color: 'blue',  room: 'ceo', status: 'busy',     task: '교차 감시 · 체험단·항공권', updatedAt: ago(9) },
-        { id: 'claude',         name: '클로드-아키텍트', role: '시스템구축 · 설계',      handle: 'Anthropic',   initials: 'CA', color: 'coral', room: 'ops', status: 'busy',     task: 'ow-dms · osansegyo 시스템 설계', updatedAt: ago(30) },
-        { id: 'claude_fe',      name: '클로드-프론트',   role: '시스템구축 · 웹앱 UI',   handle: 'Anthropic',   initials: 'CF', color: 'coral', room: 'ops', status: 'busy',     task: 'jh-hq 3차 고도화 · travel-planner', updatedAt: ago(12) },
-        { id: 'claude_be',      name: '클로드-백엔드',   role: '시스템구축 · API·서버',  handle: 'Anthropic',   initials: 'CB', color: 'coral', room: 'ops', status: 'approval', task: 'toss-autotrader PR #59 승인 대기', updatedAt: ago(8) },
-        { id: 'gpt',            name: 'GPT-자동화',      role: '시스템구축 · 크롤러',    handle: 'OpenAI',      initials: 'GA', color: 'slate', room: 'ops', status: 'busy',     task: 'price-radar · 자동화 파이프라인', updatedAt: ago(25) },
-        { id: 'gpt_data',       name: 'GPT-데이터',      role: '시스템구축 · 노션·DB',   handle: 'OpenAI',      initials: 'GD', color: 'slate', room: 'ops', status: 'online',   task: '노션 트래커 · 복지자원 DB 정제', updatedAt: ago(20) },
-        { id: 'pickle_infra',   name: '피클-인프라',     role: '시스템구축 · GitHub·CI', handle: '@kimjihun13', initials: 'PI', color: 'mint',  room: 'ops', status: 'busy',     task: 'GitHub Pages 배포 · 5분 감시', updatedAt: ago(5) },
-        { id: 'claude_welfare', name: '클로드-복지기획', role: '복지·행정 · 발표·문서',  handle: 'Anthropic',   initials: 'CW', color: 'lilac', room: 'ops', status: 'online',   task: '세교 공동 사례포럼 PPT · 공문', updatedAt: ago(15) },
-        { id: 'gpt_research',   name: 'GPT-리서치',      role: '기획·조사 · 여행·수익',  handle: 'OpenAI',      initials: 'GR', color: 'blue',  room: 'ops', status: 'idle',     task: '후쿠오카 동선 · 수익모델 조사', updatedAt: ago(35) },
-        { id: 'pickle_review',  name: '피클-리뷰',       role: '생활자동화 · 리뷰·포인트', handle: '@jihun9',   initials: 'PR', color: 'mint',  room: 'ops', status: 'idle',     task: '쿠팡·네이버 리뷰 및 적립', updatedAt: ago(40) },
-        { id: 'pickle_exp',     name: '피클-체험단',     role: '생활자동화 · 체험단·마감', handle: '@kimjihun13', initials: 'PE', color: 'mint', room: 'ops', status: 'busy',   task: '레뷰·강남맛집 주 10건 관리', updatedAt: ago(10) }
+        { id: 'jihun',   name: '김지훈', role: '대표이사',                           handle: 'DAILY-JH',    initials: 'JH', color: 'gold',  room: 'ceo', status: 'online', task: '오늘의 의사결정 검토', updatedAt: ago(45) },
+        { id: 'gpt',     name: 'GPT',    role: '운영총괄 · 기획·디자인·통합검수',     handle: 'OpenAI',      initials: 'GP', color: 'slate', room: 'ceo', status: 'busy',   task: 'UI/UX 설계 · 통합 검수', updatedAt: ago(10) },
+        { id: 'pickle1', name: '피클1',  role: '시스템운영 · 인프라·배포·보안',       handle: '@kimjihun13', initials: 'P1', color: 'mint',  room: 'ceo', status: 'busy',   task: 'Pages 배포 · API/보안 운영', updatedAt: ago(5) },
+        { id: 'pickle2', name: '피클2',  role: '운영지원 · 독립QA·생활·일정',         handle: '@jihun9',     initials: 'P2', color: 'blue',  room: 'ops', status: 'busy',   task: '교차 QA · 체험단·항공권 감시', updatedAt: ago(9) },
+        { id: 'claude',  name: 'Claude', role: '기술개발 · 아키텍처·풀스택',          handle: 'Anthropic',   initials: 'CL', color: 'coral', room: 'ops', status: 'online', task: 'API 계약 · 풀스택 아키텍처', updatedAt: ago(15) },
+        { id: 'notion',  name: 'Notion', role: '업무혁신 · 문서·DB·지식',             handle: 'Notion AI',   initials: 'NT', color: 'lilac', room: 'ops', status: 'online', task: '지식센터 · 공동자료 DB 관리', updatedAt: ago(20) },
+        { id: 'gemini',  name: 'Gemini', role: '전략연구 · 정책·시장·투자정보',       handle: 'Google',      initials: 'GM', color: 'blue',  room: 'ops', status: 'idle',   task: '연결 대기 · 정책/시장 리서치', updatedAt: ago(30) }
       ],
       messages: [
         { id: 'm1', authorId: 'system', text: '합동 비서실 42층이 개설되었습니다. 캐릭터는 자기 파티션·회의실·라운지를 오가며 상태를 공유합니다.', at: ago(40) },
@@ -600,7 +599,9 @@
   }
 
   function normalize(doc) {
-    doc.members = (doc.members || []).map(function (m) {
+    doc.members = (doc.members || []).filter(function (m) {
+      return m && !LEGACY_FAKE_IDS[m.id];
+    }).map(function (m) {
       return {
         id: m.id || uid(), name: m.name || '이름 없음', role: m.role || '', handle: m.handle || '',
         initials: m.initials || initialsOf(m.name), color: COLOR[m.color] ? m.color : 'slate',
@@ -883,7 +884,7 @@
   }
 
   /* 층 위 캐릭터 */
-  var ROLE_PROPS = {jihun:'📋',pickle1:'🔧',pickle2:'🔍',pickle_infra:'🛠️',pickle_review:'📝',pickle_exp:'📅',claude:'📐',claude_fe:'🎨',claude_be:'⚙️',claude_welfare:'📚',gpt:'📋',gpt_data:'📊',gpt_research:'🔎'};
+  var ROLE_PROPS = {jihun:'📋',gpt:'🧭',pickle1:'🔧',pickle2:'🔍',claude:'📐',notion:'📚',gemini:'🔎'};
   function avatarProp(m) {
     if (m.status === 'busy') return ROLE_PROPS[m.id] || '💻';
     return {online:'',approval:'❗',meeting:'💬',idle:'☕',waiting:'⏳',away:'',offline:''}[m.status] || '';
