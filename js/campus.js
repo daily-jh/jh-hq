@@ -8,7 +8,7 @@
     [61.0, 22.0], [71.0, 19.5], [80.0, 22.0], [61.0, 32.5], [71.0, 35.0], [80.0, 32.5]
   ];
   var LOUNGE_SPOTS = [
-    [76.5, 62.5], [83.0, 62.5], [86.5, 69.0], [73.5, 74.0], [78.5, 76.5], [85.5, 76.5]
+    [76.5, 68.5], [83.5, 68.5], [86.0, 74.5], [74.5, 77.5], [80.5, 79.0], [86.0, 80.5]
   ];
 
   var ROOM_VIEWS = {
@@ -54,9 +54,9 @@
   ];
 
   var ZONES = [
-    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[25.5, 29.0]] },
+    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[25.5, 35.5]] },
     { id: 'meeting', label: '대회의실', members: [], seats: MEETING_SPOTS },
-    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[20.0, 52.0], [36.0, 52.0], [52.0, 52.0], [20.0, 72.0], [36.0, 72.0], [52.0, 72.0]] },
+    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[20.0, 58.5], [36.0, 58.5], [52.0, 58.5], [20.0, 79.0], [36.0, 79.0], [52.0, 79.0]] },
     { id: 'lounge', label: '라운지', members: [], seats: LOUNGE_SPOTS }
   ];
 
