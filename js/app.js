@@ -599,9 +599,19 @@
   }
 
   function normalize(doc) {
-    doc.members = (doc.members || []).filter(function (m) {
-      return m && !LEGACY_FAKE_IDS[m.id];
-    }).map(function (m) {
+    var existing = {};
+    var filtered = (doc.members || []).filter(function (m) {
+      if (!m || LEGACY_FAKE_IDS[m.id]) return false;
+      existing[m.id] = 1;
+      return true;
+    });
+    if (!existing.notion) {
+      filtered.push({ id: 'notion', name: 'Notion', role: '업무혁신 · 문서·DB·지식', handle: 'Notion AI', initials: 'NT', color: 'lilac', room: 'ops', status: 'online', task: '지식센터 · 공동자료 DB 연결됨 (MCP 대기)', updatedAt: nowIso() });
+    }
+    if (!existing.gemini) {
+      filtered.push({ id: 'gemini', name: 'Gemini', role: '전략연구 · 정책·시장·투자정보', handle: 'Google', initials: 'GM', color: 'blue', room: 'ops', status: 'offline', task: '미연결 · API/Actions 연결 대기', updatedAt: nowIso() });
+    }
+    doc.members = filtered.map(function (m) {
       return {
         id: m.id || uid(), name: m.name || '이름 없음', role: m.role || '', handle: m.handle || '',
         initials: m.initials || initialsOf(m.name), color: COLOR[m.color] ? m.color : 'slate',
