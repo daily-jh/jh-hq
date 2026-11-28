@@ -5,16 +5,23 @@
   if (!btn || !view || !old) return;
 
   var MEETING_SPOTS = [
-    [15, 59], [19, 55], [23, 51], [21, 66], [25, 62], [29, 58]
+    [48.0, 25.0], [52.5, 22.5], [56.5, 26.0], [49.0, 31.5], [54.0, 32.5], [58.0, 29.5]
   ];
   var LOUNGE_SPOTS = [
-    [69, 63], [74, 67], [78, 71], [63, 75], [70, 79], [77, 56]
+    [72.0, 62.0], [76.5, 65.5], [64.5, 73.0], [71.0, 77.0], [67.0, 67.0], [79.0, 70.0]
+  ];
+
+  var ROOM_LABELS = [
+    { zone: 'ceo', text: '👔 대표실', pos: [14.5, 16.0] },
+    { zone: 'meeting', text: '🗣️ 대회의실', pos: [52.5, 17.0] },
+    { zone: 'desks', text: '💼 업무 파티션 (6부스)', pos: [31.5, 36.5] },
+    { zone: 'lounge', text: '☕ 라운지', pos: [81.5, 56.5] }
   ];
 
   var ZONES = [
-    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[21.5, 26.5]] },
+    { id: 'ceo', label: '대표실', members: ['jihun'], seats: [[21.2, 26.5]] },
     { id: 'meeting', label: '대회의실', members: [], seats: MEETING_SPOTS },
-    { id: 'desks', label: '6계정 데스크', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[38.5, 37.5], [45.0, 32.5], [51.5, 27.5], [47.0, 49.5], [53.5, 44.5], [60.0, 39.5]] },
+    { id: 'desks', label: '업무 파티션', members: ['gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'], seats: [[33.0, 48.0], [41.0, 43.0], [49.5, 38.0], [47.5, 59.5], [55.5, 54.0], [64.0, 49.0]] },
     { id: 'lounge', label: '라운지', members: [], seats: LOUNGE_SPOTS }
   ];
 
@@ -139,9 +146,18 @@
 
       var bg = document.createElement('img');
       bg.className = 'campus-bg';
-      bg.src = mood === 'night' ? 'assets/office-panoramic-night.png?v=2' : 'assets/office-panoramic.png?v=2';
-      bg.alt = '통유리 시티뷰 단층 오피스 — 대표실 · 대회의실 · 6계정 팀 데스크 · 소파 라운지';
+      bg.src = mood === 'night' ? 'assets/office-panoramic-night.png?v=3' : 'assets/office-panoramic.png?v=3';
+      bg.alt = '통유리 시티뷰 단층 오피스 — 대표실 · 대회의실 · 업무별 6인 파티션 · 소파 라운지';
       canvas.append(bg);
+
+      ROOM_LABELS.forEach(function (rm) {
+        var lbl = document.createElement('span');
+        lbl.className = 'campus-room-label' + (selected !== 'all' && rm.zone !== selected ? ' is-dim' : '');
+        lbl.style.left = rm.pos[0] + '%';
+        lbl.style.top = rm.pos[1] + '%';
+        lbl.textContent = rm.text;
+        canvas.append(lbl);
+      });
 
       ZONES.forEach(function (zone) {
         var dim = selected !== 'all' && zone.id !== selected;
@@ -162,7 +178,8 @@
           actor.onclick = function () {
             activeActorId = m.id;
             render(true);
-            view.querySelector(".campus-detail").focus();
+            var det = view.querySelector(".campus-detail");
+            if (det && det.focus) det.focus({ preventScroll: true });
           };
 
           if (m.speech && (activeActorId === m.id || m.id === 'jihun')) {

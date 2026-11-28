@@ -1292,3 +1292,9 @@ html:not([data-theme="dark"]) .stage__foot{color:#53645e}
 .office-pipe i{font-style:normal;opacity:.45}
 .office-pipe .is-queue{color:#f59e0b;font-weight:700}
 .office-pipe .is-done{color:#42856c;font-weight:700}
+.campus-room-label{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:-0.01em;color:#26332f;background:rgba(255,255,255,.86);border:1px solid rgba(38,51,47,.14);box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(4px);white-space:nowrap}
+.campus-stage[data-mood="night"] .campus-room-label{color:#eef5f2;background:rgba(15,23,36,.82);border-color:rgba(255,255,255,.16);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.campus-room-label.is-dim{opacity:.35}
+.campus-actor__img{width:clamp(16px,2.1vw,26px)!important;height:auto!important;filter:saturate(.95) drop-shadow(0 3px 4px rgba(32,24,14,.24))}
+.campus-stage[data-mood="night"] .campus-actor__img{filter:brightness(.84) contrast(1.06) sepia(.08) drop-shadow(0 4px 7px rgba(0,0,0,.65))}
+@media(max-width:760px){.campus-room-label{padding:2px 6px;font-size:8.5px}.campus-actor__tag{font-size:7.8px!important;padding:1px 3.5px!important}}
