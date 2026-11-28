@@ -11,7 +11,7 @@
 <meta property="og:description" content="3D 오피스 컨셉의 합동 AI 비서실 — 캐릭터가 자리·회의실·라운지를 오가며 실시간 상태·채팅·업무를 공유합니다">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/styles.css?v=3">
+<link rel="stylesheet" href="css/styles.css?v=6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -118,10 +118,6 @@
           <p>HEADQUARTERS · 42F · EAST WING</p>
         </div>
         <div class="stage__tools">
-          <div class="mode-toggle" id="mapModeToggle" role="group" aria-label="지도 보기 방식">
-            <button type="button" data-mapmode="3d" class="is-on" title="3D 아이소메트릭 오피스">3D 오피스</button>
-            <button type="button" data-mapmode="plan" title="CSS 도면 뷰">도면 뷰</button>
-          </div>
           <button class="btn btn--sm btn--meet" data-meeting-btn type="button" title="전원을 대회의실로 부릅니다">
             <span class="btn__ico" aria-hidden="true">🗣️</span><span class="btn__label">회의 소집</span>
           </button>
@@ -141,7 +137,7 @@
         </div>
       </div>
 
-      <!-- 3D 오피스 / 도면 뷰 (같은 좌표계 위에 캐릭터가 올라간다) -->
+      <!-- 3D 오피스 -->
       <div class="floorwrap">
         <div class="floor floor--3d" id="floor">
           <div class="floor3d" id="floor3d">
@@ -150,53 +146,7 @@
             <span class="floor3d__glow" aria-hidden="true"></span>
           </div>
 
-          <div class="plan" id="plan">
-            <div class="floor__slab" aria-hidden="true"></div>
-
-            <section class="zone zone--ceo" data-zone="ceo">
-              <header class="zone__head">
-                <span class="zone__no">01</span>
-                <div class="zone__label"><h3>CEO OFFICE</h3><p>대표이사 임원실</p></div>
-                <span class="zone__n" data-count="ceo">0</span>
-              </header>
-              <div class="zone__furn" data-furn="ceo"></div>
-              <span class="zone__code">42F-E-01</span>
-            </section>
-
-            <section class="zone zone--strategy" data-zone="strategy">
-              <header class="zone__head">
-                <span class="zone__no">02</span>
-                <div class="zone__label"><h3>STRATEGY &amp; MEETING</h3><p>대회의실</p></div>
-                <span class="zone__n" data-count="strategy">0</span>
-              </header>
-              <div class="zone__furn" data-furn="strategy"></div>
-              <span class="zone__code">42F-E-02</span>
-            </section>
-
-            <section class="zone zone--lounge" data-zone="lounge">
-              <header class="zone__head">
-                <span class="zone__no">05</span>
-                <div class="zone__label"><h3>EXECUTIVE LOUNGE</h3><p>휴식공간 · 카페</p></div>
-                <span class="zone__n" data-count="lounge">0</span>
-              </header>
-              <div class="zone__furn" data-furn="lounge"></div>
-              <span class="zone__code">42F-E-05</span>
-            </section>
-
-            <section class="zone zone--ops" data-zone="ops">
-              <header class="zone__head">
-                <span class="zone__no">03</span>
-                <div class="zone__label"><h3>AI OPERATIONS</h3><p>AI 오퍼레이션 존 · 개인 파티션 워크스테이션 4석</p></div>
-                <span class="zone__n" data-count="ops">0</span>
-              </header>
-              <div class="zone__furn" data-furn="ops"></div>
-              <span class="zone__code">42F-E-03 · OPEN PLAN</span>
-            </section>
-
-            <div class="corridor" aria-hidden="true"><span>CORRIDOR 42-E</span></div>
-          </div>
-
-          <!-- 캐릭터: 3D 이미지에서는 이미지 좌표, 도면에서는 평면 좌표 -->
+          <!-- 캐릭터: 3D 이미지 좌표 -->
           <div class="actors" id="actors"></div>
         </div>
       </div>

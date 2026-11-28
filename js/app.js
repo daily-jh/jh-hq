@@ -1844,7 +1844,7 @@
   }
 
   function applyMapMode(mode, silent) {
-    ui.mapMode = mode === 'plan' ? 'plan' : '3d';
+    ui.mapMode = '3d';
     if (el.floor) {
       el.floor.classList.toggle('floor--3d', ui.mapMode === '3d');
       el.floor.classList.toggle('floor--plan', ui.mapMode === 'plan');
