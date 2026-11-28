@@ -923,6 +923,8 @@
     var st = statusOf(m);
     node.dataset.status = m.status || 'offline';
     node.dataset.seat = st.seat;
+    node.dataset.task = m.task || '';
+    node.dataset.statusLabel = st.label;
     node.style.setProperty('--c', colorOf(m));
     if (node._charFor !== m.id) {
       node.querySelector('.ava__ch').innerHTML = charSvg(m);

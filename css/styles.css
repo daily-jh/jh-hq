@@ -1275,3 +1275,16 @@ html:not([data-theme="dark"]) .stage__foot{color:#53645e}
 @media(max-width:760px){.campus-view{padding:8px}.campus-zone{padding:1px 5px;font-size:8.5px}.campus-actor__tag{padding:1px 4px;font-size:8.5px}}
 
 .ava__bubble[hidden],.ava__prop[hidden]{display:none!important}.ava__bubble{font-size:10px!important;max-width:100px;padding:3px 5px!important;white-space:normal!important}.ava__bubble b{font-size:10px!important;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ava__bubble i{font-size:10px!important}
+
+.campus-detail{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--text);background:var(--bg-1)}
+.campus-detail p{grid-column:1;margin:0;font-size:14px;overflow-wrap:anywhere}
+.campus-detail button{grid-column:2;grid-row:1/3}
+@media(max-width:600px){
+  .modebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 8px}
+  .modebar__btn{justify-content:center;height:36px;padding:0 3px}
+  .campus-tabs .btn{min-height:40px}
+  .campus-actor.is-focused .campus-actor__tag{outline:2px solid #42856c}
+}
+@media(prefers-reduced-motion:reduce){
+  .campus-actor,.campus-canvas,.campus-actor .campus-actor__img,.campus-actor .campus-actor__ch{animation:none!important;transition:none!important}
+}
