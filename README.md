@@ -2,14 +2,17 @@
 
 ![PICKLE CORP. HQ 데스크톱 미리보기](docs/preview-desktop.png)
 
-대기업 본사 오피스 컨셉의 **합동 AI 비서실** 웹 프로토타입입니다.
-피클 1·2와 김지훈 대표, 그리고 추후 합류할 Claude·GPT가 하나의 평면도에서
-현재 구역·상태·업무를 공유하고, 같은 채팅방과 업무 보드에서 협업합니다.
+**한 층짜리 대기업 본사 오피스**를 무대로 한 합동 AI 비서실 웹 프로토타입입니다.
+김지훈 대표와 피클 1·2, Claude·GPT가 한 평면도 안에서 각자의 파티션 책상·회의실·라운지를
+오가며 상태·채팅·업무를 공유합니다. 캐릭터는 인라인 SVG로 그린 ㅍ 모양 마스코트입니다.
 
 - 빌드 도구 없음 — 순수 HTML / CSS / JS (GitHub Pages 에 디렉터리째 올리면 바로 동작)
-- 저장소 없이도 열자마자 시연되는 **로컬 데모 모드**
-- 키만 넣으면 전환되는 **Supabase / Firebase RTDB 실시간 동기화**
-- 외부 AI 연동용 **`openapi.json`** (ChatGPT Custom GPT Actions · Claude tool use 초안)
+- 저장소 없이 열자마자 시연되는 **로컬 데모 모드**
+- **AWS 비서실 서버(`/api/*`) 직접 연동** — `office_api` 모드 (2초 폴링, x-api-key)
+- 비교용 **Supabase / Firebase RTDB** 어댑터 유지
+- 외부 AI 연동용 **`openapi.json`** — AWS 서버 실경로 기준(ChatGPT Custom GPT Actions · Claude tool use)
+
+![회의 소집](docs/preview-meeting.png)
 
 ---
 
@@ -17,14 +20,14 @@
 
 ```
 pickle-hq/
-├── index.html          # 화면 마크업 (헤더 · 명부 · 평면도 · 채팅/보드 · 설정 모달)
+├── index.html          # 화면 마크업 (헤더 · 명부 · 한 층 평면도 · 채팅/보드 · 설정 모달)
 ├── css/
-│   └── styles.css      # 다크 네이비 오피스 테마, 방/아바타/보드/모달 스타일
+│   └── styles.css      # 다크 오피스 테마, 구역/가구/워크스테이션/캐릭터/보드/모달
 ├── js/
-│   ├── db.js           # 저장소 어댑터 (LocalStorage · Supabase REST · Firebase RTDB)
-│   └── app.js          # 상태·렌더링·상호작용 (이동 애니메이션, 멘션, 보드, 데모)
-├── docs/               # 미리보기 이미지 (데스크톱 · 보드 · 설정 모달 · 모바일)
-├── openapi.json        # 외부 AI 연동용 REST API 명세 초안
+│   ├── db.js           # 저장소 어댑터 (LocalStorage · AWS 비서실 서버 · Supabase · Firebase)
+│   └── app.js          # 상태·렌더링·상호작용 (좌석 이동, 회의 소집, 멘션, 보드, 데모)
+├── docs/               # 미리보기 이미지 (데스크톱 · 회의 · 보드 · 설정 모달 · 모바일)
+├── openapi.json        # AWS 비서실 서버 API 명세 (x-api-key)
 └── README.md
 ```
 
@@ -36,58 +39,75 @@ python3 -m http.server 8000
 # 브라우저에서 http://localhost:8000
 ```
 
-`index.html` 을 파일로 직접 열어도 동작하지만, Firebase 스트리밍·CORS 확인은
+`index.html` 을 파일로 직접 열어도 동작하지만, AWS 서버·Firebase CORS 확인은
 로컬 서버(또는 실제 배포 주소)에서 하는 편이 안전합니다.
 
 ### GitHub Pages 배포 (아직 저장소는 만들지 않았습니다)
 
 1. `daily-jh` 계정에 새 저장소(예: `pickle-hq`)를 만들고 이 폴더를 그대로 푸시
 2. Settings → Pages → Source: `Deploy from a branch` → `main` / `/ (root)`
-3. `https://daily-jh.github.io/pickle-hq/` 로 접속
+3. `https://daily-jh.github.io/pickle-hq/` 로 접속 → 연결 배지를 눌러 AWS 서버 정보 입력
 
-> 저장소 생성·푸시는 지훈 님 확인 후 진행하기로 되어 있어 이번 작업에서는 하지 않았습니다.
+> 저장소 생성·푸시는 지훈 님 확인 후 진행하기로 되어 있어 이번 작업에서도 하지 않았습니다.
 > 페이지에는 `noindex` 를 걸어 두어 검색 노출을 막았습니다.
 
-## 3. 화면 구성
+## 3. 한 층 오피스 (화면)
 
-| 영역 | 내용 |
-| --- | --- |
-| 상단 헤더 | PICKLE CORP. 로고 · KST 시계 · **연결 상태 배지** · **DB 설정** · **데모 시나리오** |
-| 왼쪽 명부 | 멤버 카드(현재 구역 · 상태 배지 · 진행 업무 한 줄). 카드 클릭 시 평면도에서 선택, ✎ 로 프로필/상태 편집, ＋ 로 멤버 추가 |
-| 중앙 평면도 | 5개 구역(임원실 · 전략회의실 · AI 비서실 · R&D LAB · 라운지). 캐릭터가 구역에 배치되고, 상태 변경 시 **FLIP 애니메이션**으로 이동, 도착한 방은 초록색으로 하이라이트 |
-| 활동 기록 | 이동 · 메시지 · 업무 · 멤버 변경을 시간순으로 기록 (LIVE) |
-| 오른쪽 탭 1 | **합동 비서실 채팅** — `@피클1` `@피클2` `@클로드` `@GPT` `@전체` 멘션, 멘션 자동완성, 발신자 전환 드롭다운, Enter 전송 / Shift+Enter 줄바꿈 |
-| 오른쪽 탭 2 | **공동 업무 보드** — 할 일 / 진행 중 / 완료, 추가 · 드래그 이동 · 단계 버튼 · 삭제 |
+모든 구역이 **하나의 바닥(floor)** 위에서 복도로 연결됩니다.
 
-### 상태 값
-
-| 값 | 의미 | 색 |
+| 구역 | id | 인테리어 |
 | --- | --- | --- |
-| `online` | 온라인 | 민트 |
-| `busy` | 업무 중 | 골드 |
-| `away` | 자리 비움 | 슬레이트 |
-| `waiting` | 합류 대기 | 라일락 |
-| `offline` | 오프라인 | 그레이 |
+| 대표이사 임원실 | `ceo` | 유리 파티션, L자 임원 데스크 · 듀얼 모니터 · 임원 의자, 응접 소파 + 원형 테이블, 관엽식물, 월 아트 |
+| 대회의실 | `strategy` | 유리 파티션, 대형 타원 회의 테이블 + 의자 6석, 프레젠테이션 스크린, 화이트보드, 회의용 노트북·컵 |
+| AI 오퍼레이션 존 | `ops` / `rnd` | 파티션 워크스테이션 **4석**(피클1·피클2·Claude·GPT 전용석). 각 좌석마다 파티션 패널 · 듀얼 모니터 · 데스크 · 스탠드 조명 · 서류함 · 의자 · 이름표 |
+| 휴식공간 · 카페 | `lounge` | 소파, 원형 커피 테이블, 에스프레소 머신이 놓인 바 카운터 + 스툴 2개, 대형 관엽식물, 시티뷰 창 |
 
-### 데모 시나리오
+- `rnd`(리서치·개발) 구역은 별도 방이 아니라 **AI 오퍼레이션 존의 라벨**로 합쳐졌습니다(같은 워크스테이션).
+- 구역 머리글의 숫자는 현재 그 구역에 있는 인원수입니다.
 
-로컬 데모 모드에서 헤더의 **데모 시나리오**를 누르면 6단계가 자동 재생됩니다.
-피클 1이 R&D LAB으로 이동 → Claude·GPT 호출 → 두 AI 합류(상태·구역·메시지 생성)
-→ 온보딩 업무 추가 → 피클 2의 15시 공유 보고까지, 이동 애니메이션과 방 하이라이트를
-그대로 확인할 수 있습니다. (실시간 DB 모드에서는 실제 데이터가 오염되지 않도록 비활성)
+### 캐릭터
+
+| 멤버 | 캐릭터 |
+| --- | --- |
+| 김지훈 (`jihun`) | 다크 네이비 정장 + 골드 넥타이의 귀여운 SD 대표님 |
+| 피클 1 (`pickle1`) | 민트/에메랄드 `ㅍ` 몸체, 반짝이는 눈, 헤드셋 + 넥타이 |
+| 피클 2 (`pickle2`) | 스카이블루 `ㅍ` 몸체, 동그란 안경 + 서류 뭉치 |
+| Claude (`claude`) | 테라코타/코랄 톤 AI 동료, 둥근 안경 + 노트북 |
+| GPT (`gpt`) | 틸/민트 톤 AI 동료, 헤드셋 + `</>` 코드 포인트 |
+
+캐릭터 아래에 이름표, 위에 상태 말풍선(💻 업무 중 / 🗣️ 회의 중 / ☕ 휴식 중 / ✨ 온라인 / 🚶 자리 비움)이 붙습니다.
+이니셜 원형·사각 배지는 쓰지 않습니다(명부 카드·채팅 아바타도 같은 캐릭터).
+
+### 좌석 · 움직임
+
+| 상태 | 좌석 |
+| --- | --- |
+| `online` · `busy` · `waiting` · `offline` | 자기 파티션 책상 (대표는 임원 데스크) |
+| `meeting` | 대회의실 테이블 좌석(최대 6석) |
+| `idle` · `away` | 라운지 소파 / 바 스툴 / 관엽식물 옆 |
+
+- 좌석은 층 좌표(%) 슬롯(`SEATS`)으로 정의되고, 이동은 `left/top` CSS 트랜지션 + 걷는 모션으로 이어집니다.
+- 자기 책상에 앉아 업무 중이면 모니터 화면이 은은하게 깜빡이고, 비어 있으면 불이 꺼집니다.
+- 헤더의 **데모 시나리오**(로컬 모드 전용)는 회의 소집 → 발표 → 복귀까지 자동 재생합니다.
+
+### 회의 소집 / 종료
+
+`🗣️ 회의 소집` 버튼을 누르면 전원이 **회의 중** 상태로 대회의실 좌석에 순차 착석합니다
+(버튼이 `🛑 회의 종료`로 바뀝니다). 다시 누르면 각자 원래 구역(대표=임원실, 나머지=오피션 존)으로
+돌아가 `업무 중`이 됩니다. AWS 모드에서는 이 변화가 `PATCH /api/agents/{id}` 로 서버에도 기록됩니다.
 
 ## 4. 데이터 모델
 
-전체 상태를 문서 하나로 다룹니다(프로토타입 단순화).
+전체 상태를 문서 하나로 다룹니다(프로토타입 단순화). AWS 모드에서는 서버 응답을 같은 모양으로 변환해 씁니다.
 
 ```jsonc
 {
   "v": 1,
-  "rev": 12,                       // 변경 리비전
+  "rev": 12,
   "updatedAt": "2026-11-28T08:45:00.000Z",
   "members": [
     { "id": "pickle1", "name": "피클 1", "role": "수석비서", "handle": "@kimjihun13",
-      "initials": "P1", "color": "mint", "room": "ops", "status": "online",
+      "initials": "P1", "color": "mint", "room": "ops", "status": "busy",
       "task": "아침 브리핑 초안 작성 중", "updatedAt": "..." }
   ],
   "messages": [
@@ -98,126 +118,147 @@ python3 -m http.server 8000
       "assigneeId": "pickle2", "createdAt": "...", "updatedAt": "..." }
   ],
   "activity": [
-    { "id": "act_1", "kind": "move", "text": "피클 1님이 R&D LAB으로 이동했습니다", "at": "..." }
+    { "id": "act_1", "kind": "move", "text": "피클 1님이 대회의실로 이동했습니다", "at": "..." }
   ]
 }
 ```
 
 구역 id: `ceo` · `strategy` · `ops` · `rnd` · `lounge`
+상태: `online` · `busy` · `meeting` · `idle` · `waiting` · `away` · `offline`
 업무 상태: `todo` · `doing` · `done`
 
 **병합 규칙** — 여러 탭/기기가 동시에 쓸 때 데이터를 잃지 않도록
 `members` · `messages` · `tasks` · `activity` 는 `id` 기준 합집합으로 병합하고,
 같은 id 는 `updatedAt`(또는 `at`)이 더 최신인 쪽을 남깁니다.
+AWS 모드에서는 서버가 원본이므로 화면에서 서버로 되쓰지 않고(에코 방지), 원격 변경만 활동 기록에 남깁니다.
 
-## 5. 실시간 DB 연결
+## 5. 저장소 연결
 
-헤더의 연결 배지를 누르면 설정 모달이 열립니다. 모드별 입력값은 이 브라우저의
-`localStorage` (`pickle-hq:config:v1`)에만 저장되며 서버로 보내지 않습니다.
+헤더의 연결 배지를 누르면 설정 모달이 열립니다. 입력값은 이 브라우저의
+`localStorage`(`pickle-hq:config:v1`)에만 저장되며 페이지 소스·서버로 나가지 않습니다.
 
-### 5-1. Supabase
+### 5-1. AWS 서버 API (`office_api`) — 기본
 
-1. Supabase 프로젝트 생성 → SQL Editor 에서 아래 실행
+1. 설정 모달 → **AWS 서버 API**
+2. Base URL — `https://15-165-23-228.sslip.io` (표준 443)
+3. **x-api-key** — 서버에서 발급한 키 (입력란은 `password` 타입, 화면·소스에 남기지 않음)
+4. 폴링 주기(기본 2000ms) → **연결 테스트** → **저장 후 적용**
 
-```sql
-create table if not exists public.hq_state (
-  id text primary key,
-  data jsonb not null,
-  updated_at timestamptz not null default now()
-);
+연결 테스트는 `GET /api/state` 로 응답을 확인하고 `에이전트 5 · 메시지 12 · 업무 3`처럼 요약을 보여 줍니다.
+상태 배지는 `AWS 비서실 서버`로 바뀌고, 실패하면 401/403/404/CORS 를 구분해 안내합니다.
 
-alter table public.hq_state enable row level security;
+**해시 부트스트랩** — 아래처럼 접속하면 설정을 읽어 저장한 뒤 주소창 해시를 즉시 지웁니다
+(`history.replaceState`). 링크에 키가 남지 않습니다.
 
--- 프로토타입용 최소 정책 (운영에서는 반드시 인증·쓰기 제한 필요)
-create policy "hq_state read"  on public.hq_state for select using (true);
-create policy "hq_state write" on public.hq_state for insert with check (true);
-create policy "hq_state upd"   on public.hq_state for update using (true);
+```
+https://daily-jh.github.io/pickle-hq/#api_url=https://15-165-23-228.sslip.io&api_key=발급키
 ```
 
-2. 설정 모달 → **Supabase** → Project URL, `anon public` 키, 테이블 `hq_state`, 행 ID `main`
-3. **연결 테스트** → **저장 후 적용**
+**엔드포인트와 화면 동작**
 
-동작 방식: `GET /rest/v1/hq_state?id=eq.main` 으로 읽고, `POST ...?on_conflict=id`
-(`Prefer: resolution=merge-duplicates`)로 upsert 합니다. **1.5초 폴링**으로 변경을 감지합니다.
-(즉시 반영이 필요하면 Supabase Realtime 구독이나 아래 게이트웨이의 SSE 로 교체)
+| 서버 | 화면 동작 |
+| --- | --- |
+| `GET /api/state` → `{ agents, messages, tasks }` | 2초마다 폴링해 명부·평면도·채팅·보드 전체 갱신 (실패 시 `GET /api/messages?since=`로 폴백) |
+| `POST /api/messages` `{ sender, text, room, mentions }` | 채팅 전송 1건당 1회 (중복 전송 방지) |
+| `PATCH /api/agents/{id}` `{ room, status, task_summary }` | 구역·상태·업무 한 줄 변경 (바뀐 필드만) |
+| `POST /api/tasks` `{ title, assignee, status, priority }` | 업무 추가 |
+| `PATCH /api/tasks/{id}` `{ status }` | 업무 단계 이동(할 일/진행 중/완료) |
 
-### 5-2. Firebase Realtime Database
+**변환 레이어** — 화면 값과 서버 값을 양방향으로 맞춥니다.
 
-1. Firebase 콘솔 → Realtime Database 생성
-2. 설정 모달 → **Firebase RTDB** → `https://<프로젝트>-default-rtdb.firebaseio.com`, 경로 `hq`
-3. 규칙 예시(프로토타입용)
+| 화면 | 서버 | 예 |
+| --- | --- | --- |
+| `members[].task` | `agents[].task_summary` | — |
+| `messages[].authorId` | `messages[].sender` | `피클 1` → `pickle1` |
+| `tasks[].assigneeId` | `tasks[].assignee` | `claude` |
+| `room` | `room` | `전략회의실` ↔ `strategy`, `AI 비서실` ↔ `ops` |
+| `status` | `status` | `업무 중` ↔ `busy`, `회의 중` ↔ `meeting` |
+| `task.status` | `tasks[].status` | `진행 중` ↔ `doing`, `완료` ↔ `done` |
 
-```json
-{
-  "rules": {
-    "hq": {
-      ".read": true,
-      ".write": true,
-      ".validate": "newData.hasChildren(['members','messages','tasks'])"
-    }
-  }
-}
+서버가 처음 준 표기를 기억해 **같은 어휘로 되돌려 보냅니다**(한국어 서버면 `status: "회의 중"`).
+아직 보지 못한 값은 서버가 한국어 어휘를 쓰는 경우 같은 언어의 기본 표기를 사용합니다.
+
+**서버 스펙에 없는 조작** — 멤버 추가/삭제, 업무 삭제 API가 없으므로 화면에서 시도하면 안내 토스트만 띄우고
+서버로는 보내지 않습니다.
+
+### 5-2. CORS
+
+정적 페이지에서 서버를 직접 호출하므로 서버가 아래를 허용해야 합니다.
+
+```
+Access-Control-Allow-Origin: https://daily-jh.github.io   (또는 테스트 중엔 *)
+Access-Control-Allow-Headers: x-api-key, content-type
+Access-Control-Allow-Methods: GET, POST, PATCH, OPTIONS
 ```
 
-동작 방식: `PUT/GET https://<db>/hq.json` + `EventSource` 로 같은 URL 의
-`text/event-stream` 을 구독해 **즉시 동기화**합니다. 스트림이 막힌 환경에서는
-자동으로 2초 폴링으로 대체합니다.
+HTTPS 페이지에서는 HTTPS 서버만 호출할 수 있습니다(`https://15-165-23-228.sslip.io` 는 443 표준 포트).
+Tailscale 등 사설 주소로 접속할 때는 브라우저가 사설 DNS를 못 풀 수 있으니, 같은 네트워크이거나
+공인 주소를 쓰는 편이 안전합니다.
 
-> ⚠️ **보안 주의**
-> 정적 페이지에 anon key 를 넣는 구조는 페이지를 연 사람이면 누구나 읽고 쓸 수 있습니다.
-> - 공개 배포 전에는 반드시 RLS/보안 규칙으로 쓰기 범위를 좁히고,
-> - 가능하면 Supabase Auth(익명 로그인 포함)나 게이트웨이 API 키를 두고,
-> - `hq_state` 대신 레코드 단위 테이블 + 감사 로그로 옮기는 것을 권장합니다.
-> 지훈 님의 실제 일정·연락처·계정 정보는 이 페이지에 넣지 않았습니다(전부 예시 데이터).
+### 5-3. Supabase / Firebase (비교용, 그대로 사용 가능)
+
+- **Supabase**: `hq_state` 테이블 하나에 문서를 upsert(1.5초 폴링). RLS 정책 필요.
+- **Firebase RTDB**: `hq.json` PUT/GET + `text/event-stream` 구독(막히면 2초 폴링 폴백).
+
+두 방식 모두 문서 전체를 저장하는 프로토타입 방식이라, 동시 편집이 많아지면 레코드 단위 테이블로 나누는 편이 좋습니다.
+
+> ⚠️ **보안** — 정적 페이지에 키를 넣는 구조는 페이지를 연 사람이면 누구나 읽고 쓸 수 있습니다.
+> AWS 서버는 `x-api-key` + 서버 측 권한으로 막고, Supabase/Firebase 는 RLS·보안 규칙으로 쓰기 범위를 좁히세요.
+> 이 저장소에는 지훈 님의 실제 일정·연락처·계정 정보를 넣지 않았습니다(전부 예시 데이터).
 
 ## 6. 외부 AI(Claude · GPT) 연동
 
-`openapi.json` 은 외부 AI가 비서실을 읽고 쓰기 위한 **REST API 초안**입니다.
-정적 호스팅만으로는 아래 경로를 실제로 열 수 없으므로, 다음 중 하나가 필요합니다.
+`openapi.json` 은 **AWS 비서실 서버 실경로**(`/api/state`, `/api/messages`, `/api/agents/{id}`, `/api/tasks`,
+`/api/tasks/{id}`) 기준 명세입니다. 서버가 이미 있으므로 게이트웨이 없이 바로 붙일 수 있습니다.
 
-| 방법 | 설명 |
-| --- | --- |
-| Supabase Edge Function | `/api/v1/*` 경로를 `hq_state` 문서로 변환하는 가장 짧은 경로 |
-| Firebase Functions | RTDB 를 그대로 쓰면서 `X-API-Key` 검증 추가 |
-| Cloudflare Worker | 정적 페이지와 같은 도메인에 `/api` 를 붙일 때 |
-
-제공 경로: `GET /state` · `GET/PATCH /members/{id}` · `GET/POST /messages` ·
-`GET/POST/PATCH/DELETE /tasks` · `GET /events`(SSE)
-
-- **ChatGPT Custom GPT**: Actions 에 `openapi.json` 을 붙이고 `servers.url` 을 게이트웨이 주소로 교체.
-  `getHqState` · `postMessage` · `updateMemberStatus` · `createTask` · `updateTask` 5개면 충분합니다.
-- **Claude**: 같은 `operationId` 를 tool 이름으로, 요청 스키마는 `components.schemas` 를 그대로 사용.
-- 지금 당장 게이트웨이 없이 시험하려면 Supabase REST(`/rest/v1/hq_state`)를 직접 호출하면 됩니다.
-  단, anon key 가 공개되므로 테스트 프로젝트에서만 사용하세요.
+- **ChatGPT Custom GPT**: Actions 에 `openapi.json` 을 붙이고 인증을 API Key(Header `x-api-key`)로 설정.
+  `getHqState` · `postMessage` · `updateAgent` · `createTask` · `updateTask` 다섯 개면 충분합니다.
+- **Claude**: 같은 `operationId` 를 tool 이름으로, 입력 스키마는 `components.schemas` 를 그대로 사용.
 
 ## 7. 검증 결과 (2026-11-28, headless Chromium)
+
+**로컬 모드 · 새 디자인 — 39/39 통과**
 
 | 항목 | 결과 |
 | --- | --- |
 | 콘솔 에러 / 페이지 예외 | 0건 |
-| 초기 렌더 | 멤버 5 · 아바타 5 · 구역 5 · 방별 인원 `1/1/0/1/2` |
-| 채팅 | 발신자 전환 전송, 멘션 하이라이트, 김지훈 메시지 우측 정렬 |
-| 멤버 편집 | 구역 이동 후 평면도 인원 반영 + 활동 기록 |
-| 업무 보드 | 레인 3개, 업무 추가, 다음 단계 이동 |
-| 탭 전환 | 채팅/보드 상호 배타 표시 |
-| DB 모달 | 모드별 필드 토글, 연결 테스트, 빈 값 오류 안내 |
-| 데모 시나리오 | Claude·GPT 합류 메시지/상태 반영 (출근 4/5) |
-| 새로고침 | 상태·배치 유지 |
-| 다중 탭 | BroadcastChannel 로 즉시 동기화 |
-| Supabase 어댑터 | 목킹 REST 로 GET/POST upsert·1.5초 폴링 반영 확인 |
-| Firebase 어댑터 | 목킹 REST + EventSource 스트리밍 반영 확인 |
-| 반응형 | 1680 / 1440 / 1024 / 390px, 모바일 가로 스크롤 0 |
+| 초기 렌더 | 멤버 5 · 캐릭터 5(인라인 SVG) · 구역 4 · 워크스테이션 4 · 구역 인원 `1/0/0/4` |
+| 좌석 배치 | 5명 모두 자기 책상(`desk`), 모니터 불빛 4석 점등 |
+| 채팅 | 전송·발신자 전환·멘션 하이라이트·대표 메시지 우측 정렬 |
+| 상태 변경 | `회의 중` → 회의실 좌석(인원 1) → `업무 중` → 자기 책상 복귀 |
+| 업무 보드 | 레인 3개, 업무 추가, 단계 이동 |
+| 회의 소집 | 5/5 회의실 좌석 → 버튼 `회의 종료` → 5/5 책상 복귀 |
+| 데모 시나리오 | 회의 소집→발표→복귀 자동 재생, 종료 토스트 |
+| 새로고침 · 다중 탭 | 상태 유지, BroadcastChannel 즉시 동기화 |
+| 반응형 | 1680 / 1440 / 1024 / 390px 가로 스크롤 0, 모바일 캐릭터 5명 |
 
-스크린샷: `docs/preview-desktop.png` · `docs/preview-board.png` · `docs/preview-db-modal.png` · `docs/preview-mobile.png`
+**AWS 서버 어댑터 (fetch 목킹) — 42/42 통과**
+
+| 항목 | 결과 |
+| --- | --- |
+| `GET /api/state` | 연결 테스트 요약(에이전트/메시지/업무), 2초 폴링 14회 확인 |
+| 한국어 필드 매핑 | `room: AI 비서실`, `status: 업무 중`, `sender: 피클 1` → 화면 정상 |
+| `POST /api/messages` | `{sender:'pickle1', text, room:'AI 비서실', mentions:['claude']}` + `x-api-key` 헤더 |
+| 중복 전송 | 폴링 되감김에도 같은 메시지 POST 1회 |
+| `PATCH /api/agents/claude` | `{room:'전략회의실', status:'회의 중'}` → 서버 반영 + 좌석 이동 |
+| `PATCH /api/tasks/t1` | `{status:'완료'}` |
+| `POST /api/tasks` | `{title, assignee, status}` |
+| 서버→화면 | 신규 메시지·상태 변경 반영, 활동 기록 생성 |
+| 폴백 | `/api/state` 503 시 `GET /api/messages?since=` 로 메시지 수신 |
+| 보안 | 키가 DOM/소스에 없음, localStorage에만 저장, 해시 부트스트랩 후 해시 제거 |
+| 새로고침 | 저장된 설정으로 AWS 모드 자동 재연결 |
+
+스크린샷: `docs/preview-desktop.png` · `docs/preview-meeting.png` · `docs/preview-board.png` ·
+`docs/preview-db-modal.png` · `docs/preview-mobile.png`
 검증 스크립트 원본과 추가 캡처: `work/pickle-hq-preview/` (워크스페이스 전용, 저장소에는 포함하지 않음)
 
 ## 8. 다음 단계 후보
 
 1. GitHub 저장소 생성 + Pages 배포 (지훈 님 승인 후)
-2. Supabase/Firebase 중 하나로 실제 연결하고 두 기기에서 동시 접속 확인
-3. 레코드 단위 테이블 + 멤버별 API 키 + 감사 로그
-4. 실제 비서 스케줄(아침 브리핑·체험단·항공권 감시)의 상태를 `members[].task` 로 자동 기록
-5. Claude·GPT 합류 시 게이트웨이에서 `POST /messages` 로 대화 참여
+2. AWS 비서실 서버에 CORS 허용 + 키 권한 분리(읽기/쓰기), 레코드 단위 테이블·감사 로그
+3. SSE(`text/event-stream`) 스트림으로 폴링 대체
+4. 실제 비서 스케줄(아침 브리핑·체험단·항공권 감시)의 상태를 `agents[].task_summary` 로 자동 기록
+5. Claude·GPT 가 `POST /api/messages` 로 회의에 직접 참여하고, 회의 좌석 상태를 스스로 갱신
 
 ---
 

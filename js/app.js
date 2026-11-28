@@ -122,6 +122,8 @@
     { z: 'ceo', c: 'f-sofa', x: 59, y: 66, w: 33, h: 19 },
     { z: 'ceo', c: 'f-ctable f-ctable--round', x: 64, y: 49, w: 22, h: 13 },
     { z: 'ceo', c: 'f-shelf', x: 73, y: 17, w: 19, h: 6 },
+    { z: 'ceo', c: 'f-art', x: 49, y: 12, w: 15, h: 8 },
+    { z: 'ceo', c: 'f-chair f-chair--guest', x: 46, y: 45, w: 12, h: 12 },
     { z: 'ceo', c: 'f-plant', x: 2.5, y: 80, w: 10, h: 16 },
     { z: 'ceo', c: 'f-plant', x: 67, y: 26, w: 7, h: 11 },
 
@@ -158,6 +160,9 @@
     { z: 'lounge', c: 'f-stool', x: 59, y: 26, w: 9, h: 8 },
     { z: 'lounge', c: 'f-stool', x: 73, y: 26, w: 9, h: 8 },
     { z: 'lounge', c: 'f-plant f-plant--big', x: 76, y: 70, w: 16, h: 24 },
+    { z: 'lounge', c: 'f-art', x: 20, y: 9, w: 20, h: 9 },
+    { z: 'lounge', c: 'f-chair f-chair--guest', x: 47, y: 43, w: 12, h: 12 },
+    { z: 'lounge', c: 'f-plant', x: 45, y: 26, w: 7, h: 11 },
     { z: 'lounge', c: 'f-plant', x: 4, y: 34, w: 9, h: 14 }
   ];
 

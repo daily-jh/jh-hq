@@ -251,10 +251,22 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
   transition:border-color .4s ease, box-shadow .45s ease;
 }
-.zone--ceo{background:linear-gradient(160deg, rgba(231,198,127,.07), rgba(0,0,0,.2))}
-.zone--strategy{background:linear-gradient(160deg, rgba(122,167,255,.07), rgba(0,0,0,.2))}
-.zone--lounge{background:linear-gradient(160deg, rgba(95,227,174,.06), rgba(0,0,0,.2))}
+.zone--ceo{background:repeating-linear-gradient(90deg, rgba(231,198,127,.04) 0 2px, transparent 2px 15px),linear-gradient(160deg, rgba(231,198,127,.08), rgba(0,0,0,.2))}
+.zone--strategy{background:repeating-linear-gradient(0deg, rgba(122,167,255,.035) 0 2px, transparent 2px 16px),linear-gradient(160deg, rgba(122,167,255,.07), rgba(0,0,0,.2))}
+.zone--lounge{background:repeating-linear-gradient(45deg, rgba(95,227,174,.04) 0 7px, transparent 7px 14px),linear-gradient(160deg, rgba(95,227,174,.07), rgba(0,0,0,.2))}
 .zone--ops{background:linear-gradient(160deg, rgba(160,190,225,.045), rgba(0,0,0,.22))}
+.zone::after{
+  content:"";position:absolute;inset:4px;border-radius:9px;pointer-events:none;z-index:2;opacity:.5;
+  background:
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) left top/9px 1px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) left top/1px 9px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) right top/9px 1px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) right top/1px 9px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) left bottom/9px 1px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) left bottom/1px 9px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) right bottom/9px 1px no-repeat,
+    linear-gradient(rgba(150,190,230,.4),rgba(150,190,230,.4)) right bottom/1px 9px no-repeat;
+}
 .zone.is-hot{border-color:rgba(95,227,174,.5);box-shadow:inset 0 0 0 1px rgba(95,227,174,.14),0 0 52px -18px rgba(95,227,174,.55)}
 .zone.is-selected-room{border-color:rgba(122,167,255,.42)}
 .zone__head{position:relative;z-index:3;display:flex;align-items:center;gap:6px;padding:5px 7px 10px;pointer-events:none;
@@ -286,6 +298,9 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 .f-chair{border-radius:50% 50% 42% 42%;background:radial-gradient(62% 62% at 50% 40%,#33495f,#17222f);border:1px solid rgba(150,190,230,.16)}
 .f-chair--exec{border-radius:12px 12px 8px 8px;background:linear-gradient(180deg,#354b68,#1a2532);border-color:rgba(231,198,127,.28);box-shadow:0 10px 22px -18px #000}
 .f-chair--meet{border-radius:8px 8px 6px 6px;background:linear-gradient(180deg,#2c415a,#18232f)}
+.f-chair--guest{border-radius:11px 11px 7px 7px;background:linear-gradient(180deg,#31465f,#1b2734);border-color:rgba(160,200,240,.22)}
+.f-art{background:linear-gradient(180deg,rgba(160,200,240,.22),rgba(122,167,255,.06));border:1px solid rgba(170,205,245,.3);border-radius:3px;box-shadow:0 0 18px -10px rgba(120,180,255,.6)}
+.f-art::after{content:"";position:absolute;inset:16%;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent 60%);border-radius:1px}
 .f-sofa{border-radius:9px 9px 5px 5px;background:linear-gradient(180deg,#344b64 0 30%,#263a4d 30% 100%);border:1px solid rgba(150,190,230,.2);box-shadow:inset 0 6px 0 -3px rgba(255,255,255,.07), inset 0 -12px 16px -14px #000}
 .f-sofa::after{content:"";position:absolute;inset:26% 6% 10% 6%;border-radius:4px;background:repeating-linear-gradient(90deg, rgba(255,255,255,.075) 0 2px, transparent 2px 33.3%),linear-gradient(180deg, rgba(255,255,255,.06), transparent)}
 .f-sofa--long{border-radius:11px 11px 6px 6px;background:linear-gradient(180deg,#37506b 0 30%,#243748 30% 100%)}
@@ -673,12 +688,16 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   .stage__head{gap:8px}
   .stats{width:100%}
   .stat{flex:1}
-  .floor{min-height:460px}
+  .floor{min-height:600px}
   .zone__label h3{font-size:7px}
   .zone__label p{font-size:8.5px}
+  .zone--ops .zone__label{padding-right:4px}
+  .zone--ops .zone__label p{font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ws__plate b{font-size:6.5px}
+  .ws__plate i{display:none}
   .zone__no{display:none}
   .zone__code{display:none}
-  .ava__ch{width:38px}
+  .ava__ch{width:34px}
   .ava__bubble{padding:1px 4px}
   .ava__bubble b{display:none}
   .ava__tag{font-size:8px;padding:0 3px}

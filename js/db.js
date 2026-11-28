@@ -220,6 +220,14 @@
     ['gpt',     ['gpt', '지피티', 'chatgpt', 'openai']]
   ]);
 
+  /* 서버가 한국어 어휘를 쓰는 경우, 아직 보지 못한 값도 같은 어휘로 돌려보낸다. */
+  var OFFICE_KO = {
+    room: { ceo: '대표이사 임원실', strategy: '전략회의실', ops: 'AI 비서실', rnd: 'R&D LAB', lounge: '임원 라운지' },
+    status: { online: '온라인', busy: '업무 중', meeting: '회의 중', idle: '휴식 중', away: '자리 비움', waiting: '대기 중', offline: '오프라인' },
+    task: { todo: '할 일', doing: '진행 중', done: '완료' }
+  };
+  function hasKo(v) { return /[\u3131-\uD79D]/.test(String(v || '')); }
+
   function officeInitials(name, id) {
     var s = String(name || id || '?').trim();
     if (/^[A-Za-z]/.test(s)) return s.replace(/\s+/g, '').slice(0, 2).toUpperCase();
@@ -250,6 +258,7 @@
     this._chain = null;
     this._refreshTimer = null;
     this._connectAt = Date.now();
+    this._ko = false;          // 서버가 한국어 어휘를 쓰는지(학습된 표기 기준)
   }
 
   OfficeApiAdapter.prototype._headers = function (withBody) {
@@ -309,6 +318,7 @@
     var hit = OFFICE_ROOM_ALIAS[k];
     if (hit) {
       this._rawRoom[hit] = String(raw).trim() || hit;
+      if (hasKo(raw)) this._ko = true;
       return hit;
     }
     if (!k) return 'ops';
@@ -317,7 +327,8 @@
     return 'ops';
   };
   OfficeApiAdapter.prototype._toRawRoom = function (uiRoom) {
-    return this._rawRoom[uiRoom] || uiRoom;
+    if (this._rawRoom[uiRoom]) return this._rawRoom[uiRoom];
+    return this._ko ? (OFFICE_KO.room[uiRoom] || uiRoom) : uiRoom;
   };
   OfficeApiAdapter.prototype._statusId = function (raw) {
     var k = officeKey(raw);
@@ -325,23 +336,27 @@
     var hit = OFFICE_STATUS_ALIAS[k];
     if (hit) {
       this._rawStatus[hit] = String(raw).trim() || hit;
+      if (hasKo(raw)) this._ko = true;
       return hit;
     }
     return 'online';
   };
   OfficeApiAdapter.prototype._toRawStatus = function (uiStatus) {
-    return this._rawStatus[uiStatus] || uiStatus;
+    if (this._rawStatus[uiStatus]) return this._rawStatus[uiStatus];
+    return this._ko ? (OFFICE_KO.status[uiStatus] || uiStatus) : uiStatus;
   };
   OfficeApiAdapter.prototype._taskStatusId = function (raw) {
     var hit = OFFICE_TASK_ALIAS[officeKey(raw)];
     if (hit) {
       this._rawTaskStatus[hit] = String(raw).trim() || hit;
+      if (hasKo(raw)) this._ko = true;
       return hit;
     }
     return 'todo';
   };
   OfficeApiAdapter.prototype._toRawTaskStatus = function (uiStatus) {
-    return this._rawTaskStatus[uiStatus] || uiStatus;
+    if (this._rawTaskStatus[uiStatus]) return this._rawTaskStatus[uiStatus];
+    return this._ko ? (OFFICE_KO.task[uiStatus] || uiStatus) : uiStatus;
   };
 
   OfficeApiAdapter.prototype._toMessage = function (m) {
@@ -633,18 +648,20 @@
     if (this._busy || this._stopped) return;
     this._busy = true;
     this._seq += 1;
-    // 2초 폴링 · 3회 중 1회는 전체 스냅샷, 나머지는 since 기반 메시지 조회
-    var useFull = !!force || !this._lastRemote || (this._seq % 3 === 1);
-    var job = useFull ? this._fetchFull() : this._fetchMessages();
-    job.then(function (doc) {
-      if (!doc || self._stopped) return;
-      var sig = self._sig(doc);
-      if (sig === self._lastSig) return;
-      self._lastSig = sig;
-      if (self._cb) self._cb(doc);
+    this._fetchFull().then(function (doc) {
+      self._emit(doc);
     }).catch(function () {
-      self._seq = 0;   // 실패하면 다음 회차는 전체 조회로 복구
+      // 전체 스냅샷이 실패하면 since 기반 메시지 조회로 대체
+      return self._fetchMessages().then(function (doc) { if (doc) self._emit(doc); }).catch(function () {});
     }).then(function () { self._busy = false; });
+  };
+
+  OfficeApiAdapter.prototype._emit = function (doc) {
+    if (!doc || this._stopped) return;
+    var sig = this._sig(doc);
+    if (sig === this._lastSig) return;
+    this._lastSig = sig;
+    if (this._cb) this._cb(doc);
   };
 
   OfficeApiAdapter.prototype.subscribe = function (cb) {
@@ -873,6 +890,7 @@
   function attach() {
     if (detach) { try { detach(); } catch (e) {} detach = null; }
     detach = adapter.subscribe(function (doc) {
+      if (status.state === 'connecting') setStatus({ state: 'live', label: labelFor(adapter.mode), detail: '' });
       dataSubs.forEach(function (fn) { try { fn(doc); } catch (e) {} });
     });
   }
