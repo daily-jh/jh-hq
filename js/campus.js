@@ -12,10 +12,15 @@
   ];
 
   var ROOM_LABELS = [
-    { zone: 'ceo', text: '👔 대표실', pos: [14.5, 16.0] },
-    { zone: 'meeting', text: '🗣️ 대회의실', pos: [52.5, 17.0] },
-    { zone: 'desks', text: '💼 업무 파티션 (6부스)', pos: [31.5, 36.5] },
-    { zone: 'lounge', text: '☕ 라운지', pos: [81.5, 56.5] }
+    { zone: 'ceo', text: '대표실', pos: [14.5, 16.0] },
+    { zone: 'meeting', text: '회의실', pos: [52.5, 17.0] },
+    { zone: 'desks', text: '운영총괄', pos: [30.5, 39.5] },
+    { zone: 'desks', text: '시스템실', pos: [38.5, 34.5] },
+    { zone: 'desks', text: 'QA검수실', pos: [47.0, 29.5] },
+    { zone: 'desks', text: '기술개발실', pos: [45.0, 51.0] },
+    { zone: 'desks', text: '문서혁신실', pos: [53.0, 45.5] },
+    { zone: 'desks', text: '전략연구실', pos: [61.5, 40.5] },
+    { zone: 'lounge', text: '라운지', pos: [81.5, 56.5] }
   ];
 
   var ZONES = [
@@ -114,11 +119,19 @@
 
     var nav = document.createElement('div');
     nav.className = 'campus-tabs';
-    [['all', '전체 오피스'], ['ceo', '대표실'], ['meeting', '대회의실'], ['desks', '6계정 데스크'], ['lounge', '라운지'], ['building', '🏢 전체 빌딩']].forEach(function (pair) {
+    var counts = {
+      all: actors.length,
+      ceo: zoneMembers(ZONES[0], actors).length,
+      meeting: zoneMembers(ZONES[1], actors).length,
+      desks: zoneMembers(ZONES[2], actors).length,
+      lounge: zoneMembers(ZONES[3], actors).length
+    };
+    [['all', '전체 오피스'], ['ceo', '대표실'], ['meeting', '대회의실'], ['desks', '업무 파티션'], ['lounge', '라운지'], ['building', '🏢 전체 빌딩']].forEach(function (pair) {
       var t = document.createElement('button');
       t.type = 'button';
       t.className = 'btn btn--sm';
-      t.textContent = pair[1];
+      var cnt = counts[pair[0]];
+      t.textContent = pair[1] + (typeof cnt === 'number' ? ' ' + cnt : '');
       t.setAttribute('aria-pressed', String(pair[0] === selected));
       t.onclick = function () { selected = pair[0]; render(true); };
       nav.append(t);
@@ -207,6 +220,14 @@
           tag.textContent = (m.icon ? m.icon + ' ' : '') + m.name;
           actor.append(tag);
 
+          var bar = document.createElement('span');
+          bar.className = 'campus-actor__bar';
+          var fill = document.createElement('i');
+          var pct = m.status === 'busy' ? 72 : (m.status === 'meeting' ? 55 : (m.status === 'offline' ? 0 : 28));
+          fill.style.width = pct + '%';
+          bar.append(fill);
+          actor.append(bar);
+
           canvas.append(actor);
         });
       });
@@ -234,6 +255,24 @@
       detail.append(title, task, edit);
       view.append(detail);
     }
+    var quota = document.createElement('div');
+    quota.className = 'campus-quota';
+    var qItems = [
+      { id: '피클1', label: '활성 · 시스템', pct: 35, state: 'ok' },
+      { id: '피클2', label: '활성 · QA', pct: 28, state: 'ok' },
+      { id: 'GPT', label: '활성 · 운영총괄', pct: 22, state: 'ok' },
+      { id: 'Claude', label: '연결대기', pct: 0, state: 'wait' },
+      { id: 'Notion', label: '연결대기', pct: 0, state: 'wait' },
+      { id: 'Gemini', label: '연결대기', pct: 0, state: 'wait' }
+    ];
+    qItems.forEach(function (q) {
+      var row = document.createElement('div');
+      row.className = 'campus-quota__item';
+      row.innerHTML = '<span><b>' + q.id + '</b><i>' + q.label + '</i></span><s><u style="width:' + q.pct + '%"></u></s>';
+      quota.append(row);
+    });
+    view.append(quota);
+
     var note = document.createElement('p');
     note.className = 'campus-note';
     note.textContent = selected === 'building'
