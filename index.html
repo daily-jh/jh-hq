@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PICKLE CORP. · AI 비서실 (HQ)</title>
 <meta name="description" content="PICKLE CORP. HQ — 3D 아이소메트릭 오피스에 피클 1·2와 Claude·GPT가 함께 근무하는 합동 AI 비서실. 오피스 맵·회의실·작업실·비서현황·AI 한도·메모 6개 탭, 캐릭터가 좌석을 오가며 상태를 공유합니다.">
-<meta name="theme-color" content="#080b12">
+<meta name="theme-color" content="#f8f9f6">
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:title" content="PICKLE CORP. · AI 비서실">
 <meta property="og:description" content="3D 오피스 컨셉의 합동 AI 비서실 — 캐릭터가 자리·회의실·라운지를 오가며 실시간 상태·채팅·업무를 공유합니다">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/styles.css?v=13">
+<link rel="stylesheet" href="css/styles.css?v=14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -37,7 +37,7 @@
       </span>
     </div>
 
-    <div class="topbar__right">
+    <div class="topbar__right"><button type="button" class="btn btn--sm theme-switch" id="themeSwitch" aria-label="화면 테마 전환">◐</button>
       <div class="clock" aria-label="현재 시각">
         <span class="clock__time" id="clockTime">--:--</span>
         <span class="clock__date" id="clockDate">—</span>
@@ -468,5 +468,8 @@
 
 <script src="js/db.js?v=3"></script>
 <script src="js/app.js?v=13"></script>
+<script>
+(function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
+</script>
 </body>
 </html>
