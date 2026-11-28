@@ -26,6 +26,7 @@
   ];
 
   var selected = 'all';
+  var roamOffset = {};
 
   function readActors() {
     return Array.from(document.querySelectorAll('#actors .ava')).map(function (el) {
@@ -72,11 +73,14 @@
     stage.className = 'campus-stage';
     stage.dataset.floor = selected;
 
+    var canvas = document.createElement('div');
+    canvas.className = 'campus-canvas';
+
     var img = document.createElement('img');
     img.className = 'campus-bg';
     img.src = 'assets/campus-hq.png?v=1';
     img.alt = '3층 본사 아이소메트릭 배경 — 3F 임원·회의·개발, 2F 6계정 전문실, 1F 대형 라운지·서버실·자료실';
-    stage.append(img);
+    canvas.append(img);
 
     ZONES.forEach(function (zone) {
       var dim = selected !== 'all' && zone.floor !== selected;
@@ -86,21 +90,23 @@
       badge.style.left = zone.x + '%';
       badge.style.top = zone.y + '%';
       badge.textContent = zone.label;
-      stage.append(badge);
+      canvas.append(badge);
 
       var list = zoneMembers(zone, actors);
       list.forEach(function (m, idx) {
         var spot = zone.seats[idx % zone.seats.length];
         var dx = idx >= zone.seats.length ? ((idx % 3) - 1) * 3 : 0;
         var dy = idx >= zone.seats.length ? 3 : 0;
+        var off = roamOffset[m.id] || [0, 0];
 
         var actor = document.createElement('button');
         actor.type = 'button';
         actor.className = 'campus-actor' + (dim ? ' is-dim' : '');
+        actor.dataset.id = m.id;
         actor.dataset.status = m.status;
-        actor.style.left = (spot[0] + dx) + '%';
-        actor.style.top = (spot[1] + dy) + '%';
-        actor.title = m.name + ' · ' + zone.label;
+        actor.style.left = (spot[0] + dx + off[0]) + '%';
+        actor.style.top = (spot[1] + dy + off[1]) + '%';
+        actor.title = m.name + ' · ' + zone.label + ' (클릭해 상태·업무 편집)';
         actor.onclick = function () { m.sourceEl.click(); };
 
         if (m.ch) {
@@ -114,15 +120,16 @@
         tag.textContent = (m.icon ? m.icon + ' ' : '') + m.name;
         actor.append(tag);
 
-        stage.append(actor);
+        canvas.append(actor);
       });
     });
 
+    stage.append(canvas);
     view.append(stage);
 
     var note = document.createElement('p');
     note.className = 'campus-note';
-    note.textContent = '실제 6계정 + 대표이사 7인 조직 · 3F 대표/GPT/회의/Claude · 2F 피클1/피클2/Notion/Gemini · 1F 라운지/서버/자료실';
+    note.textContent = '실제 6계정 + 대표이사 7인 조직 · 층 탭 선택 시 해당 층 확대 · 캐릭터 클릭 시 상태/업무 편집';
     view.append(note);
   }
 
@@ -131,10 +138,24 @@
     view.hidden = !on;
     old.hidden = on;
     btn.setAttribute('aria-expanded', String(on));
-    btn.textContent = on ? '기존 실시간 맵' : '3층 본사';
+    btn.textContent = on ? '기존 1층 맵' : '3층 본사';
     if (on) render();
     else window.dispatchEvent(new Event('resize'));
   };
+
+  /* 5초마다 활동 중인 비서 1명이 방 안에서 소폭 순찰 */
+  setInterval(function () {
+    if (view.hidden) return;
+    var actors = readActors().filter(function (a) {
+      return a.id !== 'jihun' && (a.status === 'busy' || a.status === 'online');
+    });
+    if (!actors.length) return;
+    var pick = actors[Math.floor(Math.random() * actors.length)];
+    var prev = roamOffset[pick.id];
+    roamOffset[pick.id] = prev ? [0, 0] : [((Math.random() - 0.5) * 4.5), ((Math.random() - 0.5) * 2.4)];
+    var el = view.querySelector('.campus-actor[data-id="' + pick.id + '"]');
+    if (el) render();
+  }, 5000);
 
   var timer;
   var actorsEl = document.getElementById('actors');
@@ -145,4 +166,6 @@
       timer = setTimeout(render, 180);
     }).observe(actorsEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'data-seat'] });
   }
+
+  if (!view.hidden) render();
 })();
