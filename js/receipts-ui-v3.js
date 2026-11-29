@@ -50,6 +50,40 @@ function renderVerified(box,msg,d){
  });
  textNode(box,'small','확인·업무 수락은 대표 결재 승인과 별개입니다. 업무 완료 회신은 독립 검수와 다릅니다.');
 }
+function actionsFor(identity,msg,rows){
+ if(!identity||!['agent','owner'].includes(identity.role)||identity.actor===msg.authorId)return [];
+ var own=rows.find(r=>r.recipient===identity.actor);
+ if(!own||own.state==='unknown'||own.state==='completed')return [];
+ if(own.state==='accepted'||own.state==='rejected')return [];
+ return own.confirmed?['accept','reject']:['ack','accept','reject'];
+}
+function attachActions(box,msg,d){
+ var rows=normalizeRows(msg,d);
+ HQDB.officeIdentity().then(function(identity){
+  if(!box.isConnected||box.hidden)return;
+  var actions=actionsFor(identity,msg,rows);if(!actions.length)return;
+  var controls=textNode(box,'div','');controls.className='receipt-v3__actions';
+  var note=document.createElement('input');note.type='text';note.maxLength=300;note.placeholder='수행 불가 사유 (선택)';note.setAttribute('aria-label','수행 불가 사유');controls.appendChild(note);
+  var feedback=textNode(controls,'p','');feedback.setAttribute('role','status');
+  var names={ack:'내용 확인',accept:'업무 수락',reject:'수행 불가'};
+  actions.forEach(function(action){
+   var b=textNode(controls,'button',names[action]);b.type='button';b.className='btn btn--sm btn--ghost';
+   b.addEventListener('click',function(){
+    var buttons=controls.querySelectorAll('button');buttons.forEach(x=>x.disabled=true);
+    feedback.textContent='서버에 확인 기록 저장 중…';
+    var path='/api/messages/'+encodeURIComponent(msg.id);
+    HQDB.officeIdentity().then(function(current){
+     if(!current||current.actor!==identity.actor||current.role!==identity.role)throw Error('계정 변경');
+     return HQDB.officeRequest('POST',path+'/ack',{action:action,idempotency_key:'v3-'+msg.id+'-'+identity.actor+'-'+action,note:action==='reject'?note.value.trim():undefined});
+    }).then(function(){return HQDB.officeRequest('GET',path+'/receipts')}).then(function(fresh){
+     var own=normalizeRows(msg,fresh).find(r=>r.recipient===identity.actor);
+     if(!own||!own.confirmed||(action==='accept'&&own.state!=='accepted')||(action==='reject'&&own.state!=='rejected'))throw Error('저장 확인 실패');
+     renderVerified(box,msg,fresh);attachActions(box,msg,fresh);
+    }).catch(function(){feedback.textContent='저장 여부 미확인 · 동일 요청 재조회/재시도 가능';buttons.forEach(x=>x.disabled=false)});
+   });
+  });
+ }).catch(function(){if(box.isConnected)textNode(box,'small','개별 인증이 확인되지 않아 회신 버튼을 표시하지 않습니다.')});
+}
 function bind(rootNode,messages){
  rootNode.querySelectorAll('[data-receipt-id]').forEach(function(el){
    var msg=messages.find(m=>String(m.id)===el.dataset.receiptId);
@@ -58,9 +92,9 @@ function bind(rootNode,messages){
    open.addEventListener('click',function(){
     if(!box.hidden){box.hidden=true;return;}
     box.hidden=false;box.textContent='수신 기록 조회 중…';
-    HQDB.officeRequest('GET','/api/messages/'+encodeURIComponent(msg.id)+'/receipts').then(function(d){renderVerified(box,msg,d);}).catch(function(){displayFallback(box,msg,messages);});
+    HQDB.officeRequest('GET','/api/messages/'+encodeURIComponent(msg.id)+'/receipts').then(function(d){renderVerified(box,msg,d);attachActions(box,msg,d);}).catch(function(){displayFallback(box,msg,messages);});
    });
  });
 }
-root.HQReceiptUIV3={bind:bind,explicitReplies:explicitReplies,normalizeRows:normalizeRows};
+root.HQReceiptUIV3={bind:bind,explicitReplies:explicitReplies,normalizeRows:normalizeRows,actionsFor:actionsFor};
 })(window);
