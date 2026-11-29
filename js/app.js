@@ -771,6 +771,31 @@
   }
 
   /* 채팅 */
+  function messageReferenceMarkup(msg) {
+    var raw=String(msg.text||'');
+    var pattern=/\[(회신|메시지|업무) #([A-Za-z0-9_-]{1,100})\]/g;
+    var out=[],match,seen=new Set();
+    while((match=pattern.exec(raw))&&out.length<6){
+      var kind=match[1]==='업무'?'task':'msg',id=match[2],key=kind+':'+id;
+      if(seen.has(key))continue;seen.add(key);
+      out.push('<button type="button" data-jump-'+kind+'="'+esc(id)+'">'+(kind==='task'?'업무':'원문')+' #'+esc(id)+'</button>');
+    }
+    return out.length?'<div class="hq-workflow-actions">'+out.join('')+'</div>':'';
+  }
+  function revealWorkflowTarget(kind,id){
+    var node;
+    if(kind==='task'){
+      setView('work');
+      node=Array.from(el.boardWide.querySelectorAll('[data-task]')).find(function(n){return n.dataset.task===id;});
+    } else {
+      setTab('chat');
+      node=Array.from(el.chatScroll.querySelectorAll('[data-message-id]')).find(function(n){return n.dataset.messageId===id;});
+    }
+    if(!node){toast('현재 불러온 목록에서 #'+id+' 원본을 찾을 수 없습니다.');return;}
+    node.scrollIntoView({block:'center',behavior:'smooth'});
+    node.classList.add('hq-workflow-target');
+    setTimeout(function(){node.classList.remove('hq-workflow-target');},1800);
+  }
   function renderChat() {
     if (!el.chatScroll) return;
     var nearBottom = el.chatScroll.scrollHeight - el.chatScroll.scrollTop - el.chatScroll.clientHeight < 80;
@@ -787,7 +812,7 @@
           '<div class="msg__meta"><b><i class="msg__sdot" aria-hidden="true"></i>' + esc(m.name) + '</b>' +
             (m.role ? '<span class="msg__role">' + esc(m.role) + '</span>' : '') +
             '<time datetime="' + esc(msg.at) + '">' + fmtTime(msg.at) + '</time></div>' +
-          '<div class="msg__bubble">' + renderText(msg.text) + '</div>' +
+          '<div class="msg__bubble">' + renderText(msg.text) + '</div>' + messageReferenceMarkup(msg) +
            '<div class="hq-workflow-actions"><small>#' + esc(msg.id) + '</small><button type="button" data-reply-msg="' + esc(msg.id) + '">회신</button><button type="button" data-task-msg="' + esc(msg.id) + '">업무 등록</button></div>' +
           (window.HQNotionHandoff ? HQNotionHandoff.markup(msg,HQDB.getMode()) : '') +
         '</div>' +
@@ -826,7 +851,7 @@
       var cards = tasks.map(function (t) {
         var m = findMember(t.assigneeId);
         return '<article class="tcard" draggable="true" data-task="' + esc(t.id) + '">' +
-          '<div class="tcard__title">' + esc(t.title) + '</div>' +
+          '<div class="tcard__title">' + esc(t.title) + '</div>' + messageReferenceMarkup({text:t.title}) +
           '<div class="tcard__meta">' +
             (m ? '<span class="tcard__who" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
                  '<span class="tcard__name">' + esc(m.name) + '</span>'
@@ -1078,6 +1103,8 @@
     document.documentElement.classList.toggle('is-chat-open', !el.viewChat.hidden);
 
     el.chatScroll.addEventListener('click',function(e){
+      var jump=e.target.closest('[data-jump-msg],[data-jump-task]');
+      if(jump){revealWorkflowTarget(jump.dataset.jumpTask?'task':'msg',jump.dataset.jumpTask||jump.dataset.jumpMsg);return;}
       var b=e.target.closest('[data-reply-msg],[data-task-msg]');
       if(!b)return;
       var id=b.dataset.replyMsg||b.dataset.taskMsg;
@@ -2095,6 +2122,8 @@
   function bindBoardEvents(node) {
     if (!node) return;
     node.addEventListener('click', function (e) {
+      var jump=e.target.closest('[data-jump-msg],[data-jump-task]');
+      if(jump){revealWorkflowTarget(jump.dataset.jumpTask?'task':'msg',jump.dataset.jumpTask||jump.dataset.jumpMsg);return;}
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var card = btn.closest('[data-task]');
