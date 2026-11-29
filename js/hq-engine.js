@@ -1056,10 +1056,12 @@
     if (!start) return null;
     var adj = {};
     ((L.waypoints && L.waypoints.edges) || []).forEach(function (e) {
+      if (!nodes[e[0]] || !nodes[e[1]]) return;
       (adj[e[0]] = adj[e[0]] || []).push(e[1]);
       (adj[e[1]] = adj[e[1]] || []).push(e[0]);
     });
-    var target = nodes[toNodeId] ? toNodeId : start.id;
+    if (!nodes[toNodeId]) return null;
+    var target = toNodeId;
     var best = {}, prev = {}, done = {};
     Object.keys(nodes).forEach(function (id) { best[id] = Infinity; });
     best[start.id] = 0;
@@ -1219,6 +1221,8 @@
   function reconcile(a) {
     var d = a.desired;
     if (!d) return;
+    if (a.node.dataset.routeBlocked === 'true' && a.target && a.target.floor === d.floor && a.target.seatId === d.seatId && a.target.state === d.state) return;
+    delete a.node.dataset.routeBlocked;
     var busy = a.queue.length > 0;
     if (busy && a.target &&
         a.target.floor === d.floor && a.target.seatId === d.seatId && a.target.state === d.state) return;
@@ -1250,7 +1254,18 @@
       if (!a.path) {
         var pts = seat.walkNode && nodeMap(L)[seat.walkNode]
           ? shortestPath(L, a.pos, seat.walkNode) : null;
-        var arr = pts ? pts.slice() : [];
+        if (!pts) {
+          a.queue = [];
+          a.path = null;
+          a.seated = false;
+          a.cur = { floor: a.cur.floor, seatId: null, state: 'idle' };
+          a.node.classList.remove('is-walking');
+          a.node.dataset.routeBlocked = 'true';
+          setPose(a, 'idle/stand-front-01');
+          return;
+        }
+        delete a.node.dataset.routeBlocked;
+        var arr = pts.slice();
         arr.push({ x: seat.groundX, y: seat.groundY });
         arr.unshift({ x: a.pos.x, y: a.pos.y });
         a.path = arr;
