@@ -1123,7 +1123,7 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   .chatjump{display:inline-flex}
   /* 채팅 패널이 열려 있을 때는 '비서실 채팅' 버튼이 입력창·전송 버튼을 덮지 않게 숨긴다(P7 QA D2) */
   html.is-chat-open .chatjump,html.hq-sheet-open .chatjump{display:none !important}
-  html:has(#viewChat:not([hidden])) .chatjump{display:none !important}
+  /* V3: visibility is measured by syncChatJump, not by the selected tab. */
   .floor--3d{flex:none;min-height:260px;aspect-ratio:1327 / 1185}
   .meeting{grid-template-columns:1fr;grid-template-rows:auto auto minmax(240px,1fr)}
   .meeting__hero{min-height:210px}
