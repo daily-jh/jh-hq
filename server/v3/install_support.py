@@ -561,6 +561,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except InstallSupportError as exc:
         print(json.dumps(exc.payload(), ensure_ascii=False), file=sys.stderr)
         return 2
+    except OSError as exc:
+        # 트레이스백 대신 원인 한 줄 — 설치 스크립트가 그대로 보여 준다(경로·권한 문제).
+        print(
+            "ERROR 파일 처리 실패: %s (%s)"
+            % (exc.filename or "", exc.strerror or exc),
+            file=sys.stderr,
+        )
+        return 2
 
 
 if __name__ == "__main__":  # pragma: no cover

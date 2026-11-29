@@ -10,6 +10,11 @@
       **Caddy 복원/reload → 코드 → 유닛 → env → DB → daemon-reload → restart** 순서를 지킨다.
     · 첫 설치 실패면 새로 만든 유닛을 disable·삭제하고 코드도 지운다.
     · `--rollback` 은 git 저장소 밖(설치본 디렉터리)에서 단독으로 동작하고, Caddy 스니펫이 깨져도 수행된다.
+    · DB 스냅샷이 실패하면 아무것도 바꾸지 않고 중단하며, 롤백은 그런 백업으로 DB를 **지우지 않는다**.
+    · 롤백 복원이 실패하면 non-zero 로 끝나고 '롤백 완료' 를 출력하지 않으며, 부분 복원 코드로 재시작하지 않는다.
+    · `--rollback` 도 root 검사를 먼저 통과해야 한다(테스트 훅 `JHQ_V3_ALLOW_NONROOT` 제외).
+    · 롤백이 빈 `.rollback*` 디렉터리나 `rm` 원문 오류를 남기지 않고, Caddy 삽입 실패는 트레이스백 없이 알린다.
+    · 재실행에서 `v3.keys.generated` 안내를 중복 출력하지 않는다.
     · 얕은 클론에서 검수 커밋(태그)을 확인할 수 없으면 미검수 최신 설치를 막고 `--ref` 를 요구한다.
 
 git work tree 안에서만 샌드박스 실행을 한다(설치본은 `git archive` 로 커밋 내용만 쓴다).
@@ -179,6 +184,13 @@ class SandboxInstallTests(unittest.TestCase):
 
     def sha(self, path: Path) -> str:
         return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def backups_dir(self) -> Path:
+        return self.sandbox / "var/backups/jhq-v3"
+
+    def last_backup(self) -> Path:
+        stamp = (self.backups_dir() / "last-good").read_text().strip()
+        return self.backups_dir() / ("install-%s" % stamp)
 
     # ── 신규 설치 ─────────────────────────────────────────
     def test_sandbox_install_end_to_end(self):
@@ -384,6 +396,177 @@ class SandboxInstallTests(unittest.TestCase):
             backups.chmod(0o700)
         self.assertIn("백업", result.stdout + result.stderr)
         self.assertEqual(self.sha(self.env_file), env_before, "백업 실패면 아무것도 바꾸지 않는다")
+
+    # ── BL-1: DB 스냅샷 실패는 변경 전 중단 · 롤백은 DB를 지우지 않는다 ──
+    def test_db_snapshot_failure_stops_before_changing_anything(self):
+        self.install()
+        if os.geteuid() == 0:
+            self.skipTest("root 로 실행 중이라 권한으로 스냅샷 실패를 만들 수 없다")
+        env_before, unit_before = self.sha(self.env_file), self.sha(self.unit_file)
+        last_good_before = (self.backups_dir() / "last-good").read_text().strip()
+        count_before = len(list(self.backups_dir().glob("install-*")))
+        self.db_path.chmod(0o000)  # DB를 읽을 수 없게 → 스냅샷 실패
+        try:
+            result = self.install(expect=1)
+        finally:
+            self.db_path.chmod(0o600)
+        output = result.stdout + result.stderr
+        self.assertIn("DB 스냅샷 실패", output)
+        self.assertTrue(self.db_path.is_file(), "스냅샷 실패로 DB를 지우면 안 된다")
+        self.assertGreater(self.db_path.stat().st_size, 0)
+        self.assertEqual(self.sha(self.env_file), env_before, "DB 스냅샷 실패면 env 도 바꾸지 않는다")
+        self.assertEqual(self.sha(self.unit_file), unit_before)
+        self.assertEqual((self.backups_dir() / "last-good").read_text().strip(), last_good_before)
+        self.assertEqual(len(list(self.backups_dir().glob("install-*"))), count_before,
+                         "실패한 시도의 불완전한 백업은 남기지 않는다")
+
+    def test_db_snapshot_failure_hook_keeps_db_and_env(self):
+        self.install()
+        db_sha, env_before = self.sha(self.db_path), self.sha(self.env_file)
+        result = self.install(extra_env={"JHQ_V3_DB_SNAPSHOT_FAILURE": "1"}, expect=1)
+        output = result.stdout + result.stderr
+        self.assertIn("DB 스냅샷 실패", output)
+        self.assertTrue(self.db_path.is_file())
+        self.assertEqual(self.sha(self.db_path), db_sha, "DB가 바이트 단위로 그대로여야 한다")
+        self.assertEqual(self.sha(self.env_file), env_before)
+        self.assertNotIn("restore:db(원래 없음 → 삭제)", output)
+
+    def test_backup_records_whether_db_existed(self):
+        self.install()
+        self.assertIn("db_was_present=0", (self.last_backup() / "BACKUP.txt").read_text())
+        self.install()
+        self.assertIn("db_was_present=1", (self.last_backup() / "BACKUP.txt").read_text())
+
+    def test_rollback_does_not_delete_db_when_backup_has_no_snapshot(self):
+        self.install()
+        self.install()  # 업그레이드 → 코드·DB 가 들어 있는 last-good 백업
+        source = self.last_backup()
+        db_sha = self.sha(self.db_path)
+        for label, header in (("db_was_present=1", "backup_stamp=%s\ndb_was_present=1\n"),
+                              ("알 수 없음", "backup_stamp=%s\n")):
+            fake_stamp = "20991231T2359%02dZ" % (5 if "1" in header else 6)
+            fake = self.backups_dir() / ("install-%s" % fake_stamp)
+            if fake.exists():
+                shutil.rmtree(fake)
+            shutil.copytree(source, fake)
+            (fake / "v3.sqlite3").unlink()
+            (fake / "BACKUP.txt").write_text(header % fake_stamp, encoding="utf-8")
+            (self.backups_dir() / "last-good").write_text(fake_stamp + "\n", encoding="utf-8")
+            order = self.sandbox / ("order-rb-%s.log" % fake_stamp)
+            result = run_script(self.install_dir / "install-v3-daily.sh",
+                                ["--sandbox", str(self.sandbox), "--rollback"], cwd=self.sandbox,
+                                extra_env={"JHQ_V3_ORDER_LOG": str(order)})
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, label + ": " + output)
+            self.assertTrue(self.db_path.is_file(), label + ": 백업에 스냅샷이 없어도 DB를 지우면 안 된다")
+            self.assertEqual(self.sha(self.db_path), db_sha, label)
+            self.assertIn("지우지 않음", output, label)
+            self.assertNotIn("restore:db(원래 없음 → 삭제)", self.order(order.name), label)
+
+    # ── MJ-1: 복원 실패는 non-zero, '롤백 완료' 없음 ─────────
+    def test_rollback_restore_failure_returns_nonzero_and_does_not_claim_success(self):
+        if os.geteuid() == 0:
+            self.skipTest("root 로 실행 중이라 권한으로 복원 실패를 만들 수 없다")
+        self.prepare_caddy()
+        self.install(extra_env={"JHQ_V3_SANDBOX_CADDY": "1"})
+        caddy_dir = self.sandbox / "caddy"
+        unit_dir = self.unit_file.parent
+        caddy_dir.chmod(0o500)
+        self.caddy_file.chmod(0o400)
+        unit_dir.chmod(0o500)
+        self.unit_file.chmod(0o400)
+        try:
+            result = run_script(self.install_dir / "install-v3-daily.sh",
+                                ["--sandbox", str(self.sandbox), "--rollback"], cwd=self.sandbox)
+        finally:
+            caddy_dir.chmod(0o700)
+            self.caddy_file.chmod(0o644)
+            unit_dir.chmod(0o700)
+            self.unit_file.chmod(0o644)
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, "복원이 실패했는데 rc=0 이면 운영자가 속는다")
+        self.assertIn("롤백 불완전", output)
+        self.assertNotIn("롤백 완료", output)
+
+    def test_rollback_code_failure_does_not_restart_with_partial_code(self):
+        if os.geteuid() == 0:
+            self.skipTest("root 로 실행 중이라 권한으로 복원 실패를 만들 수 없다")
+        self.install()
+        self.install()  # 두 번째 설치의 백업(=첫 설치 코드)이 롤백 대상
+        backup_code = self.last_backup() / "code"
+        backup_code.chmod(0o000)
+        order = self.sandbox / "order-code.log"
+        try:
+            result = run_script(self.install_dir / "install-v3-daily.sh",
+                                ["--sandbox", str(self.sandbox), "--rollback"], cwd=self.sandbox,
+                                extra_env={"JHQ_V3_ORDER_LOG": str(order)})
+        finally:
+            backup_code.chmod(0o700)
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("코드 복원 실패", output)
+        self.assertIn("서비스를 다시 올리지 않았습니다", output)
+        self.assertNotIn("systemctl restart jhq-v3", self.order("order-code.log"),
+                         "부분 복원 코드로 서비스를 올리면 안 된다")
+        self.assertTrue(self.install_dir.is_dir(), "롤백 직전 코드로 되돌아와야 한다")
+        self.assertEqual(list((self.sandbox / "opt").glob("*.rollback*")), [],
+                         "빈 임시 디렉터리를 남기지 않는다")
+
+    # ── MN-2: 롤백 잔여물·원문 오류·트레이스백 정리 ─────────
+    def test_rollback_leaves_no_temporary_directories_or_raw_rm_errors(self):
+        self.install()
+        result = run_script(self.install_dir / "install-v3-daily.sh",
+                            ["--sandbox", str(self.sandbox), "--rollback"], cwd=self.install_dir)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn("롤백 완료", output)
+        self.assertNotIn("cannot remove", result.stderr)
+        self.assertNotIn("Directory not empty", result.stderr)
+        self.assertEqual(list((self.sandbox / "opt").glob("*.rollback*")), [])
+
+    def test_caddy_insert_failure_reports_without_traceback(self):
+        if os.geteuid() == 0:
+            self.skipTest("root 로 실행 중이라 권한으로 삽입 실패를 만들 수 없다")
+        self.prepare_caddy()
+        caddy_dir = self.sandbox / "caddy"
+        caddy_dir.chmod(0o500)
+        try:
+            result = self.install(extra_env={"JHQ_V3_SANDBOX_CADDY": "1"}, expect=1)
+        finally:
+            caddy_dir.chmod(0o700)
+        output = result.stdout + result.stderr
+        self.assertIn("Caddy 라우팅 삽입 실패", output)
+        self.assertNotIn("Traceback", output, "트레이스백 대신 원인을 알려 준다")
+
+    # ── MN-3: 재실행에서 키 파일 안내 중복 없음 ─────────────
+    def test_generated_key_notice_is_not_repeated_on_rerun(self):
+        first = self.install()
+        self.assertIn("새로 만든 역할 키:", first.stdout)
+        second = self.install()
+        self.assertIn("새로 만들지 않음", second.stdout)
+        self.assertNotIn("새로 만든 역할 키:", second.stdout)
+        self.assertNotIn("v3.keys.generated (600", second.stdout)
+
+    # ── MN-4: `--rollback` 도 root 검사를 먼저 ─────────────
+    def test_rollback_requires_root_before_touching_anything(self):
+        if os.geteuid() == 0:
+            self.skipTest("root 로 실행 중이라 비루트 검사를 확인할 수 없다")
+        self.install()
+        order = self.sandbox / "order-root.log"
+        result = run_script(self.install_dir / "install-v3-daily.sh", ["--rollback"], cwd=self.sandbox,
+                            extra_env={"JHQ_V3_ORDER_LOG": str(order)})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("root", result.stderr)
+        self.assertFalse(order.exists() and order.read_text().strip(),
+                         "root 검사 전에 롤백을 시작하면 안 된다")
+
+    def test_allow_nonroot_hook_bypasses_root_gate(self):
+        result = run_script(SCRIPT, ["--rollback"], cwd=self.sandbox,
+                            extra_env={"JHQ_V3_ALLOW_NONROOT": "1",
+                                       "JHQ_V3_BACKUP_DIR": str(self.sandbox / "var/no-backups")})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("직전 설치 기록이 없습니다", result.stderr)
+        self.assertNotIn("root 로 실행해야 합니다", result.stderr)
 
     # ── MJ-6: 얕은 클론에서 미검수 최신 설치 방지 ──────────
     def test_shallow_clone_without_pinned_tag_aborts(self):

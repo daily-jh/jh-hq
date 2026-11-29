@@ -54,14 +54,15 @@ cd /tmp && rm -rf jh-hq && \
   ```bash
   sudo cat /etc/jhq/v3.keys.generated   # 앱의 x-api-key 칸/각 서비스 설정에 넣는다
   ```
-- 같은 키를 두 사람이 쓰거나, 역할 키가 `LEGACY_API_KEY` 와 같거나, 16자 미만이면 **아무것도 쓰지 않고 중단**한다.
+- 같은 키를 두 사람이 쓰거나 16자 미만이면 **아무것도 쓰지 않고 중단**한다(rc=2). 역할 키가 `LEGACY_API_KEY` 와
+  같은 값이면 **legacy 공용키만 v3.env 에 넣지 않고 경고를 남긴 뒤 계속한다**(rc=0, 역할 키는 그대로 쓴다).
 
 ## 하는 일
 
 | 단계 | 내용 |
 |---|---|
 | 코드 | **검수 태그** 커밋을 `git archive` 로 임시 디렉터리에 받아 문법·import(+pytest) 검사 후 `/opt/jhq-v3.new` → 원자적 교체 |
-| 백업 | 위 `install-<시각>/` (코드·env·유닛·DB·Caddy). 복사 실패는 숨기지 않고 중단 |
+| 백업 | 위 `install-<시각>/` (코드·env·유닛·DB·Caddy). 복사·**DB 스냅샷** 실패는 숨기지 않고, 아무것도 바꾸지 않은 채 중단 |
 | 계정 | 실제 키가 확인된 계정만 `active`, 새로 발급한 키뿐인 협업 계정은 보류 |
 | env | 기존 값 보존, 없는 변수만 보충 |
 | 서비스 | 비특권 `jhqv3`(홈 없음), `/opt/jhq-v3` 750 · staging 750 · v3.env 600 · `systemctl enable` + `restart` |
@@ -85,6 +86,13 @@ sudo bash /opt/jhq-v3/install-v3-daily.sh --rollback --stamp 20261129T140406Z   
 
 설치 전에 없던 것은 되살리지 않는다(첫 설치 실패면 새로 만든 유닛은 `disable` 후 삭제, 코드·DB도 정리).
 검증 실패 시 스크립트가 위 순서로 **자동** 수행하고 non-zero 로 끝난다.
+
+- **복원이 하나라도 실패하면 롤백은 non-zero 로 끝나고 `롤백 완료` 를 출력하지 않는다**(`롤백 불완전 — 복원 실패 N건: …`).
+  성공 문구만 믿지 말고 종료 코드를 확인한다.
+- 코드 복원이 실패하면 부분 복원본을 버리고 롤백 직전 코드로 되돌리되, **그 코드로 서비스를 다시 올리지 않는다**.
+- 백업 시점에 DB가 없었던 경우(`BACKUP.txt` 의 `db_was_present=0`)에만 롤백이 staging DB를 지운다.
+  스냅샷이 없거나 유무를 알 수 없으면 **DB를 지우지 않고** 그대로 둔다(수동 확인).
+- `--rollback` 도 root 로만 실행된다(설치와 같은 검사).
 
 ## 확인
 
@@ -115,3 +123,5 @@ sudo env PYTHONPATH=/opt/jhq-v3 /usr/bin/python3 -m v3.install_checks \
   DB 복원 여부를 볼 표식(`selftest.rollback_marker`)을 남긴다.
   `JHQ_V3_ORDER_LOG=<파일>` — 복원·재시작 순서를 파일로 남긴다.
   `JHQ_V3_SANDBOX_CADDY=1` — `--sandbox` 에서도 Caddy 단계를 모의 실행한다.
+  `JHQ_V3_DB_SNAPSHOT_FAILURE=1` — DB 스냅샷 실패를 강제해 '변경 전 중단'을 확인한다.
+  `JHQ_V3_ALLOW_NONROOT=1` — 비루트에서 root 검사를 건너뛴다(테스트 전용).
