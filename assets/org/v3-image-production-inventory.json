@@ -1,0 +1,109 @@
+{
+  "version": "3.0-production-count-proposal",
+  "scope": {
+    "existing_active_designs": [
+      "jihun",
+      "gpt",
+      "pickle1",
+      "pickle2",
+      "gemini",
+      "notion"
+    ],
+    "new_candidate_designs": [
+      "openai-astra",
+      "openai-general",
+      "openai-mini",
+      "gemini-pro",
+      "gemini-flash",
+      "gemini-lite"
+    ],
+    "archive_only": [
+      "claude"
+    ],
+    "owner_identity": "Golden Retriever, navy suit; reuse verified original; reject rabbit depiction",
+    "note": "Design count not verified live worker count. Notion is invocation-based; Claude archive only."
+  },
+  "character_per_model": [
+    {
+      "type": "profile",
+      "source_files": 1,
+      "individual_files": 1
+    },
+    {
+      "type": "idle poses",
+      "source_files": 1,
+      "individual_files": 5
+    },
+    {
+      "type": "walk 4 directions × 6 frames",
+      "source_files": 4,
+      "individual_files": 24
+    },
+    {
+      "type": "sit/stand transitions 2 × 4",
+      "source_files": 2,
+      "individual_files": 8
+    },
+    {
+      "type": "work 6 × 4",
+      "source_files": 6,
+      "individual_files": 24
+    },
+    {
+      "type": "rest 4 × 4",
+      "source_files": 4,
+      "individual_files": 16
+    }
+  ],
+  "shared": [
+    {
+      "type": "floor backgrounds day/night 3×2 plus building day/night",
+      "files": 8
+    },
+    {
+      "type": "separate furniture and props",
+      "files": 24
+    },
+    {
+      "type": "foreground occlusion masks provisional",
+      "files": 12
+    },
+    {
+      "type": "rank badge artwork",
+      "files": 7
+    },
+    {
+      "type": "state indicators",
+      "files": 9
+    },
+    {
+      "type": "task/action icons",
+      "files": 12
+    }
+  ],
+  "totals": {
+    "character_designs": 12,
+    "source_files_per_character": 18,
+    "individual_files_per_character": 78,
+    "shared_files": 72,
+    "source_package_target": 288,
+    "individual_runtime_target": 1008,
+    "phase1_core_runtime": 540,
+    "phase2_candidate_runtime": 468
+  },
+  "reuse": {
+    "verified_existing_pose_paths": 15,
+    "previous_draft_sprite_count_reported": 245,
+    "previous_source_sheet_count_reported": 19,
+    "previous_avatar_count_reported": 7,
+    "approved_reuse_count": null,
+    "net_new_count": null
+  },
+  "constraints": [
+    "Reuse existing art and identities first; verify alpha/anchor/camera, don't count source sheets as individual frames.",
+    "Prior overview boards are concept art, not final character identity or production asset. Representative is Golden Retriever, not rabbit.",
+    "Separate background, furniture, occlusion, character; no text or baked staff in floor background.",
+    "Masks count provisional until Pickle1 maps new floor geometry; final count may change. No auto activation of candidate models.",
+    "Notion source originals user uploads, GPT verifies; existing archive preserved. No completed claim before actual file/QA."
+  ]
+}
