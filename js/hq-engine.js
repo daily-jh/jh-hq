@@ -1165,7 +1165,7 @@
   /** L2 깊이 — 앉아 있으면 소속 가구의 back/front 사이, 이동 중이면 지금 groundY */
   function actorZ(a, y) {
     if (!PLUSH.on || !window.HQPlushOffice) return '';
-    if (a.cur && a.cur.seatId && S.layouts[a.cur.floor]) {
+    if (a.seated && a.cur && a.cur.seatId && S.layouts[a.cur.floor]) {
       var z = window.HQPlushOffice.seatZ(S.layouts[a.cur.floor], a.cur.seatId);
       if (z != null) return z;
     }
@@ -1191,6 +1191,15 @@
     var seat = d.seatId ? seatOf(d.floor, d.seatId) : null;
     a.target = d;
     a.queue = [];
+    a.path = null;
+    a.node.classList.remove('is-walking');
+    if (a.seated && a.cur.floor === d.floor && a.cur.seatId === d.seatId && seat) {
+      a.cur.state = d.state;
+      a.node.dataset.state = d.state;
+      a.node.dataset.seatState = d.state;
+      setPose(a, seatPose(a.id, seat, d.state));
+      return;
+    }
     if (a.cur.floor !== d.floor) {
       var L0 = S.layouts[d.floor];
       /* 포털 진입점: 레이아웃이 정한 엘리베이터/현관(entry)을 우선한다 */
@@ -1204,6 +1213,7 @@
     }
     a.node.classList.toggle('is-away', d.floor !== S.floor && S.floor !== 'building');
     if (!seat) {
+      if (a.seated) a.queue.push({ type: 'pause', ms: STAND_MS, pose: 'idle/stand-front-01' });
       a.queue.push({ type: 'settle', state: d.state });
       return;
     }
@@ -1237,6 +1247,9 @@
 
     if (job.type === 'settle') {
       a.cur = { floor: a.target.floor, seatId: null, state: a.target.state };
+      a.seated = false;
+      delete a.node.dataset.seatState;
+      setPose(a, 'idle/stand-front-01');
       q.shift();
       return;
     }
@@ -1244,7 +1257,7 @@
     if (job.type === 'pause') {
       job.left = (job.left == null ? job.ms : job.left) - dt * 1000;
       if (job.pose) setPose(a, job.pose);
-      if (job.left <= 0) { q.shift(); a.path = null; a.seated = false; }
+      if (job.left <= 0) { q.shift(); a.path = null; a.seated = false; a.cur.seatId = null; delete a.node.dataset.seatState; }
       return;
     }
 
