@@ -764,7 +764,7 @@
 
   /* 활동 기록 */
   // Server audit events are completed actions, never proof of active worker execution.
-  var serverAudit=[],auditScope='',auditBusy=false,auditStatus='';
+  var serverAudit=[],auditScope='',auditBusy=false,auditStatus='',auditCursor=0;
   function currentAuditScope(){
     return HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';
   }
@@ -777,18 +777,24 @@
   function pollServerAudit(){
     if(!state||document.hidden)return;
     var scope=currentAuditScope();
-    if(scope!==auditScope){auditScope=scope;serverAudit=[];auditStatus='';renderActivity();}
+    if(scope!==auditScope){auditScope=scope;serverAudit=[];auditStatus='';auditCursor=0;renderActivity();}
     if(!scope||auditBusy)return;
     auditBusy=true;
-    HQDB.officeRequest('GET','/api/events?since=0&limit=500').then(function(d){
+    HQDB.officeRequest('GET','/api/events?since='+encodeURIComponent(auditCursor)+'&limit=500').then(function(d){
       if(scope!==currentAuditScope())return;
       if(!d||!Array.isArray(d.events))throw new Error('이벤트 응답 미확인');
-      serverAudit=d.events.map(auditRecord).filter(Boolean).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).slice(-30);
-      auditStatus=d.last_seq>d.cursor?'서버 기록 일부 조회 · 전체 기록은 보고함에서 확인':'';
+      var nextCursor=Number(d.cursor);
+      if(!Number.isSafeInteger(nextCursor)||nextCursor<0)throw new Error('이벤트 커서 미확인');
+      if(nextCursor<auditCursor){serverAudit=[];auditCursor=0;return;}
+      var byId=new Map(serverAudit.map(function(e){return [e.id,e];}));
+      d.events.map(auditRecord).filter(Boolean).forEach(function(e){byId.set(e.id,e);});
+      serverAudit=Array.from(byId.values()).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).slice(-30);
+      auditCursor=nextCursor;
+      auditStatus=d.last_seq>d.cursor?'서버 기록 추가 동기화 대기':'';
       renderActivity();
     }).catch(function(){
       if(scope!==currentAuditScope())return;
-      serverAudit=[];auditStatus='서버 활동 기록 미확인';renderActivity();
+      serverAudit=[];auditCursor=0;auditStatus='서버 활동 기록 미확인';renderActivity();
     }).finally(function(){auditBusy=false;});
   }
   function renderActivity() {
