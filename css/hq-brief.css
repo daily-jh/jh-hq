@@ -83,11 +83,19 @@ html[data-theme="dark"] .brief__act{background:rgba(255,255,255,.04);border-colo
 html[data-theme="dark"] .brief__act:hover{background:rgba(95,227,174,.16);border-color:rgba(95,227,174,.5)}
 @keyframes briefPulse{0%,100%{box-shadow:0 0 0 3px rgba(63,191,148,.18)}50%{box-shadow:0 0 0 5px rgba(63,191,148,.06)}}
 
-@media (max-width:1600px){
-  .brief__sub{display:none}
+@media (min-width:761px){
+  /* P7 QA D4 — 브리핑 카드가 놓이는 본문 칼럼은 1536px 화면에서 846px 정도다.
+     1행 = 헤드라인(줄임 없는 2줄) + 액션 버튼, 2행 = 배지 6개(줄바꿈). 1366~1920px 모두 잘리지 않는다. */
+  .brief{flex-wrap:wrap;gap:6px 10px}
+  .brief__lead{flex:1 1 auto;min-width:0;padding-left:4px}
+  .brief__title{white-space:normal;text-overflow:clip;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+  .brief__chips{order:3;flex:1 1 100%;flex-wrap:wrap;overflow:visible;row-gap:4px}
+  .brief__acts{order:2;display:flex}
+  .brief__chip{padding:3px 8px 3px 6px;font-size:10.4px}
 }
-@media (max-width:1600px){
-  .brief__acts{display:none}
+@media (max-width:1599px) and (min-width:761px){
+  .brief__sub{display:none}
 }
 @media (max-width:760px){
   .brief{flex-wrap:wrap;gap:6px;padding:8px 10px 9px;border-radius:13px;}

@@ -1040,6 +1040,8 @@
 
     el.tabChat.addEventListener('click', function () { setTab('chat'); });
     el.tabBoard.addEventListener('click', function () { setTab('board'); });
+    /* 첫 화면은 채팅 탭이 열려 있다 — 모바일 '비서실 채팅' 버튼을 바로 숨긴다(P7 QA D2) */
+    document.documentElement.classList.toggle('is-chat-open', !el.viewChat.hidden);
 
     el.composer.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1129,6 +1131,8 @@
     el.tabBoard.setAttribute('aria-selected', String(!chat));
     el.viewChat.hidden = !chat;
     el.viewBoard.hidden = chat;
+    /* 채팅 패널이 열린 동안은 모바일 '비서실 채팅' 버튼을 숨긴다(P7 QA D2) */
+    document.documentElement.classList.toggle('is-chat-open', chat);
     if (chat) {
       el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
       el.chatInput.focus({ preventScroll: true });

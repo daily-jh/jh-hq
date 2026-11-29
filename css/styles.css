@@ -1121,6 +1121,9 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   .modebar__btn{height:38px;padding:0 10px}
   .modebar__tx i{display:none}
   .chatjump{display:inline-flex}
+  /* 채팅 패널이 열려 있을 때는 '비서실 채팅' 버튼이 입력창·전송 버튼을 덮지 않게 숨긴다(P7 QA D2) */
+  html.is-chat-open .chatjump,html.hq-sheet-open .chatjump{display:none !important}
+  html:has(#viewChat:not([hidden])) .chatjump{display:none !important}
   .floor--3d{flex:none;min-height:260px;aspect-ratio:1327 / 1185}
   .meeting{grid-template-columns:1fr;grid-template-rows:auto auto minmax(240px,1fr)}
   .meeting__hero{min-height:210px}
@@ -1141,6 +1144,9 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
   .floor--3d{aspect-ratio:1327 / 1185;min-height:240px}
   .floor--3d .ava__ch img.ch--img{height:calc(var(--avaW,28px) * 1.3)}
   .chatjump{bottom:calc(14px + env(safe-area-inset-bottom,0px));height:36px;padding:0 12px;font-size:11.5px}
+  /* 좁은 화면 터치 타깃 — 보이는 크기는 그대로, 누르는 영역만 넓힌다(P7 QA Minor) */
+  .hq-pin::after{content:"";position:absolute;inset:-8px;border-radius:999px}
+  .mcard__edit{width:32px;height:32px;opacity:1;background:var(--bg-2);border-color:var(--line-2)}
   .badge3d{font-size:8.5px;padding:2px 6px}
   .badge3d u{display:none}
   .ccard__rows{grid-template-columns:1fr}
@@ -1225,6 +1231,29 @@ html:not([data-theme="dark"]) .floor--3d{background:#edf1eb;border-color:#dce3dc
 html:not([data-theme="dark"]) .floor--3d::before,html:not([data-theme="dark"]) .floor--3d::after{opacity:0}
 html:not([data-theme="dark"]) .floor3d__glow{display:none}
 html:not([data-theme="dark"]) .stage__foot{color:#53645e}
+
+/* Daylight readability — 흰 표면 위에 남아 있던 밝은 잉크를 어두운 잉크로 (P7 QA D1) */
+html:not([data-theme="dark"]) .tcard__title{color:#0f172a}
+html:not([data-theme="dark"]) .lane--done .tcard__title{color:#5b6b7f;text-decoration-color:rgba(91,107,127,.4)}
+html:not([data-theme="dark"]) .agenda__tx b{color:#0f172a}
+html:not([data-theme="dark"]) .agenda li{background:#f8faf7;border-color:#e3e9e2}
+html:not([data-theme="dark"]) .agenda em{color:#7a5310;background:#fdf3d9;border-color:#e8d6a6}
+html:not([data-theme="dark"]) .agenda em.is-todo{color:#4f5d6b;background:#eef1ec;border-color:#d5dcd4}
+html:not([data-theme="dark"]) .card{background:#fff;border-color:#dce3dc}
+html:not([data-theme="dark"]) .card__head{background:#f4f7f3;border-color:#e3e9e2}
+html:not([data-theme="dark"]) .mrow__tx{color:#26332f}
+html:not([data-theme="dark"]) .mrow__meta b{color:#0f172a}
+html:not([data-theme="dark"]) .tcard__actions button{background:#f4f7f3;border-color:#d5dcd4;color:#3c4b45}
+html:not([data-theme="dark"]) .ccard__rows dd{color:#3c4b45}
+html:not([data-theme="dark"]) .ccard__rows div:first-child dd{color:#0f172a}
+html:not([data-theme="dark"]) .mcard2__meta b{color:#0f172a}
+html:not([data-theme="dark"]) .mcard2__tx{color:#26332f}
+html:not([data-theme="dark"]) .mcard__handle b{color:#3f5d7a}
+html:not([data-theme="dark"]) .mcard__room b{color:#0f172a}
+html:not([data-theme="dark"]) .legend span.is-away{color:#5b6b7f}
+html:not([data-theme="dark"]) code{color:#1d4a8f;background:#e8f0fb}
+html:not([data-theme="dark"]) .office-pipe .is-queue{color:#8a5a00}
+html:not([data-theme="dark"]) .office-pipe .is-done{color:#1f6b4f}
 
 /* Character personality — state-driven, no synthetic live events */
 .ava__prop{position:absolute;right:-4px;bottom:23%;font-size:clamp(10px,1.5vw,17px);line-height:1;background:#fff;border:1px solid #dce3dc;border-radius:50%;padding:3px;box-shadow:0 2px 5px #0002;pointer-events:none}

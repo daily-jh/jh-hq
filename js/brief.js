@@ -112,14 +112,16 @@
       var v = S.counts[key];
       var chip = n.closest('.brief__chip');
       var api = (global.HQLedger && HQLedger.apiState) ? HQLedger.apiState() : null;
-      var provisional = !!(api && ['missing', 'unauthorized', 'forbidden', 'error'].indexOf(api.state) >= 0);
+      var provisional = !!(api && ['local', 'missing', 'unauthorized', 'forbidden', 'error'].indexOf(api.state) >= 0);
       n.textContent = (typeof v === 'number') ? (v > 99 ? '99+' : String(v)) : '—';
       if (chip) {
         chip.classList.toggle('is-alert', typeof v === 'number' && v > 0);
         chip.classList.toggle('is-provisional', provisional);
         if (key === 'approval') {
           chip.title = provisional
-            ? '결재 API 미응답(' + (api && api.status ? api.status : '—') + ') — 파일 카탈로그·이 브라우저 기록 기준 임시 숫자입니다'
+            ? (api && api.state === 'local'
+              ? '로컬 데모 모드 — 서버 결재함(/api/reports)이 없어 이 브라우저 기록 기준 임시 숫자입니다'
+              : '결재 API 미응답(' + (api && api.status ? api.status : '—') + ') — 파일 카탈로그·이 브라우저 기록 기준 임시 숫자입니다')
             : '결재함의 실제 대기 건수 — 데이터가 바뀌면 바로 반영됩니다';
           var label = chip.querySelector('span');
           if (label) label.textContent = provisional ? '결재 대기 · 임시' : '결재 대기';

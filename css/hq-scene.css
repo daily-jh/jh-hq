@@ -82,7 +82,11 @@
 .hq-role__chip[data-state="waiting"] .hq-role__dot{background:#5a6a80}
 .hq-role__chip.is-flash{animation:hqChipFlash 1.6s ease}
 
-.hq-actors{position:absolute;inset:0;z-index:2}
+.hq-actors{position:absolute;inset:0;z-index:2;pointer-events:none}
+/* P7 QA D3 — inset:0 레이어가 역할 분신(.hq-roles, z-index 1)의 클릭·호버를 가로채지 않게
+   컨테이너는 pointer-events:none 으로 두고, 실제 그림(.hq-actor__img)·역할 분신(.hq-role__img)만
+   포인터를 받는다. 겹칠 때는 실제 캐릭터(z-index 2)가 역할 분신(z-index 1)보다 위에 선다. */
+.hq-actors .hq-actor{pointer-events:auto}
 .hq-actor{position:absolute;width:0;height:0;padding:0;border:0;background:none;overflow:visible;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s ease}
 .hq-actor.is-away{opacity:0 !important;pointer-events:none}

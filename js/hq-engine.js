@@ -706,7 +706,7 @@
       r.chip.hidden = !show;
       if (show) {
         list.push({
-          node: r.chip, own: roleTagRect[r.id],
+          node: r.chip, own: roleTagRect[r.id], hover: !!r.hover,
           pri: (S.selected && S.selected === r.parent ? 70 : 0) + (r.hover ? 30 : 0) + (matched ? 12 : 0)
         });
       }
@@ -719,6 +719,8 @@
     list.forEach(function (it) {
       var r = it.rect;
       if (!r || !r.width) { it.node.hidden = true; return; }
+      /* 마우스를 올린 역할의 1줄 칩은 다른 이름표와 겹치더라도 반드시 보여 준다(호버 피드백) */
+      if (it.hover) { keep.unshift(r); return; }
       var bad = false;
       for (var i = 0; i < obstacles.length && !bad; i++) {
         if (it.own && obstacles[i] === it.own) continue;

@@ -210,7 +210,7 @@ do_rollback() {  # $1 = soft — 되돌릴 파일이 없어도 종료하지 않�
   say "  · 복원 파일 sha256(12): $(sha12 "$INSTALL_DIR/jhq-upgrade-service.py")"
   if [ "$DO_RESTART" = 1 ] && [ -f "$SERVICE_FILE" ]; then
     systemctl restart "$SERVICE" || warn "서비스 재시작 실패 — 수동 확인 필요"
-    if wait_health "$PORT" 0; then say "  · 롤백 후 health OK"; else warn "롤백 후 health 실패 — 수동 확인 필요"; fi
+    if wait_health "$PORT" 0; then say "  · 롤백 후 health 응답 있음(ok:true — 서비스 식별자는 검사하지 않음: 이전 버전엔 없을 수 있음)"; else warn "롤백 후 health 응답 없음 — 수동 확인 필요"; fi
   fi
   say "  · 실패본 보관: $BACKUP_ROOT/failed-$ts.py (원인 분석용, 비밀값 없음)"
 }

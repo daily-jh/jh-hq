@@ -135,6 +135,68 @@ VISIBLE_CHIP_OVERLAP_JS = """() => {
 }"""
 
 
+BRIEF_FIT_JS = """() => {
+  /* P7 QA D4 — 브리핑 카드가 1366~1536px 에서도 눌리지 않고 헤드라인·배지·액션이 온전히 보이는지 */
+  const bar = document.querySelector('#briefBar');
+  const title = document.querySelector('#briefTitle');
+  const chips = [...document.querySelectorAll('#briefChips .brief__chip')];
+  const acts = [...document.querySelectorAll('#briefActs .brief__act')];
+  const br = bar.getBoundingClientRect();
+  const inside = el => { const r = el.getBoundingClientRect();
+    return r.left >= br.left - 0.5 && r.right <= br.right + 0.5 && r.top >= br.top - 0.5 && r.bottom <= br.bottom + 0.5; };
+  return {
+    vw: window.innerWidth, barH: Math.round(br.height),
+    titleClipped: title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1,
+    chips: chips.length, chipsInside: chips.filter(inside).length,
+    acts: acts.length,
+    actsVisible: acts.filter(a => getComputedStyle(a).display !== 'none' && a.getBoundingClientRect().width > 0).length,
+    actsInside: acts.filter(inside).length
+  };
+}"""
+
+TCARD_CONTRAST_JS = """() => {
+  /* P7 QA D1 — 라이트 모드 흰 카드 위 업무보드 카드 제목 대비 */
+  const rgb = c => { const m = String(c).match(/[\\d.]+/g); return m ? m.slice(0,3).map(Number) : null; };
+  const lum = ([r,g,b]) => { const f = v => { v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
+    return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); };
+  const ratio = (a,b) => { const L1=lum(a), L2=lum(b); const hi=Math.max(L1,L2), lo=Math.min(L1,L2); return (hi+0.05)/(lo+0.05); };
+  const bgOf = el => { let n = el; while (n && n !== document.documentElement) {
+      const s = getComputedStyle(n);
+      if (s.backgroundColor && !/rgba\\(0, 0, 0, 0\\)/.test(s.backgroundColor)) { const v = rgb(s.backgroundColor); if (v) return v; }
+      n = n.parentElement; } return [255,255,255]; };
+  return [...document.querySelectorAll('.tcard__title')].filter(e => e.getBoundingClientRect().width > 0)
+    .map(e => ({ text: e.textContent.trim().slice(0, 18), color: getComputedStyle(e).color,
+                 ratio: +ratio(rgb(getComputedStyle(e).color), bgOf(e)).toFixed(2) }));
+}"""
+
+ROLE_HIT_JS = """(floor) => {
+  /* P7 QA D3 — 역할 분신 18개가 자기 그림에서 포인터를 받는지(elementFromPoint) */
+  return [...document.querySelectorAll('.hq-role[data-floor="' + floor + '"]')].filter(n => !n.hidden).map(n => {
+    const img = n.querySelector('.hq-role__img');
+    const r = img.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return { role: n.dataset.role, own: !!(hit && (hit === n || n.contains(hit))) };
+  });
+}"""
+
+FAB_CLEAR_JS = """() => {
+  /* P7 QA D2 — 모바일 채팅 입력창·전송 버튼 위에 '비서실 채팅' 버튼이 덮이지 않는지 */
+  const fab = document.querySelector('#chatJump');
+  const send = document.querySelector('#chatSend') || document.querySelector('#viewChat .send');
+  const input = document.querySelector('#chatInput');
+  const inside = (el, x, y) => { const e = document.elementFromPoint(x, y); return !!(e && el && (e === el || el.contains(e))); };
+  const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
+  const fr = fab ? fab.getBoundingClientRect() : null, sr = send.getBoundingClientRect();
+  return {
+    fabDisplay: fab ? getComputedStyle(fab).display : 'missing',
+    fabRect: fr ? [Math.round(fr.left), Math.round(fr.top), Math.round(fr.width), Math.round(fr.height)] : null,
+    overlapSend: !!(fr && sr && Math.min(fr.right, sr.right) - Math.max(fr.left, sr.left) > 1 &&
+      Math.min(fr.bottom, sr.bottom) - Math.max(fr.top, sr.top) > 1),
+    sendHit: inside(send, ...mid(send)), inputHit: inside(input, ...mid(input))
+  };
+}"""
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     s1 = static_server()
@@ -167,6 +229,10 @@ def main():
               page.locator('#briefChips [data-tone="urgent"]').inner_text() if page.locator('#briefChips [data-tone="urgent"]').count() else "")
         check("브리핑: 실시간 결재 배지 값", page.locator('#briefChips [data-live="approval"]').inner_text().strip() in ("0", "1", "2"),
               page.locator('#briefChips [data-live="approval"]').inner_text())
+        fit = page.evaluate(BRIEF_FIT_JS)
+        check("브리핑: 1536px 에서 헤드라인 말줄임 0", not fit["titleClipped"], fit)
+        check("브리핑: 1536px 에서 배지 6개 전부 보임", fit["chips"] == 6 and fit["chipsInside"] == 6, fit)
+        check("브리핑: 1536px 에서 액션 버튼 3개 보임", fit["acts"] == 3 and fit["actsVisible"] == 3 and fit["actsInside"] == 3, fit)
         page.screenshot(path=str(OUT / "pc-brief.png"))
 
         # 2) 배지 → 탭 이동
@@ -203,6 +269,38 @@ def main():
         tags2f = page.evaluate("""() => [...document.querySelectorAll('.hq-role[data-floor="2f"] .hq-role__tag')]
           .filter(t => getComputedStyle(t).display !== 'none' && !t.hidden).map(t => t.textContent.trim())""")
         check("역할: 이름표에 역할명 표시", any("배포" in t for t in tags2f) and any("QA" in t for t in tags2f), tags2f)
+
+        # P7 QA D3 — 18개 분신이 자기 그림 영역에서 포인터를 받는다(레이어가 가로채지 않는다)
+        role_hits = []
+        for f in ("3f", "2f", "1f"):
+            page.click('.hq-tab[data-floor="%s"]' % f)
+            page.wait_for_timeout(1000)
+            role_hits += page.evaluate(ROLE_HIT_JS, f)
+        blocked = [h for h in role_hits if not h["own"]]
+        check("역할: 18개 분신 hit-test 가 자기 자신", len(role_hits) == 18 and not blocked, blocked or len(role_hits))
+        page.click('.hq-tab[data-floor="2f"]')
+        page.wait_for_timeout(1000)
+        rbox = page.locator('.hq-role[data-role="pickle1.infra"] .hq-role__img').bounding_box()
+        if rbox:
+            page.mouse.move(rbox["x"] + rbox["width"] / 2, rbox["y"] + rbox["height"] / 2)
+            page.wait_for_timeout(400)
+            hovered = page.evaluate("""() => { const n = document.querySelector('.hq-role[data-role="pickle1.infra"]');
+              const c = n.querySelector('.hq-role__chip'); return { hidden: c.hidden, text: c.textContent.trim() }; }""")
+            check("역할: 호버 시 1줄 활동 칩 노출", not hovered["hidden"] and bool(hovered["text"]), hovered)
+            page.screenshot(path=str(OUT / "pc-role-hover.png"))
+            page.mouse.click(rbox["x"] + rbox["width"] / 2, rbox["y"] + rbox["height"] / 2)
+            page.wait_for_timeout(600)
+            detail = page.evaluate("""() => { const d = document.querySelector('.hq-detail');
+              return { hidden: d.hidden, text: d.innerText.replace(/\\n/g, ' | ').slice(0, 60) }; }""")
+            check("역할: 클릭하면 상위 계정 상세가 열린다", (not detail["hidden"]) and "피클1" in detail["text"], detail)
+            page.screenshot(path=str(OUT / "pc-role-selected.png"))
+            if page.locator('.hq-detail [data-act="close"]').count():
+                page.click('.hq-detail [data-act="close"]')
+                page.wait_for_timeout(300)
+            page.evaluate("HQEngine.select(null)")
+            page.wait_for_timeout(200)
+        else:
+            check("역할: 호버 시 1줄 활동 칩 노출", False, "role img 없음")
 
         page.click('.hq-tab[data-floor="1f"]')
         page.wait_for_timeout(1200)
@@ -318,6 +416,16 @@ def main():
         check("PWA: 메타·링크 태그", metas["capable"] == "yes" and metas["title"] and metas["link"] and metas["manifest"],
               metas)
 
+        # P7 QA D1 — 라이트 모드 업무보드 카드 제목 대비
+        page.click("#tabBoard")
+        page.wait_for_timeout(500)
+        tcards = page.evaluate(TCARD_CONTRAST_JS)
+        low = [t for t in tcards if t["ratio"] < 4.5]
+        check("보드: 라이트 카드 제목 대비 4.5:1 이상", len(tcards) >= 4 and not low, low or tcards)
+        page.locator("#viewBoard").screenshot(path=str(OUT / "pc-board-light.png"))
+        page.click("#tabChat")
+        page.wait_for_timeout(300)
+
         check("PC: 콘솔 오류 0", len(console) == 0, console[:4])
         check("PC: 페이지 예외 0", len(pageerrors) == 0, pageerrors[:4])
         ctx.close()
@@ -392,6 +500,14 @@ def main():
           return el ? { b: getComputedStyle(el).borderLeftColor, t: getComputedStyle(el).color } : null;
         }""")
         check("모바일: 채팅 발화자 색 적용", bool(mcolor) and mcolor["b"] != "rgba(0, 0, 0, 0)", mcolor)
+        # P7 QA D2 — 채팅이 열려 있으면 '비서실 채팅' 버튼이 입력창·전송 버튼을 덮지 않는다
+        m.locator("#chatInput").scroll_into_view_if_needed()
+        m.wait_for_timeout(400)
+        fab = m.evaluate(FAB_CLEAR_JS)
+        check("모바일: 채팅 열면 '비서실 채팅' 버튼 숨김", fab["fabDisplay"] == "none", fab)
+        check("모바일: 채팅 전송 버튼 가림 0", (not fab["overlapSend"]) and fab["sendHit"], fab)
+        check("모바일: 채팅 입력창 가림 0", fab["inputHit"], fab)
+        m.screenshot(path=str(OUT / "mobile-chat-input.png"))
         m.locator("#chatScroll").screenshot(path=str(OUT / "mobile-chat.png"))
         check("모바일: 가로 잘림 0 (채팅)", m.evaluate("document.documentElement.scrollWidth") <= 390,
               m.evaluate("document.documentElement.scrollWidth"))

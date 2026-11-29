@@ -26,6 +26,64 @@ MOCK_PORT = 8131
 RESULTS = []
 
 
+# ── P7 QA Major(D1~D4) 회귀 검사 ──────────────────────────────
+BRIEF_FIT_JS = """() => {
+  const bar = document.querySelector('#briefBar');
+  const title = document.querySelector('#briefTitle');
+  const chips = [...document.querySelectorAll('#briefChips .brief__chip')];
+  const acts = [...document.querySelectorAll('#briefActs .brief__act')];
+  const br = bar.getBoundingClientRect();
+  const inside = el => { const r = el.getBoundingClientRect();
+    return r.left >= br.left - 0.5 && r.right <= br.right + 0.5 && r.top >= br.top - 0.5 && r.bottom <= br.bottom + 0.5; };
+  return {
+    vw: window.innerWidth, barH: Math.round(br.height),
+    titleClipped: title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1,
+    chips: chips.length, chipsInside: chips.filter(inside).length,
+    acts: acts.length,
+    actsVisible: acts.filter(a => getComputedStyle(a).display !== 'none' && a.getBoundingClientRect().width > 0).length,
+    actsInside: acts.filter(inside).length
+  };
+}"""
+
+TCARD_CONTRAST_JS = """() => {
+  const rgb = c => { const m = String(c).match(/[\\d.]+/g); return m ? m.slice(0,3).map(Number) : null; };
+  const lum = ([r,g,b]) => { const f = v => { v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
+    return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); };
+  const ratio = (a,b) => { const L1=lum(a), L2=lum(b); const hi=Math.max(L1,L2), lo=Math.min(L1,L2); return (hi+0.05)/(lo+0.05); };
+  const bgOf = el => { let n = el; while (n && n !== document.documentElement) {
+      const s = getComputedStyle(n);
+      if (s.backgroundColor && !/rgba\\(0, 0, 0, 0\\)/.test(s.backgroundColor)) { const v = rgb(s.backgroundColor); if (v) return v; }
+      n = n.parentElement; } return [255,255,255]; };
+  return [...document.querySelectorAll('.tcard__title')].filter(e => e.getBoundingClientRect().width > 0)
+    .map(e => ({ text: e.textContent.trim().slice(0, 18), color: getComputedStyle(e).color,
+                 ratio: +ratio(rgb(getComputedStyle(e).color), bgOf(e)).toFixed(2) }));
+}"""
+
+ROLE_HIT_JS = """(floor) => [...document.querySelectorAll('.hq-role[data-floor="' + floor + '"]')]
+  .filter(n => !n.hidden).map(n => {
+    const img = n.querySelector('.hq-role__img');
+    const r = img.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return { role: n.dataset.role, own: !!(hit && (hit === n || n.contains(hit))) };
+  })
+"""
+
+FAB_CLEAR_JS = """() => {
+  const fab = document.querySelector('#chatJump');
+  const send = document.querySelector('#chatSend') || document.querySelector('#viewChat .send');
+  const input = document.querySelector('#chatInput');
+  const inside = (el, x, y) => { const e = document.elementFromPoint(x, y); return !!(e && el && (e === el || el.contains(e))); };
+  const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
+  const fr = fab ? fab.getBoundingClientRect() : null, sr = send.getBoundingClientRect();
+  return {
+    fabDisplay: fab ? getComputedStyle(fab).display : 'missing',
+    overlapSend: !!(fr && sr && Math.min(fr.right, sr.right) - Math.max(fr.left, sr.left) > 1 &&
+      Math.min(fr.bottom, sr.bottom) - Math.max(fr.top, sr.top) > 1),
+    sendHit: inside(send, ...mid(send)), inputHit: inside(input, ...mid(input))
+  };
+}"""
+
+
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), detail))
     print(("PASS " if ok else "FAIL ") + name + ((" · " + str(detail)) if detail else ""))
@@ -431,6 +489,30 @@ def main():
         page.click("#themeSwitch")
         page.wait_for_timeout(300)
 
+        # ── P7 QA Major(D1~D4) 회귀 ──
+        page.click('.modebar__btn[data-view="map"]')
+        page.wait_for_timeout(600)
+        fit = page.evaluate(BRIEF_FIT_JS)
+        check("P7QA D4: 1536px 브리핑 카드 잘림 0(헤드라인·배지·액션)",
+              fit["barH"] > 0 and (not fit["titleClipped"]) and fit["chipsInside"] == fit["chips"]
+              and fit["actsVisible"] == fit["acts"] == fit["actsInside"] > 0, fit)
+        page.screenshot(path=str(OUT / "pc-brief-fit.png"), clip={"x": 0, "y": 0, "width": 1536, "height": 300})
+        page.click('.modebar__btn[data-view="work"]')
+        page.wait_for_timeout(400)
+        tcards = page.evaluate(TCARD_CONTRAST_JS)
+        low = [t for t in tcards if t["ratio"] < 4.5]
+        check("P7QA D1: 라이트 업무보드 카드 제목 대비 4.5:1 이상", len(tcards) >= 3 and not low, low or tcards)
+        page.screenshot(path=str(OUT / "pc-work-light.png"))
+        page.click('.modebar__btn[data-view="map"]')
+        page.wait_for_timeout(600)
+        role_hits = []
+        for f in ("3f", "2f", "1f"):
+            page.click('.hq-tab[data-floor="%s"]' % f)
+            page.wait_for_timeout(900)
+            role_hits += page.evaluate(ROLE_HIT_JS, f)
+        blocked = [h for h in role_hits if not h["own"]]
+        check("P7QA D3: 역할 분신 hit-test 가 자기 자신", len(role_hits) == 18 and not blocked, blocked or len(role_hits))
+
         check("PC: 콘솔 오류 0", len(console) == 0, console[:5])
         check("PC: 페이지 예외 0", len(pageerrors) == 0, pageerrors[:5])
         ctx.close()
@@ -506,6 +588,15 @@ def main():
                 check("모바일: 자료실 카드 가로 넘침 0", ow <= 1, ow)
         check("모바일: 가로 잘림 0 (탭 이동 후)", m.evaluate("document.documentElement.scrollWidth") <= 390,
               m.evaluate("document.documentElement.scrollWidth"))
+        # P7 QA D2 — 채팅 패널을 열면 '비서실 채팅' 버튼이 입력창·전송 버튼을 덮지 않는다
+        m.click("#tabChat")
+        m.wait_for_timeout(500)
+        m.locator("#chatInput").scroll_into_view_if_needed()
+        m.wait_for_timeout(400)
+        fab = m.evaluate(FAB_CLEAR_JS)
+        check("P7QA D2: 모바일 채팅에서 FAB 숨김", fab["fabDisplay"] == "none", fab)
+        check("P7QA D2: 채팅 전송·입력 버튼 가림 0", (not fab["overlapSend"]) and fab["sendHit"] and fab["inputHit"], fab)
+        m.screenshot(path=str(OUT / "mobile-chat-input.png"))
         check("모바일: 콘솔 오류 0", len(console) == 0, console[:5])
         check("모바일: 페이지 예외 0", len(pageerrors) == 0, pageerrors[:5])
         mctx.close()

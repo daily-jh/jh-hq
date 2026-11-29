@@ -88,6 +88,18 @@ LD_LIBRARY_PATH=/workspace/.cache/libs/usr/lib/x86_64-linux-gnu python3 tools/ve
 LD_LIBRARY_PATH=/workspace/.cache/libs/usr/lib/x86_64-linux-gnu python3 tools/verify-p5p6.py
 ```
 
-- `verify-p7.py` 48항목 — 브리핑·핀·역할·칩 겹침 0·실시간(로컬/서버 폴링)·PWA·발화자 색·모바일.
-- `verify-p5p6.py` 57항목 — 기존 P5~P6 회귀(57/57 유지).
+- `verify-p7.py` 58항목 — 브리핑·핀·역할·칩 겹침 0·실시간(로컬/서버 폴링)·PWA·발화자 색·모바일 + P7 QA(D1~D4) 회귀.
+- `verify-p5p6.py` 62항목 — 기존 P5~P6 회귀 + P7 QA(D1~D4) 회귀.
 - 스크린샷: `docs/p7/` (PC 사옥·3F·2F·1F·채팅 라이트/다크·API 실시간 / 모바일 브리핑·2F·선택·채팅)
+
+## 8. 독립 QA(4434d6e) Major 4건 수정 — D1~D4
+
+| 결함 | 원인 | 수정 |
+|---|---|---|
+| **D1** 업무보드 카드 제목 판독 불가 | `.tcard__title` 이 테마와 무관하게 `#e2ebf8` → 라이트 카드(흰색)에서 대비 1.2:1 | 라이트 모드에서 `#0f172a`(17.85:1)·완료 카드 `#5b6b7f`(5.45:1). 같은 원인의 라이트 잉크(레일 카드·크루·메모·회의 안건·`code`·파이프 라벨)도 함께 정리 |
+| **D2** 모바일 채팅 전송 버튼 가림 | `#chatJump`(120×36) FAB가 채팅 입력창·전송 버튼 위에 고정 | 채팅 탭이 열려 있으면 FAB를 `display:none` (JS `html.is-chat-open` + CSS `:has(#viewChat:not([hidden]))` 이중 안전장치). 보드 탭에서는 그대로 노출 |
+| **D3** 역할 분신 18개 호버·클릭 불가 | `.hq-actors`(inset:0, z-index 2)가 `.hq-roles`(z-index 1) 전체의 hit-test를 흡수 | `.hq-actors` 는 `pointer-events:none`, 실제 `.hq-actor` 그림만 `auto`. 호버 시 1줄 활동 칩은 다른 이름표와 겹쳐도 우선 노출(`layoutChips` hover 우선순위) |
+| **D4** 1536×794 브리핑 카드 눌림 | <1600px 에서 `.brief__acts{display:none}`, `.brief__sub{display:none}`, 리드 164px·`nowrap`·`ellipsis` | 761px 이상은 1행(헤드라인 2줄 허용 + 액션 3개) / 2행(배지 6개 줄바꿈) 카드로 변경. 1366·1440·1536·1600·1700·1920px 에서 헤드라인 말줄임 0·배지 6/6·액션 3/3 확인 |
+
+- 함께 반영(Minor): 로컬 데모 모드에서도 결재 배지 `결재 대기 · 임시` 표기, 모바일 퀵 핀 터치 영역 확대(`::after` 8px)와 편집 버튼 32×32.
+- 스크린샷: `docs/p7/pc-brief.png`(1536 브리핑)·`pc-board-light.png`·`pc-role-hover.png`·`pc-role-selected.png`·`mobile-chat-input.png`, `docs/p5-p6/pc-brief-fit.png`·`pc-work-light.png`·`mobile-chat-input.png`.
