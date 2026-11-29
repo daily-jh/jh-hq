@@ -12,6 +12,7 @@
   },
   "zones": [],
   "seats": [],
+  "roleSeats": [],
   "waypoints": {
     "nodes": [],
     "edges": []
@@ -48,7 +49,7 @@
       "w": 0.105,
       "h": 0.125,
       "cardX": 0.013,
-      "cardY": 0.845,
+      "cardY": 0.81,
       "cardW": 0.145
     }
   ],
@@ -148,6 +149,74 @@
       "x": 0.66,
       "y": 0.95,
       "height": 0.048
+    }
+  ],
+  "pins": [
+    {
+      "id": "b.approval",
+      "icon": "🗳️",
+      "label": "결재함",
+      "metric": "approval",
+      "x": 0.345,
+      "y": 0.2,
+      "target": {
+        "view": "approval"
+      }
+    },
+    {
+      "id": "b.ops",
+      "icon": "🧭",
+      "label": "운영총괄",
+      "metric": "doing:gpt",
+      "x": 0.5,
+      "y": 0.2,
+      "target": {
+        "floor": "3f"
+      }
+    },
+    {
+      "id": "b.meet",
+      "icon": "🗣️",
+      "label": "대회의실",
+      "metric": "meeting",
+      "x": 0.865,
+      "y": 0.295,
+      "target": {
+        "floor": "3f"
+      }
+    },
+    {
+      "id": "b.system",
+      "icon": "🛠️",
+      "label": "시스템실",
+      "metric": "doing:pickle1",
+      "x": 0.345,
+      "y": 0.48,
+      "target": {
+        "floor": "2f"
+      }
+    },
+    {
+      "id": "b.qa",
+      "icon": "🧪",
+      "label": "QA·개발",
+      "metric": "doing:2f",
+      "x": 0.5,
+      "y": 0.48,
+      "target": {
+        "floor": "2f"
+      }
+    },
+    {
+      "id": "b.docs",
+      "icon": "🗂️",
+      "label": "문서·전략",
+      "metric": "doing:1f",
+      "x": 0.345,
+      "y": 0.765,
+      "target": {
+        "floor": "1f"
+      }
     }
   ]
 }

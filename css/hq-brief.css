@@ -1,0 +1,103 @@
+/* ==========================================================================
+   JH-HQ · 아침 브리핑 배너 (assets/briefing.json → 대시보드 상단 카드)
+   라이트(기본)·다크 테마 모두에서 읽히도록 표면색만 테마별로 바꾼다.
+   ========================================================================== */
+.brief{
+  position:relative;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;
+  padding:6px 10px;margin-bottom:7px;border-radius:14px;
+  border:1px solid rgba(38,51,47,.14);
+  background:
+    radial-gradient(520px 120px at 0% -40%, rgba(95,227,174,.30), transparent 62%),
+    radial-gradient(420px 120px at 100% 130%, rgba(122,167,255,.20), transparent 60%),
+    linear-gradient(120deg, #ffffff, #f4f9f5 60%, #eef5f0);
+  box-shadow:0 12px 26px -24px rgba(20,40,32,.55);overflow:hidden
+}
+html[data-theme="dark"] .brief{
+  border-color:rgba(141,171,209,.24);
+  background:
+    radial-gradient(520px 120px at 0% -40%, rgba(95,227,174,.18), transparent 62%),
+    radial-gradient(420px 120px at 100% 130%, rgba(122,167,255,.16), transparent 60%),
+    linear-gradient(120deg, rgba(19,31,47,.94), rgba(14,24,38,.92))
+}
+.brief::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,#7ef0c2,#48c79b 40%,rgba(122,167,255,.7))
+}
+.brief__lead{min-width:0;flex:1 1 auto;padding-left:4px}
+.brief__eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:8.5px;letter-spacing:.16em;
+  color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.brief__eyebrow i{width:6px;height:6px;border-radius:50%;background:#3fbf94;
+  box-shadow:0 0 0 3px rgba(63,191,148,.18);animation:briefPulse 2.6s ease-in-out infinite}
+.brief__eyebrow b{color:#2c7a5c;font-weight:800;letter-spacing:.1em}
+html[data-theme="dark"] .brief__eyebrow b{color:#8ff0c6}
+.brief__title{font-size:14px;font-weight:800;letter-spacing:-.015em;margin-top:2px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brief__sub{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brief__chips{display:flex;gap:5px;flex-wrap:nowrap;align-items:center;min-width:0;
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.brief__chips::-webkit-scrollbar{display:none}
+.brief__chip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;
+  border:1px solid rgba(38,51,47,.16);background:rgba(255,255,255,.75);color:var(--text);
+  font-size:10.8px;font-weight:700;line-height:1.5;cursor:pointer;white-space:nowrap;
+  transition:transform .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease
+}
+.brief__chip:hover{transform:translateY(-1px);background:#fff;border-color:rgba(38,51,47,.3);
+  box-shadow:0 6px 14px -10px rgba(20,40,32,.6)}
+.brief__chip i{font-style:normal;font-size:11px;line-height:1}
+.brief__chip span{color:var(--muted);font-weight:700}
+.brief__chip b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
+.brief__chip[data-tone="urgent"]{border-color:rgba(200,60,60,.55);background:#fff2f2}
+.brief__chip[data-tone="urgent"] b{color:#c0392b}
+.brief__chip[data-tone="warn"]{border-color:rgba(186,140,40,.5);background:#fff9ec}
+.brief__chip[data-tone="warn"] b{color:#9a6b14}
+.brief__chip[data-tone="info"] b{color:#2c5aa8}
+.brief__chip[data-tone="good"] b{color:#1f7a56}
+.brief__chip[data-tone="live"]{border-color:rgba(38,51,47,.2)}
+.brief__chip[data-tone="live"] b{color:var(--muted)}
+.brief__chip[data-tone="live"].is-alert{border-color:rgba(200,60,60,.6);background:#fff2f2}
+.brief__chip[data-tone="live"].is-alert b{color:#c0392b}
+html[data-theme="dark"] .brief__chip{background:rgba(255,255,255,.05);border-color:rgba(141,171,209,.26)}
+html[data-theme="dark"] .brief__chip:hover{background:rgba(255,255,255,.1)}
+html[data-theme="dark"] .brief__chip[data-tone="urgent"]{background:rgba(255,125,125,.14);border-color:rgba(255,125,125,.55)}
+html[data-theme="dark"] .brief__chip[data-tone="urgent"] b{color:#ffb3b3}
+html[data-theme="dark"] .brief__chip[data-tone="warn"]{background:rgba(231,198,127,.12);border-color:rgba(231,198,127,.45)}
+html[data-theme="dark"] .brief__chip[data-tone="warn"] b{color:#f0d79c}
+html[data-theme="dark"] .brief__chip[data-tone="info"] b{color:#cfe0ff}
+html[data-theme="dark"] .brief__chip[data-tone="good"] b{color:#8ff0c6}
+html[data-theme="dark"] .brief__chip[data-tone="live"].is-alert{background:rgba(255,77,94,.16);border-color:rgba(255,77,94,.6)}
+html[data-theme="dark"] .brief__chip[data-tone="live"].is-alert b{color:#ffb3bd}
+.brief__acts{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.brief__act{
+  display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 9px;border-radius:9px;
+  border:1px solid rgba(38,51,47,.16);background:rgba(255,255,255,.6);color:var(--text);
+  font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease
+}
+.brief__act i{font-style:normal;font-size:10.5px}
+.brief__act:hover{transform:translateY(-1px);background:#e8f5ee;border-color:rgba(63,191,148,.55)}
+html[data-theme="dark"] .brief__act{background:rgba(255,255,255,.04);border-color:rgba(141,171,209,.24)}
+html[data-theme="dark"] .brief__act:hover{background:rgba(95,227,174,.16);border-color:rgba(95,227,174,.5)}
+@keyframes briefPulse{0%,100%{box-shadow:0 0 0 3px rgba(63,191,148,.18)}50%{box-shadow:0 0 0 5px rgba(63,191,148,.06)}}
+
+@media (max-width:1600px){
+  .brief__sub{display:none}
+}
+@media (max-width:1600px){
+  .brief__acts{display:none}
+}
+@media (max-width:760px){
+  .brief{flex-wrap:wrap;gap:6px;padding:8px 10px 9px;border-radius:13px;}
+  .brief__lead{flex:1 1 100%}
+  .brief__title{font-size:13px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+  .brief__eyebrow{font-size:8px}
+  .brief__sub{display:none}
+  .brief__chips{width:100%;padding-bottom:1px}
+  .brief__chip{min-height:30px;font-size:10px;padding:2px 8px}
+  .brief__acts{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .brief__eyebrow i{animation:none}
+}

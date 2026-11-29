@@ -443,6 +443,35 @@
       "tagDy": 0.0
     }
   ],
+  "roleSeats": [
+    {
+      "id": "3f.role.plan",
+      "role": "gpt.plan",
+      "parent": "gpt",
+      "x": 0.472,
+      "y": 0.548,
+      "height": 0.112,
+      "walkNode": "midSeat"
+    },
+    {
+      "id": "3f.role.ux",
+      "role": "gpt.ux",
+      "parent": "gpt",
+      "x": 0.545,
+      "y": 0.552,
+      "height": 0.112,
+      "walkNode": "ctrSeat"
+    },
+    {
+      "id": "3f.role.coord",
+      "role": "gpt.coord",
+      "parent": "gpt",
+      "x": 0.615,
+      "y": 0.548,
+      "height": 0.112,
+      "walkNode": "ctrSeat"
+    }
+  ],
   "waypoints": {
     "nodes": [
       {
@@ -665,6 +694,41 @@
       "id": "3f.lounge",
       "kind": "sofa",
       "note": "라운지 소파·테이블"
+    }
+  ],
+  "pins": [
+    {
+      "id": "3f.approval",
+      "icon": "🗳️",
+      "label": "결재함",
+      "metric": "approval",
+      "x": 0.255,
+      "y": 0.945,
+      "target": {
+        "view": "approval"
+      }
+    },
+    {
+      "id": "3f.ops",
+      "icon": "🧭",
+      "label": "운영총괄",
+      "metric": "doing:gpt",
+      "x": 0.5,
+      "y": 0.945,
+      "target": {
+        "focus": "gpt"
+      }
+    },
+    {
+      "id": "3f.meet",
+      "icon": "🗣️",
+      "label": "대회의실",
+      "metric": "meeting",
+      "x": 0.745,
+      "y": 0.945,
+      "target": {
+        "view": "meeting"
+      }
     }
   ]
 }

@@ -377,6 +377,62 @@
       "tagDy": 0.03
     }
   ],
+  "roleSeats": [
+    {
+      "id": "1f.role.docs",
+      "role": "notion.docs",
+      "parent": "notion",
+      "x": 0.145,
+      "y": 0.475,
+      "height": 0.102,
+      "walkNode": "docsSeat"
+    },
+    {
+      "id": "1f.role.db",
+      "role": "notion.db",
+      "parent": "notion",
+      "x": 0.205,
+      "y": 0.6,
+      "height": 0.102,
+      "walkNode": "docsSeat"
+    },
+    {
+      "id": "1f.role.knowledge",
+      "role": "notion.knowledge",
+      "parent": "notion",
+      "x": 0.315,
+      "y": 0.545,
+      "height": 0.102,
+      "walkNode": "docsSeat"
+    },
+    {
+      "id": "1f.role.research",
+      "role": "gemini.research",
+      "parent": "gemini",
+      "x": 0.445,
+      "y": 0.475,
+      "height": 0.102,
+      "walkNode": "archiveSeat"
+    },
+    {
+      "id": "1f.role.analysis",
+      "role": "gemini.analysis",
+      "parent": "gemini",
+      "x": 0.52,
+      "y": 0.6,
+      "height": 0.102,
+      "walkNode": "archiveSeat"
+    },
+    {
+      "id": "1f.role.strategy",
+      "role": "gemini.strategy",
+      "parent": "gemini",
+      "x": 0.605,
+      "y": 0.545,
+      "height": 0.102,
+      "walkNode": "archiveSeat"
+    }
+  ],
   "waypoints": {
     "nodes": [
       {
@@ -509,6 +565,41 @@
       "id": "1f.cafe.table",
       "kind": "table",
       "note": "카페테리아 테이블"
+    }
+  ],
+  "pins": [
+    {
+      "id": "1f.docs",
+      "icon": "🗂️",
+      "label": "문서·자료",
+      "metric": "doing:notion",
+      "x": 0.255,
+      "y": 0.945,
+      "target": {
+        "focus": "notion"
+      }
+    },
+    {
+      "id": "1f.strategy",
+      "icon": "🔎",
+      "label": "전략·조사",
+      "metric": "doing:gemini",
+      "x": 0.5,
+      "y": 0.945,
+      "target": {
+        "focus": "gemini"
+      }
+    },
+    {
+      "id": "1f.reception",
+      "icon": "🛎️",
+      "label": "리셉션",
+      "metric": "reports",
+      "x": 0.745,
+      "y": 0.945,
+      "target": {
+        "view": "reports"
+      }
     }
   ]
 }

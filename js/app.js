@@ -412,10 +412,11 @@
         container: '#hqScene',
         onEdit: function (id) { openMemberDialog(id); },
         onMention: mentionTo,
+        onTab: function (view) { setView(view); },
         onSelect: function (id) { ui.selected = id; renderRail(); },
         onSynced: function () { if (state && !renderRail._busy) { renderRail._busy = 1; renderRail(); renderRail._busy = 0; } }
       }).then(function () {
-        if (state) HQEngine.sync(state.members);
+        if (state) HQEngine.sync(state.members, state.tasks);
       }).catch(function (e) {
         console.warn('[HQ] scene engine init failed', e);
       });
@@ -624,6 +625,7 @@
     renderQuota();
     renderMemo();
     renderStatus(HQDB.getStatus());
+    if (window.HQBrief) { try { HQBrief.refresh(state); } catch (e) {} }
     if (window.HQOrg) HQOrg.render(state.members);
     if (window.HQLedger) HQLedger.render();
   }
@@ -660,7 +662,7 @@
      (상태 머신과 rAF 이동이 위치를 소유하므로 폴링 때 좌표를 다시 쓰지 않는다.) */
   function renderFloor() {
     if (!state) return;
-    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members);
+    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members, state.tasks);
   }
 
   function pingAvatar(id) {
@@ -737,6 +739,9 @@
         '<span>' + esc(a.text) + '</span></li>';
     }).join('') || '<li><span>활동 기록이 없습니다.</span></li>';
     el.activityList.scrollTop = el.activityList.scrollHeight;
+    if (window.HQEngine && HQEngine.feed) {
+      HQEngine.feed(items.slice(-3).reverse());
+    }
   }
 
   /* 채팅 */
@@ -750,10 +755,10 @@
         return '<div class="msg msg--sys"><span>' + esc(msg.text) + '</span></div>';
       }
       var me = m.id === OWNER_ID;
-      return '<div class="msg' + (me ? ' msg--me' : '') + '">' +
+      return '<div class="msg' + (me ? ' msg--me' : '') + '" data-sender="' + esc(m.id) + '">' +
         '<span class="msg__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
         '<div class="msg__body">' +
-          '<div class="msg__meta"><b>' + esc(m.name) + '</b>' +
+          '<div class="msg__meta"><b><i class="msg__sdot" aria-hidden="true"></i>' + esc(m.name) + '</b>' +
             (m.role ? '<span class="msg__role">' + esc(m.role) + '</span>' : '') +
             '<time datetime="' + esc(msg.at) + '">' + fmtTime(msg.at) + '</time></div>' +
           '<div class="msg__bubble">' + renderText(msg.text) + '</div>' +
@@ -1582,7 +1587,7 @@
     try { localStorage.setItem('pickle-hq:view:v1', name); } catch (e) {}
     if (name === 'map') {
       requestAnimationFrame(function () {
-        if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members);
+        if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members, state.tasks);
       });
     }
     if (name === 'org' && window.HQOrg) HQOrg.render(state.members);
@@ -1683,9 +1688,9 @@
     if (el.meetingLog) {
       el.meetingLog.innerHTML = msgs.length ? msgs.map(function (msg) {
         var m = msg.authorId === 'system' ? null : findMember(msg.authorId);
-        return '<div class="mrow' + (m ? '' : ' mrow--sys') + '">' +
+        return '<div class="mrow' + (m ? '' : ' mrow--sys') + '"' + (m ? ' data-sender="' + esc(m.id) + '"' : '') + '>' +
           (m ? '<span class="mrow__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' : '') +
-          '<div class="mrow__b"><div class="mrow__meta"><b>' + (m ? esc(m.name) : '시스템') + '</b>' +
+          '<div class="mrow__b"><div class="mrow__meta"><b>' + (m ? '<i class="msg__sdot" aria-hidden="true"></i>' + esc(m.name) : '시스템') + '</b>' +
           '<time>' + fmtTime(msg.at) + '</time></div>' +
           '<div class="mrow__tx">' + renderText(msg.text) + '</div></div></div>';
       }).join('') : '<p class="agenda__empty">아직 회의실 메시지가 없습니다.</p>';

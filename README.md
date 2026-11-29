@@ -12,6 +12,8 @@
 - **층별 장면 엔진** — `🏢 전체 사옥 · 3F 경영전략 · 2F 기술혁신 · 1F 업무지원` 4개 뷰, 각 층 독립 배경·좌석 좌표,
   KST 18~06시 자동 야경 + ☀️낮/🌙야경 토글, 웨이포인트를 따라 걷고 책상·테이블에 가려 앉습니다
 - **9개 탭** — 오피스 맵 · 조직도 · 결재함 · 보고함 · 회의실 · 작업실 · 비서현황 · AI 한도 · 메모 (오른쪽 합동 비서실 채팅은 항상 유지)
+- **P7 화면층** — 아침 브리핑 스냅샷 카드(`assets/briefing.json`) · 사옥/층 퀵 핀 + 실제 카운트 빨간 점 ·
+  18개 역할 분신 배치와 실시간 상태 칩 · 모바일 홈 화면 추가(PWA) · 발화자별 채팅 색상 (→ `docs/p7-implementation.md`)
 - **AWS 비서실 서버(`/api/*`) 직접 연동** — `office_api` 모드 (5초 폴링 · 탭 숨김 시 일시정지, x-api-key)
 - 비교용 **Supabase / Firebase RTDB** 어댑터 유지
 - 외부 AI 연동용 **`openapi.json`** — AWS 서버 실경로 기준(ChatGPT Custom GPT Actions · Claude tool use)
@@ -24,7 +26,8 @@
 
 ```
 jh-hq/
-├── index.html          # 화면 마크업 (헤더 · 9개 탭 · 사옥 장면 · 뷰 9종 · 채팅/보드 · 설정 모달)
+├── index.html          # 화면 마크업 (헤더 · 9개 탭 · 브리핑 배너 · 사옥 장면 · 뷰 9종 · 채팅/보드 · 설정 모달)
+├── manifest.webmanifest # PWA(홈 화면에 추가) — standalone · 아이콘 3종
 ├── css/
 │   ├── styles.css      # 다크/라이트 테마, 공통 뷰, 모달, 채팅/보드
 │   ├── hq-scene.css    # 사옥 장면(탭·무대·배우·말풍선·가림·층 요약 카드·상세 패널)
@@ -35,9 +38,12 @@ jh-hq/
 │   ├── org.js          # 조직도 (실제 계정 6 + 대표 / 가상 역할 18 / 연결대기 배지·자동 배정 차단)
 │   ├── ledger.js       # 결재함·보고함·자료실 (서버 /api/reports ↔ office/workspace 카탈로그 ↔ 로컬 기록)
 │   ├── quota.js        # /api/state.quotas 실측 표시 (실측·오래된 값·미수신·미지원 구분)
+│   ├── brief.js        # 브리핑 배너 렌더 + 퀵 핀 실데이터 카운트
 │   └── app.js          # 상태·렌더링·상호작용 (회의실, 작업실, 비서현황, AI 한도, 메모)
 ├── assets/
-│   ├── layouts/        # building·3f·2f·1f.json — 좌석·웨이포인트·가림 사각형(정규화 좌표)
+│   ├── briefing.json   # 아침 브리핑 스냅샷(배지 5 + 실시간 결재 배지)
+│   ├── icons/          # PWA 아이콘 192·512·maskable (tools/make-icons.py 로 생성)
+│   ├── layouts/        # building·3f·2f·1f.json — 좌석·역할 분신 좌석·퀵 핀·웨이포인트·가림 사각형
 │   ├── office/backgrounds/  # 층별 day/night WebP 8장
 │   ├── characters/     # 에이전트별 idle·walk·working·rest 스프라이트
 │   └── avatars/        # 192×192 원형 아바타 7종

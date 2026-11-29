@@ -328,6 +328,89 @@
       "tagDy": 0.06
     }
   ],
+  "roleSeats": [
+    {
+      "id": "2f.role.infra",
+      "role": "pickle1.infra",
+      "parent": "pickle1",
+      "x": 0.168,
+      "y": 0.605,
+      "height": 0.118,
+      "walkNode": "sysSeat"
+    },
+    {
+      "id": "2f.role.security",
+      "role": "pickle1.security",
+      "parent": "pickle1",
+      "x": 0.298,
+      "y": 0.605,
+      "height": 0.118,
+      "walkNode": "sysSeat"
+    },
+    {
+      "id": "2f.role.deploy",
+      "role": "pickle1.deploy",
+      "parent": "pickle1",
+      "x": 0.262,
+      "y": 0.735,
+      "height": 0.118,
+      "walkNode": "sysFront"
+    },
+    {
+      "id": "2f.role.qa",
+      "role": "pickle2.qa",
+      "parent": "pickle2",
+      "x": 0.436,
+      "y": 0.605,
+      "height": 0.118,
+      "walkNode": "qaSeat"
+    },
+    {
+      "id": "2f.role.schedule",
+      "role": "pickle2.schedule",
+      "parent": "pickle2",
+      "x": 0.568,
+      "y": 0.605,
+      "height": 0.118,
+      "walkNode": "qaSeat"
+    },
+    {
+      "id": "2f.role.life",
+      "role": "pickle2.life",
+      "parent": "pickle2",
+      "x": 0.6,
+      "y": 0.735,
+      "height": 0.118,
+      "walkNode": "qaFront"
+    },
+    {
+      "id": "2f.role.fe",
+      "role": "claude.fe",
+      "parent": "claude",
+      "x": 0.726,
+      "y": 0.605,
+      "height": 0.118,
+      "walkNode": "devSeat"
+    },
+    {
+      "id": "2f.role.be",
+      "role": "claude.be",
+      "parent": "claude",
+      "x": 0.862,
+      "y": 0.605,
+      "height": 0.118,
+      "walkNode": "devSeat"
+    },
+    {
+      "id": "2f.role.api",
+      "role": "claude.api",
+      "parent": "claude",
+      "x": 0.886,
+      "y": 0.735,
+      "height": 0.118,
+      "walkNode": "devFront"
+    }
+  ],
   "waypoints": {
     "nodes": [
       {
@@ -469,6 +552,41 @@
       "id": "2f.lounge.table",
       "kind": "table",
       "note": "2F 라운지 원형 테이블"
+    }
+  ],
+  "pins": [
+    {
+      "id": "2f.system",
+      "icon": "🛠️",
+      "label": "시스템실",
+      "metric": "doing:pickle1",
+      "x": 0.255,
+      "y": 0.945,
+      "target": {
+        "focus": "pickle1"
+      }
+    },
+    {
+      "id": "2f.qa",
+      "icon": "🧪",
+      "label": "QA검수",
+      "metric": "doing:pickle2",
+      "x": 0.5,
+      "y": 0.945,
+      "target": {
+        "focus": "pickle2"
+      }
+    },
+    {
+      "id": "2f.dev",
+      "icon": "💻",
+      "label": "기술개발",
+      "metric": "doing:claude",
+      "x": 0.745,
+      "y": 0.945,
+      "target": {
+        "focus": "claude"
+      }
     }
   ]
 }

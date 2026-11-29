@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-29T17:05:00+09:00",
+  "stamp": "11.29 17:05",
+  "owner": "김지훈",
+  "headline": "지훈 대표님, 오늘 챙길 5건이 준비돼 있어요",
+  "summary": "아침 브리핑 스냅샷 — 마감·일정·체험단·결제 한눈에. 지도 위 핀을 누르면 그 자리로 바로 갑니다.",
+  "items": [
+    {
+      "id": "review-sodamgol",
+      "icon": "⏳",
+      "label": "소담골 본점 후기",
+      "value": "D-2 · 12/01",
+      "tone": "urgent",
+      "tab": "work",
+      "note": "11/24 방문 완료 · 블로그 후기 등록 12/01(화) 마감"
+    },
+    {
+      "id": "review-geumdong",
+      "icon": "⏳",
+      "label": "금동주막 후기",
+      "value": "D-4 · 12/03",
+      "tone": "warn",
+      "tab": "work",
+      "note": "콘텐츠 등록 11/21~12/03 · 월~목 17:30~19:00 이용"
+    },
+    {
+      "id": "calendar-gap",
+      "icon": "🗓️",
+      "label": "내일(11/30) 일정",
+      "value": "누락 3건",
+      "tone": "info",
+      "tab": "crew",
+      "note": "구글 캘린더 → 아이폰·갤럭시 반영이 빠진 3건 정리 필요"
+    },
+    {
+      "id": "experience",
+      "icon": "🎁",
+      "label": "체험단 현황",
+      "value": "대기 225 · 당첨 12",
+      "tone": "info",
+      "tab": "reports",
+      "note": "11-29 14:08 통합 기준 — 방문·체험 82곳 + 상품형 143건 · 유효 당첨 12곳"
+    },
+    {
+      "id": "naverpay-cdd",
+      "icon": "💳",
+      "label": "네이버페이 CDD",
+      "value": "~12/15",
+      "tone": "good",
+      "tab": "quota",
+      "note": "본인확인(CDD) 기한 내 완료 — 지나면 페이 충전·송금 제한"
+    }
+  ],
+  "live": {
+    "id": "approval",
+    "icon": "🗳️",
+    "label": "결재 대기",
+    "metric": "approval",
+    "tab": "approval"
+  },
+  "actions": [
+    { "label": "결재함", "tab": "approval", "icon": "🗳️" },
+    { "label": "보고함", "tab": "reports", "icon": "📮" },
+    { "label": "작업실", "tab": "work", "icon": "🗂️" }
+  ]
+}

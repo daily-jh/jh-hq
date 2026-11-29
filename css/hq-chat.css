@@ -1,0 +1,78 @@
+/* ==========================================================================
+   JH-HQ · 발화자별 채팅 색상 테마
+   대표·피클1·피클2·GPT·Claude·Notion·Gemini 가 한 방에서 섞여도
+   색 + 이름 + 아바타 세 가지로 동시에 구별되게 한다.
+   라이트(기본)·다크 양쪽에서 대비를 유지한다.
+   ========================================================================== */
+[data-sender]{
+  --sc:#9db0c9;            /* 포인트 색(보더·점·배지) */
+  --stint-d:rgba(255,255,255,.04);
+  --stint-l:#f1f4f0;
+  --sname-d:#eaf2ff;
+  --sname-l:#26332f;
+  --sbadge-d:rgba(255,255,255,.06);
+  --sbadge-l:#eef2ee;
+}
+[data-sender="jihun"]{--sc:#d8a12f;--stint-d:rgba(216,161,47,.16);--stint-l:#fff6e2;--sname-d:#ffe6ad;--sname-l:#6b4a05;--sbadge-d:rgba(216,161,47,.20);--sbadge-l:#fbecc6}
+[data-sender="pickle1"]{--sc:#3f82e6;--stint-d:rgba(63,130,230,.18);--stint-l:#e9f2ff;--sname-d:#c8dcff;--sname-l:#1d4a8f;--sbadge-d:rgba(63,130,230,.22);--sbadge-l:#dbe9ff}
+[data-sender="pickle2"]{--sc:#8b6ce6;--stint-d:rgba(139,108,230,.20);--stint-l:#f1ecff;--sname-d:#ddd0ff;--sname-l:#4b2f96;--sbadge-d:rgba(139,108,230,.24);--sbadge-l:#e8dfff}
+[data-sender="gpt"]{--sc:#2f9e63;--stint-d:rgba(47,158,99,.18);--stint-l:#e7f8ee;--sname-d:#b9f0d1;--sname-l:#15603a;--sbadge-d:rgba(47,158,99,.22);--sbadge-l:#d6f2e2}
+[data-sender="claude"]{--sc:#d97a3c;--stint-d:rgba(217,122,60,.18);--stint-l:#fdefe4;--sname-d:#ffd3b3;--sname-l:#7a3a12;--sbadge-d:rgba(217,122,60,.22);--sbadge-l:#fbe3d1}
+[data-sender="notion"]{--sc:#707ede;--stint-d:rgba(112,126,222,.20);--stint-l:#edeefe;--sname-d:#cfd6ff;--sname-l:#2f3a91;--sbadge-d:rgba(112,126,222,.24);--sbadge-l:#e2e5ff}
+[data-sender="gemini"]{--sc:#1f9aa6;--stint-d:rgba(31,154,166,.18);--stint-l:#e3f7f8;--sname-d:#a9ecf1;--sname-l:#0d5a62;--sbadge-d:rgba(31,154,166,.22);--sbadge-l:#d3f1f3}
+
+/* ── 채팅 패널 ── */
+.msg[data-sender]{--c:var(--sc)}
+.msg[data-sender] .msg__ava{border-color:color-mix(in srgb, var(--sc) 55%, transparent);
+  background:radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--sc) 22%, transparent), rgba(9,15,24,.72))}
+.msg[data-sender] .msg__bubble{
+  border-left:3px solid var(--sc);
+  border-radius:4px 12px 12px 12px;
+  background:linear-gradient(160deg, var(--stint-d), rgba(255,255,255,.02));
+  border-color:color-mix(in srgb, var(--sc) 26%, var(--line));
+  color:#e6eefb
+}
+.msg--me[data-sender] .msg__bubble{border-left:1px solid color-mix(in srgb, var(--sc) 32%, var(--line));
+  border-right:3px solid var(--sc);border-radius:12px 4px 12px 12px;
+  color:var(--sname-d)}
+.msg[data-sender] .msg__meta b{
+  display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;
+  background:var(--sbadge-d);color:var(--sname-d);
+  border:1px solid color-mix(in srgb, var(--sc) 42%, transparent);font-weight:800}
+.msg[data-sender] .msg__meta b .msg__sdot{width:5px;height:5px;border-radius:50%;background:var(--sc);flex:0 0 auto}
+.msg[data-sender] .msg__role{color:color-mix(in srgb, var(--sc) 62%, var(--muted))}
+
+/* ── 회의실 로그(같은 색 언어) ── */
+.mrow[data-sender]{--c:var(--sc)}
+.mrow[data-sender] .mrow__ava{border-color:color-mix(in srgb, var(--sc) 55%, transparent);
+  background:radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--sc) 22%, transparent), rgba(9,15,24,.7))}
+.mrow[data-sender] .mrow__b{border-left:2px solid color-mix(in srgb, var(--sc) 70%, transparent);
+  padding-left:7px;border-radius:2px}
+.mrow[data-sender] .mrow__meta b{display:inline-flex;align-items:center;gap:4px;padding:0 6px;border-radius:999px;
+  background:var(--sbadge-d);color:var(--sname-d);border:1px solid color-mix(in srgb, var(--sc) 38%, transparent);font-weight:800}
+.mrow[data-sender] .mrow__meta b .msg__sdot{width:5px;height:5px;border-radius:50%;background:var(--sc)}
+
+/* ── 라이트 테마 ── */
+html:not([data-theme="dark"]) .msg[data-sender] .msg__bubble{
+  background:linear-gradient(160deg, var(--stint-l), #ffffff);
+  color:var(--text);border-color:color-mix(in srgb, var(--sc) 30%, var(--line))
+}
+html:not([data-theme="dark"]) .msg--me[data-sender] .msg__bubble{color:var(--text)}
+html:not([data-theme="dark"]) .msg[data-sender] .msg__meta b{background:var(--sbadge-l);color:var(--sname-l)}
+html:not([data-theme="dark"]) .msg[data-sender] .msg__ava{
+  background:radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--sc) 18%, #fff), #f4f7f3)}
+html:not([data-theme="dark"]) .mrow[data-sender] .mrow__b{border-left-color:color-mix(in srgb, var(--sc) 62%, transparent)}
+html:not([data-theme="dark"]) .mrow[data-sender] .mrow__meta b{background:var(--sbadge-l);color:var(--sname-l)}
+html:not([data-theme="dark"]) .mrow[data-sender] .mrow__ava{background:radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--sc) 18%, #fff), #f4f7f3)}
+
+/* ── 모바일: 글자 크기가 커져도 좌측 포인트 보더·배지는 그대로 읽힌다 ── */
+@media (max-width:760px){
+  .msg[data-sender] .msg__bubble{border-left-width:3px}
+  .msg[data-sender] .msg__meta b{font-size:11.5px;padding:1px 8px}
+  .mrow[data-sender] .mrow__meta b{font-size:10.5px}
+}
+
+@media (forced-colors: active){
+  .msg[data-sender] .msg__bubble,.mrow[data-sender] .mrow__b{border-color:CanvasText}
+  .msg[data-sender] .msg__meta b .msg__sdot{background:CanvasText}
+}
