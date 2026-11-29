@@ -222,6 +222,7 @@
     D.stage.dataset.mood = 'day';
     D.frame = el('div', 'hq-frame', D.stage);
     D.frame.style.setProperty('--sh', '600px');
+    if (window.HQViewport) window.HQViewport.mount(D.stage, D.frame, D.tools);
 
     D.bgDay = el('img', 'hq-bg hq-bg--day', D.frame);
     D.bgDay.alt = ''; D.bgDay.draggable = false;
