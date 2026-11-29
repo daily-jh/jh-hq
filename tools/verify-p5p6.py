@@ -70,7 +70,7 @@ ROLE_HIT_JS = """(floor) => [...document.querySelectorAll('.hq-role[data-floor="
 
 FAB_CLEAR_JS = """() => {
   const fab = document.querySelector('#chatJump');
-  const send = document.querySelector('#chatSend') || document.querySelector('#viewChat .send');
+  const send = document.querySelector('#sendBtn') || document.querySelector('#viewChat .send');
   const input = document.querySelector('#chatInput');
   const inside = (el, x, y) => { const e = document.elementFromPoint(x, y); return !!(e && el && (e === el || el.contains(e))); };
   const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
