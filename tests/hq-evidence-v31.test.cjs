@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const {classify,reserve} = require('../js/hq-evidence-v31.js');
+const now=Date.parse('2026-11-30T03:30:00+09:00');
+const member={id:'gpt',status:'online'};
+const event={id:'e1',actor_id:'gpt',task_id:'t1',verified:true,at:new Date(now-1000).toISOString(),state:'running'};
+test('verified recent activity',()=>assert.equal(classify(member,[event],now).state,'running'));
+test('unverified, foreign, future and stale events',()=>{for(const e of [{...event,verified:false},{...event,actor_id:'other'},{...event,at:new Date(now+1).toISOString()},{...event,at:new Date(now-300001).toISOString()}])assert.equal(classify(member,[e],now).state,'standby');});
+test('offline wins',()=>assert.equal(classify({...member,status:'offline'},[event],now).state,'offline'));
+test('latest terminal event ends activity',()=>assert.equal(classify(member,[event,{...event,id:'e2',state:'done',at:new Date(now).toISOString()}],now).state,'standby'));
+test('seat conflict and atomic move',()=>{const seats={a:'gpt',b:'other'};assert.equal(reserve(seats,'gpt','b'),null);const next=reserve(seats,'gpt','c');assert.equal(next.a,undefined);assert.equal(next.b,'other');assert.equal(next.c,'gpt');assert.equal(seats.a,'gpt');});
