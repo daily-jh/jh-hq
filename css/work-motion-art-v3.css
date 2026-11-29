@@ -1,0 +1,23 @@
+/* Small vector action illustrations, not provider execution telemetry. */
+.v3-work-motion{position:absolute;left:calc(var(--sh)*var(--h,.14)*.35);bottom:calc(var(--sh)*var(--h,.14)*.30);width:clamp(24px,calc(var(--sh)*.05),40px);height:auto;pointer-events:none;display:none;z-index:3;filter:drop-shadow(0 2px 3px #21392b45)}
+.hq-actor[data-state="working"]:not(.is-walking):not(.is-away) .v3-work-motion{display:block}
+.hq-stage[data-floor="building"] .v3-work-motion{display:none!important}
+.v3-work-motion-svg{display:block;width:100%;height:auto;overflow:visible}
+.v3-key-pulse{animation:v3KeyPulse 1.4s ease-in-out infinite}
+.v3-key-1{animation-delay:.18s}.v3-key-2{animation-delay:.36s}.v3-key-3{animation-delay:.54s}
+.v3-key-tap{animation:v3KeyTap .5s steps(2,end) infinite}
+.v3-review-tick{stroke-dasharray:12;animation:v3ReviewTick 2.6s ease-in-out infinite}
+.v3-page-flip{transform-box:fill-box;transform-origin:left center;animation:v3PageFlip 3.2s ease-in-out infinite}
+.v3-pen-write{animation:v3PenWrite 1.2s ease-in-out infinite}
+.v3-meeting-bubble{animation:v3Meeting 2s ease-in-out infinite}
+@keyframes v3KeyPulse{0%,100%{opacity:.65}50%{opacity:1;transform:translateY(1px)}}
+@keyframes v3KeyTap{50%{opacity:.4}}
+@keyframes v3ReviewTick{0%,100%{stroke-dashoffset:0}20%{stroke-dashoffset:12}55%{stroke-dashoffset:0}}
+@keyframes v3PageFlip{0%,65%,100%{transform:scaleX(1)}80%{transform:scaleX(.12)}90%{transform:scaleX(-.7)}}
+@keyframes v3PenWrite{0%,100%{transform:translate(0,0)}33%{transform:translate(-2px,1px)}66%{transform:translate(1px,-1px)}}
+@keyframes v3Meeting{0%,100%{opacity:.65}50%{opacity:1;transform:translateY(-1px)}}
+#v3WorkMotionPreview{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:10px;margin:12px 0}
+.v3-motion-example{display:grid;justify-items:center;gap:6px;padding:10px;border:1px solid #98b0a180;border-radius:10px;font-size:13px;text-align:center}
+.v3-motion-example svg{width:62px;height:52px}
+@media(prefers-reduced-motion:reduce){.v3-work-motion-svg *{animation:none!important}}
+html[data-v3-motion-paused="true"] .v3-work-motion-svg *{animation-play-state:paused!important}
