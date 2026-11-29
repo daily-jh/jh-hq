@@ -56,6 +56,14 @@
   var fgEntries = [];
   var labelNodes = [];
   var chipRaf = 0;
+  var walkers = [];            /* 동시 이동 간격 계산용 — 매 프레임 갱신 */
+  var motionOff = false;       /* 모션 일시정지(접근성 토글) */
+
+  /** v3 모션 엔진 — 상태·좌석·경로 결정만 위임하고 DOM·애니메이션은 이 파일이 유지한다. */
+  function motion() {
+    var M = window.HQMotion;
+    return (M && M.allocate) ? M : null;
+  }
 
   /* 역할 분신 — 상위 계정에 종속된 전문 역할(독립 토큰·병렬 실행 아님).
      진행 중 업무가 걸리지 않았을 때도 '지금 맡은 역할의 대기/모니터링'을 구체적으로 보여 준다. */
@@ -893,6 +901,16 @@
    * meeting 은 3F 대회의실, rest 는 각 층 라운지, working 은 자기 층 전용석.
    */
   function allocate(members) {
+    /* v3 모션 엔진이 있으면 좌석 예약·상태 판정을 그쪽이 단일 소유한다(거짓 연출 금지 규칙 포함). */
+    var M = motion();
+    if (M) {
+      try {
+        var res = M.allocate(members, { layouts: S.layouts });
+        if (res && res.alloc) return res.alloc;
+      } catch (e) {
+        if (window.console && console.warn) console.warn('[hq] motion allocate 실패 — 기본 배치로 대체', e);
+      }
+    }
     var out = {};
     var taken = {};
     var order = ['jihun', 'gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'];
@@ -1040,10 +1058,13 @@
     var ctext = el('b', '', chip);
     var pulse = el('span', 'hq-actor__pulse', node);
     pulse.hidden = true;
+    /* 실제 업무 참조 배지 — task #id / 메시지 #id (근거가 있을 때만 값이 들어간다) */
+    var badge = el('span', 'hq-actor__badge', node);
+    badge.hidden = true;
 
     a = {
       id: id, node: node, img: img, bubble: bubble, bIcon: icon, bText: btext,
-      tag: tb, role: ti, shadow: shadow, pulse: pulse,
+      tag: tb, role: ti, shadow: shadow, pulse: pulse, badge: badge,
       chip: chip, chipDot: cdot, chipText: ctext,
       pos: null,
       cur: { floor: null, seatId: null, state: 'idle' },
@@ -1120,8 +1141,9 @@
     } else {
       a.cur.state = stateName(d);
     }
+    if (d.delay) a.queue.push({ type: 'pause', ms: d.delay });   // 같은 방 동시 진입 시차
     a.queue.push({ type: 'walk', seat: seat });
-    a.queue.push({ type: 'sit', seat: seat, state: d.state === 'offline' ? 'offline' : d.state });
+    a.queue.push({ type: 'sit', seat: seat, state: d.state === 'offline' ? 'offline' : d.state, pose: d.pose || '' });
   }
 
   function reconcile(a) {
@@ -1132,6 +1154,70 @@
         a.target.floor === d.floor && a.target.seatId === d.seatId && a.target.state === d.state) return;
     if (!busy && a.cur.floor === d.floor && a.cur.seatId === d.seatId && a.cur.state === d.state) return;
     plan(a, d);
+  }
+
+  /** 목적 좌석까지의 경로 — v3 엔진이 있으면 복도·문 경유 경로를 받아 쓴다. */
+  function buildWalkPath(a, seat) {
+    if (!seat) return [{ x: a.pos.x, y: a.pos.y }];
+    var M = motion();
+    if (M && M.route) {
+      try {
+        var r = M.route(a.cur.floor, a.pos, seat, a.id);
+        if (r && r.length) return r;
+      } catch (e) { /* 아래 기본 경로로 대체 */ }
+    }
+    var L = S.layouts[a.cur.floor];
+    var pts = seat.walkNode && nodeMap(L)[seat.walkNode] ? shortestPath(L, a.pos, seat.walkNode) : null;
+    var arr = pts ? pts.slice() : [];
+    arr.push({ x: seat.groundX, y: seat.groundY });
+    arr.unshift({ x: a.pos.x, y: a.pos.y });
+    return arr;
+  }
+
+  /** 경로를 따라 한 프레임 이동한다. 다 걷으면 true. */
+  function advanceWalking(a, dt) {
+    var ar = aspectOf(a.cur.floor);
+    if (motionOff) {
+      /* 모션 일시정지/감속 모드 — 애니메이션 없이 목적지로 즉시 이동한다(위치는 정확히 유지). */
+      var last = a.path.length ? a.path[a.path.length - 1] : null;
+      if (last) setPos(a, last.x, last.y);
+      a.path = [];
+      return true;
+    }
+    var M = motion();
+    var factor = 1;
+    var head = a.path.length ? a.path[0] : null;
+    var dir = head ? { x: head.x - a.pos.x, y: head.y - a.pos.y } : null;
+    if (M && M.pace && walkers.length > 1) {
+      try { factor = M.pace(a.id, a.pos, walkers, dir); } catch (e) { factor = 1; }
+    }
+    var step = WALK_SPEED * dt * factor;
+    while (step > 0 && a.path.length) {
+      var nxt = a.path[0];
+      var dx = (nxt.x - a.pos.x) * ar, dy = nxt.y - a.pos.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6) { a.path.shift(); continue; }
+      if (d <= step) { setPos(a, nxt.x, nxt.y); a.path.shift(); step -= d; }
+      else {
+        var k = step / d;
+        setPos(a, a.pos.x + (dx / ar) * k, a.pos.y + dy * k);
+        step = 0;
+      }
+    }
+    var look = a.path.length ? a.path[0] : null;
+    if (look) {
+      var vx = (look.x - a.pos.x) * ar, vy = look.y - a.pos.y;
+      var vertical = Math.abs(vy) > Math.abs(vx) * 0.85 && vy < 0;
+      if (M && M.walkPose) {
+        /* 교차 프레임(-01↔-02) 시도 — 없는 프레임이면 -01 로 안전 폴백한다 */
+        setPose(a, M.walkPose(a.id, { vx: vx, vy: vy }));
+      } else {
+        setPose(a, vertical ? 'walk/walk-back-01' : 'walk/walk-side-01');
+      }
+      setFlip(a, !vertical && vx < 0);
+      a.node.classList.add('is-walking');
+    }
+    return !a.path.length;
   }
 
   function stepActor(a, dt) {
@@ -1153,47 +1239,31 @@
     }
 
     if (job.type === 'walk') {
-      var seat = job.seat;
-      var L = S.layouts[a.cur.floor];
       if (!a.path) {
-        var pts = seat.walkNode && nodeMap(L)[seat.walkNode]
-          ? shortestPath(L, a.pos, seat.walkNode) : null;
-        var arr = pts ? pts.slice() : [];
-        arr.push({ x: seat.groundX, y: seat.groundY });
-        arr.unshift({ x: a.pos.x, y: a.pos.y });
-        a.path = arr;
+        a.path = buildWalkPath(a, job.seat);
         a.cur.state = stateName(a.target || { state: 'working' });
       }
-      var ar = aspectOf(a.cur.floor);
-      var step = WALK_SPEED * dt;
-      while (step > 0 && a.path.length) {
-        var nxt = a.path[0];
-        var dx = (nxt.x - a.pos.x) * ar, dy = nxt.y - a.pos.y;
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if (d < 1e-6) { a.path.shift(); continue; }
-        if (d <= step) { setPos(a, nxt.x, nxt.y); a.path.shift(); step -= d; }
-        else {
-          var k = step / d;
-          setPos(a, a.pos.x + (dx / ar) * k, a.pos.y + dy * k);
-          step = 0;
-        }
-      }
-      var look = a.path.length ? a.path[0] : null;
-      if (look) {
-        var vx = (look.x - a.pos.x) * ar, vy = look.y - a.pos.y;
-        if (Math.abs(vy) > Math.abs(vx) * 0.85 && vy < 0) {
-          setPose(a, 'walk/walk-back-01'); setFlip(a, false);
-        } else {
-          setPose(a, 'walk/walk-side-01'); setFlip(a, vx < 0);
-        }
-        a.node.classList.add('is-walking');
-      }
-      if (!a.path.length) {
+      if (advanceWalking(a, dt)) {
         a.node.classList.remove('is-walking');
         q.shift();
         if (q.length && q[0].type === 'sit') {
           q[0].from = { x: a.pos.x, y: a.pos.y };
           q[0].left = SIT_MS;
+        }
+      }
+      return;
+    }
+
+    /* 복도 산책·자유 이동 — 좌석과 무관한 경로. 업무가 아니며 라벨로 구분한다. */
+    if (job.type === 'route') {
+      if (!a.path) a.path = job.pts.slice();
+      if (advanceWalking(a, dt)) {
+        a.node.classList.remove('is-walking');
+        q.shift();
+        if (!q.length) {
+          a.motionLabel = '';
+          a.motionState = '';
+          if (a.desired) { a.target = null; plan(a, a.desired); }
         }
       }
       return;
@@ -1206,7 +1276,7 @@
       var e = easeInOut(t);
       var f = job.from || a.pos;
       setPos(a, f.x + (st.anchorX - f.x) * e, f.y + (st.anchorY - f.y) * e);
-      setPose(a, seatPose(a.id, st, job.state));
+      setPose(a, job.pose || seatPose(a.id, st, job.state));
       a.node.dataset.seatState = job.state;
       if (job.left <= 0) {
         setPos(a, st.anchorX, st.anchorY);
@@ -1235,8 +1305,21 @@
     var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
     lastTs = ts;
     if (!dt) return;
+    walkers = [];
+    A.forEach(function (a) {
+      if (a.queue.length && a.pos) walkers.push({ id: a.id, pos: a.pos, floor: a.cur.floor });
+    });
+    var MP = motion();
     A.forEach(function (a) {
       if (a.queue.length) stepActor(a, dt);
+      /* 착석 후 반복 포즈 — 타이핑/읽기/검수/회의/커피 프레임을 상태에 맞춰 교차한다.
+         좌표(발·좌석 앵커)는 건드리지 않고 이미지 프레임만 바꾼다. */
+      if (MP && MP.seatedPose && !motionOff && !a.queue.length && a.pos && (ts - (a.poseAt || 0) >= 320)) {
+        a.poseAt = ts;
+        var sp = '';
+        try { sp = MP.seatedPose(a.id, Date.now()); } catch (e) { sp = ''; }
+        if (sp) setPose(a, sp);
+      }
       if (a.pulseTimer > 0) {
         a.pulseTimer -= dt * 1000;
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
@@ -1328,6 +1411,18 @@
       var label = STATUS_LABEL[m.status] || '—';
       var icon = STATUS_ICON[m.status] || '';
       a.node.dataset.status = m.status || 'offline';
+      /* v3 모션 상태 — 오프라인/후보/대기와 실제 업무를 DOM에서도 구분한다 */
+      var M3 = motion();
+      if (M3) {
+        var v3 = d.v3 || {};
+        a.node.dataset.v3 = v3.state || '';
+        a.node.dataset.substate = v3.substate || '';
+        var badgeText = v3.badge || '';
+        a.badge.hidden = !badgeText;
+        if (badgeText) a.badge.textContent = badgeText;
+        a.node.classList.toggle('is-v3-walk', v3.state === 'walking');
+        a.node.classList.toggle('is-v3-candidate', v3.state === 'candidate');
+      }
       var seatKindNow = a.cur.seatId ? (seatOf(a.cur.floor, a.cur.seatId) || {}).kind : '';
       a.tag.textContent = seatKindNow === 'meeting' ? shortName(m) : (m.name || m.id);
       a.role.textContent = String(m.role || '').split('·')[0].trim();
@@ -1346,6 +1441,12 @@
       /* ── 상태 칩: 지금 하는 일 한 줄 + 상태 색 점 ── */
       var cs = chipStateOf(m);
       var ct = chipTextOf(m);
+      var MC = motion();
+      if (MC) {
+        var mv = MC.chipOf(m.id, a);
+        if (mv) { cs = mv.state; ct = mv.text; }
+        if (a.motionLabel) { cs = a.motionState || 'walk'; ct = a.motionLabel; }
+      }
       a.chip.dataset.state = cs;
       if (a.chipText.textContent !== ct) a.chipText.textContent = ct;
       a.chip.hidden = true;                 // 표시 여부는 layoutChips 가 겹침을 보고 정한다
@@ -1595,6 +1696,9 @@
     return Promise.all(loads.concat([rosterLoad])).then(function () {
       S.ready = true;
       indexLayouts();
+      if (window.HQMotion && HQMotion.setLayouts) {
+        try { HQMotion.setLayouts(S.layouts); } catch (e) {}
+      }
       buildRoles();
       applyLayout(S.floor);
       applyMood();
@@ -1668,6 +1772,54 @@
     getFloor: function () { return S.floor; },
     getMood: function () { return S.effectiveMood; },
     setMeetFocus: function (v) { S.meetFocusUser = v; updateMeetingFocus(); },
+    /** 현재 액터의 위치·상태 — v3 모션 엔진이 산책 대상을 고를 때 쓴다(읽기 전용). */
+    actors: function () {
+      var out = [];
+      A.forEach(function (a) {
+        out.push({
+          id: a.id, floor: a.cur.floor, seatId: a.cur.seatId, state: a.cur.state,
+          pos: a.pos ? { x: a.pos.x, y: a.pos.y } : null,
+          moving: a.queue.length > 0, at: a.atFloor || null
+        });
+      });
+      return out;
+    },
+    /** 복도 산책 등 좌석 밖 이동을 큐에 넣는다. 이미 이동 중이면 false. */
+    patrol: function (id, pts, opt) {
+      var a = A.get(String(id));
+      if (!a || !pts || pts.length < 2) return false;
+      if (a.queue.length || motionOff) return false;
+      opt = opt || {};
+      a.motionLabel = opt.label || '산책 중';
+      a.motionState = opt.state || 'walk';
+      a.path = null;
+      a.seated = false;
+      a.queue = [{ type: 'route', pts: pts.slice() }];
+      a.node.classList.add('is-walking');
+      /* 첫 프레임 전에도 걷는 자세로 — 앉은 포즈에 '산책 중' 라벨이 붙지 않게 */
+      var M = motion();
+      setPose(a, (M && M.walkPose) ? M.walkPose(a.id, { vx: pts[0].x - a.pos.x, vy: pts[0].y - a.pos.y }) : 'walk/walk-side-01');
+      /* 폴링을 기다리지 않고 칩을 바로 바꾼다 — 산책이 업무로 보이면 안 된다 */
+      a.chip.dataset.state = a.motionState;
+      if (a.chipText.textContent !== a.motionLabel) a.chipText.textContent = a.motionLabel;
+      a.chip.hidden = false;
+      return true;
+    },
+    /** 접근성: 모션 일시정지/재개. 꺼져 있으면 애니메이션 없이 즉시 위치만 반영한다. */
+    setMotionEnabled: function (on) {
+      motionOff = !on;
+      if (D.root) D.root.classList.toggle('is-motion-off', motionOff);
+      if (motionOff) {
+        A.forEach(function (a) {
+          a.motionLabel = '';
+          a.motionState = '';
+          if (a.queue.length) { a.path = a.path ? [a.path[a.path.length - 1]] : []; }
+          a.node.classList.remove('is-walking');
+        });
+      }
+      return !motionOff;
+    },
+    motionEnabled: function () { return !motionOff; },
     getMeetFocus: function () { return S.meetFocus; },
     seatsOf: function (floorId) { return (S.layouts[floorId] || {}).seats || []; },
     _debug: function () {
