@@ -434,7 +434,7 @@ def main() -> int:
         }""")
         apply(zpg, "1f", LOUNGE)
         shot_actor(zpg, "notion", "hi-1f-notion-sofa.png", pad=60, up=1.2, extra_right=150, hi=True)
-        apply(zpg, "1f", BASE)
+        apply(zpg, "1f", [s for s in BASE if s[0] != "notion"] + [("notion", "busy", "지식센터 문서 정리")])
         shot_actor(zpg, "notion", "hi-1f-desk-seat.png", pad=60, up=1.2, extra_right=130, hi=True)
         apply(zpg, "3f", BASE)
         shot_actor(zpg, "jihun", "hi-3f-desk-ceo.png", pad=60, up=1.2, extra_right=130, hi=True)
