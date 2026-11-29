@@ -20,6 +20,15 @@
     POST /api/messages/{id}/ack          명시 ACK·수락·거절·완료
     POST /api/messages/{id}/seen         열람 증적(증적 있는 경우만)
 
+일상업무 전용 보고창(`daily`) — `daily_room.py` (lounge #246, 2026-11-29)
+    GET  /api/rooms/daily/messages      일상업무 보고 조회(대표 + 활동 중 계정)
+    POST /api/rooms/daily/messages      보고·협업 댓글 작성(보고 피클1·2, 협업 GPT·Notion·Gemini)
+    GET  /api/messages?room=daily       위와 같은 조회(통합 경로)
+    POST /api/messages (room=daily)     위와 같은 작성(통합 경로)
+    GET  /api/daily/summary             카테고리별 현황 + 마감/결정/인계 항목
+    POST /api/daily/summary             현황 저장(merge 기본, replace 전체 교체)
+    GET  /api/rooms/daily/contract      보고창 계약(카테고리·권한·금지 패턴) 메타
+
 보고·검수 전용방(`review`) — `review_room.py` (lounge #223·#226·#230)
     GET  /api/rooms/review/messages      방 메시지 조회(대표 + 활동 중 직원 역할키만)
     POST /api/rooms/review/messages      방 메시지 작성(본문 sender/actor 위조 403)
@@ -47,6 +56,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import config
+from .daily_room import DailyError, DailyRoomService, ROOM_DAILY
 from .receipts import ReceiptError, ReceiptsService
 from .registry import MODEL_CATALOG, Registry
 from .review_room import (
@@ -190,12 +200,16 @@ class V3Api:
         per_request: Optional[bool] = None,
         registry_factory: Optional[Any] = None,
         review: Optional[ReviewRoomService] = None,
+        daily: Optional[DailyRoomService] = None,
     ) -> None:
         self.conn = conn
         self.registry = registry
         self.service = service or (ReceiptsService(conn, registry) if conn is not None else None)
         self.review = review or (
             ReviewRoomService(conn, registry) if conn is not None else None
+        )
+        self.daily = daily or (
+            DailyRoomService(conn, registry) if conn is not None else None
         )
         self.authenticator = authenticator or Authenticator()
         self.settings = settings
@@ -224,6 +238,24 @@ class V3Api:
             registry = (self.registry_factory(conn) if self.registry_factory
                         else Registry(conn))
             yield ReviewRoomService(conn, registry)
+        finally:
+            conn.close()
+
+    @contextlib.contextmanager
+    def _daily_session(self):
+        """요청 하나에 쓸 DailyRoomService. per_request 면 연결을 열고 닫는다."""
+        if not self.per_request:
+            if self.daily is None:
+                raise RuntimeError("daily room service is not configured")
+            yield self.daily
+            return
+        from . import db as _db  # 순환 import 회피
+
+        conn = _db.connect(self.db_path)
+        try:
+            registry = (self.registry_factory(conn) if self.registry_factory
+                        else Registry(conn))
+            yield DailyRoomService(conn, registry)
         finally:
             conn.close()
 
@@ -266,6 +298,8 @@ class V3Api:
             return exc.status, {"error": exc.code, "message": str(exc)}
         except ReviewError as exc:
             return exc.status, exc.payload()
+        except DailyError as exc:
+            return exc.status, exc.payload()
         except Exception as exc:  # 마지막 방어선 — 내부 정보·키를 응답에 싣지 않는다
             return 500, {
                 "error": "internal_error",
@@ -277,12 +311,19 @@ class V3Api:
         query = query or {}
         if path == "/api/health":
             return self._health(method)
+        # 일상업무 보고창 (daily) — 대표 지시 #246
+        if path == "/api/rooms/daily/messages":
+            return self._daily_messages(method, headers, body, query, ROOM_DAILY)
+        if path == "/api/rooms/daily/contract":
+            return self._daily_contract(method, headers)
+        if path == "/api/daily/summary":
+            return self._daily_summary(method, headers, body)
         # 보고·검수방 (review) — 기존 영수증 경로보다 구체적인 경로를 먼저 본다
         if path == "/api/rooms/review/messages":
             return self._review_messages(method, headers, body, query, ROOM_REVIEW)
         if path == "/api/messages":
-            # 통합 경로: room 쿼리가 없으면 본문의 room, 그것도 없으면 review 로 본다.
-            return self._review_messages(method, headers, body, query, query.get("room"))
+            # 통합 경로: room 이 daily 면 일상업무 보고창, 아니면 review 로 본다.
+            return self._messages_dispatch(method, headers, body, query)
         if path in ("/api/rooms/review/contract", "/api/v3/review-contract"):
             return self._review_contract(method, headers)
         if path == "/api/rooms/review/reviews":
@@ -355,6 +396,74 @@ class V3Api:
         if caller.role == "anonymous":
             raise NotAuthenticated("모델 카탈로그에는 인증이 필요합니다.")
         return 200, {"models": [entry.as_dict() for entry in MODEL_CATALOG]}
+
+    # ── 일상업무 보고창 (daily) ───────────────────────────
+    @staticmethod
+    def _room_hint(query: Mapping[str, str], body: Any) -> Optional[str]:
+        """통합 `/api/messages` 경로에서 방 이름을 찾는다(쿼리 → 본문 순)."""
+        room = query.get("room")
+        if room:
+            return room
+        if isinstance(body, dict):
+            return body.get("room")
+        if isinstance(body, (bytes, bytearray)):
+            try:
+                parsed = json.loads(body.decode("utf-8", "replace") or "{}")
+            except ValueError:
+                return None
+            if isinstance(parsed, dict):
+                return parsed.get("room")
+        return None
+
+    def _messages_dispatch(self, method: str, headers: Mapping[str, str], body: Any,
+                           query: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        room = self._room_hint(query, body)
+        resolved = str(room or "").strip().lower()
+        if resolved in (ROOM_DAILY, "daily-room", "일상", "일상업무", "일상업무보고"):
+            return self._daily_messages(method, headers, body, query, resolved)
+        return self._review_messages(method, headers, body, query, room)
+
+    def _daily_messages(self, method: str, headers: Mapping[str, str], body: Any,
+                        query: Mapping[str, str], room: Optional[str]) -> Tuple[int, Dict[str, Any]]:
+        if method not in ("GET", "POST"):
+            return 405, {"error": "method_not_allowed", "allow": ["GET", "POST"]}
+        caller = self.authenticator.authenticate(headers)
+        with self._daily_session() as service:
+            if method == "GET":
+                return service.list_messages(
+                    caller, since=query.get("since"), limit=query.get("limit", 50),
+                    room=room, category=query.get("category"), kind=query.get("kind"),
+                )
+            payload, error = self._json_body(body)
+            if error is not None:
+                return error
+            if not payload.get("idempotency_key"):
+                header_key = headers.get("idempotency-key") or headers.get("Idempotency-Key")
+                if header_key:
+                    payload["idempotency_key"] = str(header_key)
+            return service.post_message(caller, payload, room=room)
+
+    def _daily_summary(self, method: str, headers: Mapping[str, str],
+                       body: Any) -> Tuple[int, Dict[str, Any]]:
+        if method not in ("GET", "POST"):
+            return 405, {"error": "method_not_allowed", "allow": ["GET", "POST"]}
+        caller = self.authenticator.authenticate(headers)
+        with self._daily_session() as service:
+            if method == "GET":
+                return service.get_summary(caller)
+            payload, error = self._json_body(body)
+            if error is not None:
+                return error
+            return service.post_summary(caller, payload)
+
+    def _daily_contract(self, method: str,
+                        headers: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        if method != "GET":
+            return 405, {"error": "method_not_allowed", "allow": ["GET"]}
+        caller = self.authenticator.authenticate(headers)
+        with self._daily_session() as service:
+            service.access_for(caller)  # legacy 403 · 비활성 계정 403 · 익명 401
+            return 200, service.contract_payload()
 
     # ── 보고·검수방 (review) ──────────────────────────────
     def _review_messages(self, method: str, headers: Mapping[str, str], body: Any,
