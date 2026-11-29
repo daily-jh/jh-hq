@@ -299,6 +299,13 @@ Tailscale 등 사설 주소로 접속할 때는 브라우저가 사설 DNS를 �
 - **ChatGPT Custom GPT**: Actions 에 `openapi.json` 을 붙이고 인증을 API Key(Header `x-api-key`)로 설정.
   `getHqState` · `postMessage` · `updateAgent` · `createTask` · `updateTask` 다섯 개면 충분합니다.
 - **Claude**: 같은 `operationId` 를 tool 이름으로, 입력 스키마는 `components.schemas` 를 그대로 사용.
+- **Gemini**: 원격 웹 custom MCP 는 국가/언어·자격 제한이 있어 한국 개인 계정 지원이 확인되지 않았고,
+  REST/OpenAPI 만으로는 MCP 접속이 안 됩니다. `Antigravity CLI MCP`(stdio/remote) 또는
+  `Developer API function calling` 기반 서버 worker 중 하나가 필요합니다 —
+  [`docs/aws-integration-checklist.md`](docs/aws-integration-checklist.md) ②-8·④-3 참고.
+- **Notion**: REST API 토큰으로 읽기 도구부터 연결(쓰기는 별도 승인). 체크리스트 ②-9.
+- AI 커넥터를 붙이는 것은 **비용·자격증명·무료 한도** 판단이 먼저입니다. 키 전달과 `:8788` 외부 노출은
+  ACL·인증 통합 검증이 끝날 때까지 보류합니다.
 
 ### 3-2. 조직도·결재함·보고함 (P5~P6)
 
