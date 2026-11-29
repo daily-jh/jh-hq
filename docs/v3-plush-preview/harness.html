@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JH-HQ V3 Plush · 레이아웃 하네스</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1420;color:#dfe7f2;font:13px/1.4 -apple-system,system-ui,sans-serif}
+  #bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#131c2b;border-bottom:1px solid #23304a}
+  #bar b{font-weight:800}
+  #bar button{background:#1d2a3f;color:#dfe7f2;border:1px solid #2f4060;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+  #bar button.on{background:#2f5bd0;border-color:#5b86ff}
+  #stage{position:relative;height:calc(100% - 44px);overflow:hidden}
+  #frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);--sh:600px}
+  #frame img.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #world{position:absolute;inset:0}
+  .nod{position:absolute;width:0;height:0;overflow:visible}
+  .nod img{position:absolute;left:0;bottom:calc(-1 * var(--sh) * var(--h, .16) * 0.0625);
+    height:calc(var(--sh) * var(--h, .16));width:auto;transform:translateX(-50%);display:block}
+  .nod.tag::after{content:attr(data-tag);position:absolute;left:0;bottom:calc(var(--sh) * var(--h,.16) + 2px);
+    transform:translateX(-50%);background:rgba(9,16,26,.86);color:#eaf2ff;font-size:10px;padding:1px 6px;border-radius:999px;white-space:nowrap}
+  #grid{position:absolute;inset:0;pointer-events:none;display:none}
+  #grid.on{display:block}
+  #grid i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,60,60,.45)}
+  #grid span{position:absolute;left:0;right:0;height:1px;background:rgba(60,120,255,.45)}
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>Plush Layout Harness</b>
+  <button data-floor="1f">1F</button>
+  <button data-floor="2f">2F</button>
+  <button data-floor="3f">3F</button>
+  <button id="gridBtn">격자</button>
+  <span id="info"></span>
+</div>
+<div id="stage"><div id="frame"><div id="world"></div><div id="grid"></div></div></div>
+<script src="../../js/plush-office-v3.js"></script>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var floor = q.get('floor') || '1f';
+  var W = 1672, H = 941;
+  var frame = document.getElementById('frame');
+  var world = document.getElementById('world');
+  var info = document.getElementById('info');
+  var catalogue = null;
+
+  function fit(){
+    var st = document.getElementById('stage');
+    var ar = W/H, w = st.clientWidth, h = w/ar;
+    if (h > st.clientHeight) { h = st.clientHeight; w = h*ar; }
+    frame.style.width = Math.round(w)+'px';
+    frame.style.height = Math.round(h)+'px';
+    frame.style.setProperty('--sh', Math.round(h)+'px');
+  }
+
+  function node(cls, x, y, h, src, tag){
+    var d = document.createElement('div');
+    d.className = 'nod ' + (cls||'');
+    d.style.left = (x*100).toFixed(3)+'%';
+    d.style.top = (y*100).toFixed(3)+'%';
+    d.style.setProperty('--h', h);
+    var im = document.createElement('img');
+    im.src = src; im.alt='';
+    d.appendChild(im);
+    if (tag) { d.classList.add('tag'); d.dataset.tag = tag; }
+    world.appendChild(d);
+    return d;
+  }
+
+  function render(){
+    world.textContent = '';
+    document.querySelectorAll('#bar button[data-floor]').forEach(function(b){ b.classList.toggle('on', b.dataset.floor===floor); });
+    fetch('../../assets/plush-v3/layouts/'+floor+'.json', {cache:'no-cache'}).then(function(r){return r.json();}).then(function(L){
+      var bg = document.createElement('img');
+      bg.className='bg'; bg.src = '../../'+L.backgrounds[q.get('mood')||'day'];
+      world.appendChild(bg);
+      HQPlushOffice.load('../../assets/plush-v3/').then(function(cat){
+        catalogue = cat;
+        var stream = HQPlushOffice.buildStream(L);
+        var items = stream.concat((L.seats||[]).map(function(s){
+          return {id:s.id, kind:'actor', x:s.anchorX, y:s.anchorY, h:s.height, z:HQPlushOffice.seatZ(L, s.id), seat:s};
+        })).sort(function(a,b){ return (a.z||0)-(b.z||0); });
+        items.forEach(function(it){
+          if (it.kind === 'furniture') node('obj', it.x, it.y, it.h, '../../' + it.src, null);
+          else if (it.kind === 'actor') {
+            var poseKey = (it.seat.poses && (it.seat.poses.working || it.seat.poses.idle)) || 'idle/stand-front-01';
+            var art = HQPlushOffice.sprite('jihun', poseKey);
+            node('act', it.x, it.y, it.h, '../../' + art.url, null);
+          } else if (it.kind === 'missing') {
+            node('miss', 0, 0, 0.01, 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', 'MISSING '+it.asset);
+          }
+        });
+        info.textContent = floor.toUpperCase()+' · objects '+L.objects.length+' · seats '+L.seats.length+' · stream '+stream.length;
+        fit();
+      });
+    });
+  }
+
+  document.querySelectorAll('#bar button[data-floor]').forEach(function(b){
+    b.addEventListener('click', function(){ floor=b.dataset.floor; render(); });
+  });
+  document.getElementById('gridBtn').addEventListener('click', function(){
+    var g=document.getElementById('grid');
+    g.classList.toggle('on');
+    if (g.childElementCount) return;
+    for (var i=1;i<20;i++){ var v=document.createElement('i'); v.style.left=(i*5)+'%'; g.appendChild(v);
+      var hh=document.createElement('span'); hh.style.top=(i*5)+'%'; g.appendChild(hh); }
+  });
+  window.addEventListener('resize', fit);
+  render();
+})();
+</script>
+</body>
+</html>

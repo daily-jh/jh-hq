@@ -1,0 +1,848 @@
+{
+ "id": "1f",
+ "label": "1F 업무지원본부",
+ "title": "1F 업무지원본부",
+ "zones": [
+  {
+   "id": "docs",
+   "label": "문서·자료실"
+  },
+  {
+   "id": "archive",
+   "label": "전략·조사실"
+  },
+  {
+   "id": "reception",
+   "label": "리셉션"
+  },
+  {
+   "id": "cafe",
+   "label": "카페"
+  },
+  {
+   "id": "lounge",
+   "label": "라운지"
+  }
+ ],
+ "objects": [
+  {
+   "id": "1f.bookshelf.a",
+   "asset": "bookshelf",
+   "direction": "090",
+   "x": 0.145,
+   "groundY": 0.255,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.bookshelf.b",
+   "asset": "bookshelf",
+   "direction": "000",
+   "x": 0.196,
+   "groundY": 0.232,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.cabinet",
+   "asset": "file_cabinet",
+   "direction": "000",
+   "x": 0.372,
+   "groundY": 0.275,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.docs.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.258,
+   "groundY": 0.352,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "1f.docs",
+     "anchorX": 0.2617,
+     "anchorY": 0.3566,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.docs.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.258,
+   "groundY": 0.325,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.docs.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.258,
+   "groundY": 0.3,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.archive.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.345,
+   "groundY": 0.348,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "1f.archive",
+     "anchorX": 0.3487,
+     "anchorY": 0.3526,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.archive.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.345,
+   "groundY": 0.322,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.archive.laptop",
+   "asset": "laptop",
+   "direction": "000",
+   "x": 0.345,
+   "groundY": 0.3,
+   "height": 0.075,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.reception",
+   "asset": "coffee_counter",
+   "direction": "000",
+   "x": 0.505,
+   "groundY": 0.6,
+   "height": 0.24,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "1f.reception",
+     "anchorX": 0.505,
+     "anchorY": 0.5298,
+     "kind": "reception"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.reception.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.4,
+   "groundY": 0.585,
+   "height": 0.19,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.counter",
+   "asset": "coffee_counter",
+   "direction": "090",
+   "x": 0.762,
+   "groundY": 0.3,
+   "height": 0.225,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.machine",
+   "asset": "espresso_machine",
+   "direction": "000",
+   "x": 0.712,
+   "groundY": 0.285,
+   "height": 0.115,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.stool.1",
+   "asset": "bar_stool",
+   "direction": "000",
+   "x": 0.812,
+   "groundY": 0.33,
+   "height": 0.125,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "1f.cafe.1",
+     "anchorX": 0.812,
+     "anchorY": 0.3325,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.stool.2",
+   "asset": "bar_stool",
+   "direction": "000",
+   "x": 0.858,
+   "groundY": 0.335,
+   "height": 0.125,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "1f.cafe.2",
+     "anchorX": 0.858,
+     "anchorY": 0.3375,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.table",
+   "asset": "round_table",
+   "direction": "000",
+   "x": 0.743,
+   "groundY": 0.392,
+   "height": 0.155,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.chair.1",
+   "asset": "lounge_chair",
+   "direction": "000",
+   "x": 0.69,
+   "groundY": 0.402,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "1f.cafe.3",
+     "anchorX": 0.6934,
+     "anchorY": 0.4067,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.cafe.chair.2",
+   "asset": "lounge_chair",
+   "direction": "090",
+   "x": 0.8,
+   "groundY": 0.4,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "1f.cafe.4",
+     "anchorX": 0.7956,
+     "anchorY": 0.4047,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.lounge.sofa",
+   "asset": "sofa_three",
+   "direction": "000",
+   "x": 0.7,
+   "groundY": 0.52,
+   "height": 0.2,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "1f.rest.1",
+     "anchorX": 0.6716,
+     "anchorY": 0.526,
+     "kind": "rest"
+    },
+    {
+     "id": "1f.rest.2",
+     "anchorX": 0.6998,
+     "anchorY": 0.526,
+     "kind": "rest"
+    },
+    {
+     "id": "1f.rest.3",
+     "anchorX": 0.7281,
+     "anchorY": 0.526,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.lounge.table",
+   "asset": "coffee_table",
+   "direction": "000",
+   "x": 0.7,
+   "groundY": 0.565,
+   "height": 0.125,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.lounge.chair",
+   "asset": "lounge_chair",
+   "direction": "090",
+   "x": 0.792,
+   "groundY": 0.545,
+   "height": 0.16,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "1f.rest.4",
+     "anchorX": 0.7874,
+     "anchorY": 0.5498,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "1f.lounge.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.618,
+   "groundY": 0.52,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.lounge.lamp",
+   "asset": "floor_lamp",
+   "direction": "000",
+   "x": 0.836,
+   "groundY": 0.512,
+   "height": 0.24,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.hall.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.33,
+   "groundY": 0.665,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.hall.bench",
+   "asset": "sofa_two",
+   "direction": "000",
+   "x": 0.61,
+   "groundY": 0.672,
+   "height": 0.175,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  }
+ ],
+ "seats": [
+  {
+   "id": "1f.docs",
+   "zone": "docs",
+   "kind": "desk",
+   "groundX": 0.2617,
+   "groundY": 0.3566,
+   "anchorX": 0.2617,
+   "anchorY": 0.3566,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "문서혁신실 · 데스크",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "notion",
+   "walkNode": "docsSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.docs.chair",
+   "behind": false
+  },
+  {
+   "id": "1f.archive",
+   "zone": "archive",
+   "kind": "desk",
+   "groundX": 0.3487,
+   "groundY": 0.3526,
+   "anchorX": 0.3487,
+   "anchorY": 0.3526,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "전략연구·자료실 · 데스크",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "gemini",
+   "walkNode": "archiveSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.archive.chair",
+   "behind": false
+  },
+  {
+   "id": "1f.reception",
+   "zone": "reception",
+   "kind": "reception",
+   "groundX": 0.505,
+   "groundY": 0.5298,
+   "anchorX": 0.505,
+   "anchorY": 0.5298,
+   "height": 0.2112,
+   "facing": "front",
+   "label": "리셉션 데스크",
+   "poses": {
+    "working": "idle/front",
+    "idle": "idle/front",
+    "meeting": "rest/talk",
+    "rest": "rest/drink"
+   },
+   "owner": null,
+   "walkNode": "reception",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.reception",
+   "behind": true
+  },
+  {
+   "id": "1f.cafe.1",
+   "zone": "cafe",
+   "kind": "rest",
+   "groundX": 0.812,
+   "groundY": 0.3325,
+   "anchorX": 0.812,
+   "anchorY": 0.3325,
+   "height": 0.11,
+   "facing": "front",
+   "label": "카페 바 의자",
+   "poses": {
+    "working": "rest/drink",
+    "idle": "rest/drink",
+    "meeting": "rest/talk",
+    "rest": "rest/drink"
+   },
+   "owner": null,
+   "walkNode": "cafe",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.cafe.stool.1",
+   "behind": false
+  },
+  {
+   "id": "1f.cafe.2",
+   "zone": "cafe",
+   "kind": "rest",
+   "groundX": 0.858,
+   "groundY": 0.3375,
+   "anchorX": 0.858,
+   "anchorY": 0.3375,
+   "height": 0.11,
+   "facing": "front",
+   "label": "카페 바 의자",
+   "poses": {
+    "working": "rest/drink",
+    "idle": "rest/drink",
+    "meeting": "rest/talk",
+    "rest": "rest/drink"
+   },
+   "owner": null,
+   "walkNode": "cafe",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.cafe.stool.2",
+   "behind": false
+  },
+  {
+   "id": "1f.cafe.3",
+   "zone": "cafe",
+   "kind": "rest",
+   "groundX": 0.6934,
+   "groundY": 0.4067,
+   "anchorX": 0.6934,
+   "anchorY": 0.4067,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "카페 테이블 A",
+   "poses": {
+    "working": "rest/drink",
+    "idle": "rest/drink",
+    "meeting": "rest/talk",
+    "rest": "rest/drink"
+   },
+   "owner": null,
+   "walkNode": "cafe",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.cafe.chair.1",
+   "behind": false
+  },
+  {
+   "id": "1f.cafe.4",
+   "zone": "cafe",
+   "kind": "rest",
+   "groundX": 0.7956,
+   "groundY": 0.4047,
+   "anchorX": 0.7956,
+   "anchorY": 0.4047,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "카페 테이블 B",
+   "poses": {
+    "working": "rest/drink",
+    "idle": "rest/drink",
+    "meeting": "rest/talk",
+    "rest": "rest/drink"
+   },
+   "owner": null,
+   "walkNode": "cafe",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.cafe.chair.2",
+   "behind": false
+  },
+  {
+   "id": "1f.rest.1",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.6716,
+   "groundY": 0.526,
+   "anchorX": 0.6716,
+   "anchorY": 0.526,
+   "height": 0.176,
+   "facing": "front",
+   "label": "라운지 소파",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "1f.rest.2",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.6998,
+   "groundY": 0.526,
+   "anchorX": 0.6998,
+   "anchorY": 0.526,
+   "height": 0.176,
+   "facing": "front",
+   "label": "라운지 소파",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "1f.rest.3",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.7281,
+   "groundY": 0.526,
+   "anchorX": 0.7281,
+   "anchorY": 0.526,
+   "height": 0.176,
+   "facing": "front",
+   "label": "라운지 소파",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "1f.rest.4",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.7874,
+   "groundY": 0.5498,
+   "anchorX": 0.7874,
+   "anchorY": 0.5498,
+   "height": 0.1408,
+   "facing": "front",
+   "label": "라운지 의자",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "1f.lounge.chair",
+   "behind": false
+  }
+ ],
+ "waypoints": {
+  "nodes": [
+   {
+    "id": "door",
+    "x": 0.485,
+    "y": 0.76
+   },
+   {
+    "id": "hallFront",
+    "x": 0.485,
+    "y": 0.66
+   },
+   {
+    "id": "hallC",
+    "x": 0.505,
+    "y": 0.585
+   },
+   {
+    "id": "hallW",
+    "x": 0.3,
+    "y": 0.56
+   },
+   {
+    "id": "hallE",
+    "x": 0.64,
+    "y": 0.56
+   },
+   {
+    "id": "docsSeat",
+    "x": 0.258,
+    "y": 0.392
+   },
+   {
+    "id": "archiveSeat",
+    "x": 0.345,
+    "y": 0.39
+   },
+   {
+    "id": "reception",
+    "x": 0.505,
+    "y": 0.64
+   },
+   {
+    "id": "lounge",
+    "x": 0.7,
+    "y": 0.61
+   },
+   {
+    "id": "cafe",
+    "x": 0.76,
+    "y": 0.44
+   },
+   {
+    "id": "cafeBar",
+    "x": 0.836,
+    "y": 0.37
+   }
+  ],
+  "edges": [
+   [
+    "door",
+    "hallFront"
+   ],
+   [
+    "hallFront",
+    "hallC"
+   ],
+   [
+    "hallC",
+    "hallW"
+   ],
+   [
+    "hallC",
+    "hallE"
+   ],
+   [
+    "hallW",
+    "docsSeat"
+   ],
+   [
+    "hallW",
+    "archiveSeat"
+   ],
+   [
+    "hallC",
+    "reception"
+   ],
+   [
+    "hallE",
+    "lounge"
+   ],
+   [
+    "lounge",
+    "cafe"
+   ],
+   [
+    "cafe",
+    "cafeBar"
+   ]
+  ]
+ },
+ "roleSeats": [
+  {
+   "role": "notion.docs",
+   "parent": "notion",
+   "x": 0.205,
+   "y": 0.33,
+   "height": 0.13
+  },
+  {
+   "role": "notion.db",
+   "parent": "notion",
+   "x": 0.17,
+   "y": 0.3,
+   "height": 0.13
+  },
+  {
+   "role": "notion.knowledge",
+   "parent": "notion",
+   "x": 0.316,
+   "y": 0.29,
+   "height": 0.13
+  },
+  {
+   "role": "gemini.research",
+   "parent": "gemini",
+   "x": 0.392,
+   "y": 0.33,
+   "height": 0.13
+  },
+  {
+   "role": "gemini.analysis",
+   "parent": "gemini",
+   "x": 0.3,
+   "y": 0.36,
+   "height": 0.13
+  },
+  {
+   "role": "gemini.strategy",
+   "parent": "gemini",
+   "x": 0.392,
+   "y": 0.29,
+   "height": 0.13
+  }
+ ],
+ "pins": [
+  {
+   "id": "1f.docs",
+   "label": "문서·자료",
+   "icon": "📚",
+   "x": 0.255,
+   "y": 0.93,
+   "target": {
+    "focus": "notion"
+   }
+  },
+  {
+   "id": "1f.strategy",
+   "label": "전략·조사",
+   "icon": "🔎",
+   "x": 0.5,
+   "y": 0.93,
+   "target": {
+    "focus": "gemini"
+   }
+  },
+  {
+   "id": "1f.reception",
+   "label": "리셉션",
+   "icon": "🛎️",
+   "x": 0.745,
+   "y": 0.93,
+   "target": {
+    "focus": "jihun"
+   }
+  }
+ ],
+ "imageSize": {
+  "w": 1672,
+  "h": 941
+ },
+ "backgrounds": {
+  "day": "assets/plush-v3/floors/1f_day.webp",
+  "night": "assets/plush-v3/floors/1f_night.webp"
+ },
+ "obstacles": [],
+ "_schema": "jh-hq.plush-layout/1 (objects = L2 furniture instances)",
+ "meetFocus": false,
+ "entry": {
+  "x": 0.485,
+  "y": 0.7
+ }
+}

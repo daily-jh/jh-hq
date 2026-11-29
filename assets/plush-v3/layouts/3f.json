@@ -1,0 +1,932 @@
+{
+ "id": "3f",
+ "label": "3F 경영전략본부",
+ "title": "3F 경영전략본부",
+ "tabIcon": "🏛️",
+ "zones": [
+  {
+   "id": "ceo",
+   "label": "대표실"
+  },
+  {
+   "id": "ops",
+   "label": "운영총괄실"
+  },
+  {
+   "id": "meeting",
+   "label": "대회의실"
+  },
+  {
+   "id": "collab",
+   "label": "경영 협업석"
+  },
+  {
+   "id": "lounge",
+   "label": "라운지"
+  }
+ ],
+ "objects": [
+  {
+   "id": "3f.ceo.desk",
+   "asset": "executive_desk",
+   "direction": "090",
+   "x": 0.212,
+   "groundY": 0.33,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ceo.chair",
+   "asset": "office_chair",
+   "direction": "090",
+   "x": 0.255,
+   "groundY": 0.318,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.ceo",
+     "anchorX": 0.2535,
+     "anchorY": 0.3226,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.ceo.sofa",
+   "asset": "sofa_two",
+   "direction": "000",
+   "x": 0.34,
+   "groundY": 0.285,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": " split 파츠 없음 → whole"
+  },
+  {
+   "id": "3f.ceo.table",
+   "asset": "coffee_table",
+   "direction": "000",
+   "x": 0.34,
+   "groundY": 0.325,
+   "height": 0.12,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ceo.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.145,
+   "groundY": 0.3,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ceo.lamp",
+   "asset": "floor_lamp",
+   "direction": "000",
+   "x": 0.3,
+   "groundY": 0.25,
+   "height": 0.24,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ceo.bookshelf",
+   "asset": "bookshelf",
+   "direction": "000",
+   "x": 0.165,
+   "groundY": 0.235,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.meet.table",
+   "asset": "meeting_table",
+   "direction": "000",
+   "x": 0.762,
+   "groundY": 0.318,
+   "height": 0.19,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.meet.c1",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.7,
+   "groundY": 0.28,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "3f.meet.1",
+     "anchorX": 0.7,
+     "anchorY": 0.2826,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.meet.c2",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.762,
+   "groundY": 0.266,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "3f.meet.2",
+     "anchorX": 0.762,
+     "anchorY": 0.2686,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.meet.c3",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.824,
+   "groundY": 0.28,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "3f.meet.3",
+     "anchorX": 0.824,
+     "anchorY": 0.2826,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.meet.c4",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.73,
+   "groundY": 0.37,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "3f.meet.4",
+     "anchorX": 0.73,
+     "anchorY": 0.3726,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.meet.c5",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.794,
+   "groundY": 0.37,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "3f.meet.5",
+     "anchorX": 0.794,
+     "anchorY": 0.3726,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.meet.c6",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.856,
+   "groundY": 0.298,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "3f.meet.6",
+     "anchorX": 0.856,
+     "anchorY": 0.3006,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.meet.whiteboard",
+   "asset": "whiteboard",
+   "direction": "090",
+   "x": 0.868,
+   "groundY": 0.245,
+   "height": 0.21,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.meet.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.672,
+   "groundY": 0.255,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ops.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.4,
+   "groundY": 0.585,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.ops",
+     "anchorX": 0.4037,
+     "anchorY": 0.5897,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.ops.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.4,
+   "groundY": 0.558,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ops.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.4,
+   "groundY": 0.533,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.collab.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.52,
+   "groundY": 0.612,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.collab.1",
+     "anchorX": 0.5237,
+     "anchorY": 0.6167,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.collab.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.52,
+   "groundY": 0.585,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.collab.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.52,
+   "groundY": 0.557,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.collab.whiteboard",
+   "asset": "whiteboard",
+   "direction": "000",
+   "x": 0.612,
+   "groundY": 0.505,
+   "height": 0.22,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.lounge.sofa",
+   "asset": "sofa_three",
+   "direction": "000",
+   "x": 0.69,
+   "groundY": 0.64,
+   "height": 0.2,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.rest.1",
+     "anchorX": 0.6616,
+     "anchorY": 0.646,
+     "kind": "rest"
+    },
+    {
+     "id": "3f.rest.2",
+     "anchorX": 0.6898,
+     "anchorY": 0.646,
+     "kind": "rest"
+    },
+    {
+     "id": "3f.rest.3",
+     "anchorX": 0.7181,
+     "anchorY": 0.646,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.lounge.table",
+   "asset": "coffee_table",
+   "direction": "000",
+   "x": 0.69,
+   "groundY": 0.678,
+   "height": 0.125,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.lounge.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.605,
+   "groundY": 0.64,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.lounge.chair",
+   "asset": "lounge_chair",
+   "direction": "090",
+   "x": 0.78,
+   "groundY": 0.66,
+   "height": 0.16,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.rest.4",
+     "anchorX": 0.7754,
+     "anchorY": 0.6648,
+     "kind": "rest"
+    }
+   ],
+   "note": null
+  }
+ ],
+ "seats": [
+  {
+   "id": "3f.ceo",
+   "zone": "ceo",
+   "kind": "desk",
+   "groundX": 0.2535,
+   "groundY": 0.3226,
+   "anchorX": 0.2535,
+   "anchorY": 0.3226,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "대표실 · 대표 데스크",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "jihun",
+   "walkNode": "ceoSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.ceo.chair",
+   "behind": false
+  },
+  {
+   "id": "3f.ops",
+   "zone": "ops",
+   "kind": "desk",
+   "groundX": 0.4037,
+   "groundY": 0.5897,
+   "anchorX": 0.4037,
+   "anchorY": 0.5897,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "운영총괄실 · 데스크",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "gpt",
+   "walkNode": "midSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.ops.chair",
+   "behind": false
+  },
+  {
+   "id": "3f.collab.1",
+   "zone": "collab",
+   "kind": "desk",
+   "groundX": 0.5237,
+   "groundY": 0.6167,
+   "anchorX": 0.5237,
+   "anchorY": 0.6167,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "경영 협업석 A",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": null,
+   "walkNode": "collabA",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.collab.chair",
+   "behind": false
+  },
+  {
+   "id": "3f.meet.1",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.7,
+   "groundY": 0.2826,
+   "anchorX": 0.7,
+   "anchorY": 0.2826,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "대회의실 A",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.meet.c1",
+   "behind": false
+  },
+  {
+   "id": "3f.meet.2",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.762,
+   "groundY": 0.2686,
+   "anchorX": 0.762,
+   "anchorY": 0.2686,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "대회의실 B",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.meet.c2",
+   "behind": false
+  },
+  {
+   "id": "3f.meet.3",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.824,
+   "groundY": 0.2826,
+   "anchorX": 0.824,
+   "anchorY": 0.2826,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "대회의실 C",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.meet.c3",
+   "behind": false
+  },
+  {
+   "id": "3f.meet.4",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.73,
+   "groundY": 0.3726,
+   "anchorX": 0.73,
+   "anchorY": 0.3726,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "대회의실 D",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.meet.c4",
+   "behind": false
+  },
+  {
+   "id": "3f.meet.5",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.794,
+   "groundY": 0.3726,
+   "anchorX": 0.794,
+   "anchorY": 0.3726,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "대회의실 E",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.meet.c5",
+   "behind": false
+  },
+  {
+   "id": "3f.meet.6",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.856,
+   "groundY": 0.3006,
+   "anchorX": 0.856,
+   "anchorY": 0.3006,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "대회의실 F",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.meet.c6",
+   "behind": false
+  },
+  {
+   "id": "3f.rest.1",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.6616,
+   "groundY": 0.646,
+   "anchorX": 0.6616,
+   "anchorY": 0.646,
+   "height": 0.176,
+   "facing": "front",
+   "label": "3F 라운지",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "3f.rest.2",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.6898,
+   "groundY": 0.646,
+   "anchorX": 0.6898,
+   "anchorY": 0.646,
+   "height": 0.176,
+   "facing": "front",
+   "label": "3F 라운지",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "3f.rest.3",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.7181,
+   "groundY": 0.646,
+   "anchorX": 0.7181,
+   "anchorY": 0.646,
+   "height": 0.176,
+   "facing": "front",
+   "label": "3F 라운지",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "3f.rest.4",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.7754,
+   "groundY": 0.6648,
+   "anchorX": 0.7754,
+   "anchorY": 0.6648,
+   "height": 0.1408,
+   "facing": "front",
+   "label": "3F 라운지 의자",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "3f.lounge.chair",
+   "behind": false
+  }
+ ],
+ "waypoints": {
+  "nodes": [
+   {
+    "id": "door",
+    "x": 0.485,
+    "y": 0.76
+   },
+   {
+    "id": "hall",
+    "x": 0.47,
+    "y": 0.64
+   },
+   {
+    "id": "ceoFront",
+    "x": 0.25,
+    "y": 0.43
+   },
+   {
+    "id": "ceoSeat",
+    "x": 0.255,
+    "y": 0.36
+   },
+   {
+    "id": "midFront",
+    "x": 0.4,
+    "y": 0.64
+   },
+   {
+    "id": "midSeat",
+    "x": 0.4,
+    "y": 0.612
+   },
+   {
+    "id": "ctrFront",
+    "x": 0.52,
+    "y": 0.64
+   },
+   {
+    "id": "ctrSeat",
+    "x": 0.52,
+    "y": 0.612
+   },
+   {
+    "id": "meetDoor",
+    "x": 0.66,
+    "y": 0.43
+   },
+   {
+    "id": "meetNear",
+    "x": 0.762,
+    "y": 0.43
+   },
+   {
+    "id": "meetSeat",
+    "x": 0.762,
+    "y": 0.392
+   },
+   {
+    "id": "collabA",
+    "x": 0.4,
+    "y": 0.64
+   },
+   {
+    "id": "lounge",
+    "x": 0.69,
+    "y": 0.705
+   }
+  ],
+  "edges": [
+   [
+    "door",
+    "hall"
+   ],
+   [
+    "hall",
+    "ceoFront"
+   ],
+   [
+    "ceoFront",
+    "ceoSeat"
+   ],
+   [
+    "hall",
+    "midFront"
+   ],
+   [
+    "midFront",
+    "midSeat"
+   ],
+   [
+    "hall",
+    "ctrFront"
+   ],
+   [
+    "ctrFront",
+    "ctrSeat"
+   ],
+   [
+    "hall",
+    "meetDoor"
+   ],
+   [
+    "meetDoor",
+    "meetNear"
+   ],
+   [
+    "meetNear",
+    "meetSeat"
+   ],
+   [
+    "midFront",
+    "collabA"
+   ],
+   [
+    "hall",
+    "lounge"
+   ]
+  ]
+ },
+ "roleSeats": [
+  {
+   "role": "gpt.plan",
+   "parent": "gpt",
+   "x": 0.33,
+   "y": 0.6,
+   "height": 0.13
+  },
+  {
+   "role": "gpt.ux",
+   "parent": "gpt",
+   "x": 0.47,
+   "y": 0.61,
+   "height": 0.13
+  },
+  {
+   "role": "gpt.coord",
+   "parent": "gpt",
+   "x": 0.6,
+   "y": 0.6,
+   "height": 0.13
+  }
+ ],
+ "pins": [
+  {
+   "id": "3f.approval",
+   "label": "결재함",
+   "icon": "🗳️",
+   "x": 0.255,
+   "y": 0.93,
+   "target": {
+    "view": "approval"
+   }
+  },
+  {
+   "id": "3f.ops",
+   "label": "운영총괄",
+   "icon": "📋",
+   "x": 0.5,
+   "y": 0.93,
+   "target": {
+    "focus": "gpt"
+   }
+  },
+  {
+   "id": "3f.meet",
+   "label": "대회의실",
+   "icon": "🗣️",
+   "x": 0.745,
+   "y": 0.93,
+   "target": {
+    "view": "meeting"
+   }
+  }
+ ],
+ "imageSize": {
+  "w": 1672,
+  "h": 941
+ },
+ "backgrounds": {
+  "day": "assets/plush-v3/floors/3f_day.webp",
+  "night": "assets/plush-v3/floors/3f_night.webp"
+ },
+ "obstacles": [],
+ "_schema": "jh-hq.plush-layout/1 (objects = L2 furniture instances)",
+ "meetFocus": false,
+ "entry": {
+  "x": 0.47,
+  "y": 0.44
+ }
+}

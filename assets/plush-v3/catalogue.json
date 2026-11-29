@@ -1,0 +1,1730 @@
+{
+ "version": "3.0.0-03",
+ "generated_at": "2026-11-30T00:56:28+0900",
+ "source": {
+  "package": "2._JH-HQ-V3-Plush-Production-03-Partial.zip",
+  "candidates": 977,
+  "target": 1030,
+  "missing": 53,
+  "production_approved": 0,
+  "sha256sums_verified": true
+ },
+ "canvas": [
+  512,
+  512
+ ],
+ "anchor": {
+  "standing": [
+   256,
+   480
+  ],
+  "seated_contact": null
+ },
+ "characters": {
+  "jihun": {
+   "poses": {
+    "idle/back": [
+     "characters/jihun/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/jihun/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/jihun/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/jihun/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/jihun/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/jihun/walk/back/01.webp",
+     "characters/jihun/walk/back/02.webp",
+     "characters/jihun/walk/back/03.webp",
+     "characters/jihun/walk/back/04.webp",
+     "characters/jihun/walk/back/05.webp",
+     "characters/jihun/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/jihun/walk/front/01.webp",
+     "characters/jihun/walk/front/02.webp",
+     "characters/jihun/walk/front/03.webp",
+     "characters/jihun/walk/front/04.webp",
+     "characters/jihun/walk/front/05.webp",
+     "characters/jihun/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/jihun/walk/left/01.webp",
+     "characters/jihun/walk/left/02.webp",
+     "characters/jihun/walk/left/03.webp",
+     "characters/jihun/walk/left/04.webp",
+     "characters/jihun/walk/left/05.webp",
+     "characters/jihun/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/jihun/walk/right/01.webp",
+     "characters/jihun/walk/right/02.webp",
+     "characters/jihun/walk/right/03.webp",
+     "characters/jihun/walk/right/04.webp",
+     "characters/jihun/walk/right/05.webp",
+     "characters/jihun/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/jihun/work/handoff/01.webp",
+     "characters/jihun/work/handoff/02.webp",
+     "characters/jihun/work/handoff/03.webp",
+     "characters/jihun/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/jihun/work/present/01.webp",
+     "characters/jihun/work/present/02.webp",
+     "characters/jihun/work/present/03.webp",
+     "characters/jihun/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/jihun/work/read/01.webp",
+     "characters/jihun/work/read/02.webp",
+     "characters/jihun/work/read/03.webp",
+     "characters/jihun/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/jihun/work/review/01.webp",
+     "characters/jihun/work/review/02.webp",
+     "characters/jihun/work/review/03.webp",
+     "characters/jihun/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/jihun/work/sit/01.webp",
+     "characters/jihun/work/sit/02.webp",
+     "characters/jihun/work/sit/03.webp",
+     "characters/jihun/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/jihun/work/type/01.webp",
+     "characters/jihun/work/type/02.webp",
+     "characters/jihun/work/type/03.webp",
+     "characters/jihun/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/jihun/rest/chair/01.webp",
+     "characters/jihun/rest/chair/02.webp",
+     "characters/jihun/rest/chair/03.webp",
+     "characters/jihun/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/jihun/rest/drink/01.webp",
+     "characters/jihun/rest/drink/02.webp",
+     "characters/jihun/rest/drink/03.webp",
+     "characters/jihun/rest/drink/04.webp"
+    ],
+    "rest/sofa": [
+     "characters/jihun/rest/sofa/01.webp",
+     "characters/jihun/rest/sofa/02.webp",
+     "characters/jihun/rest/sofa/03.webp",
+     "characters/jihun/rest/sofa/04.webp"
+    ],
+    "rest/talk": [
+     "characters/jihun/rest/talk/01.webp",
+     "characters/jihun/rest/talk/02.webp",
+     "characters/jihun/rest/talk/03.webp",
+     "characters/jihun/rest/talk/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/jihun/transition/sit-down/01.webp",
+     "characters/jihun/transition/sit-down/02.webp",
+     "characters/jihun/transition/sit-down/03.webp",
+     "characters/jihun/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/jihun/transition/stand-up/01.webp",
+     "characters/jihun/transition/stand-up/02.webp",
+     "characters/jihun/transition/stand-up/03.webp",
+     "characters/jihun/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/jihun/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [],
+   "applied": true
+  },
+  "gpt": {
+   "poses": {
+    "idle/back": [
+     "characters/gpt/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/gpt/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/gpt/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/gpt/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/gpt/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/gpt/walk/back/01.webp",
+     "characters/gpt/walk/back/02.webp",
+     "characters/gpt/walk/back/03.webp",
+     "characters/gpt/walk/back/04.webp",
+     "characters/gpt/walk/back/05.webp",
+     "characters/gpt/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/gpt/walk/front/01.webp",
+     "characters/gpt/walk/front/02.webp",
+     "characters/gpt/walk/front/03.webp",
+     "characters/gpt/walk/front/04.webp",
+     "characters/gpt/walk/front/05.webp",
+     "characters/gpt/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/gpt/walk/left/01.webp",
+     "characters/gpt/walk/left/02.webp",
+     "characters/gpt/walk/left/03.webp",
+     "characters/gpt/walk/left/04.webp",
+     "characters/gpt/walk/left/05.webp",
+     "characters/gpt/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/gpt/walk/right/01.webp",
+     "characters/gpt/walk/right/02.webp",
+     "characters/gpt/walk/right/03.webp",
+     "characters/gpt/walk/right/04.webp",
+     "characters/gpt/walk/right/05.webp",
+     "characters/gpt/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/gpt/work/handoff/01.webp",
+     "characters/gpt/work/handoff/02.webp",
+     "characters/gpt/work/handoff/03.webp",
+     "characters/gpt/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/gpt/work/present/01.webp",
+     "characters/gpt/work/present/02.webp",
+     "characters/gpt/work/present/03.webp",
+     "characters/gpt/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/gpt/work/read/01.webp",
+     "characters/gpt/work/read/02.webp",
+     "characters/gpt/work/read/03.webp",
+     "characters/gpt/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/gpt/work/review/01.webp",
+     "characters/gpt/work/review/02.webp",
+     "characters/gpt/work/review/03.webp",
+     "characters/gpt/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/gpt/work/sit/01.webp",
+     "characters/gpt/work/sit/02.webp",
+     "characters/gpt/work/sit/03.webp",
+     "characters/gpt/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/gpt/work/type/01.webp",
+     "characters/gpt/work/type/02.webp",
+     "characters/gpt/work/type/03.webp",
+     "characters/gpt/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/gpt/rest/chair/01.webp",
+     "characters/gpt/rest/chair/02.webp",
+     "characters/gpt/rest/chair/03.webp",
+     "characters/gpt/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/gpt/rest/drink/01.webp",
+     "characters/gpt/rest/drink/02.webp",
+     "characters/gpt/rest/drink/03.webp",
+     "characters/gpt/rest/drink/04.webp"
+    ],
+    "rest/sofa": [
+     "characters/gpt/rest/sofa/01.webp",
+     "characters/gpt/rest/sofa/02.webp",
+     "characters/gpt/rest/sofa/03.webp",
+     "characters/gpt/rest/sofa/04.webp"
+    ],
+    "rest/talk": [
+     "characters/gpt/rest/talk/01.webp",
+     "characters/gpt/rest/talk/02.webp",
+     "characters/gpt/rest/talk/03.webp",
+     "characters/gpt/rest/talk/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/gpt/transition/sit-down/01.webp",
+     "characters/gpt/transition/sit-down/02.webp",
+     "characters/gpt/transition/sit-down/03.webp",
+     "characters/gpt/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/gpt/transition/stand-up/01.webp",
+     "characters/gpt/transition/stand-up/02.webp",
+     "characters/gpt/transition/stand-up/03.webp",
+     "characters/gpt/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/gpt/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [],
+   "applied": true
+  },
+  "pickle1": {
+   "poses": {
+    "idle/back": [
+     "characters/pickle1/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/pickle1/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/pickle1/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/pickle1/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/pickle1/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/pickle1/walk/back/01.webp",
+     "characters/pickle1/walk/back/02.webp",
+     "characters/pickle1/walk/back/03.webp",
+     "characters/pickle1/walk/back/04.webp",
+     "characters/pickle1/walk/back/05.webp",
+     "characters/pickle1/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/pickle1/walk/front/01.webp",
+     "characters/pickle1/walk/front/02.webp",
+     "characters/pickle1/walk/front/03.webp",
+     "characters/pickle1/walk/front/04.webp",
+     "characters/pickle1/walk/front/05.webp",
+     "characters/pickle1/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/pickle1/walk/left/01.webp",
+     "characters/pickle1/walk/left/02.webp",
+     "characters/pickle1/walk/left/03.webp",
+     "characters/pickle1/walk/left/04.webp",
+     "characters/pickle1/walk/left/05.webp",
+     "characters/pickle1/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/pickle1/walk/right/01.webp",
+     "characters/pickle1/walk/right/02.webp",
+     "characters/pickle1/walk/right/03.webp",
+     "characters/pickle1/walk/right/04.webp",
+     "characters/pickle1/walk/right/05.webp",
+     "characters/pickle1/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/pickle1/work/handoff/01.webp",
+     "characters/pickle1/work/handoff/02.webp",
+     "characters/pickle1/work/handoff/03.webp",
+     "characters/pickle1/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/pickle1/work/present/01.webp",
+     "characters/pickle1/work/present/02.webp",
+     "characters/pickle1/work/present/03.webp",
+     "characters/pickle1/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/pickle1/work/read/01.webp",
+     "characters/pickle1/work/read/02.webp",
+     "characters/pickle1/work/read/03.webp",
+     "characters/pickle1/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/pickle1/work/review/01.webp",
+     "characters/pickle1/work/review/02.webp",
+     "characters/pickle1/work/review/03.webp",
+     "characters/pickle1/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/pickle1/work/sit/01.webp",
+     "characters/pickle1/work/sit/02.webp",
+     "characters/pickle1/work/sit/03.webp",
+     "characters/pickle1/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/pickle1/work/type/01.webp",
+     "characters/pickle1/work/type/02.webp",
+     "characters/pickle1/work/type/03.webp",
+     "characters/pickle1/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/pickle1/rest/chair/01.webp",
+     "characters/pickle1/rest/chair/02.webp",
+     "characters/pickle1/rest/chair/03.webp",
+     "characters/pickle1/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/pickle1/rest/drink/01.webp",
+     "characters/pickle1/rest/drink/02.webp",
+     "characters/pickle1/rest/drink/03.webp",
+     "characters/pickle1/rest/drink/04.webp"
+    ],
+    "rest/sofa": [
+     "characters/pickle1/rest/sofa/01.webp",
+     "characters/pickle1/rest/sofa/02.webp",
+     "characters/pickle1/rest/sofa/03.webp",
+     "characters/pickle1/rest/sofa/04.webp"
+    ],
+    "rest/talk": [
+     "characters/pickle1/rest/talk/01.webp",
+     "characters/pickle1/rest/talk/02.webp",
+     "characters/pickle1/rest/talk/03.webp",
+     "characters/pickle1/rest/talk/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/pickle1/transition/sit-down/01.webp",
+     "characters/pickle1/transition/sit-down/02.webp",
+     "characters/pickle1/transition/sit-down/03.webp",
+     "characters/pickle1/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/pickle1/transition/stand-up/01.webp",
+     "characters/pickle1/transition/stand-up/02.webp",
+     "characters/pickle1/transition/stand-up/03.webp",
+     "characters/pickle1/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/pickle1/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [],
+   "applied": true
+  },
+  "pickle2": {
+   "poses": {
+    "idle/back": [
+     "characters/pickle2/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/pickle2/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/pickle2/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/pickle2/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/pickle2/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/pickle2/walk/back/01.webp",
+     "characters/pickle2/walk/back/02.webp",
+     "characters/pickle2/walk/back/03.webp",
+     "characters/pickle2/walk/back/04.webp",
+     "characters/pickle2/walk/back/05.webp",
+     "characters/pickle2/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/pickle2/walk/front/01.webp",
+     "characters/pickle2/walk/front/02.webp",
+     "characters/pickle2/walk/front/03.webp",
+     "characters/pickle2/walk/front/04.webp",
+     "characters/pickle2/walk/front/05.webp",
+     "characters/pickle2/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/pickle2/walk/left/01.webp",
+     "characters/pickle2/walk/left/02.webp",
+     "characters/pickle2/walk/left/03.webp",
+     "characters/pickle2/walk/left/04.webp",
+     "characters/pickle2/walk/left/05.webp",
+     "characters/pickle2/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/pickle2/walk/right/01.webp",
+     "characters/pickle2/walk/right/02.webp",
+     "characters/pickle2/walk/right/03.webp",
+     "characters/pickle2/walk/right/04.webp",
+     "characters/pickle2/walk/right/05.webp",
+     "characters/pickle2/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/pickle2/work/handoff/01.webp",
+     "characters/pickle2/work/handoff/02.webp",
+     "characters/pickle2/work/handoff/03.webp",
+     "characters/pickle2/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/pickle2/work/present/01.webp",
+     "characters/pickle2/work/present/02.webp",
+     "characters/pickle2/work/present/03.webp",
+     "characters/pickle2/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/pickle2/work/read/01.webp",
+     "characters/pickle2/work/read/02.webp",
+     "characters/pickle2/work/read/03.webp",
+     "characters/pickle2/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/pickle2/work/review/01.webp",
+     "characters/pickle2/work/review/02.webp",
+     "characters/pickle2/work/review/03.webp",
+     "characters/pickle2/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/pickle2/work/sit/01.webp",
+     "characters/pickle2/work/sit/02.webp",
+     "characters/pickle2/work/sit/03.webp",
+     "characters/pickle2/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/pickle2/work/type/01.webp",
+     "characters/pickle2/work/type/02.webp",
+     "characters/pickle2/work/type/03.webp",
+     "characters/pickle2/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/pickle2/rest/chair/01.webp",
+     "characters/pickle2/rest/chair/02.webp",
+     "characters/pickle2/rest/chair/03.webp",
+     "characters/pickle2/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/pickle2/rest/drink/01.webp",
+     "characters/pickle2/rest/drink/02.webp",
+     "characters/pickle2/rest/drink/03.webp",
+     "characters/pickle2/rest/drink/04.webp"
+    ],
+    "rest/sofa": [
+     "characters/pickle2/rest/sofa/01.webp",
+     "characters/pickle2/rest/sofa/02.webp",
+     "characters/pickle2/rest/sofa/03.webp",
+     "characters/pickle2/rest/sofa/04.webp"
+    ],
+    "rest/talk": [
+     "characters/pickle2/rest/talk/01.webp",
+     "characters/pickle2/rest/talk/02.webp",
+     "characters/pickle2/rest/talk/03.webp",
+     "characters/pickle2/rest/talk/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/pickle2/transition/sit-down/01.webp",
+     "characters/pickle2/transition/sit-down/02.webp",
+     "characters/pickle2/transition/sit-down/03.webp",
+     "characters/pickle2/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/pickle2/transition/stand-up/01.webp",
+     "characters/pickle2/transition/stand-up/02.webp",
+     "characters/pickle2/transition/stand-up/03.webp",
+     "characters/pickle2/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/pickle2/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [],
+   "applied": true
+  },
+  "gemini": {
+   "poses": {
+    "idle/back": [
+     "characters/gemini/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/gemini/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/gemini/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/gemini/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/gemini/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/gemini/walk/back/01.webp",
+     "characters/gemini/walk/back/02.webp",
+     "characters/gemini/walk/back/03.webp",
+     "characters/gemini/walk/back/04.webp",
+     "characters/gemini/walk/back/05.webp",
+     "characters/gemini/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/gemini/walk/front/01.webp",
+     "characters/gemini/walk/front/02.webp",
+     "characters/gemini/walk/front/03.webp",
+     "characters/gemini/walk/front/04.webp",
+     "characters/gemini/walk/front/05.webp",
+     "characters/gemini/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/gemini/walk/left/01.webp",
+     "characters/gemini/walk/left/02.webp",
+     "characters/gemini/walk/left/03.webp",
+     "characters/gemini/walk/left/04.webp",
+     "characters/gemini/walk/left/05.webp",
+     "characters/gemini/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/gemini/walk/right/01.webp",
+     "characters/gemini/walk/right/02.webp",
+     "characters/gemini/walk/right/03.webp",
+     "characters/gemini/walk/right/04.webp",
+     "characters/gemini/walk/right/05.webp",
+     "characters/gemini/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/gemini/work/handoff/01.webp",
+     "characters/gemini/work/handoff/02.webp",
+     "characters/gemini/work/handoff/03.webp",
+     "characters/gemini/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/gemini/work/present/01.webp",
+     "characters/gemini/work/present/02.webp",
+     "characters/gemini/work/present/03.webp",
+     "characters/gemini/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/gemini/work/read/01.webp",
+     "characters/gemini/work/read/02.webp",
+     "characters/gemini/work/read/03.webp",
+     "characters/gemini/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/gemini/work/review/01.webp",
+     "characters/gemini/work/review/02.webp",
+     "characters/gemini/work/review/03.webp",
+     "characters/gemini/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/gemini/work/sit/01.webp",
+     "characters/gemini/work/sit/02.webp",
+     "characters/gemini/work/sit/03.webp",
+     "characters/gemini/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/gemini/work/type/01.webp",
+     "characters/gemini/work/type/02.webp",
+     "characters/gemini/work/type/03.webp",
+     "characters/gemini/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/gemini/rest/chair/01.webp",
+     "characters/gemini/rest/chair/02.webp",
+     "characters/gemini/rest/chair/03.webp",
+     "characters/gemini/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/gemini/rest/drink/01.webp",
+     "characters/gemini/rest/drink/02.webp",
+     "characters/gemini/rest/drink/03.webp",
+     "characters/gemini/rest/drink/04.webp"
+    ],
+    "rest/sofa": [
+     "characters/gemini/rest/sofa/01.webp",
+     "characters/gemini/rest/sofa/02.webp",
+     "characters/gemini/rest/sofa/03.webp",
+     "characters/gemini/rest/sofa/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/gemini/transition/sit-down/01.webp",
+     "characters/gemini/transition/sit-down/02.webp",
+     "characters/gemini/transition/sit-down/03.webp",
+     "characters/gemini/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/gemini/transition/stand-up/01.webp",
+     "characters/gemini/transition/stand-up/02.webp",
+     "characters/gemini/transition/stand-up/03.webp",
+     "characters/gemini/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/gemini/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/talk"
+   ],
+   "applied": false
+  },
+  "notion": {
+   "poses": {
+    "idle/back": [
+     "characters/notion/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/notion/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/notion/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/notion/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/notion/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/notion/walk/back/01.webp",
+     "characters/notion/walk/back/02.webp",
+     "characters/notion/walk/back/03.webp",
+     "characters/notion/walk/back/04.webp",
+     "characters/notion/walk/back/05.webp",
+     "characters/notion/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/notion/walk/front/01.webp",
+     "characters/notion/walk/front/02.webp",
+     "characters/notion/walk/front/03.webp",
+     "characters/notion/walk/front/04.webp",
+     "characters/notion/walk/front/05.webp",
+     "characters/notion/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/notion/walk/left/01.webp",
+     "characters/notion/walk/left/02.webp",
+     "characters/notion/walk/left/03.webp",
+     "characters/notion/walk/left/04.webp",
+     "characters/notion/walk/left/05.webp",
+     "characters/notion/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/notion/walk/right/01.webp",
+     "characters/notion/walk/right/02.webp",
+     "characters/notion/walk/right/03.webp",
+     "characters/notion/walk/right/04.webp",
+     "characters/notion/walk/right/05.webp",
+     "characters/notion/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/notion/work/handoff/01.webp",
+     "characters/notion/work/handoff/02.webp",
+     "characters/notion/work/handoff/03.webp",
+     "characters/notion/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/notion/work/present/01.webp",
+     "characters/notion/work/present/02.webp",
+     "characters/notion/work/present/03.webp",
+     "characters/notion/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/notion/work/read/01.webp",
+     "characters/notion/work/read/02.webp",
+     "characters/notion/work/read/03.webp",
+     "characters/notion/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/notion/work/review/01.webp",
+     "characters/notion/work/review/02.webp",
+     "characters/notion/work/review/03.webp",
+     "characters/notion/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/notion/work/sit/01.webp",
+     "characters/notion/work/sit/02.webp",
+     "characters/notion/work/sit/03.webp",
+     "characters/notion/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/notion/work/type/01.webp",
+     "characters/notion/work/type/02.webp",
+     "characters/notion/work/type/03.webp",
+     "characters/notion/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/notion/rest/chair/01.webp",
+     "characters/notion/rest/chair/02.webp",
+     "characters/notion/rest/chair/03.webp",
+     "characters/notion/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/notion/rest/drink/01.webp",
+     "characters/notion/rest/drink/02.webp",
+     "characters/notion/rest/drink/03.webp",
+     "characters/notion/rest/drink/04.webp"
+    ],
+    "rest/talk": [
+     "characters/notion/rest/talk/01.webp",
+     "characters/notion/rest/talk/02.webp",
+     "characters/notion/rest/talk/03.webp",
+     "characters/notion/rest/talk/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/notion/transition/sit-down/01.webp",
+     "characters/notion/transition/sit-down/02.webp",
+     "characters/notion/transition/sit-down/03.webp",
+     "characters/notion/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/notion/transition/stand-up/01.webp",
+     "characters/notion/transition/stand-up/02.webp",
+     "characters/notion/transition/stand-up/03.webp",
+     "characters/notion/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/notion/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa"
+   ],
+   "applied": false
+  }
+ },
+ "legacy_agents": {
+  "claude": "assets/characters/claude/{pose}.webp"
+ },
+ "furniture": {
+  "bar_stool": {
+   "variants": {
+    "000": {
+     "whole": "furniture/bar_stool/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      139,
+      53,
+      372,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/bar_stool/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      150,
+      71,
+      362,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "bookshelf": {
+   "variants": {
+    "000": {
+     "whole": "furniture/bookshelf/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      141,
+      70,
+      371,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/bookshelf/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      164,
+      66,
+      347,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "coffee_counter": {
+   "variants": {
+    "000": {
+     "whole": "furniture/coffee_counter/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      42,
+      111,
+      469,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/coffee_counter/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      150,
+      100,
+      362,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "coffee_table": {
+   "variants": {
+    "000": {
+     "whole": "furniture/coffee_table/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      69,
+      214,
+      443,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/coffee_table/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      130,
+      200,
+      382,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "espresso_machine": {
+   "variants": {
+    "000": {
+     "whole": "furniture/espresso_machine/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      113,
+      103,
+      398,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/espresso_machine/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      111,
+      140,
+      401,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "executive_desk": {
+   "variants": {
+    "000": {
+     "whole": "furniture/executive_desk/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      33,
+      139,
+      478,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/executive_desk/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      95,
+      97,
+      416,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "file_cabinet": {
+   "variants": {
+    "000": {
+     "whole": "furniture/file_cabinet/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      152,
+      85,
+      359,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/file_cabinet/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      157,
+      88,
+      355,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "floor_lamp": {
+   "variants": {
+    "000": {
+     "whole": "furniture/floor_lamp/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      146,
+      37,
+      365,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/floor_lamp/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      161,
+      35,
+      351,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "laptop": {
+   "variants": {
+    "000": {
+     "whole": "furniture/laptop/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      62,
+      105,
+      450,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/laptop/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      125,
+      138,
+      387,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "lounge_chair": {
+   "variants": {
+    "000": {
+     "whole": "furniture/lounge_chair/direction_000.webp",
+     "back": "occlusion/lounge_chair/direction_000_back.webp",
+     "front": "occlusion/lounge_chair/direction_000_front.webp",
+     "bbox": [
+      83,
+      116,
+      428,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/lounge_chair/direction_090.webp",
+     "back": "occlusion/lounge_chair/direction_090_back.webp",
+     "front": "occlusion/lounge_chair/direction_090_front.webp",
+     "bbox": [
+      92,
+      124,
+      419,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "meeting_chair": {
+   "variants": {
+    "000": {
+     "whole": "furniture/meeting_chair/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      140,
+      124,
+      371,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/meeting_chair/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      141,
+      128,
+      371,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "meeting_table": {
+   "variants": {
+    "000": {
+     "whole": "furniture/meeting_table/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      33,
+      146,
+      478,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/meeting_table/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      38,
+      263,
+      473,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "monitor": {
+   "variants": {
+    "000": {
+     "whole": "furniture/monitor/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      56,
+      59,
+      455,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/monitor/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      176,
+      36,
+      336,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "office_chair": {
+   "variants": {
+    "000": {
+     "whole": "furniture/office_chair/direction_000.webp",
+     "back": "occlusion/office_chair/direction_000_back.webp",
+     "front": "occlusion/office_chair/direction_000_front.webp",
+     "bbox": [
+      136,
+      116,
+      375,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/office_chair/direction_090.webp",
+     "back": "occlusion/office_chair/direction_090_back.webp",
+     "front": "occlusion/office_chair/direction_090_front.webp",
+     "bbox": [
+      134,
+      119,
+      378,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "partition": {
+   "variants": {
+    "000": {
+     "whole": "furniture/partition/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      103,
+      98,
+      409,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/partition/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      118,
+      108,
+      394,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "plant": {
+   "variants": {
+    "000": {
+     "whole": "furniture/plant/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      155,
+      240,
+      357,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/plant/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      146,
+      224,
+      366,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "printer": {
+   "variants": {
+    "000": {
+     "whole": "furniture/printer/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      77,
+      169,
+      435,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/printer/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      100,
+      195,
+      411,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "round_table": {
+   "variants": {
+    "000": {
+     "whole": "furniture/round_table/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      137,
+      190,
+      374,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": null,
+     "back": null,
+     "front": null,
+     "bbox": null,
+     "anchor": null,
+     "missing": true
+    }
+   },
+   "missing": [
+    "090"
+   ]
+  },
+  "server_rack": {
+   "variants": {
+    "000": {
+     "whole": "furniture/server_rack/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      168,
+      61,
+      344,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/server_rack/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      166,
+      73,
+      346,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "sofa_three": {
+   "variants": {
+    "000": {
+     "whole": "furniture/sofa_three/direction_000.webp",
+     "back": "occlusion/sofa_three/direction_000_back.webp",
+     "front": "occlusion/sofa_three/direction_000_front.webp",
+     "bbox": [
+      26,
+      235,
+      486,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/sofa_three/direction_090.webp",
+     "back": "occlusion/sofa_three/direction_090_back.webp",
+     "front": "occlusion/sofa_three/direction_090_front.webp",
+     "bbox": [
+      152,
+      124,
+      360,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "sofa_two": {
+   "variants": {
+    "000": {
+     "whole": "furniture/sofa_two/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      33,
+      106,
+      478,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/sofa_two/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      129,
+      112,
+      382,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "standing_desk": {
+   "variants": {
+    "000": {
+     "whole": "furniture/standing_desk/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      42,
+      122,
+      469,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/standing_desk/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      132,
+      115,
+      380,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "whiteboard": {
+   "variants": {
+    "000": {
+     "whole": "furniture/whiteboard/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      99,
+      35,
+      413,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/whiteboard/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      118,
+      46,
+      394,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  },
+  "work_desk": {
+   "variants": {
+    "000": {
+     "whole": "furniture/work_desk/direction_000.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      50,
+      153,
+      462,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    },
+    "090": {
+     "whole": "furniture/work_desk/direction_090.webp",
+     "back": null,
+     "front": null,
+     "bbox": [
+      120,
+      123,
+      391,
+      480
+     ],
+     "anchor": [
+      256,
+      480
+     ]
+    }
+   },
+   "missing": []
+  }
+ },
+ "furniture_seat_anchors": {
+  "lounge_chair": {
+   "000": [
+    [
+     [
+      276,
+      319
+     ]
+    ]
+   ],
+   "090": [
+    [
+     [
+      230,
+      293
+     ]
+    ]
+   ]
+  },
+  "office_chair": {
+   "000": [
+    [
+     [
+      278,
+      304
+     ]
+    ]
+   ],
+   "090": [
+    [
+     [
+      247,
+      286
+     ]
+    ]
+   ]
+  },
+  "sofa_three": {
+   "000": [
+    [
+     [
+      127,
+      355
+     ],
+     [
+      255,
+      355
+     ],
+     [
+      384,
+      355
+     ]
+    ]
+   ],
+   "090": [
+    [
+     [
+      230,
+      213
+     ],
+     [
+      226,
+      273
+     ],
+     [
+      223,
+      325
+     ]
+    ]
+   ]
+  }
+ },
+ "ui": {
+  "state": {
+   "assigned": "ui/state/assigned.webp",
+   "blocked": "ui/state/blocked.webp",
+   "done": "ui/state/done.webp",
+   "idle": "ui/state/idle.webp",
+   "meeting": "ui/state/meeting.webp",
+   "offline": "ui/state/offline.webp",
+   "rest": "ui/state/rest.webp",
+   "review": "ui/state/review.webp",
+   "working": "ui/state/working.webp"
+  }
+ },
+ "floors": {
+  "1f": {
+   "day": "floors/1f_day.webp",
+   "night": "floors/1f_night.webp"
+  },
+  "2f": {
+   "day": "floors/2f_day.webp",
+   "night": "floors/2f_night.webp"
+  },
+  "3f": {
+   "day": "floors/3f_day.webp",
+   "night": "floors/3f_night.webp"
+  }
+ },
+ "applied": {
+  "files": 534,
+  "bytes": 14693016,
+  "source_bytes": 89422017,
+  "ratio": 0.1643
+ }
+}

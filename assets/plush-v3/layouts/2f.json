@@ -1,0 +1,969 @@
+{
+ "id": "2f",
+ "label": "2F 기술혁신본부",
+ "title": "2F 기술혁신본부",
+ "zones": [
+  {
+   "id": "system",
+   "label": "시스템실"
+  },
+  {
+   "id": "qa",
+   "label": "QA검수실"
+  },
+  {
+   "id": "dev",
+   "label": "기술개발실"
+  },
+  {
+   "id": "meeting",
+   "label": "협업 회의실"
+  },
+  {
+   "id": "lounge",
+   "label": "라운지"
+  }
+ ],
+ "objects": [
+  {
+   "id": "2f.rack.1",
+   "asset": "server_rack",
+   "direction": "000",
+   "x": 0.15,
+   "groundY": 0.27,
+   "height": 0.22,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.rack.2",
+   "asset": "server_rack",
+   "direction": "000",
+   "x": 0.205,
+   "groundY": 0.265,
+   "height": 0.22,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.rack.3",
+   "asset": "server_rack",
+   "direction": "090",
+   "x": 0.245,
+   "groundY": 0.238,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.sys.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.3,
+   "groundY": 0.352,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "2f.sys",
+     "anchorX": 0.3037,
+     "anchorY": 0.3566,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.sys.desk",
+   "asset": "standing_desk",
+   "direction": "000",
+   "x": 0.3,
+   "groundY": 0.325,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.sys.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.3,
+   "groundY": 0.3,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.sys.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.36,
+   "groundY": 0.3,
+   "height": 0.2,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.meet.table",
+   "asset": "meeting_table",
+   "direction": "000",
+   "x": 0.5,
+   "groundY": 0.558,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.meet.c1",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.442,
+   "groundY": 0.52,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "2f.meet.1",
+     "anchorX": 0.442,
+     "anchorY": 0.5226,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.meet.c2",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.5,
+   "groundY": 0.508,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "2f.meet.2",
+     "anchorX": 0.5,
+     "anchorY": 0.5106,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.meet.c3",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.558,
+   "groundY": 0.52,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "2f.meet.3",
+     "anchorX": 0.558,
+     "anchorY": 0.5226,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.meet.c4",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.47,
+   "groundY": 0.598,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "2f.meet.4",
+     "anchorX": 0.47,
+     "anchorY": 0.6006,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.meet.c5",
+   "asset": "meeting_chair",
+   "direction": "000",
+   "x": 0.54,
+   "groundY": 0.598,
+   "height": 0.13,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "2f.meet.5",
+     "anchorX": 0.54,
+     "anchorY": 0.6006,
+     "kind": "meeting"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.meet.whiteboard",
+   "asset": "whiteboard",
+   "direction": "090",
+   "x": 0.404,
+   "groundY": 0.5,
+   "height": 0.21,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.qa.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.762,
+   "groundY": 0.352,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "2f.qa",
+     "anchorX": 0.7657,
+     "anchorY": 0.3566,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.qa.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.762,
+   "groundY": 0.325,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.qa.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.762,
+   "groundY": 0.3,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.qa.printer",
+   "asset": "printer",
+   "direction": "000",
+   "x": 0.845,
+   "groundY": 0.29,
+   "height": 0.135,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.chair.1",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.64,
+   "groundY": 0.6,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "2f.dev",
+     "anchorX": 0.6437,
+     "anchorY": 0.6047,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.dev.desk.1",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.64,
+   "groundY": 0.573,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.monitor.1",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.64,
+   "groundY": 0.548,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.chair.2",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.72,
+   "groundY": 0.605,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "2f.dev.2",
+     "anchorX": 0.7237,
+     "anchorY": 0.6097,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.dev.desk.2",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.72,
+   "groundY": 0.578,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.laptop.2",
+   "asset": "laptop",
+   "direction": "000",
+   "x": 0.72,
+   "groundY": 0.553,
+   "height": 0.075,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.chair.3",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.8,
+   "groundY": 0.6,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "2f.dev.3",
+     "anchorX": 0.8037,
+     "anchorY": 0.6047,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "2f.dev.desk.3",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.8,
+   "groundY": 0.573,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.monitor.3",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.8,
+   "groundY": 0.548,
+   "height": 0.105,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.dev.whiteboard",
+   "asset": "whiteboard",
+   "direction": "000",
+   "x": 0.878,
+   "groundY": 0.3,
+   "height": 0.22,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.lounge.sofa",
+   "asset": "sofa_two",
+   "direction": "000",
+   "x": 0.322,
+   "groundY": 0.636,
+   "height": 0.185,
+   "mode": "whole",
+   "seats": [
+    {
+     "id": "2f.rest.1",
+     "anchorX": 0.3001,
+     "anchorY": 0.6397,
+     "kind": "rest"
+    },
+    {
+     "id": "2f.rest.2",
+     "anchorX": 0.3439,
+     "anchorY": 0.6397,
+     "kind": "rest"
+    }
+   ],
+   "note": " split 파츠 없음 → whole"
+  },
+  {
+   "id": "2f.lounge.table",
+   "asset": "coffee_table",
+   "direction": "000",
+   "x": 0.322,
+   "groundY": 0.666,
+   "height": 0.12,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "2f.lounge.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.252,
+   "groundY": 0.626,
+   "height": 0.19,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  }
+ ],
+ "seats": [
+  {
+   "id": "2f.sys",
+   "zone": "sys",
+   "kind": "desk",
+   "groundX": 0.3037,
+   "groundY": 0.3566,
+   "anchorX": 0.3037,
+   "anchorY": 0.3566,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "시스템실 · 데스크",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "pickle1",
+   "walkNode": "sysSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.sys.chair",
+   "behind": false
+  },
+  {
+   "id": "2f.qa",
+   "zone": "qa",
+   "kind": "desk",
+   "groundX": 0.7657,
+   "groundY": 0.3566,
+   "anchorX": 0.7657,
+   "anchorY": 0.3566,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "QA검수실 · 데스크",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "pickle2",
+   "walkNode": "qaSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.qa.chair",
+   "behind": false
+  },
+  {
+   "id": "2f.dev",
+   "zone": "dev",
+   "kind": "desk",
+   "groundX": 0.6437,
+   "groundY": 0.6047,
+   "anchorX": 0.6437,
+   "anchorY": 0.6047,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "기술개발실 · 데스크 A",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": "claude",
+   "walkNode": "devSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.dev.chair.1",
+   "behind": false
+  },
+  {
+   "id": "2f.dev.2",
+   "zone": "dev",
+   "kind": "desk",
+   "groundX": 0.7237,
+   "groundY": 0.6097,
+   "anchorX": 0.7237,
+   "anchorY": 0.6097,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "기술개발실 · 데스크 B",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": null,
+   "walkNode": "devSeat2",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.dev.chair.2",
+   "behind": false
+  },
+  {
+   "id": "2f.dev.3",
+   "zone": "dev",
+   "kind": "desk",
+   "groundX": 0.8037,
+   "groundY": 0.6047,
+   "anchorX": 0.8037,
+   "anchorY": 0.6047,
+   "height": 0.1364,
+   "facing": "front",
+   "label": "기술개발실 · 데스크 C",
+   "poses": {
+    "working": "work/type",
+    "idle": "work/sit",
+    "meeting": "work/present",
+    "rest": "work/sit"
+   },
+   "owner": null,
+   "walkNode": "devSeat3",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.dev.chair.3",
+   "behind": false
+  },
+  {
+   "id": "2f.meet.1",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.442,
+   "groundY": 0.5226,
+   "anchorX": 0.442,
+   "anchorY": 0.5226,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "2F 회의 A",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.meet.c1",
+   "behind": false
+  },
+  {
+   "id": "2f.meet.2",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.5,
+   "groundY": 0.5106,
+   "anchorX": 0.5,
+   "anchorY": 0.5106,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "2F 회의 B",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.meet.c2",
+   "behind": false
+  },
+  {
+   "id": "2f.meet.3",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.558,
+   "groundY": 0.5226,
+   "anchorX": 0.558,
+   "anchorY": 0.5226,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "2F 회의 C",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.meet.c3",
+   "behind": false
+  },
+  {
+   "id": "2f.meet.4",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.47,
+   "groundY": 0.6006,
+   "anchorX": 0.47,
+   "anchorY": 0.6006,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "2F 회의 D",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.meet.c4",
+   "behind": false
+  },
+  {
+   "id": "2f.meet.5",
+   "zone": "meet",
+   "kind": "meeting",
+   "groundX": 0.54,
+   "groundY": 0.6006,
+   "anchorX": 0.54,
+   "anchorY": 0.6006,
+   "height": 0.1144,
+   "facing": "front",
+   "label": "2F 회의 E",
+   "poses": {
+    "working": "rest/talk",
+    "idle": "rest/talk",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "meetSeat",
+   "front": true,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.meet.c5",
+   "behind": false
+  },
+  {
+   "id": "2f.rest.1",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.3001,
+   "groundY": 0.6397,
+   "anchorX": 0.3001,
+   "anchorY": 0.6397,
+   "height": 0.1628,
+   "facing": "front",
+   "label": "2F 라운지",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.lounge.sofa",
+   "behind": false
+  },
+  {
+   "id": "2f.rest.2",
+   "zone": "lounge",
+   "kind": "rest",
+   "groundX": 0.3439,
+   "groundY": 0.6397,
+   "anchorX": 0.3439,
+   "anchorY": 0.6397,
+   "height": 0.1628,
+   "facing": "front",
+   "label": "2F 라운지",
+   "poses": {
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
+    "meeting": "rest/talk",
+    "rest": "rest/sofa"
+   },
+   "owner": null,
+   "walkNode": "lounge",
+   "front": false,
+   "tagDx": 0,
+   "tagDy": 0,
+   "object": "2f.lounge.sofa",
+   "behind": false
+  }
+ ],
+ "waypoints": {
+  "nodes": [
+   {
+    "id": "door",
+    "x": 0.485,
+    "y": 0.76
+   },
+   {
+    "id": "hallFront",
+    "x": 0.485,
+    "y": 0.655
+   },
+   {
+    "id": "hall",
+    "x": 0.47,
+    "y": 0.575
+   },
+   {
+    "id": "sysFront",
+    "x": 0.3,
+    "y": 0.44
+   },
+   {
+    "id": "sysSeat",
+    "x": 0.3,
+    "y": 0.372
+   },
+   {
+    "id": "qaFront",
+    "x": 0.7,
+    "y": 0.44
+   },
+   {
+    "id": "qaSeat",
+    "x": 0.762,
+    "y": 0.372
+   },
+   {
+    "id": "devSeat",
+    "x": 0.64,
+    "y": 0.64
+   },
+   {
+    "id": "devSeat2",
+    "x": 0.72,
+    "y": 0.645
+   },
+   {
+    "id": "devSeat3",
+    "x": 0.8,
+    "y": 0.64
+   },
+   {
+    "id": "meetRoom",
+    "x": 0.5,
+    "y": 0.65
+   },
+   {
+    "id": "meetSeat",
+    "x": 0.5,
+    "y": 0.54
+   },
+   {
+    "id": "lounge",
+    "x": 0.322,
+    "y": 0.69
+   }
+  ],
+  "edges": [
+   [
+    "door",
+    "hallFront"
+   ],
+   [
+    "hallFront",
+    "hall"
+   ],
+   [
+    "hall",
+    "sysFront"
+   ],
+   [
+    "sysFront",
+    "sysSeat"
+   ],
+   [
+    "hall",
+    "qaFront"
+   ],
+   [
+    "qaFront",
+    "qaSeat"
+   ],
+   [
+    "hall",
+    "meetRoom"
+   ],
+   [
+    "meetRoom",
+    "meetSeat"
+   ],
+   [
+    "hallFront",
+    "devSeat"
+   ],
+   [
+    "devSeat",
+    "devSeat2"
+   ],
+   [
+    "devSeat2",
+    "devSeat3"
+   ],
+   [
+    "hallFront",
+    "lounge"
+   ],
+   [
+    "meetRoom",
+    "devSeat2"
+   ]
+  ]
+ },
+ "roleSeats": [
+  {
+   "role": "pickle1.infra",
+   "parent": "pickle1",
+   "x": 0.18,
+   "y": 0.32,
+   "height": 0.13
+  },
+  {
+   "role": "pickle1.security",
+   "parent": "pickle1",
+   "x": 0.24,
+   "y": 0.31,
+   "height": 0.13
+  },
+  {
+   "role": "pickle1.deploy",
+   "parent": "pickle1",
+   "x": 0.33,
+   "y": 0.38,
+   "height": 0.13
+  },
+  {
+   "role": "pickle2.qa",
+   "parent": "pickle2",
+   "x": 0.7,
+   "y": 0.38,
+   "height": 0.13
+  },
+  {
+   "role": "pickle2.schedule",
+   "parent": "pickle2",
+   "x": 0.845,
+   "y": 0.36,
+   "height": 0.13
+  },
+  {
+   "role": "pickle2.life",
+   "parent": "pickle2",
+   "x": 0.83,
+   "y": 0.43,
+   "height": 0.13
+  }
+ ],
+ "pins": [
+  {
+   "id": "2f.system",
+   "label": "시스템실",
+   "icon": "🖥️",
+   "x": 0.255,
+   "y": 0.93,
+   "target": {
+    "focus": "pickle1"
+   }
+  },
+  {
+   "id": "2f.qa",
+   "label": "QA검수",
+   "icon": "🔍",
+   "x": 0.5,
+   "y": 0.93,
+   "target": {
+    "focus": "pickle2"
+   }
+  },
+  {
+   "id": "2f.dev",
+   "label": "기술개발",
+   "icon": "🛠️",
+   "x": 0.745,
+   "y": 0.93,
+   "target": {
+    "focus": "claude"
+   }
+  }
+ ],
+ "imageSize": {
+  "w": 1672,
+  "h": 941
+ },
+ "backgrounds": {
+  "day": "assets/plush-v3/floors/2f_day.webp",
+  "night": "assets/plush-v3/floors/2f_night.webp"
+ },
+ "obstacles": [],
+ "_schema": "jh-hq.plush-layout/1 (objects = L2 furniture instances)",
+ "meetFocus": false,
+ "entry": {
+  "x": 0.47,
+  "y": 0.44
+ }
+}

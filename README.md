@@ -17,6 +17,8 @@
 - **AWS 비서실 서버(`/api/*`) 직접 연동** — `office_api` 모드 (5초 폴링 · 탭 숨김 시 일시정지, x-api-key)
 - 비교용 **Supabase / Firebase RTDB** 어댑터 유지
 - 외부 AI 연동용 **`openapi.json`** — AWS 서버 실경로 기준(ChatGPT Custom GPT Actions · Claude tool use)
+- **V3.0 플뤄시 장면(스테이징 `v3/plush-integration`)** — 노션 ZIP 03 후보 중 534개를 WebP로 반영한 빈 층 배경 + 독립 가구 + 캐릭터 프레임 합성.
+  `docs/v3-layered-office.md`의 L0~L4 규칙(가구 뒤→착석 캐릭터→가구 앞)으로 그리며, `?office=legacy`로 기존 화면과 비교할 수 있습니다 (→ `docs/v3-plush-integration.md`)
 
 ![회의 소집](docs/preview-meeting.png)
 
@@ -35,6 +37,7 @@ jh-hq/
 ├── js/
 │   ├── db.js           # 저장소 어댑터 (LocalStorage · AWS 비서실 서버 · Supabase · Firebase)
 │   ├── hq-engine.js    # 장면 엔진 (레이아웃·카메라 fit·좌석·가림·상태머신·rAF 이동·diff·낮/야경·대회의실 확대)
+│   ├── plush-office-v3.js # V3.0 플뤄시 자산 어댑터 (포즈 매핑·프레임 시퀀스·L2 가구 스트림·모션 모드)
 │   ├── org.js          # 조직도 (실제 계정 6 + 대표 / 가상 역할 18 / 연결대기 배지·자동 배정 차단)
 │   ├── ledger.js       # 결재함·보고함·자료실 (서버 /api/reports ↔ office/workspace 카탈로그 ↔ 로컬 기록)
 │   ├── quota.js        # /api/state.quotas 실측 표시 (실측·오래된 값·미수신·미지원 구분)

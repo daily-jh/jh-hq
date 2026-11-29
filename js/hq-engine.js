@@ -56,6 +56,8 @@
   var fgEntries = [];
   var labelNodes = [];
   var chipRaf = 0;
+  /* V3.0 플뤄시 레이어 — 카탈로그가 로드되면 켜진다(`?office=legacy` 로 끌 수 있다) */
+  var PLUSH = { on: false, base: 'assets/plush-v3/', layouts: 'assets/plush-v3/layouts/', objects: 0 };
 
   /* 역할 분신 — 상위 계정에 종속된 전문 역할(독립 토큰·병렬 실행 아님).
      진행 중 업무가 걸리지 않았을 때도 '지금 맡은 역할의 대기/모니터링'을 구체적으로 보여 준다. */
@@ -133,7 +135,15 @@
   function isMobile() {
     try { return window.matchMedia(MOBILE_MQ).matches; } catch (e) { return false; }
   }
-  function spriteUrl(agent, pose) { return 'assets/characters/' + agent + '/' + pose + '.webp'; }
+  function spriteUrl(agent, pose) {
+    /* V3.0 플뤄시 아트: 카탈로그에 있으면 새 프레임, 없으면(Claude) 기존 원화 */
+    if (PLUSH.on && window.HQPlushOffice) {
+      var sp = window.HQPlushOffice.sprite(agent, pose, 0);
+      if (sp) return sp.url;
+      return 'assets/characters/' + agent + '/' + window.HQPlushOffice.legacyPose(pose) + '.webp';
+    }
+    return 'assets/characters/' + agent + '/' + pose + '.webp';
+  }
   function poseFor(agent, seat, kind) {
     var map = seat && seat.poses ? seat.poses : null;
     var p = map && (map[kind] || map.idle);
@@ -197,6 +207,15 @@
       S.meetFocusUser = !S.meetFocus;
       updateMeetingFocus();
     });
+    /* 모션 토글 — 자동 → 저모션 → 모션 끔 (V3.0 프레임 시퀀스와 CSS 미세 동작에 함께 적용) */
+    D.motionBtn = el('button', 'hq-motion', D.tools);
+    D.motionBtn.type = 'button';
+    D.motionBtn.setAttribute('aria-label', '모션 설정 — 자동, 저모션, 모션 끔 순서로 바뀝니다');
+    D.motionBtn.addEventListener('click', function () {
+      var next = HQPlushOffice.mode() === 'auto' ? 'low' : (HQPlushOffice.mode() === 'low' ? 'off' : 'auto');
+      applyMotionMode(next);
+      announce(next === 'off' ? '모션 끔' : next === 'low' ? '저모션' : '모션 자동');
+    });
     D.clock = el('span', 'hq-tools__clock', D.tools);
 
     D.stage = el('div', 'hq-stage', D.root);
@@ -213,6 +232,8 @@
     D.roles = el('div', 'hq-roles', D.frame);
     D.actors = el('div', 'hq-actors', D.frame);
     D.actors.id = 'hqActors';
+    /* L2 가구 레이어 — 캐릭터와 같은 깊이 스트림에서 groundY 로 정렬한다(별도 레이어 아님) */
+    D.objects = el('div', 'hq-objects', D.actors);
     D.fg = el('div', 'hq-fg-layer', D.frame);
     /* 퀵 핀 — 사옥/층 위 주요 구역 바로가기(알약형 + 실제 카운트 빨간 점) */
     D.pins = el('div', 'hq-pins', D.frame);
@@ -246,12 +267,55 @@
     if (D.live) D.live.textContent = text;
   }
 
+  /* ── 모션 설정 (자동 · 저모션 · 끔) ── */
+  function applyMotionMode(mode) {
+    if (!window.HQPlushOffice) return;
+    window.HQPlushOffice.setMode(mode);
+    if (D.root) D.root.dataset.motion = mode;
+    if (D.motionBtn) {
+      D.motionBtn.textContent = mode === 'off' ? '⏸ 모션 끔' : mode === 'low' ? '🐢 저모션' : '🎞 모션 자동';
+      D.motionBtn.classList.toggle('is-on', mode !== 'auto');
+      D.motionBtn.setAttribute('aria-pressed', String(mode !== 'auto'));
+      D.motionBtn.title = mode === 'off' ? '모든 움직임을 멈췄습니다 — 눌러서 자동으로'
+        : mode === 'low' ? '이동만 유지하고 프레임 반복을 멈춥니다 — 눌러서 끔'
+          : '걷기·타이핑 프레임을 재생합니다 — 눌러서 저모션';
+    }
+    try { localStorage.setItem('hq-motion', mode); } catch (e) {}
+    A.forEach(function (a) { if (a.curPose) refreshPoseFrame(a, true); });
+  }
+
+  /* ── L2 가구 레이어: layout.objects → 가구 인스턴스(whole 또는 back/front) ── */
+  function renderObjects(L) {
+    if (!D.objects) return;
+    D.objects.textContent = '';
+    PLUSH.objects = 0;
+    if (!PLUSH.on || !window.HQPlushOffice || !L || !L.objects) return;
+    var stream = window.HQPlushOffice.buildStream(L);
+    stream.forEach(function (it) {
+      if (it.kind !== 'furniture') return;
+      var d = el('div', 'hq-obj', D.objects);
+      d.dataset.object = it.id;
+      d.dataset.part = it.part || '';
+      d.style.left = pct(it.x);
+      d.style.top = pct(it.y);
+      d.style.setProperty('--h', String(it.h));
+      d.style.zIndex = String(it.z);
+      var img = el('img', 'hq-obj__img', d);
+      img.alt = '';
+      img.draggable = false;
+      img.decoding = 'async';
+      img.src = it.src;
+      PLUSH.objects++;
+    });
+  }
+
   function applyLayout(floorId) {
     var L = S.layouts[floorId];
     if (!L) return;
     D.frame.style.setProperty('--ar', (L.imageSize.w / L.imageSize.h).toFixed(5));
     D.bgDay.src = L.backgrounds.day;
     D.bgNight.src = L.backgrounds.night;
+    renderObjects(L);
     D.stage.dataset.floor = floorId;
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on = b.dataset.floor === floorId;
@@ -803,7 +867,10 @@
   function updateMeetingFocus() {
     if (!D.frame || !D.stage) return;
     var on = false;
-    if (S.floor === '3f') {
+    var L3 = S.layouts['3f'];
+    /* 플뤄시 3F는 대회의실이 화면 안에 충분히 크게 그려져 확대가 필요 없다(layout.meetFocus=false) */
+    var allowFocus = !(L3 && L3.meetFocus === false);
+    if (S.floor === '3f' && allowFocus) {
       on = S.meetFocusUser === null ? meetingCount() >= 3 : !!S.meetFocusUser;
     }
     var was = S.meetFocus;
@@ -1067,9 +1134,15 @@
     if (a.node.parentNode !== want) want.appendChild(a.node);
   }
 
+  function nowMs() {
+    try { return window.performance && performance.now ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
+  }
   function setPose(a, pose) {
     if (a.curPose === pose) return;
     a.curPose = pose;
+    a.poseStart = nowMs();
+    a.frame = 0;
+    a.plush = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.resolve(a.id, pose) : null;
     if (AGENTS[a.id]) {
       a.img.src = spriteUrl(a.id, pose);
       a.img.hidden = false;
@@ -1079,10 +1152,28 @@
       a.node.classList.add('is-fallback');
     }
   }
+  /** 프레임 시퀀스가 있는 포즈만 시간에 따라 그림을 바꿉니다(저모션·끔에서는 1프레임 고정) */
+  function refreshPoseFrame(a, force) {
+    if (!a.plush || !a.plush.seq || a.plush.seq.length < 2 || !window.HQPlushOffice) return;
+    var idx = window.HQPlushOffice.frameIndex(a.plush, nowMs() - (a.poseStart || 0));
+    if (idx === a.frame && !force) return;
+    a.frame = idx;
+    if (a.img && !a.img.hidden) a.img.src = a.plush.seq[idx];
+  }
+  /** L2 깊이 — 앉아 있으면 소속 가구의 back/front 사이, 이동 중이면 지금 groundY */
+  function actorZ(a, y) {
+    if (!PLUSH.on || !window.HQPlushOffice) return '';
+    if (a.cur && a.cur.seatId && S.layouts[a.cur.floor]) {
+      var z = window.HQPlushOffice.seatZ(S.layouts[a.cur.floor], a.cur.seatId);
+      if (z != null) return z;
+    }
+    return window.HQPlushOffice.zFor(y, 5);
+  }
   function setPos(a, x, y) {
     a.pos = { x: x, y: y };
     a.node.style.left = pct(x);
     a.node.style.top = pct(y);
+    if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, y));
   }
   function setFlip(a, flip) {
     if (a.walkFlip === flip) return;
@@ -1100,7 +1191,8 @@
     a.queue = [];
     if (a.cur.floor !== d.floor) {
       var L0 = S.layouts[d.floor];
-      var entry = nearestNode(L0, { x: 0.12, y: 0.62 }) || { x: 0.12, y: 0.62 };
+      /* 포털 진입점: 레이아웃이 정한 엘리베이터/현관(entry)을 우선한다 */
+      var entry = (L0 && L0.entry) ? L0.entry : (nearestNode(L0, { x: 0.12, y: 0.62 }) || { x: 0.12, y: 0.62 });
       setPos(a, entry.x, entry.y);
       a.cur = { floor: d.floor, seatId: null, state: 'idle' };
       a.seated = false;
@@ -1237,6 +1329,7 @@
     if (!dt) return;
     A.forEach(function (a) {
       if (a.queue.length) stepActor(a, dt);
+      if (a.plush && a.plush.seq && a.plush.seq.length > 1) refreshPoseFrame(a);
       if (a.pulseTimer > 0) {
         a.pulseTimer -= dt * 1000;
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
@@ -1567,6 +1660,9 @@
     D.root.classList.add('hq-scene');
     D.root.textContent = '';
     buildStage();
+    var savedMode = 'auto';
+    try { savedMode = localStorage.getItem('hq-motion') || 'auto'; } catch (e) {}
+    applyMotionMode(savedMode);
     try {
       var f = localStorage.getItem('hq-floor');
       if (f && FLOORS.indexOf(f) >= 0) S.floor = f;
@@ -1582,10 +1678,23 @@
       STAND_MS = 60;
     }
 
+    var jobs = [];
+    var base = opts.plushBase || PLUSH.base;
+    var usePlush = opts.plush !== false && !/[?&]office=legacy/.test(location.search) && !!(window.HQPlushOffice);
+    /* 카탈로그를 먼저 읽고 성공해야 플뤄시 레이아웃을 쓴다(순서 보장). 실패하면 기존 main 그대로. */
+    var pre = usePlush
+      ? window.HQPlushOffice.load(base).then(function () { PLUSH.on = true; })
+        .catch(function (e) { PLUSH.on = false; console.warn('[HQ] plush catalogue unavailable', e); })
+      : Promise.resolve();
     var loads = FLOORS.map(function (f) {
-      return fetch('assets/layouts/' + f + '.json', { cache: 'no-cache' })
-        .then(function (r) { if (!r.ok) throw new Error('layout ' + f + ' ' + r.status); return r.json(); })
-        .then(function (doc) { S.layouts[f] = doc; });
+      return pre.then(function () {
+        var url = (PLUSH.on && f !== 'building')
+          ? PLUSH.layouts + f + '.json'
+          : 'assets/layouts/' + f + '.json';
+        return fetch(url, { cache: 'no-cache' })
+          .then(function (r) { if (!r.ok) throw new Error('layout ' + f + ' ' + r.status); return r.json(); })
+          .then(function (doc) { S.layouts[f] = doc; });
+      });
     });
     /* 편제(역할 분신)는 레이아웃과 별도로 읽는다 — 실패해도 장면은 그대로 뜨게 한다 */
     var rosterLoad = fetch('assets/org/roster.json', { cache: 'no-cache' })
@@ -1667,6 +1776,15 @@
     },
     getFloor: function () { return S.floor; },
     getMood: function () { return S.effectiveMood; },
+    plush: function () {
+      return {
+        on: PLUSH.on,
+        mode: window.HQPlushOffice ? window.HQPlushOffice.mode() : 'auto',
+        motion: window.HQPlushOffice ? window.HQPlushOffice.motionLevel() : 'off',
+        objects: PLUSH.objects,
+        base: PLUSH.base
+      };
+    },
     setMeetFocus: function (v) { S.meetFocusUser = v; updateMeetingFocus(); },
     getMeetFocus: function () { return S.meetFocus; },
     seatsOf: function (floorId) { return (S.layouts[floorId] || {}).seats || []; },
