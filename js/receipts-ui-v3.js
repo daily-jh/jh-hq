@@ -3,10 +3,11 @@
 'use strict';
 function textNode(parent,tag,txt){var n=document.createElement(tag);n.textContent=txt;parent.appendChild(n);return n;}
 function explicitReplies(message,messages){
- var id=String(message.id), re=new RegExp('^\\s*\\[ACK\\s+#'+id+'\\]','i');
- var map=new Map();
+ var id=String(message.id);
+ if(!/^\d+$/.test(id)||!Number.isFinite(Date.parse(message.at)))return [];
+ var re=new RegExp('^\\s*\\[(?:ACK|업무 확인)\\s+#'+id+'\\]','i'),map=new Map();
  (messages||[]).forEach(function(m){
-   if(/^\d+$/.test(String(m.id))&&m.authorId!==message.authorId&&m.authorId!=='system'&&Date.parse(m.at)>=Date.parse(message.at)&&re.test(String(m.text||'')))map.set(m.authorId,m);
+   if(m&&/^\d+$/.test(String(m.id))&&m.authorId&&m.authorId!==message.authorId&&m.authorId!=='system'&&m.room===message.room&&Date.parse(m.at)>=Date.parse(message.at)&&re.test(String(m.text||'')))map.set(m.authorId,m);
  });
  return Array.from(map.values());
 }
@@ -79,7 +80,7 @@ function attachActions(box,msg,d){
      var own=normalizeRows(msg,fresh).find(r=>r.recipient===identity.actor);
      if(!own||!own.confirmed||(action==='accept'&&own.state!=='accepted')||(action==='reject'&&own.state!=='rejected'))throw Error('저장 확인 실패');
      renderVerified(box,msg,fresh);attachActions(box,msg,fresh);
-    }).catch(function(){feedback.textContent='저장 여부 미확인 · 동일 요청 재조회/재시도 가능';buttons.forEach(x=>x.disabled=false)});
+    }).catch(function(){feedback.textContent='저장 여부를 확인하지 못했습니다. 확인 내역을 닫았다 다시 열어 저장 결과를 확인해 주세요.';buttons.forEach(x=>x.disabled=false)});
    });
   });
  }).catch(function(){if(box.isConnected)textNode(box,'small','개별 인증이 확인되지 않아 회신 버튼을 표시하지 않습니다.')});
