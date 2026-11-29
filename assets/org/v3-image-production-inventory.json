@@ -1,5 +1,5 @@
 {
-  "version": "3.0-production-count-proposal",
+  "version": "3.0-layered-production-count-proposal",
   "scope": {
     "existing_active_designs": [
       "jihun",
@@ -57,19 +57,16 @@
   ],
   "shared": [
     {
-      "type": "floor backgrounds day/night 3×2 plus building day/night",
+      "type": "empty floor shells day/night 3×2 plus composed building previews day/night",
       "files": 8
     },
     {
-      "type": "separate furniture and props",
-      "files": 24
+      "type": "independent furniture and props; 24 types × 2 assumed orientations, whole OR complementary front/back",
+      "min_files": 48,
+      "max_files": 96
     },
     {
-      "type": "foreground occlusion masks provisional",
-      "files": 12
-    },
-    {
-      "type": "rank badge artwork",
+      "type": "rank badges",
       "files": 7
     },
     {
@@ -85,11 +82,31 @@
     "character_designs": 12,
     "source_files_per_character": 18,
     "individual_files_per_character": 78,
-    "shared_files": 72,
-    "source_package_target": 288,
-    "individual_runtime_target": 1008,
-    "phase1_core_runtime": 540,
-    "phase2_candidate_runtime": 468
+    "character_source_target": 216,
+    "character_runtime_target": 936,
+    "shared_files_range": [
+      84,
+      132
+    ],
+    "source_package_target_range": [
+      300,
+      348
+    ],
+    "individual_runtime_target_range": [
+      1020,
+      1068
+    ],
+    "phase1_core_runtime_range": [
+      552,
+      600
+    ],
+    "phase2_candidate_runtime": 468,
+    "prior_estimate": {
+      "source": 288,
+      "runtime": 1008,
+      "superseded": true
+    },
+    "note": "Planning range only; exact orientation, shell occlusion and reuse count after layout/art review. Whole and split variants are alternatives, not simultaneously rendered."
   },
   "reuse": {
     "verified_existing_pose_paths": 15,
@@ -104,6 +121,7 @@
     "Prior overview boards are concept art, not final character identity or production asset. Representative is Golden Retriever, not rabbit.",
     "Separate background, furniture, occlusion, character; no text or baked staff in floor background.",
     "Masks count provisional until Pickle1 maps new floor geometry; final count may change. No auto activation of candidate models.",
-    "Notion source originals user uploads, GPT verifies; existing archive preserved. No completed claim before actual file/QA."
+    "Notion source originals user uploads, GPT verifies; existing archive preserved. No completed claim before actual file/QA.",
+    "Empty shell only; furniture is an independently movable instance. Character-only seated sprites contain no desk/chair/sofa. Per-instance front/back pieces are complementary, not copies. Legacy composite art may be archived or reprocessed but not rendered in the new scene without validation."
   ]
 }
