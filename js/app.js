@@ -74,6 +74,7 @@
   var ui = {
     tab: 'chat',
     chatChannel: 'all',
+    chatRenderSig: '',
     chatDrafts: {all:'',review:''},
     reviewAccess: {read:false,write:false},
     reviewMessages: [],
@@ -859,24 +860,32 @@
     if (!el.chatScroll||!state) return;
     syncChannelControls();
     var visibleMessages=chatRows();
+    var signature=JSON.stringify([ui.chatChannel,reviewReadable(),HQDB.getMode(),visibleMessages,state.members.map(function(m){return [m.id,m.name,m.color]})]);
+    if(ui.chatRenderSig===signature)return;
+    ui.chatRenderSig=signature;
     var nearBottom = el.chatScroll.scrollHeight - el.chatScroll.scrollTop - el.chatScroll.clientHeight < 80;
-    var html = '<div class="msg msg--sys"><span>' + esc(dayLabel()) + '</span></div>';
+    var html = '';
+    var previousDay='';
     if(ui.chatChannel==='review'&&!visibleMessages.length)html+='<p class="v3-chat-empty">'+(reviewReadable()?'아직 보고·검수 메시지가 없습니다.':'실제 보고·검수방이 연결되면 이곳에 표시됩니다.')+'</p>';
     html += visibleMessages.map(function (msg) {
+      var date=new Date(msg.at);
+      var dateLabel=Number.isFinite(date.getTime())?date.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Seoul'}):'날짜 미확인';
+      var dateHeader=dateLabel===previousDay?'':'<div class="msg msg--sys"><span>'+esc(dateLabel)+'</span></div>';
+      previousDay=dateLabel;
       var m = msg.authorId === 'system' ? null : findMember(msg.authorId);
       if (!m) {
-        return '<div class="msg msg--sys"><span>' + esc(msg.text) + '</span></div>';
+        return dateHeader+'<div class="msg msg--sys"><span>'+esc(msg.authorId||'시스템')+' · '+esc(msg.text)+'</span></div>';
       }
       var me = m.id === OWNER_ID;
       var category=window.HQChatV3?HQChatV3.kind(msg.text):null;
       var rank=window.HQChatV3?HQChatV3.ranks[m.id]:null;
-      return '<div class="msg' + (me ? ' msg--me' : '') + '" data-sender="' + esc(m.id) + '">' +
+      return dateHeader+'<div class="msg' + (me ? ' msg--me' : '') + '" data-sender="' + esc(m.id) + '">' +
         '<span class="msg__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
         '<div class="msg__body">' +
           '<div class="msg__meta"><b><i class="msg__sdot" aria-hidden="true"></i>' + esc(m.id===OWNER_ID?'대표':m.name) + (rank&&m.id!==OWNER_ID?' · '+esc(rank):'') + '</b>' +
             (category?'<span class="v3-message-kind" data-kind="'+esc(category.type)+'">'+esc(category.label)+(category.ref?' #'+esc(category.ref):'')+'</span>':'') +
             (ui.chatChannel==='review'&&msg.room!=='review'?'<span class="v3-message-kind">기존 전체 대화</span>':'') +
-            '<time datetime="' + esc(msg.at) + '">' + fmtTime(msg.at) + '</time></div>' +
+            '<time datetime="' + esc(msg.at) + '">' + (Number.isFinite(date.getTime())?esc(date.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'})):'시간 미확인') + '</time></div>' +
           '<div class="msg__bubble">' + renderText(msg.text) + '</div>' +
           ((HQDB.getMode() === 'office_api' && /^\d+$/.test(String(msg.id))) ? '<div class="receipt-v3" data-receipt-id="' + esc(msg.id) + '"><button type="button" class="btn btn--sm btn--ghost" data-receipt-open>수신·확인 내역 #' + esc(msg.id) + '</button><div class="receipt-v3__detail" hidden></div></div>' : '') +
         '</div>' +
