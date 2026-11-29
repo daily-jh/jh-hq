@@ -89,11 +89,14 @@ function bind(rootNode,messages){
  rootNode.querySelectorAll('[data-receipt-id]').forEach(function(el){
    var msg=messages.find(m=>String(m.id)===el.dataset.receiptId);
    if(!msg)return;
+   el._receiptMessages=messages;
+   if(el._receiptBound)return;
+   el._receiptBound=true;
    var open=el.querySelector('[data-receipt-open]'),box=el.querySelector('.receipt-v3__detail');
    open.addEventListener('click',function(){
     if(!box.hidden){box.hidden=true;return;}
     box.hidden=false;box.textContent='수신 기록 조회 중…';
-    HQDB.officeRequest('GET','/api/messages/'+encodeURIComponent(msg.id)+'/receipts').then(function(d){renderVerified(box,msg,d);attachActions(box,msg,d);}).catch(function(){displayFallback(box,msg,messages);});
+    HQDB.officeRequest('GET','/api/messages/'+encodeURIComponent(msg.id)+'/receipts').then(function(d){renderVerified(box,msg,d);attachActions(box,msg,d);}).catch(function(){displayFallback(box,msg,el._receiptMessages||messages);});
    });
  });
 }
