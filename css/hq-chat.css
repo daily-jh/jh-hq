@@ -67,6 +67,8 @@ html:not([data-theme="dark"]) .mrow[data-sender] .mrow__ava{background:radial-gr
 
 /* ── 모바일: 글자 크기가 커져도 좌측 포인트 보더·배지는 그대로 읽힌다 ── */
 @media (max-width:760px){
+  /* 화면 아래 고정 '비서실 채팅' 버튼이 마지막 말풍선을 가리지 않게 여백을 둔다 */
+  .chat{padding-bottom:62px}
   .msg[data-sender] .msg__bubble{border-left-width:3px}
   .msg[data-sender] .msg__meta b{font-size:11.5px;padding:1px 8px}
   .mrow[data-sender] .mrow__meta b{font-size:10.5px}
