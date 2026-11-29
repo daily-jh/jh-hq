@@ -217,6 +217,10 @@ python3 -m unittest tests.test_v3_office_motion -v
 | `test_08c` | 같은 상태 10회 폴링에도 좌석·상태 불변, 재이동 0 |
 | `test_08d` | 착석 후 교차 프레임 재생(주입한 `desk-02`), 프레임 전환 중 좌석·x/y 앵커 불변 |
 | `test_09` | `origin/main`(수정 전)과 이 브랜치의 전/후 스크린샷 |
+| `test_10` | **Blocker-1** — `HQEngine.sync(members, tasks)` 한 번으로(폴링 없이) `doing` 직원이 즉시 `업무 중`·해당 좌석, `done` 전환도 즉시 해제 |
+| `test_11` | **Blocker-2** — 로컬 데모 첫 화면에 업무·회의·검수·휴식이 함께 살아 있음, 업무가 없는 로컬 문서에서도 데모 시드 활성, 실서버(`office_api`)에서는 데모 시드 미적용 |
+| `test_12` | **Major-1** — 산책 중 업무 배정 시 `"산책 중 · 복도"` 라벨 즉시 해제·재계산, 착석 후에도 유지 |
+| `test_13` | **Major-2** — 산책 중 `offline`/`candidate` 전환 시 복도 경로·산책 타이머 즉시 취소, 대기 구역/제자리 정지, `audit()` 위반 0 |
 
 측정: 걷기 중 Chromium headless **60fps**(3초 rAF 카운트), 계획은 7명 기준 폴링당 1회(수백 µs) 수준.
 
@@ -229,8 +233,20 @@ python3 -m unittest tests.test_v3_office_motion -v
 | `after-floor-1f.png` | 1F 라운지·카페 휴식, 대기 구역 |
 
 ## 12. 남은 일 / 한계
-
 - 걷기 `-02`, `working/desk-02`·`review-01/02`, `meeting/talk-01/02`, `rest/coffee-01/02` 프레임이 아직 없다. 현재는 자세가 같은 기존 프레임으로 안전 폴백하며, 아트를 `assets/characters/<agent>/<pose>/`에 추가하고 `assets/characters/poses.json`을 다시 만들면 자동 적용된다(코드 수정 불필요).
 - 도면에 공용 업무 좌석이 3F 협업석 4석·2F 회의실 4석뿐이다. 인원이 늘면 "좌석 없음 · 제자리" 표시가 늘어난다(새 좌석 좌표는 도면 소유자 승인 필요).
 - 역할 분신(18역할)은 이 계층이 아니라 `hq-engine`의 `refreshRoles`가 그린다(부모 계정 상태만 참조). 역할 분신의 "연결대기=업무 중" 표기 문제는 엔진 쪽 별도 항목이다.
 - 실제 서버의 `#214` 이후 V3 API(task `groupId`/`collaborators`, `receipts`)가 확장되면 협업 근거는 그 필드를 그대로 쓰면 된다(현재는 있으면 쓰고 없으면 무시).
+
+## 13. `@jihun9` 독립 QA 반려 수정 (2026-11-29)
+
+기준 커밋 `9c1dd45`. 반려 4건(Blocker 2 · Major 2)을 아래처럼 고치고 Playwright 회귀를 추가했다.
+
+| # | 반려 결함 | 원인 | 수정 |
+|---|---|---|---|
+| Blocker-1 | 실서버 상태 신호 단절 | `HQEngine.sync(members, tasks)`가 `tasks`를 `HQMotion`에 넘기지 않아 30초 자체 폴링(`refreshSignals`) 전까지 `doing` 업무가 화면에 없었다 | `sync`가 `HQMotion.onSync(members, tasks)`를 즉시 호출(캐시 서명 초기화 → 다음 `allocate`에서 바로 재계획). 첫 로드 직후 `업무 중`, `done` 전환 즉시 대기/복귀 |
+| Blocker-2 | 로컬/데모 모드 업무 전무 | 로컬 데모 문서의 업무가 화면 엔진까지 오지 않았고, 시드 업무도 작업 2건뿐이었다 | ① 시드 데이터를 업무 2건·공동업무 1건·휴식 1명으로 보완 ② `HQMotion`에 **데모 시드**(`DEMO_TASKS`) 추가 — `HQDB.getMode()==='local'`이고 실제 `doing` 업무가 하나도 없을 때만 붙이고, `office_api`(실서버)에서는 절대 붙지 않는다. 시드 업무도 evidence를 남기므로 `audit()`에 걸리지 않는다 |
+| Major-1 | `"산책 중 · 복도"` 라벨 영구 고착 | 산책 라벨은 경로 작업이 끝날 때만 지워졌다. 그 사이 새 계획이 들어와 큐가 교체되면 라벨만 남았다 | `HQEngine.plan()`이 새 계획 진입 시 `motionLabel`·잔여 경로를 지우고, `syncActors`가 계획 상태가 `walking`이 아니면 라벨을 한 번 더 정리. `motion-v3.plan()`은 산책 중인 사람이 업무·회의·검수·배정·차단으로 바뀌면 이동을 취소하고 라벨을 재계산하며, 계속 쉬거나 대기하는 사람은 산책을 이어 간다 |
+| Major-2 | `candidate`/`offline` 산책 취소 누락 | 상태가 바뀌어도 진행 중인 복도 경로·산책 타이머가 남아 배회했고 `audit()`이 `"후보/오프라인이 이동함"`을 잡았다 | `HQEngine.cancelMove(id)` 신설(큐·경로·산책 라벨 즉시 제거) → `motion-v3.plan()`이 `candidate`/`offline`(및 업무 상태) 전환 시 호출하고 `patrolAt`을 지운다. 후보는 1F 대기 구역, 오프라인은 자기 자리로 돌아가 멈춘다. `audit()`은 산책 라벨이 남은 후보/오프라인도 위반으로 잡도록 강화 |
+
+검증: `python3 -m unittest tests.test_v3_office_motion -v` — **17건 전부 통과**(기존 13건 + 신규 4건, Chromium headless, 콘솔 에러 0).

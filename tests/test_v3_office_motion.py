@@ -16,6 +16,8 @@
   ⑤ offline / candidate 미투입(배회 금지·모션 0)
   ⑥ 콘솔 에러 0건
   ⑦ 접근성: prefers-reduced-motion 자동 감지 + 모션 일시정지/재개 토글
+  ⑧ (@jihun9 독립 QA 반려) 실서버 상태 신호 즉시 반영 · 데모 모드 활성 ·
+     산책 라벨 고착 해소 · 후보/오프라인 전환 시 산책 즉시 취소
 """
 import functools
 import http.server
@@ -599,6 +601,261 @@ class OfficeMotionTest(unittest.TestCase):
             const before = document.querySelector('.hq-actor[data-id="gemini"] img').getAttribute('src');
             return {before}; }""")
         self.assertTrue(fallback['before'])
+        self.assertNoConsoleErrors(page)
+        page.ctx.close()
+
+    # ── ⑧ Blocker-1: HQEngine.sync 만으로 서버 상태가 즉시 반영된다 ──
+    def test_10_blocker1_sync_signal_reaches_motion(self):
+        """30초 자체 폴링을 기다리지 않고, 첫 화면 로드 직후·done 전환 즉시 상태가 바뀐다."""
+        page = self.new_page()
+        page.evaluate("() => HQEngine.setFloor('3f')")
+        d = scenario()
+        r = page.evaluate("""(d) => {
+            HQMotion.test.reset();
+            // 멤버·업무를 하나도 모르는 상태에서 시작(첫 로드와 같은 조건)
+            HQMotion.ingest({members: [], tasks: [], agents: d.agents, presence: d.presence, source: 'fixture'});
+            const before = HQMotion.describe('pickle1');
+            const t0 = Date.now();
+            HQEngine.sync(d.members, d.tasks);
+            const ms = Date.now() - t0;
+            const out = {before: before ? before.state : null, ms: ms, states: {}, chips: {}};
+            for (const id of ['jihun', 'gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini']) {
+              out.states[id] = HQMotion.describe(id).state;
+              const el = document.querySelector('.hq-actor[data-id="' + id + '"]');
+              out.chips[id] = el ? {v3: el.dataset.v3, text: el.querySelector('.hq-actor__chip b').textContent} : null;
+            }
+            out.audit = HQMotion.audit();
+            return out;
+        }""", d)
+        # 첫 sync 호출만으로 배정 — 폴링(30s) 대기 없음
+        self.assertIsNone(r['before'], '동기화 전에는 배정이 없어야 합니다')
+        self.assertEqual('working', r['states']['pickle1'], 'doing 업무가 첫 동기화에서 즉시 반영되지 않았습니다: %s' % r)
+        self.assertEqual('reviewing', r['states']['gpt'])
+        self.assertEqual('candidate', r['states']['notion'])
+        self.assertEqual('offline', r['states']['claude'])
+        self.assertEqual('working', r['chips']['pickle1']['v3'], '화면(v3 상태)도 즉시 갱신되어야 합니다: %s' % r)
+        self.assertIn('업무 중', r['chips']['pickle1']['text'])
+        self.assertLess(r['ms'], 1500, 'sync 처리 시간이 비정상입니다: %s' % r['ms'])
+        self.assertEqual([], r['audit'])
+
+        # done 전환도 다음 폴링 없이 즉시 풀린다
+        done = page.evaluate("""(d) => {
+            const tasks = d.tasks.map(t => Object.assign({}, t));
+            tasks.filter(t => t.id === 32)[0].status = 'done';
+            const before = HQMotion.describe('gpt').state;
+            HQEngine.sync(d.members, tasks);
+            const el = document.querySelector('.hq-actor[data-id="gpt"]');
+            return {before, after: HQMotion.describe('gpt').state,
+                    v3: el.dataset.v3, chip: el.querySelector('.hq-actor__chip b').textContent,
+                    audit: HQMotion.audit()};
+        }""", d)
+        self.assertEqual('reviewing', done['before'])
+        self.assertNotIn(done['after'], ('reviewing', 'working'), 'done 전환이 즉시 반영되지 않았습니다: %s' % done)
+        self.assertNotIn('검수 중', done['chip'], '완료된 업무 라벨이 남았습니다: %s' % done)
+        self.assertEqual([], done['audit'])
+        self.assertNoConsoleErrors(page)
+        page.ctx.close()
+
+    # ── ⑧ Blocker-2: 로컬/데모 모드가 업무 대기로 굳지 않는다 ──
+    def test_11_blocker2_demo_mode_is_alive(self):
+        # ① 첫 실행(로컬 데모) — 업무·회의·검수·휴식이 같이 살아 있어야 한다
+        page = self.new_page()
+        self.assertEqual('local', page.evaluate('() => HQDB.getMode()'))
+        page.evaluate("() => HQEngine.setFloor('3f')")
+        page.wait_for_timeout(2500)
+        st = page.evaluate('() => HQMotion.stats()')
+        self.assertGreaterEqual(st['work'], 2, '데모 모드에 실제로 표시되는 업무가 없습니다: %s' % st)
+        self.assertGreaterEqual(st['byState'].get('meeting', 0), 2, '회의 시연 상태가 없습니다: %s' % st)
+        self.assertGreaterEqual(st['byState'].get('resting', 0) + st['byState'].get('walking', 0), 1,
+                                '휴식·산책 시연 상태가 없습니다: %s' % st)
+        chips = page.evaluate("""() => Array.from(document.querySelectorAll('.hq-actor'))
+             .map(e => e.querySelector('.hq-actor__chip b').textContent)""")
+        self.assertTrue(any('회의 중' in c for c in chips), '회의 중 라벨이 보이지 않습니다: %s' % chips)
+        self.assertFalse(all(('업무 대기' in c or '오프라인' in c) for c in chips),
+                         '전원이 업무 대기/오프라인입니다: %s' % chips)
+        self.assertEqual([], page.evaluate('() => HQMotion.audit()'))
+        self.assertNoConsoleErrors(page)
+        page.ctx.close()
+
+        # ② 저장된 로컬 문서에 업무가 하나도 없어도 시연 업무로 살아난다(데모 한정)
+        page = self.new_page()
+        page.evaluate("() => HQEngine.setFloor('3f')")
+        demo = page.evaluate("""(d) => {
+            HQMotion.test.reset();
+            HQMotion.ingest({members: d.members, tasks: [], agents: d.agents, presence: null, source: 'local'});
+            HQEngine.sync(d.members, []);
+            const out = {demo: HQMotion.demo(), stats: HQMotion.stats(), audit: HQMotion.audit()}; 
+            out.chips = Array.from(document.querySelectorAll('.hq-actor'))
+              .map(e => e.querySelector('.hq-actor__chip b').textContent);
+            return out;
+        }""", scenario())
+        self.assertTrue(demo['demo']['active'], '데모 시드가 켜지지 않았습니다: %s' % demo['demo'])
+        self.assertGreaterEqual(demo['stats']['work'], 2, '데모 시드 업무가 표시되지 않습니다: %s' % demo['stats'])
+        self.assertFalse(all(('업무 대기' in c or '오프라인' in c) for c in demo['chips']), demo['chips'])
+        self.assertEqual([], demo['audit'], '데모 시드가 감사 위반을 만들었습니다: %s' % demo['audit'])
+        self.assertNoConsoleErrors(page)
+        page.ctx.close()
+
+        # ③ 실서버 모드에서는 데모 시드를 쓰지 않는다(실데이터 우선)
+        page = self.new_page()
+        page.evaluate("() => HQEngine.setFloor('3f')")
+        live = page.evaluate("""(d) => {
+            HQMotion.test.reset();
+            HQMotion.ingest({members: d.members, tasks: [], agents: d.agents, presence: null, source: 'office_api'});
+            HQEngine.sync(d.members, []);
+            return {demo: HQMotion.demo(), stats: HQMotion.stats(), audit: HQMotion.audit()};
+        }""", scenario())
+        self.assertFalse(live['demo']['active'], '실서버 모드에서 데모 시드가 붙었습니다: %s' % live['demo'])
+        self.assertEqual(0, live['stats']['work'], '근거 없이 업무 상태를 만들었습니다: %s' % live['stats'])
+        self.assertEqual([], live['audit'])
+        self.assertNoConsoleErrors(page)
+        page.ctx.close()
+
+    # ── ⑧ Major-1: 산책 → 업무 전환 시 '산책 중 · 복도' 라벨 고착 ──
+    def test_12_major1_walk_label_reset_on_new_plan(self):
+        page = self.new_page()
+        page.evaluate("() => HQEngine.setFloor('1f')")
+        d = scenario()
+        page.evaluate("""(d) => {
+            HQMotion.test.reset();
+            HQMotion.ingest({members: d.members, tasks: d.tasks, agents: d.agents, presence: d.presence, source: 'fixture'});
+            HQEngine.sync(d.members, d.tasks);
+        }""", d)
+        page.wait_for_timeout(1200)
+        page.evaluate("() => HQMotion.test.setAutoWalk(false)")
+        self.wait_idle(page, 'gemini')
+        self.assertTrue(page.evaluate("() => HQMotion.test.walk('gemini')"))
+        page.wait_for_timeout(700)
+        walking = page.evaluate("""() => { const el = document.querySelector('.hq-actor[data-id="gemini"]');
+             const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+             return {chip: el.querySelector('.hq-actor__chip b').textContent, label: a.motionLabel, moving: a.moving}; }""")
+        self.assertIn('산책 중', walking['chip'])
+        self.assertTrue(walking['label'], '산책 라벨이 없습니다: %s' % walking)
+
+        # 산책 중에 업무가 배정된다 → 라벨 즉시 재계산(고착 금지)
+        after = page.evaluate("""(d) => {
+            const tasks = d.tasks.map(t => Object.assign({}, t));
+            tasks.push({id: 77, title: '문서 보고서 초안 작성', assignee: 'gemini', status: 'doing'});
+            const members = d.members.map(m => m.id === 'gemini' ?
+              Object.assign({}, m, {status: 'busy', task: '문서 보고서 초안 작성'}) : m);
+            HQEngine.sync(members, tasks);
+            const el = document.querySelector('.hq-actor[data-id="gemini"]');
+            const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+            return {state: HQMotion.describe('gemini').state, chip: el.querySelector('.hq-actor__chip b').textContent,
+                    label: a.motionLabel, v3: el.dataset.v3, audit: HQMotion.audit()};
+        }""", d)
+        self.assertEqual('working', after['state'], '업무 배정이 반영되지 않았습니다: %s' % after)
+        self.assertEqual('', after['label'], "산책 라벨이 남았습니다: %s" % after)
+        self.assertNotIn('산책', after['chip'], "'산책 중 · 복도' 라벨이 고착됐습니다: %s" % after)
+        self.assertIn('업무 중', after['chip'], after['chip'])
+        self.assertEqual('working', after['v3'])
+        self.assertEqual([], after['audit'])
+
+        # 잠시 뒤 실제로 책상에 앉아 있고 라벨도 업무 중으로 유지된다
+        page.wait_for_timeout(4000)
+        settled = page.evaluate("""() => { const el = document.querySelector('.hq-actor[data-id="gemini"]');
+             const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+             return {chip: el.querySelector('.hq-actor__chip b').textContent, label: a.motionLabel,
+                     moving: a.moving, seat: el.dataset.seat, v3: el.dataset.v3}; }""")
+        self.assertEqual('', settled['label'])
+        self.assertNotIn('산책', settled['chip'])
+        self.assertTrue(settled['seat'].split(':')[1], '좌석 없이 업무 중으로 남았습니다: %s' % settled)
+        self.assertNoConsoleErrors(page)
+        page.ctx.close()
+
+    # ── ⑧ Major-2: 산책 중 offline/candidate 전환 — 산책 즉시 취소 ──
+    def test_13_major2_walk_cancelled_on_offline_or_candidate(self):
+        page = self.new_page()
+        page.evaluate("() => HQEngine.setFloor('1f')")
+        d = scenario()
+        page.evaluate("""(d) => {
+            HQMotion.test.reset();
+            HQMotion.ingest({members: d.members, tasks: d.tasks, agents: d.agents, presence: d.presence, source: 'fixture'});
+            HQEngine.sync(d.members, d.tasks);
+        }""", d)
+        page.wait_for_timeout(1200)
+        page.evaluate("() => HQMotion.test.setAutoWalk(false)")
+        self.wait_idle(page, 'gemini')
+        self.assertTrue(page.evaluate("() => HQMotion.test.walk('gemini')"))
+        page.wait_for_timeout(600)
+        self.assertTrue(page.evaluate("() => HQMotion.stats()['byState']['walking'] >= 1"))
+
+        # offline 전환 → 복도 경로 즉시 취소, 라벨 제거, 감사 위반 0
+        off = page.evaluate("""(d) => {
+            const members = d.members.map(m => m.id === 'gemini' ? Object.assign({}, m, {status: 'offline'}) : m);
+            const agents = d.agents.map(a => a.id === 'gemini' ? Object.assign({}, a, {status: 'offline'}) : a);
+            HQMotion.ingest({agents: agents});
+            HQEngine.sync(members, d.tasks);
+            const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+            const dbg = HQEngine._debug().actors.filter(x => x.id === 'gemini')[0] || {queue: []};
+            return {state: HQMotion.describe('gemini').state, label: a.motionLabel,
+                    queue: dbg.queue, audit: HQMotion.audit(), patrol: HQMotion.test.patrolAt()};
+        }""", d)
+        self.assertEqual('offline', off['state'])
+        self.assertEqual('', off['label'], '오프라인인데 산책 라벨이 남았습니다: %s' % off)
+        self.assertNotIn('route', off['queue'], '오프라인 전환 후에도 산책 경로가 남았습니다: %s' % off)
+        self.assertNotIn('gemini', off['patrol'], '산책 타이머가 남았습니다: %s' % off)
+        self.assertEqual([], off['audit'], '후보/오프라인 감사 위반: %s' % off['audit'])
+
+        self.assertTrue(page.evaluate("""() => new Promise(res => {
+            const t0 = Date.now();
+            const iv = setInterval(() => {
+              const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+              if (!a.moving || Date.now() - t0 > 15000) { clearInterval(iv); res(!a.moving); }
+            }, 120);
+        })"""), '오프라인 직원이 제자리로 돌아가지 않습니다')
+        parked = page.evaluate("""() => { const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+             const dbg = HQEngine._debug().actors.filter(x => x.id === 'gemini')[0] || {queue: []};
+             const el = document.querySelector('.hq-actor[data-id="gemini"]');
+             return {moving: a.moving, queue: dbg.queue, label: a.motionLabel, seat: el.dataset.seat,
+                     chip: el.querySelector('.hq-actor__chip b').textContent, audit: HQMotion.audit()}; }""")
+        self.assertFalse(parked['moving'], '오프라인 직원이 계속 움직입니다: %s' % parked)
+        self.assertTrue(parked['seat'].split(':')[1], '오프라인 직원이 좌석에 있지 않습니다: %s' % parked)
+        self.assertIn('오프라인', parked['chip'])
+        self.assertEqual([], parked['audit'])
+
+        # 다시 산책 → candidate 전환도 즉시 취소
+        page.evaluate("""(d) => {
+            const members = d.members.map(m => m.id === 'gemini' ? Object.assign({}, m, {status: 'online'}) : m);
+            const agents = d.agents.map(a => a.id === 'gemini' ? Object.assign({}, a, {status: 'idle'}) : a);
+            HQMotion.ingest({agents: agents});
+            HQEngine.sync(members, d.tasks);
+        }""", d)
+        page.wait_for_timeout(2500)
+        self.wait_idle(page, 'gemini')
+        self.assertTrue(page.evaluate("() => HQMotion.test.walk('gemini')"))
+        page.wait_for_timeout(600)
+        cand = page.evaluate("""(d) => {
+            const members = d.members.map(m => m.id === 'gemini' ? Object.assign({}, m, {status: 'online'}) : m);
+            const agents = d.agents.map(a => a.id === 'gemini' ? Object.assign({}, a, {status: 'candidate'}) : a);
+            HQMotion.ingest({agents: agents});
+            HQEngine.sync(members, d.tasks);
+            const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+            const dbg = HQEngine._debug().actors.filter(x => x.id === 'gemini')[0] || {queue: []};
+            return {state: HQMotion.describe('gemini').state, label: a.motionLabel, queue: dbg.queue,
+                    audit: HQMotion.audit(), patrol: HQMotion.test.patrolAt()};
+        }""", d)
+        self.assertEqual('candidate', cand['state'])
+        self.assertEqual('', cand['label'])
+        self.assertNotIn('route', cand['queue'], '후보 전환 후에도 산책 경로가 남았습니다: %s' % cand)
+        self.assertNotIn('gemini', cand['patrol'])
+        self.assertEqual([], cand['audit'], '후보 감사 위반: %s' % cand['audit'])
+        self.assertTrue(page.evaluate("""() => new Promise(res => {
+            const t0 = Date.now();
+            const iv = setInterval(() => {
+              const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+              if (!a.moving || Date.now() - t0 > 15000) { clearInterval(iv); res(!a.moving); }
+            }, 120);
+        })"""), '후보가 제자리에 멈추지 않습니다')
+        final = page.evaluate("""() => { const a = HQEngine.actors().filter(x => x.id === 'gemini')[0] || {};
+             const dbg = HQEngine._debug().actors.filter(x => x.id === 'gemini')[0] || {queue: []};
+             const el = document.querySelector('.hq-actor[data-id="gemini"]');
+             return {moving: a.moving, queue: dbg.queue, label: a.motionLabel, seat: el.dataset.seat,
+                     chip: el.querySelector('.hq-actor__chip b').textContent, audit: HQMotion.audit()}; }""")
+        self.assertFalse(final['moving'], '후보가 계속 움직입니다: %s' % final)
+        self.assertTrue('1f.rest.' in final['seat'], '후보는 1F 대기 구역에 있어야 합니다: %s' % final)
+        self.assertIn('모델 후보', final['chip'])
+        self.assertEqual([], final['audit'])
         self.assertNoConsoleErrors(page)
         page.ctx.close()
 

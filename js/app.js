@@ -328,12 +328,12 @@
       updatedAt: new Date(t).toISOString(),
       members: [
         { id: 'jihun',   name: '김지훈', role: '대표이사',                           handle: 'DAILY-JH',    initials: 'JH', color: 'gold',  room: 'ceo', status: 'online', task: '오늘의 의사결정 검토', updatedAt: ago(45) },
-        { id: 'gpt',     name: 'GPT',    role: '운영총괄 · 기획·디자인·통합검수',     handle: 'OpenAI',      initials: 'GP', color: 'slate', room: 'ceo', status: 'busy',   task: 'UI/UX 설계 · 통합 검수', updatedAt: ago(10) },
-        { id: 'pickle1', name: '피클1',  role: '시스템운영 · 인프라·배포·보안',       handle: '@kimjihun13', initials: 'P1', color: 'mint',  room: 'ceo', status: 'busy',   task: 'Pages 배포 · API/보안 운영', updatedAt: ago(5) },
-        { id: 'pickle2', name: '피클2',  role: '운영지원 · 독립QA·생활·일정',         handle: '@jihun9',     initials: 'P2', color: 'blue',  room: 'ops', status: 'busy',   task: '교차 QA · 체험단·항공권 감시', updatedAt: ago(9) },
+        { id: 'gpt',     name: 'GPT',    role: '운영총괄 · 기획·디자인·통합검수',     handle: 'OpenAI',      initials: 'GP', color: 'slate', room: 'ceo', status: 'busy',   task: 'v3 오피스 모션 공동 구현', updatedAt: ago(10) },
+        { id: 'pickle1', name: '피클1',  role: '시스템운영 · 인프라·배포·보안',       handle: '@kimjihun13', initials: 'P1', color: 'mint',  room: 'ceo', status: 'busy',   task: 'v3 오피스 모션 공동 구현', updatedAt: ago(5) },
+        { id: 'pickle2', name: '피클2',  role: '운영지원 · 독립QA·생활·일정',         handle: '@jihun9',     initials: 'P2', color: 'blue',  room: 'ops', status: 'busy',   task: 'QA 회귀 · 독립 검증', updatedAt: ago(9) },
         { id: 'claude',  name: 'Claude', role: '기술개발 · 아키텍처·풀스택',          handle: 'Anthropic',   initials: 'CL', color: 'coral', room: 'ops', status: 'offline', task: '연결 대기', updatedAt: ago(15) },
         { id: 'notion',  name: 'Notion', role: '업무혁신 · 문서·DB·지식',             handle: 'Notion AI',   initials: 'NT', color: 'lilac', room: 'ops', status: 'offline', task: '연결 대기', updatedAt: ago(20) },
-        { id: 'gemini',  name: 'Gemini', role: '전략연구 · 정책·시장·투자정보',       handle: 'Google',      initials: 'GM', color: 'blue',  room: 'ops', status: 'offline',   task: '연결 대기', updatedAt: ago(30) }
+        { id: 'gemini',  name: 'Gemini', role: '전략연구 · 정책·시장·투자정보',       handle: 'Google',      initials: 'GM', color: 'blue',  room: 'ops', status: 'idle',   task: '', updatedAt: ago(30) }
       ],
       messages: [
         { id: 'm1', authorId: 'system', text: '합동 비서실 42층이 개설되었습니다. 캐릭터는 자기 파티션·회의실·라운지를 오가며 상태를 공유합니다.', at: ago(40) },
@@ -347,8 +347,8 @@
       tasks: [
         { id: 't1', title: '주간 업무 보고서 취합', status: 'todo', assigneeId: 'pickle2', createdAt: ago(60), updatedAt: ago(60) },
         { id: 't2', title: '신규 대시보드 위젯 아이디어 정리', status: 'todo', assigneeId: 'claude', createdAt: ago(52), updatedAt: ago(52) },
-        { id: 't3', title: '합동 비서실 프로토타입 검수', status: 'doing', assigneeId: 'pickle1', createdAt: ago(46), updatedAt: ago(20) },
-        { id: 't4', title: 'AWS 비서실 API 연동 테스트', status: 'doing', assigneeId: 'gpt', createdAt: ago(44), updatedAt: ago(12) },
+        { id: 't3', title: 'v3 오피스 모션 공동 구현', status: 'doing', assigneeId: 'gpt', collaborators: ['pickle1'], createdAt: ago(46), updatedAt: ago(6) },
+        { id: 't4', title: 'QA 회귀 · 독립 검증', status: 'doing', assigneeId: 'pickle2', createdAt: ago(44), updatedAt: ago(12) },
         { id: 't5', title: '42층 인테리어 배치 초안 확정', status: 'done', assigneeId: 'jihun', createdAt: ago(120), updatedAt: ago(70) }
       ],
       activity: [
@@ -517,11 +517,16 @@
     });
     doc.messages = doc.messages || [];
     doc.tasks = (doc.tasks || []).map(function (t) {
-      return {
+      var out = {
         id: t.id || uid(), title: t.title || '업무', assigneeId: t.assigneeId || '',
         status: ['todo', 'doing', 'done'].indexOf(t.status) >= 0 ? t.status : 'todo',
         createdAt: t.createdAt || nowIso(), updatedAt: t.updatedAt || nowIso()
       };
+      /* 공동 업무·상위 업무 필드는 버리지 않는다(회의 집결·협업 판정 근거) */
+      ['collaborators', 'participants', 'reviewers', 'members', 'groupId', 'parentTaskId'].forEach(function (k) {
+        if (t[k] != null) out[k] = Array.isArray(t[k]) ? t[k].slice() : t[k];
+      });
+      return out;
     });
     doc.activity = doc.activity || [];
     doc.rev = doc.rev || 1;

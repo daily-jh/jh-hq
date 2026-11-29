@@ -93,6 +93,17 @@
     '1f': ['door', 'hallW', 'reception', 'hallC', 'hallE', 'lounge', 'cafe']
   };
 
+  /* ─────────────────── 데모 시드 (서버 미연결 로컬 데모 전용) ───────────────────
+     실서버(office_api)에서는 절대 쓰지 않는다. 로컬 데모 모드에서만, 그것도 실제 업무
+     근거(doing 업무)가 하나도 없을 때만 붙는다 — "전원 업무 대기"로 굳은 화면을 막기 위해서다.
+     붙은 데모 업무도 근거(evidence)로 남으므로 audit()의 "근거 없는 업무 상태"에는 걸리지 않는다. */
+  var DEMO_TASKS = [
+    { id: 'demo-1', title: 'v3 오피스 모션 공동 구현', assignee: 'gpt', collaborators: ['pickle1'], status: 'doing', demo: true },
+    { id: 'demo-2', title: 'QA 회귀 · 독립 검증', assignee: 'pickle2', status: 'doing', demo: true },
+    { id: 'demo-3', title: '주간 운영 보고서 초안 정리', assignee: 'claude', status: 'todo', demo: true },
+    { id: 'demo-4', title: '신규 대시보드 위젯 아이디어 정리', assignee: 'notion', status: 'todo', demo: true }
+  ];
+
   var S = {
     layouts: null,
     ready: false,
@@ -101,7 +112,10 @@
     tasks: [],
     messages: [],
     presence: null,
-    source: 'local',        // local | office_api
+    source: 'local',        // local | office_api | fixture
+    demoEnabled: true,      // 로컬 데모 시드 사용 여부(실서버 연결 시 자동으로 꺼진다)
+    demoSeedActive: false,  // 이번 계획에 데모 업무를 붙였는가
+    viewTasks: null,        // 이번 계획에서 상태 판정에 쓰는 업무 목록(실업무 + 필요 시 데모)
     autoWalk: true,
     userAutoWalk: true,
     viewMode: 'free',      // free | work_only     // 사용자가 산책을 끈 경우(접근성 토글과 별개)
@@ -116,7 +130,8 @@
     seats: {},              // key → {actorId, at, ttl}
     seatConflicts: 0,
     maxWindow: {},
-    patrolAt: {},
+    patrolAt: {},             // 지금 복도 산책 중인 사람(산책 시작 시각)
+    lastWalkAt: {},           // 마지막 산책 시작 시각(쉬는 간격 계산용)
     lastError: ''
   };
 
@@ -194,6 +209,53 @@
     } catch (e) { /* noop */ }
     return 'unknown';
   }
+  function storeMode() {
+    try { return (window.HQDB && HQDB.getMode) ? HQDB.getMode() : 'local'; } catch (e) { return 'local'; }
+  }
+  /** 실서버에 붙어 있는가 — 붙어 있으면 데모 시드는 절대 쓰지 않는다. */
+  function liveSource() {
+    if (S.source === 'office_api') return true;
+    try { return storeMode() === 'office_api'; } catch (e) { return false; }
+  }
+  function hasDoingTask(list) {
+    return (list || []).some(function (t) {
+      return t && String(t.status || '').toLowerCase() === 'doing';
+    });
+  }
+  /**
+   * 데모 시드 판정 + 적용.
+   *  · 실서버(office_api) · 테스트 픽스처 → 사용 안 함
+   *  · 로컬 데모 모드에서 실제 doing 업무가 하나도 없을 때만 시연 업무를 붙인다
+   */
+  function applyDemoSeed() {
+    S.demoSeedActive = false;
+    S.viewTasks = S.tasks || [];
+    if (!S.demoEnabled) return false;
+    if (liveSource()) return false;
+    if (S.source === 'fixture' || S.source === 'test') return false;
+    if (hasDoingTask(S.tasks)) return false;
+    if (!S.members || !S.members.length) return false;
+    var known = {};
+    S.members.forEach(function (m) { if (m && m.id) known[String(m.id)] = 1; });
+    var extra = DEMO_TASKS.filter(function (t) {
+      return known[String(t.assignee)] || (t.collaborators || []).some(function (c) { return known[String(c)]; });
+    });
+    if (!extra.length) return false;
+    S.demoSeedActive = true;
+    S.viewTasks = (S.tasks || []).concat(extra);
+    return true;
+  }
+  /** 상태 판정에 쓰는 업무 목록(계획 시점 스냅샷). */
+  function taskList() { return S.viewTasks || S.tasks || []; }
+  function actorSnapshot() {
+    var out = {};
+    try {
+      (window.HQEngine && HQEngine.actors ? HQEngine.actors() : []).forEach(function (a) {
+        if (a && a.id != null) out[String(a.id)] = a;
+      });
+    } catch (e) { /* noop */ }
+    return out;
+  }
 
   /* ─────────────────────── 좌석 예약 관리자 ─────────────────────── */
   var SeatReservation = {
@@ -270,7 +332,7 @@
   /* ─────────────────────── 근거 수집 ─────────────────────── */
   function doingTasksOf(memberId) {
     var out = [];
-    (S.tasks || []).forEach(function (t) {
+    taskList().forEach(function (t) {
       if (!t) return;
       var st = String(t.status || '').toLowerCase();
       if (st !== 'doing' && st !== '진행 중' && st !== '진행중' && st !== 'in_progress' && st !== 'progress') return;
@@ -289,7 +351,7 @@
   /** 지정한 상태의 업무를 하나 찾는다(배정 대기·차단 표시용, 실제 서버 값만). */
   function firstTaskOf(memberId, states) {
     var out = null;
-    (S.tasks || []).forEach(function (t) {
+    taskList().forEach(function (t) {
       if (!t) return;
       var st = String(t.status || '').toLowerCase();
       if (states.indexOf(st) < 0) return;
@@ -338,7 +400,7 @@
       if (!groups[key_]) groups[key_] = { key: key_, ids: uniq, ref: ref, at: at, kind: kind, title: title || '' };
       else groups[key_].ids.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
     }
-    (S.tasks || []).forEach(function (t) {
+    taskList().forEach(function (t) {
       if (!t) return;
       var st = String(t.status || '').toLowerCase();
       if (st !== 'doing' && st !== '진행 중' && st !== '진행중' && st !== 'in_progress') return;
@@ -354,7 +416,7 @@
     /* 메시지는 "실제 업무 참조"가 있을 때만 협업 근거로 인정한다.
        단순 멘션·리뷰 부탁만으로 사람을 회의실에 모으면 거짓 연출이 된다. */
     var doingIds = {};
-    (S.tasks || []).forEach(function (t) {
+    taskList().forEach(function (t) {
       if (t && String(t.status || '').toLowerCase() === 'doing') doingIds[String(t.id)] = true;
     });
     recentMessages(45 * 60000).forEach(function (m) {
@@ -524,6 +586,10 @@
       return null;
     }
 
+    /* 산책 중 — 좌석을 다시 잡지 않는다(걷는 사람을 책상으로 끌어오지 않는다). */
+    if (dec.state === ST.WALKING) {
+      return null;
+    }
     if (dec.state === ST.OFFLINE || dec.state === ST.STANDBY || dec.state === ST.ASSIGNED || dec.state === ST.BLOCKED) {
       if (own && SeatReservation.reserve(actorId, own.floor, own.seat.id, ttl)) {
         res = { floor: own.floor, seat: own.seat };
@@ -668,11 +734,44 @@
     SeatReservation.sweep();
     SeatReservation.reset();
     var decisions = {}, alloc = {};
+    var prevDecisions = S.decisions || {};
+    applyDemoSeed();
 
     /* 1) 상태 결정 (근거 수집) */
     members.forEach(function (m) {
       if (!m || !m.id) return;
       decisions[String(m.id)] = decide(m);
+    });
+
+    /* 1-b) 산책 중이던 사람의 새 계획 — 라벨 초기화 · 필요 시 이동 즉시 취소.
+       업무·회의·검수·인계·배정·차단·후보·오프라인으로 바뀌면 복도 산책을 즉시 끝낸다.
+       계속 쉬거나 대기하는 사람은 산책을 이어 간다(업무로 세지 않는 '산책 중' 유지). */
+    var actorsNow = actorSnapshot();
+    var CANCEL_STATES = {};
+    [ST.WORKING, ST.REVIEWING, ST.MEETING, ST.HANDOFF, ST.ASSIGNED, ST.BLOCKED, ST.CANDIDATE, ST.OFFLINE]
+      .forEach(function (s) { CANCEL_STATES[s] = 1; });
+    members.forEach(function (m) {
+      if (!m || !m.id) return;
+      var id = String(m.id);
+      var prev = prevDecisions[id], next = decisions[id];
+      if (!next) return;
+      var actor = actorsNow[id] || {};
+      var onRoute = !!actor.motionLabel || next.state === ST.WALKING;
+      if (CANCEL_STATES[next.state]) {
+        /* 후보·오프라인은 산책 흔적 자체를 남기지 않는다(audit 위반 방지) */
+        delete S.patrolAt[id];
+        if (actor.motionLabel && window.HQEngine && HQEngine.cancelMove) {
+          try { HQEngine.cancelMove(id); } catch (e) { /* noop */ }
+        }
+        return;
+      }
+      if (!onRoute) { if (prev && prev.state === ST.WALKING) delete S.patrolAt[id]; return; }
+      if (next.state === ST.RESTING || next.state === ST.STANDBY) {
+        /* 산책을 계속한다 — 상태는 '산책 중'(업무 아님)으로 유지한다 */
+        next.returnTo = next.state;
+        next.state = ST.WALKING;
+        if (!S.patrolAt[id]) S.patrolAt[id] = now();
+      }
     });
 
     /* 2) 좌석 배정 순서: 비활성 → 업무 → 검수/인계 → 회의 → 휴식 (희소 좌석을 업무가 먼저) */
@@ -704,7 +803,7 @@
           badge: badgeOf(dec),
           isWork: !!WORK_STATES[dec.state],
           task: dec.task || '',
-          note: spot ? (spot.note || '') : '좌석 없음',
+          note: spot ? (spot.note || '') : (dec.state === ST.WALKING ? '복도 산책' : '좌석 없음'),
           room: dec.room || '',
           evidence: dec.evidence || [],
           seatLabel: seat ? String(seat.label || seat.id) : '',
@@ -712,7 +811,7 @@
         }
       };
       dec.spot = spot;
-      dec.placeNote = spot ? (spot.note || '') : '좌석 없음';
+      dec.placeNote = spot ? (spot.note || '') : (dec.state === ST.WALKING ? '복도 산책' : '좌석 없음');
       dec.seat = seat;
       dec.seatLabel = seat ? String(seat.label || seat.id) : '';
     });
@@ -741,7 +840,7 @@
       if (!m) return;
       parts.push([m.id, m.status, norm(m.task).slice(0, 40)].join('|'));
     });
-    var doing = (S.tasks || []).filter(function (t) { return t && String(t.status || '').toLowerCase() === 'doing'; })
+    var doing = taskList().filter(function (t) { return t && String(t.status || '').toLowerCase() === 'doing'; })
       .map(function (t) { return [t.id, norm(t.title).slice(0, 40), t.assignee || t.assigneeId].join('|'); });
     var msgs = (S.messages || []).slice(-30).map(function (m) { return [m.id, norm(m.text).slice(0, 20)].join('|'); });
     return parts.join(';') + '#' + doing.join(';') + '#' + msgs.join(';');
@@ -752,10 +851,24 @@
     if (!S.ready && ctx && ctx.layouts) setLayouts(ctx.layouts);
     members = members || S.members || [];
     S.members = members;
-    var sig = signature(members);
+    applyDemoSeed();
+    var sig = signature(members) + (S.demoSeedActive ? '#demo' : '');
     if (sig === S.planSig && S.alloc && now() - S.lastPlanAt < 500) return { alloc: S.alloc, decisions: S.decisions };
     S.planSig = sig;
     return plan(members, ctx);
+  }
+
+  /**
+   * Blocker-1 — 실서버 상태 신호를 30초 폴링 없이 즉시 반영한다.
+   * HQEngine.sync(members, tasks) 가 매번 호출하므로 첫 화면 로드 직후부터 doing 직원이
+   * '업무 중'·해당 좌석으로 배정되고, done 전환도 다음 폴링을 기다리지 않는다.
+   */
+  function onSync(members, tasks) {
+    if (members) S.members = members;
+    if (tasks) S.tasks = tasks;
+    if (members || tasks) S.planSig = '';
+    if (S.source !== 'office_api' && S.source !== 'fixture') S.source = storeMode() === 'office_api' ? 'office_api' : 'local';
+    return S;
   }
 
   /* ─────────────────────── 경로 · 충돌 ─────────────────────── */
@@ -1084,6 +1197,8 @@
       dec.returnTo = dec.state;
       dec.state = ST.WALKING;
       S.patrolAt[memberId] = now();
+      S.lastWalkAt = S.lastWalkAt || {};
+      S.lastWalkAt[memberId] = now();
       if (dec.spot) { /* 좌석은 예약 유지 — 돌아올 자리를 잃지 않는다 */ }
     }
     return ok;
@@ -1099,10 +1214,14 @@
     Object.keys(S.decisions || {}).forEach(function (id) {
       var dec = S.decisions[id];
       if (!dec) return;
-      if (dec.state === ST.WALKING && !moving[id]) dec.state = dec.returnTo || ST.RESTING;  // 복귀 완료
+      if (dec.state === ST.WALKING && !moving[id]) {
+        /* 복귀 완료 — 산책 기록을 남기지 않는다(후보/오프라인 감사와 섞이지 않게) */
+        dec.state = dec.returnTo || ST.RESTING;
+        delete S.patrolAt[id];
+      }
       if (dec.state !== ST.RESTING && dec.state !== ST.STANDBY) return;
       if (moving[id]) return;
-      var last = S.patrolAt[id] || 0;
+      var last = (S.lastWalkAt || {})[id] || 0;
       if (now() - last < 26000) return;
       if (Math.random() > 0.4) return;
       startWalk(id);
@@ -1112,13 +1231,25 @@
   /* ─────────────────────── 감사 (거짓 연출 0 확인) ─────────────────────── */
   function audit() {
     var bad = [];
+    var actorsNow = actorSnapshot();
     Object.keys(S.decisions || {}).forEach(function (id) {
       var d = S.decisions[id];
       if (!d) return;
       if (WORK_STATES[d.state] && (!d.evidence || !d.evidence.length)) {
         bad.push({ id: id, state: d.state, reason: '근거 없는 업무 상태' });
       }
-      if ((d.state === ST.CANDIDATE || d.state === ST.OFFLINE) && S.patrolAt[id] && now() - S.patrolAt[id] < 60000) {
+      if (d.state === ST.CANDIDATE || d.state === ST.OFFLINE) {
+        var a = actorsNow[id] || {};
+        var walkingNow = !!a.motionLabel || !!(S.patrolAt[id] && now() - S.patrolAt[id] < 60000);
+        if (walkingNow) bad.push({ id: id, state: d.state, reason: '후보/오프라인이 이동함' });
+      }
+    });
+    /* 후보/오프라인인데 복도 산책 라벨이 남은 액터도 위반 */
+    Object.keys(actorsNow).forEach(function (id) {
+      var d = S.decisions[id];
+      if (!d || !actorsNow[id].motionLabel) return;
+      if (d.state !== ST.CANDIDATE && d.state !== ST.OFFLINE) return;
+      if (!bad.some(function (b) { return b.id === id; })) {
         bad.push({ id: id, state: d.state, reason: '후보/오프라인이 이동함' });
       }
     });
@@ -1127,7 +1258,7 @@
   }
 
   function stats() {
-    var out = { total: 0, work: 0, rest: 0, standby: 0, inactive: 0, byState: {}, seats: 0, seatConflicts: 0, plans: S.plans, version: VERSION };
+    var out = { total: 0, work: 0, rest: 0, standby: 0, inactive: 0, byState: {}, seats: 0, seatConflicts: 0, plans: S.plans, version: VERSION, source: S.source, demo: !!S.demoSeedActive };
     Object.keys(S.decisions || {}).forEach(function (id) {
       var d = S.decisions[id];
       out.total++;
@@ -1287,6 +1418,7 @@
     ready: function () { return !!S.ready; },
     setLayouts: setLayouts,
     ingest: ingest,
+    onSync: onSync,
     refreshSignals: refreshSignals,
     allocate: allocate,
     plan: plan,
@@ -1326,14 +1458,30 @@
       Object.keys(S.decisions || {}).forEach(function (id) { out[id] = describe(id); });
       return out;
     },
-    source: function () { return { source: S.source, plans: S.plans, at: S.lastPlanAt, error: S.lastError }; },
+    source: function () { return { source: S.source, plans: S.plans, at: S.lastPlanAt, error: S.lastError, demo: !!S.demoSeedActive }; },
+    /** 데모 시드 상태 — 로컬 데모 전용 시연 업무가 지금 붙어 있는가 */
+    demo: function () {
+      return {
+        enabled: !!S.demoEnabled,
+        active: !!S.demoSeedActive,
+        live: liveSource(),
+        mode: storeMode(),
+        tasks: S.demoSeedActive ? DEMO_TASKS.map(function (t) { return t.id; }) : []
+      };
+    },
+    setDemo: function (on) { S.demoEnabled = !!on; S.planSig = ''; return S.demoEnabled; },
     /* 테스트·검증용 (자동 산책을 끄고 한 번만 판단) */
     test: {
       reset: function () {
         S.decisions = {}; S.alloc = {}; S.plans = 0; S.planSig = ''; S.patrolAt = {};
+        S.lastWalkAt = {};
+        S.demoSeedActive = false; S.viewTasks = null;
         SeatReservation.reset();
         S.seatConflicts = 0;
       },
+      demoSeed: function () { return DEMO_TASKS.map(function (t) { return { id: t.id, assignee: t.assignee, status: t.status }; }); },
+      patrolAt: function () { return Object.keys(S.patrolAt || {}); },
+      applyDemo: function () { applyDemoSeed(); return !!S.demoSeedActive; },
       setAutoWalk: function (v) { S.autoWalk = !!v; S.userAutoWalk = !!v; },
       walk: function (id) { return startWalk(String(id)); },
       routeIds: function (floorId, from, seatId) {

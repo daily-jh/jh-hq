@@ -1119,6 +1119,12 @@
     var seat = d.seatId ? seatOf(d.floor, d.seatId) : null;
     a.target = d;
     a.queue = [];
+    /* Major-1 — 새 계획이 들어오면 복도 산책 라벨·잔여 경로를 먼저 지운다.
+       ('산책 중 · 복도'가 책상에 앉은 직원 라벨로 굳는 원인) */
+    a.motionLabel = '';
+    a.motionState = '';
+    a.path = null;
+    a.node.classList.remove('is-walking');
     if (a.cur.floor !== d.floor) {
       var L0 = S.layouts[d.floor];
       var entry = nearestNode(L0, { x: 0.12, y: 0.62 }) || { x: 0.12, y: 0.62 };
@@ -1389,7 +1395,9 @@
           }
         }
         a.desired = d;
-        if (a.pos && (a.cur.floor !== d.floor || a.cur.seatId !== d.seatId || a.cur.state !== d.state)) {
+        if (a.pos && a.motionLabel) {
+          /* 복도 산책 중 — 좌석 계획으로 끊지 않는다. 새 업무 계획이 오면 motion-v3 가 먼저 취소한다. */
+        } else if (a.pos && (a.cur.floor !== d.floor || a.cur.seatId !== d.seatId || a.cur.state !== d.state)) {
           reconcile(a);
         } else if (a.pos) {
           reconcile(a);
@@ -1422,6 +1430,8 @@
         if (badgeText) a.badge.textContent = badgeText;
         a.node.classList.toggle('is-v3-walk', v3.state === 'walking');
         a.node.classList.toggle('is-v3-candidate', v3.state === 'candidate');
+        /* Major-1 — 계획이 이미 산책이 아니면 산책 라벨을 남겨 두지 않는다 */
+        if (a.motionLabel && v3.state !== 'walking') { a.motionLabel = ''; a.motionState = ''; }
       }
       var seatKindNow = a.cur.seatId ? (seatOf(a.cur.floor, a.cur.seatId) || {}).kind : '';
       a.tag.textContent = seatKindNow === 'meeting' ? shortName(m) : (m.name || m.id);
@@ -1630,6 +1640,12 @@
   function sync(members, tasks) {
     S.members = members || [];
     if (tasks) S.tasks = tasks;
+    /* Blocker-1 — 서버/로컬 상태를 30초 폴링 없이 모션 엔진에 즉시 넘긴다.
+       첫 화면 로드 직후 doing 직원이 '업무 중'으로 배정되고, done 전환도 바로 풀린다. */
+    var M = motion();
+    if (M && M.onSync) {
+      try { M.onSync(S.members, S.tasks); } catch (e) { /* 모션 미준비 시 폴링이 보완 */ }
+    }
     if (!S.ready) return;
     syncActors();
   }
@@ -1779,10 +1795,26 @@
         out.push({
           id: a.id, floor: a.cur.floor, seatId: a.cur.seatId, state: a.cur.state,
           pos: a.pos ? { x: a.pos.x, y: a.pos.y } : null,
-          moving: a.queue.length > 0, at: a.atFloor || null
+          moving: a.queue.length > 0, at: a.atFloor || null,
+          motionLabel: a.motionLabel || '', motionState: a.motionState || ''
         });
       });
       return out;
+    },
+    /** Major-2 — 산책·이동을 즉시 취소한다(후보/오프라인 전환 시). 좌석 재배치는 다음 동기화가 맡는다. */
+    cancelMove: function (id) {
+      var a = A.get(String(id));
+      if (!a) return false;
+      var had = a.queue.length > 0 || !!a.motionLabel || !!a.path;
+      a.queue = [];
+      a.path = null;
+      a.motionLabel = '';
+      a.motionState = '';
+      a.seated = false;
+      a.node.classList.remove('is-walking');
+      /* 자리에서 일어난 상태로 본다 — 다음 계획이 현재 위치에서 좌석까지 다시 걷게 한다 */
+      if (a.cur && a.cur.seatId) a.cur = { floor: a.cur.floor, seatId: null, state: a.cur.state };
+      return had;
     },
     /** 복도 산책 등 좌석 밖 이동을 큐에 넣는다. 이미 이동 중이면 false. */
     patrol: function (id, pts, opt) {
