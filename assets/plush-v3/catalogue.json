@@ -655,7 +655,7 @@
    "missing": [
     "rest/talk"
    ],
-   "applied": false
+   "applied": true
   },
   "notion": {
    "poses": {
@@ -779,7 +779,7 @@
    "missing": [
     "rest/sofa"
    ],
-   "applied": false
+   "applied": true
   }
  },
  "legacy_agents": {

@@ -656,5 +656,8 @@
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
 </script>
 <script src="js/plush-office-v3.js?v=plush-3"></script>
-<script src="js/hq-engine.js?v=6-plush-layers"></script></body>
+<!-- V3.1: 검증 업무 이벤트(HQEvidence)와 경로 계획(HQRoute)을 장면 엔진보다 먼저 읽는다 -->
+<script src="js/hq-evidence-v31.js?v=v3.1"></script>
+<script src="js/hq-route-v31.js?v=v3.1"></script>
+<script src="js/hq-engine.js?v=6-plush-layers-v31"></script></body>
 </html>

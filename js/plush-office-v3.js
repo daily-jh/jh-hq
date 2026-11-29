@@ -17,7 +17,7 @@
   'use strict';
 
   var BASE = 'assets/plush-v3/';
-  var VERSION = '3.0.0';
+  var VERSION = '3.1.0';
 
   /* 기존 엔진 포즈 키 → 카탈로그 시퀀스 키 */
   var POSE_MAP = {
@@ -37,6 +37,7 @@
     'rest/clap-01': 'rest/talk',
     'rest/chair-01': 'rest/chair',
     'walk/walk-side-01': 'walk/right',
+    'walk/walk-right-01': 'walk/right',
     'walk/walk-back-01': 'walk/back',
     'walk/walk-front-01': 'walk/front',
     'walk/walk-left-01': 'walk/left',
@@ -44,16 +45,19 @@
     'transition/stand-up-01': 'transition/stand-up'
   };
 
-  /* 같은 그림을 두 번 그리지 않으려는 폴백 사슬 — 이번 ZIP의 53개 미제작 프레임을 메운다 */
+  /* 같은 그림을 두 번 그리지 않으려는 폴백 사슬 — 이번 ZIP의 53개 미제작 프레임을 메운다.
+     휴식 자세는 '같은 자리·다른 자세' 순서다. 소파(rest/sofa)가 없으면 소파에서 몸을 돌리는
+     rest/talk 이 1순위, 1인 의자 실루엣 rest/chair 는 마지막이다(그 반대도 같다).
+     V3.1 P0: notion 소파 14석·gemini 회의 11석의 오매핑을 이 순서로 해소한다. */
   var FALLBACK = {
-    'rest/sofa': ['rest/chair', 'rest/drink', 'rest/talk'],
-    'rest/talk': ['rest/drink', 'rest/sofa', 'rest/chair'],
+    'rest/sofa': ['rest/talk', 'rest/drink', 'rest/chair'],
+    'rest/talk': ['rest/sofa', 'rest/drink', 'rest/chair'],
     'rest/chair': ['rest/sofa', 'rest/drink'],
     'rest/drink': ['rest/chair', 'rest/sofa'],
     'work/read': ['work/review', 'work/type', 'idle/three-quarter'],
     'work/review': ['work/read', 'work/type'],
     'work/handoff': ['work/present', 'work/read'],
-    'work/present': ['work/handoff', 'work/talk'],
+    'work/present': ['work/handoff', 'work/read'],
     'work/type': ['work/sit', 'work/read'],
     'work/sit': ['work/type'],
     'walk/left': ['walk/right'],
@@ -99,6 +103,16 @@
   };
   /* 업무 자세 중 손이 실제로 움직이는 동작 — 저모션에서는 첫 프레임으로 고정한다 */
   var WORK_MOTION = { 'work/type': 1, 'work/read': 1, 'work/review': 1, 'work/handoff': 1, 'work/present': 1, 'work/sit': 1 };
+  /* 루프 이음매가 큰 시퀀스는 4→1 로 튀지 않게 왕복(1-2-3-4-3-2)으로 재생한다.
+     근거: 인계 보고서 §7-3 시퀀스 첫↔끝 프레임 차 — gemini work/type 31.5(매 프레임 재생 중).
+     gemini-lite work/sit(29.4)는 미등록 후보 계정이라 카탈로그에 없다(원칙: 후보 활성화 금지). */
+  var PINGPONG = { gemini: { 'work/type': 1 }, 'gemini-lite': { 'work/sit': 1 } };
+  /* 상태 칩 배경 아이콘(namespace ui/state 9종) — 칩 상태 이름 → UI 자산 이름 */
+  var UI_STATE_OF = {
+    working: 'working', meeting: 'meeting', rest: 'rest', idle: 'idle', offline: 'offline',
+    approval: 'review', review: 'review', reporting: 'review',
+    assigned: 'assigned', blocked: 'blocked', done: 'done'
+  };
 
   var C = {
     catalogue: null,
@@ -204,8 +218,22 @@
     var lvl = motionLevel();
     if (lvl !== 'full') return 0;
     var play = PLAY[resolved.group] || { fps: 3, loop: true };
-    var i = Math.floor((elapsedMs || 0) / (1000 / play.fps)) % n;
-    return i < 0 ? 0 : i;
+    var i = Math.floor((elapsedMs || 0) / (1000 / play.fps));
+    if (i < 0) i = 0;
+    if (!play.loop) return i > n - 1 ? n - 1 : i;      // 전환 4프레임은 마지막에서 멈춘다
+    if (PINGPONG[resolved.agent] && PINGPONG[resolved.agent][resolved.key]) {
+      var cyc = n * 2 - 2;                              // 1-2-3-4-3-2 왕복
+      var k = i % cyc;
+      return k >= n ? cyc - k : k;
+    }
+    return i % n;
+  }
+  /** 전환 시퀀스 재생 시간(ms) — 프레임 수 / fps */
+  function transitionMs(resolved, fallbackMs) {
+    var n = resolved && resolved.seq ? resolved.seq.length : 0;
+    var play = PLAY.transition;
+    if (!n) return fallbackMs == null ? 570 : fallbackMs;
+    return Math.round((n / play.fps) * 1000);
   }
 
   /** 플뤄시 포즈 키 → 기존 main 원화 포즈 키 (카탈로그에 없는 계정용) */
@@ -232,10 +260,18 @@
     var c = C.catalogue;
     var f = c && c.furniture && c.furniture[asset];
     if (!f) return null;
-    var v = f.variants[direction] || f.variants['000'];
+    var dir = direction || '000';
+    var v = f.variants[dir];
+    var alias = false;
+    /* 계약(layout_contract.furniture_direction_aliases): 090이 '미제작(missing)'으로 등록된
+       가구는 000 파일을 공유한다. 존재하는 빈 껍데기(missing:true)를 그대로 쓰면 가구가 사라진다. */
+    if ((!v || v.missing === true) && f.variants['000']) {
+      if (dir !== '000') alias = true;
+      v = f.variants['000'];
+    }
     if (!v) return null;
     return {
-      asset: asset, direction: direction,
+      asset: asset, direction: (alias ? '000' : dir), requested: dir, alias: alias,
       whole: v.whole ? url(v.whole) : null,
       back: v.back ? url(v.back) : null,
       front: v.front ? url(v.front) : null,
@@ -246,6 +282,13 @@
     var c = C.catalogue;
     var p = c && c.ui && c.ui.state && c.ui.state[name];
     return p ? url(p) : null;
+  }
+  /** 칩 상태 이름(working·approval …) → ui/state 자산 URL */
+  function uiStateFor(chipState) {
+    var name = UI_STATE_OF[chipState];
+    if (!name) return null;
+    var p = uiState(name);
+    return p ? { name: name, url: p } : null;
   }
 
   /**
@@ -269,7 +312,11 @@
       if (seen[o.id]) return;
       seen[o.id] = 1;
       var art = furn(o.asset, o.direction || '000');
-      var z = zFor(o.groundY, idx % 3);
+      /* V3.1: 가구 z 는 groundY 격자 그대로 쓴다. 예전에는 idx%3 를 더했는데,
+         착석 캐릭터(좌석 z = 가구 z + 1)보다 등받이(back)가 위로 올라가 소파·의자
+         뒤에 선 것처럼 보였다(1F 라운지 소파 실화면 확인). back(+0) → 캐릭터(+1) → front(+2)
+         순서를 가구 인스턴스마다 고정한다. 같은 groundY 가구는 DOM 순서로 판단한다. */
+      var z = zFor(o.groundY);
       if (!art || art.missing) {
         out.push({ id: o.id, kind: 'missing', asset: o.asset, direction: o.direction || '000', z: z });
         return;
@@ -319,9 +366,13 @@
     WORK_STATES: WORK_STATES,
     sprite: sprite,
     frameIndex: frameIndex,
+    transitionMs: transitionMs,
     playConfig: playConfig,
     furniture: furn,
     uiState: uiState,
+    uiStateFor: uiStateFor,
+    UI_STATE_OF: UI_STATE_OF,
+    PINGPONG: PINGPONG,
     buildStream: buildStream,
     seatZ: seatZ,
     zFor: zFor,

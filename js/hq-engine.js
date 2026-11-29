@@ -18,6 +18,8 @@
   var WALK_SPEED = 0.185;      // 화면 높이 / 초 (방 하나를 6~8초에 횡단)
   var STAND_MS = 380;
   var SIT_MS = 420;
+  var TRANSITION_MS = 570;     // transition/sit-down·stand-up 4프레임 @7fps
+  var EVIDENCE_MAX_AGE = 300000;
   function prefersReduced() {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
@@ -33,6 +35,7 @@
     members: [],
     tasks: [],
     roster: null,            // assets/org/roster.json — 역할 분신의 단일 출처
+    events: [],              // verified 업무 이벤트(HQEvidence.classify 입력) — 서버·화면이 넣는다
     pinCounts: {},           // 퀵 핀 카운트(화면이 실제 데이터로 채운다)
     debug: false,
     lastMoodHour: -1,
@@ -150,13 +153,41 @@
     if (!p) p = kind === 'working' ? 'working/desk-01' : 'idle/stand-front-01';
     return p;
   }
+  /* 서 있는 자세로만 그려진 시퀀스 — 좌석에 배치하면 앉은 척하는 입석이 된다(인계 보고서 §4.2-4).
+     좌석에 내려와도 되는 같은 인물의 앉은 자세(work/read = 태블릿 읽기)로 바꿔 쓴다. */
+  var STANDING_ONLY = {
+    'working/present-01': 'idle/stand-tablet-01',
+    'working/handoff-01': 'idle/stand-tablet-01'
+  };
+  /** 업무 이벤트 상태(승인 대기·검수·보고)의 좌석 자세 — 책상은 앉아서, 그 밖의 좌석도 앉은 자세 */
+  function statePoseKey(seat, state) {
+    var desk = !!(seat && seat.kind === 'desk');
+    if (state === 'approval' || state === 'review') return desk ? 'working/review-01' : 'idle/stand-tablet-01';
+    if (state === 'reporting' || state === 'report') return 'idle/stand-tablet-01';
+    if (state === 'running') return 'working/desk-01';
+    return null;
+  }
   function seatPose(agent, seat, state) {
-    if (state === 'rest') return poseFor(agent, seat, 'rest');
-    if (state === 'meeting') return poseFor(agent, seat, 'meeting');
+    var explicit = statePoseKey(seat, state);
+    var p;
+    if (explicit) p = explicit;
+    else if (state === 'rest') p = poseFor(agent, seat, 'rest');
+    else if (state === 'meeting') p = poseFor(agent, seat, 'meeting');
     /* 오프라인은 자리에 앉은 채 흐리게 — 책상 좌석이면 착석 자세를 유지한다 */
-    if (state === 'offline' && seat && seat.kind === 'desk') return poseFor(agent, seat, 'idle');
-    if (state === 'working') return poseFor(agent, seat, 'working');
-    return poseFor(agent, seat, 'idle');
+    else if (state === 'offline' && seat && seat.kind === 'desk') p = poseFor(agent, seat, 'idle');
+    else if (state === 'working') p = poseFor(agent, seat, 'working');
+    else p = poseFor(agent, seat, 'idle');
+    if (STANDING_ONLY[p]) p = STANDING_ONLY[p];
+    return p;
+  }
+  /** 검증된 업무 이벤트 상태를 좌석 자세에 반영 — 없으면 화면 상태(장식)를 그대로 쓴다 */
+  function poseState(a, state) {
+    if (a && a.evidence === 'verified' && a.evidenceState) {
+      if (a.evidenceState === 'review' || a.evidenceState === 'reporting' || a.evidenceState === 'running') {
+        return a.evidenceState;
+      }
+    }
+    return state;
   }
   function relTime(iso) {
     if (!iso) return '—';
@@ -632,9 +663,26 @@
     if (!m) return 'offline';
     if (m.status === 'offline' || m.status === 'waiting') return 'offline';
     if (m.status === 'approval') return 'approval';
+    if (m.status === 'reporting' || m.status === 'review') return m.status;
     if (m.status === 'meeting') return 'meeting';
     if (m.status === 'idle' || m.status === 'away') return 'rest';
     return m.status === 'busy' ? 'working' : 'idle';
+  }
+  /** ui/state 9종을 상태 칩 오른쪽 아이콘으로 실제 배선한다(자산이 없으면 아무것도 하지 않는다) */
+  function paintChipStateIcon(a, chipState) {
+    if (!a || !a.chip) return;
+    var H = window.HQPlushOffice;
+    var ui = (H && H.uiStateFor) ? H.uiStateFor(chipState) : null;
+    if (!ui) {
+      delete a.chip.dataset.uiState;
+      a.chip.style.removeProperty('--ui-state');
+      return;
+    }
+    a.chip.dataset.uiState = ui.name;
+    /* CSS 변수 안의 상대 URL 은 스타일시트(css/) 기준으로 풀린다 — 문서 기준 절대 URL 로 바꿔 넣는다 */
+    var abs = ui.url;
+    try { abs = new URL(ui.url, document.baseURI).href; } catch (e) {}
+    a.chip.style.setProperty('--ui-state', 'url("' + abs + '")');
   }
   function chipTextOf(m) {
     if (!m) return '—';
@@ -1122,7 +1170,9 @@
       cur: { floor: null, seatId: null, state: 'idle' },
       desired: null, target: null,
       queue: [], path: null, curPose: '', seated: false,
-      walkFlip: false, pulseTimer: 0
+      walkFlip: false, pulseTimer: 0,
+      trans: null, blinkNext: 0, blinkBack: 0,
+      evidence: 'decoration', evidenceState: ''
     };
     node.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -1148,6 +1198,7 @@
     a.curPose = pose;
     a.poseStart = nowMs();
     a.frame = 0;
+    a.blinkBack = 0;
     a.plush = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.resolve(a.id, pose) : null;
     if (AGENTS[a.id]) {
       a.img.src = spriteUrl(a.id, pose);
@@ -1165,6 +1216,42 @@
     if (idx === a.frame && !force) return;
     a.frame = idx;
     if (a.img && !a.img.hidden) a.img.src = a.plush.seq[idx];
+  }
+  /** 착석·기상 전환 재생 — transition/sit-down → 착석 자세, transition/stand-up → idle/front.
+   *  저모션/모션 끔에서는 전환 프레임을 건너뛰고 다음 자세로 곧장 넘긴다. */
+  function playTransition(a, key, nextPose, ms) {
+    var full = !window.HQPlushOffice || window.HQPlushOffice.motionLevel() === 'full';
+    var r = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.resolve(a.id, key) : null;
+    if (!full || !r) { if (nextPose) setPose(a, nextPose); return; }
+    a.trans = { next: nextPose, left: ms || window.HQPlushOffice.transitionMs(r, TRANSITION_MS) };
+    setPose(a, key);
+  }
+  /** idle 깜빡임 — 8~12초 간격으로 idle/blink 1프레임을 120ms 보여 준다(서 있는 idle 에서만) */
+  function maybeBlink(a) {
+    if (!PLUSH.on || !window.HQPlushOffice) return;
+    var now = nowMs();
+    if (a.blinkBack) {
+      if (now < a.blinkBack) return;
+      a.blinkBack = 0;
+      if (a.img && !a.img.hidden) a.img.src = (a.plush && a.plush.seq) ? a.plush.seq[a.frame || 0] : a.img.src;
+      return;
+    }
+    if (window.HQPlushOffice.motionLevel() !== 'full') { a.blinkNext = 0; return; }
+    if ((a.curPose !== 'idle/stand-front-01' && a.curPose !== 'idle/front') || (a.queue && a.queue.length) || a.trans) { a.blinkNext = 0; return; }
+    if (!a.blinkNext) { a.blinkNext = now + 8000 + Math.random() * 4000; return; }
+    if (now < a.blinkNext) return;
+    a.blinkNext = now + 8000 + Math.random() * 4000;
+    var sp = window.HQPlushOffice.sprite(a.id, 'idle/blink', 0);
+    if (sp && sp.url && a.img && !a.img.hidden) {
+      a.img.src = sp.url;
+      a.blinkBack = now + 120;
+    }
+  }
+  /** 실제 업무 이벤트(verified) 판정 — js/hq-evidence-v31.js 가 단일 출처. */
+  function evidenceOf(m) {
+    var H = window.HQEvidence;
+    if (!H || typeof H.classify !== 'function') return null;
+    try { return H.classify(m, S.events || [], Date.now(), EVIDENCE_MAX_AGE); } catch (e) { return null; }
   }
   /** L2 깊이 — 앉아 있으면 소속 가구의 back/front 사이, 이동 중이면 지금 groundY */
   function actorZ(a, y) {
@@ -1202,7 +1289,7 @@
       a.cur.state = d.state;
       a.node.dataset.state = d.state;
       a.node.dataset.seatState = d.state;
-      setPose(a, seatPose(a.id, seat, d.state));
+      setPose(a, seatPose(a.id, seat, poseState(a, d.state)));
       return;
     }
     if (a.cur.floor !== d.floor) {
@@ -1218,13 +1305,16 @@
     }
     a.node.classList.toggle('is-away', d.floor !== S.floor && S.floor !== 'building');
     if (!seat) {
-      if (a.seated) a.queue.push({ type: 'pause', ms: STAND_MS, pose: 'idle/stand-front-01' });
+      if (a.seated) {
+        a.queue.push({ type: 'transition', key: 'transition/stand-up-01', next: 'idle/stand-front-01', ms: TRANSITION_MS });
+      }
       a.queue.push({ type: 'settle', state: d.state });
       return;
     }
     if (a.seated) {
-      var from = a.cur.seatId ? seatOf(a.cur.floor, a.cur.seatId) : null;
-      a.queue.push({ type: 'pause', ms: STAND_MS, pose: poseFor(a.id, from, 'idle') });
+      /* 일어나기: stand-up 4프레임 → 서서 잠시 → 걷기 (앉은 채 이동하는 순간이동 제거) */
+      a.queue.push({ type: 'transition', key: 'transition/stand-up-01', next: 'idle/stand-front-01', ms: TRANSITION_MS });
+      a.queue.push({ type: 'pause', ms: STAND_MS, pose: 'idle/stand-front-01' });
       a.cur.state = 'stand_up';
     } else {
       a.cur.state = stateName(d);
@@ -1254,8 +1344,19 @@
       a.cur = { floor: a.target.floor, seatId: null, state: a.target.state };
       a.seated = false;
       delete a.node.dataset.seatState;
-      setPose(a, 'idle/stand-front-01');
+      /* 서서 하는 발표(보고)만 work/present — 그 밖에는 서 있는 idle */
+      setPose(a, a.target.state === 'reporting' || a.target.state === 'present'
+        ? 'working/present-01' : 'idle/stand-front-01');
       q.shift();
+      return;
+    }
+
+    if (job.type === 'transition') {
+      if (!job.started) {
+        job.started = true;
+        playTransition(a, job.key, job.next, job.ms);
+      }
+      if (!a.trans) { q.shift(); a.path = null; }
       return;
     }
 
@@ -1306,10 +1407,13 @@
       var look = a.path.length ? a.path[0] : null;
       if (look) {
         var vx = (look.x - a.pos.x) * ar, vy = look.y - a.pos.y;
-        if (Math.abs(vy) > Math.abs(vx) * 0.85 && vy < 0) {
-          setPose(a, 'walk/walk-back-01'); setFlip(a, false);
+        /* 4방향 걷기 — 좌우는 좌향·우향 원본 아트를 그대로 쓴다(미러 flip 없음).
+           좌향 아트가 별도 렌더라 가방·광원이 뒤집히지 않는다(인계 보고서 §4.2-5). */
+        setFlip(a, false);
+        if (Math.abs(vy) > Math.abs(vx) * 0.85) {
+          setPose(a, vy > 0 ? 'walk/walk-front-01' : 'walk/walk-back-01');
         } else {
-          setPose(a, 'walk/walk-side-01'); setFlip(a, vx < 0);
+          setPose(a, vx < 0 ? 'walk/walk-left-01' : 'walk/walk-right-01');
         }
         a.node.classList.add('is-walking');
       }
@@ -1336,12 +1440,18 @@
         return;
       }
       delete a.node.dataset.seatWaiting;
+      if (!job.started) {
+        job.started = true;
+        /* 착석: sit-down 4프레임(@7fps) 재생 뒤 앉은 자세로 — 위치 트윈과 같은 시간에 돈다 */
+        playTransition(a, 'transition/sit-down-01', seatPose(a.id, st, poseState(a, job.state)),
+          Math.max(TRANSITION_MS, SIT_MS));
+      }
       job.left = (job.left == null ? SIT_MS : job.left) - dt * 1000;
       var t = clamp(1 - job.left / SIT_MS, 0, 1);
       var e = easeInOut(t);
       var f = job.from || a.pos;
       setPos(a, f.x + (st.anchorX - f.x) * e, f.y + (st.anchorY - f.y) * e);
-      setPose(a, seatPose(a.id, st, job.state));
+      if (!a.trans) setPose(a, seatPose(a.id, st, poseState(a, job.state)));
       a.node.dataset.seatState = job.state;
       if (job.left <= 0) {
         setPos(a, st.anchorX, st.anchorY);
@@ -1373,7 +1483,16 @@
     if (!dt) return;
     A.forEach(function (a) {
       if (a.queue.length) stepActor(a, dt);
+      if (a.trans) {
+        a.trans.left -= dt * 1000;
+        if (a.trans.left <= 0) {
+          var nx = a.trans.next;
+          a.trans = null;
+          if (nx) setPose(a, nx);
+        }
+      }
       if (a.plush && a.plush.seq && a.plush.seq.length > 1) refreshPoseFrame(a);
+      maybeBlink(a);
       if (a.pulseTimer > 0) {
         a.pulseTimer -= dt * 1000;
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
@@ -1402,6 +1521,12 @@
       a.member = m;
       var d = alloc[m.id] || { floor: '2f', seatId: null, state: 'idle' };
       present[m.id] = true;
+      /* 검증된 업무 이벤트(HQEvidence.classify) — 있으면 자세·칩에 반영하고, 없으면 장식(화면 상태)으로 남긴다 */
+      var ev = evidenceOf(m);
+      a.evidence = ev && ev.verified ? 'verified' : 'decoration';
+      a.evidenceState = (ev && ev.verified) ? ev.state : '';
+      a.node.dataset.evidence = a.evidence;
+      a.node.dataset.evidenceState = a.evidenceState;
 
       if (building) {
         a.node.style.setProperty('--ldx', '0%');
@@ -1433,6 +1558,9 @@
             setPos(a, seat0.anchorX, seat0.anchorY);
             a.cur = { floor: d.floor, seatId: seat0.id, state: d.state };
             a.seated = true;
+            /* 층을 바꿔 바로 배치할 때도 좌석 z(가구 back 과 front 사이)를 다시 잡는다 —
+               안 하면 이동 중 z(좌석 앞)가 남아 의자·소파를 덮거나 뒤로 숨는다. */
+            if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, seat0.anchorY));
             setPose(a, seatPose(m.id, seat0, d.state));
           } else {
             var L0 = S.layouts[d.floor];
@@ -1490,9 +1618,28 @@
       /* ── 상태 칩: 지금 하는 일 한 줄 + 상태 색 점 ── */
       var cs = chipStateOf(m);
       var ct = chipTextOf(m);
+      /* 검증된 업무 이벤트가 있으면 칩 상태도 그 이벤트를 따른다(✔ = verified, 없으면 장식 동작) */
+      if (a.evidence === 'verified') {
+        if (a.evidenceState === 'review') cs = 'review';
+        else if (a.evidenceState === 'reporting') cs = 'reporting';
+        else if (a.evidenceState === 'running') cs = 'working';
+        else if (a.evidenceState === 'meeting') cs = 'meeting';
+        ct = '✔ ' + ct;
+      }
       a.chip.dataset.state = cs;
+      a.chip.dataset.evidence = a.evidence;
+      a.chip.title = a.evidence === 'verified'
+        ? '검증된 업무 이벤트 기준 표시(' + a.evidenceState + ')'
+        : '화면 상태 표시 — 확인된 업무 이벤트 없음(장식 동작)';
+      paintChipStateIcon(a, cs);
       if (a.chipText.textContent !== ct) a.chipText.textContent = ct;
       a.chip.hidden = true;                 // 표시 여부는 layoutChips 가 겹침을 보고 정한다
+
+      /* 이벤트로 자세가 바뀌었을 때 — 같은 좌석에 앉아 있으면 다시 내려앉히지 않고 자세만 바꾸다 */
+      if (!building && a.seated && a.cur.seatId && (!a.queue || !a.queue.length) && !a.trans) {
+        var stEv = seatOf(a.cur.floor, a.cur.seatId);
+        if (stEv) setPose(a, seatPose(m.id, stEv, poseState(a, a.cur.state)));
+      }
 
       /* ── 폴링 변화 감지 → 포즈·칩·말풍선을 그 자리에서 바꿉니다(새로고침 없음) ── */
       var sig = String(m.status || '') + '|' + String(m.task || '');
@@ -1677,6 +1824,11 @@
     syncActors();
   }
 
+  /** 검증된 업무 이벤트를 화면에 공급합니다(서버 /api/events → HQEvidence.classify 입력). */
+  function setEvents(events) {
+    S.events = Array.isArray(events) ? events.slice() : [];
+    if (S.ready) syncActors();
+  }
   /** 화면이 실제 데이터로 퀵 핀 카운트를 갱신한다(결재 대기·진행 업무·회의 인원·안 읽은 보고). */
   function setPinCounts(counts) {
     S.pinCounts = counts || {};
@@ -1722,6 +1874,9 @@
     } catch (e) {}
     S.debug = /[?&]debug=1/.test(location.search);
     S.placeDirect = true;
+    /* 검증 이벤트 공급 — opts.events 배열·함수 또는 window.HQ_LIVE_EVENTS 를 쓴다(없으면 장식 상태만) */
+    if (Array.isArray(opts.events)) S.events = opts.events.slice();
+    else if (Array.isArray(window.HQ_LIVE_EVENTS)) S.events = window.HQ_LIVE_EVENTS.slice();
     if (prefersReduced()) {
       /* 이동 전환을 짧게 — 위치 변경 자체는 유지하고 시간만 줄인다 */
       WALK_SPEED *= 3.4;
@@ -1811,6 +1966,7 @@
     setMood: setMood,
     select: select,
     event: event,
+    setEvents: setEvents,
     setPinCounts: setPinCounts,
     feed: feed,
     pins: function () {
@@ -1839,6 +1995,11 @@
     setMeetFocus: function (v) { S.meetFocusUser = v; updateMeetingFocus(); },
     getMeetFocus: function () { return S.meetFocus; },
     seatsOf: function (floorId) { return (S.layouts[floorId] || {}).seats || []; },
+    /** QA용 — 상태·좌석 종류별로 실제 쓰는 포즈 키(착석 자세 검증). seat 는 종류 문자열 또는 좌석 객체 */
+    _seatPose: function (agent, seat, state) {
+      if (typeof seat === 'string') seat = { kind: seat, poses: null };
+      return seatPose(agent, seat || null, state);
+    },
     _debug: function () {
       var out = { floor: S.floor, alloc: allocate(S.members), actors: [] };
       A.forEach(function (a) { out.actors.push({ id: a.id, cur: a.cur, target: a.target, queue: a.queue.map(function (q) { return q.type; }) }); });
