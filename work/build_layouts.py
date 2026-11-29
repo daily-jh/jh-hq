@@ -318,7 +318,7 @@ def build_2f() -> Layout:
     # ── 협업 회의 존 : 중앙 테이블 + 의자 5 + 화이트보드
     L.meeting_set("2f.meet", 0.470, 0.560, 0.200,
                   ["2f.meet.1", "2f.meet.2", "2f.meet.3", "2f.meet.4", "2f.meet.5"],
-                  ["meetFar", "meetFar", "meetNear", "meetNear", "meetNear"],
+                  ["meetFar", "meetFar", "meetFar", "meetNear", "meetNear"],
                   far_px=8, near_px=76, end_px=52, t=(0.2, 0.5, 0.8), t_near=(0.3, 0.7),
                   order=(0, 1, 2, 3, 4))
     L.obj("2f.meet.whiteboard", "whiteboard", "090", 0.576, 0.556, 0.180)
@@ -436,7 +436,7 @@ def build_1f() -> Layout:
     L.obj("1f.lounge.table", "coffee_table", "000", 0.740, 0.664, 0.115)
     L.obj("1f.lounge.chair", "lounge_chair", "090", 0.818, 0.644, 0.155, "split",
           [{"id": "1f.rest.4", "anchorX": 0, "anchorY": 0, "kind": "rest"}])
-    L.seat("1f.rest.4", "lounge", "rest", 0.814, 0.6486, None, "lounge", "1F 라운지 의자",
+    L.seat("1f.rest.4", "lounge", "rest", 0.814, 0.6486, None, "rest4", "1F 라운지 의자",
            "1f.lounge.chair")
     L.obj("1f.lounge.plant", "plant", "000", 0.664, 0.596, 0.180)
     L.obj("1f.lounge.lamp", "floor_lamp", "000", 0.862, 0.634, 0.200)
@@ -453,9 +453,11 @@ def build_1f() -> Layout:
     L.node("cafe", 0.730, 0.452)
     L.node("cafeBar", 0.776, 0.368)
     L.node("lounge", 0.740, 0.690)
+    L.node("rest4", 0.816, 0.700)
     for a, b in [("door", "lobby"), ("lobby", "lobbyC"), ("lobbyC", "westHall"), ("lobbyC", "eastHall"),
                  ("lobbyC", "reception"), ("westHall", "docsSeat"), ("westHall", "archiveSeat"),
-                 ("eastHall", "cafe"), ("cafe", "cafeBar"), ("eastHall", "lounge")]:
+                 ("eastHall", "cafe"), ("cafe", "cafeBar"), ("eastHall", "lounge"),
+                 ("lounge", "rest4")]:
         L.edge(a, b)
     L.save((0.485, 0.700))
     return L

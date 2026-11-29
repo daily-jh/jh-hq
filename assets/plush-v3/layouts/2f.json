@@ -533,7 +533,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetNear",
+   "walkNode": "meetFar",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,

@@ -645,7 +645,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "lounge",
+   "walkNode": "rest4",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -709,6 +709,11 @@
     "id": "lounge",
     "x": 0.74,
     "y": 0.69
+   },
+   {
+    "id": "rest4",
+    "x": 0.816,
+    "y": 0.7
    }
   ],
   "edges": [
@@ -751,6 +756,10 @@
    [
     "eastHall",
     "lounge"
+   ],
+   [
+    "lounge",
+    "rest4"
    ]
   ]
  },
