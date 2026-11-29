@@ -574,9 +574,9 @@
   }
   function chipTextOf(m) {
     if (!m) return '—';
-    if (m.status === 'offline' || m.status === 'waiting') return '연결대기 · 일준비';
+    if (m.status === 'offline' || m.status === 'waiting') return '업무 대기';
     var t = shortTask(m.task, 18);
-    return t || (STATUS_LABEL[m.status] || '대기');
+    return t || (m.status === 'online' ? '접속중 · 업무 대기' : (STATUS_LABEL[m.status] || '대기'));
   }
   /** 모바일에서 칩을 먼저 보여 줄 '지금 바쁜 사람' — 지금 보고 있는 층에 있는 사람 우선. */
   function topWorkers() {
@@ -1247,7 +1247,7 @@
   /* ─────────────────────── 상태 → DOM (diff) ─────────────────────── */
   var STATUS_LABEL = {
     online: '온라인', busy: '업무 중', approval: '승인 대기', meeting: '회의 중',
-    idle: '휴식 중', waiting: '합류 대기', away: '자리 비움', offline: '오프라인'
+    idle: '휴식 중', waiting: '합류 대기', away: '자리 비움', offline: '업무 대기'
   };
   var STATUS_ICON = {
     online: '🟢', busy: '💻', approval: '⁉️', meeting: '🗣️',
