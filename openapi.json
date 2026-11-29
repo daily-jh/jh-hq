@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pickle HQ API — AWS 비서실 서버",
-    "version": "0.2.0",
+    "version": "0.4.0",
     "summary": "PICKLE CORP. HQ 합동 비서실 — AWS 비서실 서버(/api) 직접 연동 명세",
-    "description": "한 층 오피스 컨셉의 합동 비서실(`work/pickle-hq`)이 직접 붙는 **AWS 비서실 서버** REST API 입니다.\n\n## 구성\n- 인증: `x-api-key` 헤더 (서버에서 발급한 키)\n- 본문: `Content-Type: application/json`\n- 실시간: 브라우저는 **2초 간격 폴링**(`GET /api/state`). 전체 조회가 실패하면 `GET /api/messages?since=<last_id>` 로 폴백합니다.\n- 화면 조작은 **변경분만** 호출합니다: 새 메시지 → `POST /api/messages`, 상태·구역·업무요약 변경 → `PATCH /api/agents/{id}`, 업무 추가 → `POST /api/tasks`, 업무 단계 변경 → `PATCH /api/tasks/{id}`.\n\n## 화면(UI) ↔ 서버 필드 매핑\n| 화면 | 서버 | 비고 |\n| --- | --- | --- |\n| `members[].task` | `agents[].task_summary` | 진행 중인 업무 한 줄 |\n| `messages[].authorId` | `messages[].sender` | id 또는 이름 모두 허용(서버가 이름을 주면 id로 정규화) |\n| `messages[].at` | `messages[].created_at` | |\n| `tasks[].assigneeId` | `tasks[].assignee` | |\n| `tasks[].updatedAt` | `tasks[].updated_at` | |\n| 구역(`ceo`,`strategy`,`ops`,`rnd`,`lounge`) | `room` | 한국어 라벨(`대표이사 임원실`·`전략회의실`·`AI 비서실`·`R&D LAB`·`임원 라운지`)도 인식 |\n| 상태(`online`,`busy`,`meeting`,`idle`,`away`,`waiting`,`offline`) | `status` | `업무 중`·`회의 중`·`휴식 중`·`자리 비움`·`대기`·`온라인`·`오프라인` 인식 |\n| 업무 단계(`todo`,`doing`,`done`) | `tasks[].status` | `할 일`·`진행 중`·`완료` 인식 |\n\n브라우저 어댑터는 서버에서 처음 본 표기를 기억해 **같은 어휘로 되돌려 보냅니다**(예: 서버가 `업무 중`을 쓰면 `status: \"업무 중\"`). 한국어 어휘 서버인데 아직 보지 못한 값이면 같은 언어의 기본 표기를 사용합니다.\n\n## 지원하지 않는 조작\n서버 스펙에 삭제·에이전트 생성 API가 없으므로 화면에서 멤버 추가/삭제, 업무 삭제는 서버에 반영되지 않습니다(화면에서 안내 토스트).\n\n## 보안\n키는 HTML/JS 소스에 넣지 않습니다. 브라우저 설정 모달 입력 또는 `localStorage`(`pickle-hq:config:v1`)에만 저장하며, `#api_url=…&api_key=…` 해시로 접속하면 저장 후 주소창 해시를 즉시 지웁니다.",
+    "description": "한 층 오피스 컨셉의 합동 비서실(`work/pickle-hq`)이 직접 붙는 **AWS 비서실 서버** REST API 입니다.\n\n## 구성\n- 인증: `x-api-key` 헤더 (서버에서 발급한 키)\n- 본문: `Content-Type: application/json`\n- 실시간: 브라우저는 **2초 간격 폴링**(`GET /api/state`). 전체 조회가 실패하면 `GET /api/messages?since=<last_id>` 로 폴백합니다.\n- 화면 조작은 **변경분만** 호출합니다: 새 메시지 → `POST /api/messages`, 상태·구역·업무요약 변경 → `PATCH /api/agents/{id}`, 업무 추가 → `POST /api/tasks`, 업무 단계 변경 → `PATCH /api/tasks/{id}`.\n\n## 화면(UI) ↔ 서버 필드 매핑\n| 화면 | 서버 | 비고 |\n| --- | --- | --- |\n| `members[].task` | `agents[].task_summary` | 진행 중인 업무 한 줄 |\n| `messages[].authorId` | `messages[].sender` | id 또는 이름 모두 허용(서버가 이름을 주면 id로 정규화) |\n| `messages[].at` | `messages[].created_at` | |\n| `tasks[].assigneeId` | `tasks[].assignee` | |\n| `tasks[].updatedAt` | `tasks[].updated_at` | |\n| 구역(`ceo`,`strategy`,`ops`,`rnd`,`lounge`) | `room` | 한국어 라벨(`대표이사 임원실`·`전략회의실`·`AI 비서실`·`R&D LAB`·`임원 라운지`)도 인식 |\n| 상태(`online`,`busy`,`meeting`,`idle`,`away`,`waiting`,`offline`) | `status` | `업무 중`·`회의 중`·`휴식 중`·`자리 비움`·`대기`·`온라인`·`오프라인` 인식 |\n| 업무 단계(`todo`,`doing`,`done`) | `tasks[].status` | `할 일`·`진행 중`·`완료` 인식 |\n\n브라우저 어댑터는 서버에서 처음 본 표기를 기억해 **같은 어휘로 되돌려 보냅니다**(예: 서버가 `업무 중`을 쓰면 `status: \"업무 중\"`). 한국어 어휘 서버인데 아직 보지 못한 값이면 같은 언어의 기본 표기를 사용합니다.\n\n## 지원하지 않는 조작\n서버 스펙에 삭제·에이전트 생성 API가 없으므로 화면에서 멤버 추가/삭제, 업무 삭제는 서버에 반영되지 않습니다(화면에서 안내 토스트).\n\n## 보안\n키는 HTML/JS 소스에 넣지 않습니다. 브라우저 설정 모달 입력 또는 `localStorage`(`pickle-hq:config:v1`)에만 저장하며, `#api_url=…&api_key=…` 해시로 접속하면 저장 후 주소창 해시를 즉시 지웁니다.\n\n## P5~P6 추가 계약 (선택)\n`server/jhq-upgrade-service.py` 를 서버에 붙이면 다음 경로가 열립니다. 붙이지 않은 서버에서는 401/404 가 날 수 있고, 화면은 그때 `office/workspace` 파일 카탈로그로 폴백합니다.\n- 결재·보고: `GET|POST /api/reports`, `PATCH /api/reports/{id}/qa`, `POST /api/reports/{id}/decision`, `GET /api/whoami`\n- 자료실: `GET|POST /api/artifacts`, `GET /api/artifacts/{id}/download` (원본 바이트 + `x-file-name`)\n- 조직: `GET|POST /api/agents` (가상 역할 `kind=virtual`, `parent_id`, `assignable`)\n- 이벤트: `GET /api/events?since=`, `GET /api/events/stream` (SSE, `Last-Event-ID`)\n- 권한: 승인·반려는 `role=owner`(대표)만, QA 는 지정 검수자만·작성자 자체 QA 금지, 버전 충돌·구버전 승인 409, 사유·version 누락 422\n- 열람 ACL: `visibility` = `public_runtime`/`internal_staff`/`ceo_only`/`private`. 대표는 전 범위, 직원은 공개·내부 및 본인 참여 건만. 목록은 걸러서 주고 단건·다운로드는 403\n- 멱등: `Idempotency-Key` 헤더 또는 `idem_key` 본문. `(actor, kind, task_id, version, payload)` 에 묶이며 같은 내용 재전송만 200 으로 기존 건을 돌려줍니다. 같은 `(task_id, kind, version)` 중복 상신은 409\n- 업무 동기화: 승인/반려/보완 시 `/api/tasks/{id}` PATCH 를 `sync_outbox` 에 넣고 `pending`/`synced`/`failed` 로 관리(`GET /api/sync-outbox`, 대표 전용)\n",
     "contact": {
       "name": "DAILY-JH GROUP · AI 비서실",
       "url": "https://github.com/daily-jh"
@@ -20,18 +20,34 @@
     }
   ],
   "security": [
-    { "ApiKeyAuth": [] }
+    {
+      "ApiKeyAuth": []
+    }
   ],
   "tags": [
-    { "name": "state", "description": "전체 상태 스냅샷" },
-    { "name": "messages", "description": "합동 비서실 채팅" },
-    { "name": "agents", "description": "참여 에이전트(대표·비서·외부 AI) 상태" },
-    { "name": "tasks", "description": "공동 업무 보드" }
+    {
+      "name": "state",
+      "description": "전체 상태 스냅샷"
+    },
+    {
+      "name": "messages",
+      "description": "합동 비서실 채팅"
+    },
+    {
+      "name": "agents",
+      "description": "참여 에이전트(대표·비서·외부 AI) 상태"
+    },
+    {
+      "name": "tasks",
+      "description": "공동 업무 보드"
+    }
   ],
   "paths": {
     "/api/state": {
       "get": {
-        "tags": ["state"],
+        "tags": [
+          "state"
+        ],
         "operationId": "getHqState",
         "summary": "전체 상태 조회",
         "description": "에이전트·메시지·업무를 한 번에 반환합니다. 브라우저는 2초마다 이 경로를 폴링합니다.",
@@ -40,17 +56,23 @@
             "description": "현재 상태",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/State" }
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
         }
       }
     },
     "/api/messages": {
       "get": {
-        "tags": ["messages"],
+        "tags": [
+          "messages"
+        ],
         "operationId": "listMessages",
         "summary": "메시지 조회 (since 이후)",
         "parameters": [
@@ -59,12 +81,19 @@
             "in": "query",
             "required": false,
             "description": "이 메시지 id 이후만. 생략하면 최근 메시지.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "limit",
             "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 100 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            }
           }
         ],
         "responses": {
@@ -74,11 +103,21 @@
               "application/json": {
                 "schema": {
                   "oneOf": [
-                    { "type": "array", "items": { "$ref": "#/components/schemas/Message" } },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      }
+                    },
                     {
                       "type": "object",
                       "properties": {
-                        "messages": { "type": "array", "items": { "$ref": "#/components/schemas/Message" } }
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Message"
+                          }
+                        }
                       }
                     }
                   ]
@@ -86,11 +125,15 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
         }
       },
       "post": {
-        "tags": ["messages"],
+        "tags": [
+          "messages"
+        ],
         "operationId": "postMessage",
         "summary": "메시지 전송",
         "description": "외부 AI가 합동 비서실에 보고하거나 질문할 때 사용합니다. 화면에서는 작성한 메시지 1건당 1회만 호출합니다.",
@@ -98,7 +141,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/MessageInput" },
+              "schema": {
+                "$ref": "#/components/schemas/MessageInput"
+              },
               "examples": {
                 "report": {
                   "summary": "Claude의 작업 보고",
@@ -106,7 +151,9 @@
                     "sender": "claude",
                     "text": "@피클1 리서치 초안 3건 정리했습니다. 검토 부탁드립니다.",
                     "room": "AI 비서실",
-                    "mentions": ["pickle1"]
+                    "mentions": [
+                      "pickle1"
+                    ]
                   }
                 }
               }
@@ -117,11 +164,19 @@
           "201": {
             "description": "저장된 메시지",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Message" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
         }
       }
     },
@@ -131,12 +186,20 @@
           "name": "id",
           "in": "path",
           "required": true,
-          "schema": { "type": "string" },
-          "examples": { "default": { "value": "pickle1" } }
+          "schema": {
+            "type": "string"
+          },
+          "examples": {
+            "default": {
+              "value": "pickle1"
+            }
+          }
         }
       ],
       "patch": {
-        "tags": ["agents"],
+        "tags": [
+          "agents"
+        ],
         "operationId": "updateAgent",
         "summary": "에이전트 상태·구역·업무 요약 변경",
         "description": "보낸 필드만 갱신합니다. 화면에서 상태를 `회의 중`으로 바꾸면 평면도 캐릭터가 대회의실 좌석으로 이동합니다.",
@@ -144,11 +207,17 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/AgentPatch" },
+              "schema": {
+                "$ref": "#/components/schemas/AgentPatch"
+              },
               "examples": {
                 "meeting": {
                   "summary": "회의 참석",
-                  "value": { "room": "전략회의실", "status": "회의 중", "task_summary": "주간 점검 회의" }
+                  "value": {
+                    "room": "전략회의실",
+                    "status": "회의 중",
+                    "task_summary": "주간 점검 회의"
+                  }
                 }
               }
             }
@@ -158,24 +227,36 @@
           "200": {
             "description": "변경된 에이전트",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Agent" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
         }
       }
     },
     "/api/tasks": {
       "post": {
-        "tags": ["tasks"],
+        "tags": [
+          "tasks"
+        ],
         "operationId": "createTask",
         "summary": "업무 추가",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/TaskInput" }
+              "schema": {
+                "$ref": "#/components/schemas/TaskInput"
+              }
             }
           }
         },
@@ -183,11 +264,19 @@
           "201": {
             "description": "생성된 업무",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Task" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
         }
       }
     },
@@ -197,18 +286,24 @@
           "name": "id",
           "in": "path",
           "required": true,
-          "schema": { "type": "string" }
+          "schema": {
+            "type": "string"
+          }
         }
       ],
       "patch": {
-        "tags": ["tasks"],
+        "tags": [
+          "tasks"
+        ],
         "operationId": "updateTask",
         "summary": "업무 상태·담당자 변경",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/TaskPatch" }
+              "schema": {
+                "$ref": "#/components/schemas/TaskPatch"
+              }
             }
           }
         },
@@ -216,10 +311,698 @@
           "200": {
             "description": "변경된 업무",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Task" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
             }
           },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/whoami": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "getWhoAmI",
+        "summary": "이 키의 행위자·권한",
+        "description": "x-api-key 가 어느 계정인지, 대표(owner)인지 에이전트인지 알려 줍니다. 화면은 이 값으로 행위자 전환을 잠급니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "행위자",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhoAmI"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "operationId": "listReports",
+        "summary": "결재·보고 목록",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "approval",
+                "report"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "operationId": "createReport",
+        "summary": "결재 상신 / 보고 제출",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "같은 멱등 키 재전송",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/reports/{id}/qa": {
+      "patch": {
+        "tags": [
+          "reports"
+        ],
+        "operationId": "submitQa",
+        "summary": "독립 QA 결과 기록",
+        "description": "지정 검수자만 수행할 수 있고 작성자는 자기 산출물을 검수할 수 없습니다. 통과하면 approval_pending 으로 넘어갑니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "result",
+                  "version"
+                ],
+                "properties": {
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "idem_key": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "갱신",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/reports/{id}/decision": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "operationId": "decideReport",
+        "summary": "대표 승인·반려·보완",
+        "description": "role=owner 만 호출할 수 있습니다. 승인은 QA 통과 후에만 가능하고, 반려·보완은 사유가 필수입니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision",
+                  "version"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject",
+                      "supplement"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "idem_key": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "결정 반영",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/artifacts": {
+      "get": {
+        "tags": [
+          "artifacts"
+        ],
+        "operationId": "listArtifacts",
+        "summary": "자료실 목록",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "artifacts"
+        ],
+        "operationId": "uploadArtifact",
+        "summary": "원본 업로드 (raw bytes)",
+        "description": "본문은 파일 원본 바이트입니다. 파일 이름은 `x-file-name` (URL 인코딩) 로 넘기고, 서버는 basename 만 남깁니다. SHA-256 을 계산해 저장 키로 씁니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-file-name",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-task-id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-visibility",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "private",
+                "public_runtime",
+                "internal_staff",
+                "ceo_only"
+              ],
+              "default": "private"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "저장",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "용량 초과"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/artifacts/{id}/download": {
+      "get": {
+        "tags": [
+          "artifacts"
+        ],
+        "operationId": "downloadArtifact",
+        "summary": "자료 다운로드",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "파일 바이트",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "없음"
+          }
+        }
+      }
+    },
+    "/api/agents": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "listAgents",
+        "summary": "계정·가상 역할 목록",
+        "description": "가상 역할은 `assignable` 로 자동 배정 가능 여부를 알려 줍니다. 상위 계정이 offline/waiting 이면 false 입니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "upsertAgent",
+        "summary": "계정·가상 역할 등록/수정",
+        "description": "role=owner 만 호출할 수 있습니다. 실제 계정과 가상 역할을 구분해 등록하고, 가상 역할에는 기존 상위 계정 `parent_id` 가 필요합니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "등록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agent": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "listEvents",
+        "summary": "이벤트 목록 (증분)",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이벤트",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events/stream": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "streamEvents",
+        "summary": "이벤트 스트림 (SSE)",
+        "description": "`Last-Event-ID` 또는 `?since=` 이후 이벤트를 text/event-stream 으로 보냅니다. SSE 는 화면 상태 전달이며 AI 를 깨우는 실행 트리거가 아닙니다.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/{id}": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "operationId": "getReport",
+        "summary": "보고 단건 조회 (visibility ACL)",
+        "description": "대표는 전 범위, 직원은 작성·검수·담당 건과 public_runtime/internal_staff 만. 권한이 없으면 403.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "보고",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/sync-outbox": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "operationId": "listSyncOutbox",
+        "summary": "tasks 동기화 아웃박스 상태 (대표 전용)",
+        "description": "승인·반려·보완 시 기존 메인 서버 `/api/tasks/{id}` 로 보내는 동기화 큐. 상태는 pending/synced/failed 이며 실패건은 재시도된다. 응답의 `summary` 로 원격 반영 상태를 대조한다.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "synced",
+                "failed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "아웃박스",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outbox": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "summary": {
+                      "type": "object"
+                    },
+                    "tasks_url_configured": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
         }
       }
     }
@@ -237,138 +1020,674 @@
       "BadRequest": {
         "description": "잘못된 요청",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "Unauthorized": {
         "description": "인증 실패",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "NotFound": {
         "description": "대상을 찾을 수 없음",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "권한 없음(visibility ACL·역할 부족)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "충돌(멱등키 범위·중복 상신·구버전 승인·artifact 슬롯)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "검증 실패(필수 필드·version 누락·사유 누락)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       }
     },
     "schemas": {
       "State": {
         "type": "object",
-        "required": ["agents", "messages", "tasks"],
+        "required": [
+          "agents",
+          "messages",
+          "tasks"
+        ],
         "properties": {
-          "agents": { "type": "array", "items": { "$ref": "#/components/schemas/Agent" } },
-          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/Message" } },
-          "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } }
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Agent"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          }
         }
       },
       "Agent": {
         "type": "object",
-        "required": ["id", "name"],
         "properties": {
           "id": {
-            "type": "string",
-            "enum": ["jihun", "pickle1", "pickle2", "claude", "gpt"],
-            "description": "화면의 멤버 id 와 동일"
+            "type": "string"
           },
-          "name": { "type": "string", "examples": ["피클 1"] },
-          "role": { "type": "string", "examples": ["수석비서"] },
-          "room": {
-            "type": "string",
-            "description": "현재 구역. `ceo`/`strategy`/`ops`/`rnd`/`lounge` 또는 한국어 라벨",
-            "examples": ["AI 비서실"]
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "status": {
+          "kind": {
             "type": "string",
-            "description": "`online`/`busy`/`meeting`/`idle`/`away`/`waiting`/`offline` 또는 한국어 라벨",
-            "examples": ["업무 중"]
+            "enum": [
+              "account",
+              "virtual"
+            ]
           },
-          "task_summary": { "type": "string", "maxLength": 120, "description": "진행 중인 업무 한 줄" },
-          "updated_at": { "type": "string", "format": "date-time" }
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "concurrency": {
+            "type": "integer"
+          },
+          "connection_status": {
+            "type": "string"
+          },
+          "execution_status": {
+            "type": "string"
+          },
+          "assignable": {
+            "type": "boolean"
+          }
         }
       },
       "AgentPatch": {
         "type": "object",
         "description": "보낸 필드만 변경합니다.",
         "properties": {
-          "room": { "type": "string" },
-          "status": { "type": "string" },
-          "task_summary": { "type": "string", "maxLength": 120 }
+          "room": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_summary": {
+            "type": "string",
+            "maxLength": 120
+          }
         },
         "additionalProperties": true
       },
       "Message": {
         "type": "object",
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "properties": {
-          "id": { "type": "string", "examples": ["1"] },
+          "id": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
           "sender": {
             "type": "string",
             "description": "에이전트 id 또는 이름, `system`",
-            "examples": ["pickle1"]
+            "examples": [
+              "pickle1"
+            ]
           },
-          "text": { "type": "string", "maxLength": 2000 },
-          "room": { "type": "string", "examples": ["AI 비서실"] },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "room": {
+            "type": "string",
+            "examples": [
+              "AI 비서실"
+            ]
+          },
           "mentions": {
             "type": "array",
-            "items": { "type": "string", "enum": ["jihun", "pickle1", "pickle2", "claude", "gpt", "all"] }
+            "items": {
+              "type": "string",
+              "enum": [
+                "jihun",
+                "pickle1",
+                "pickle2",
+                "claude",
+                "gpt",
+                "all"
+              ]
+            }
           },
-          "created_at": { "type": "string", "format": "date-time" }
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "MessageInput": {
         "type": "object",
-        "required": ["sender", "text"],
+        "required": [
+          "sender",
+          "text"
+        ],
         "properties": {
-          "sender": { "type": "string", "examples": ["gpt"] },
-          "text": { "type": "string", "maxLength": 2000 },
-          "room": { "type": "string", "examples": ["AI 비서실"] },
+          "sender": {
+            "type": "string",
+            "examples": [
+              "gpt"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "room": {
+            "type": "string",
+            "examples": [
+              "AI 비서실"
+            ]
+          },
           "mentions": {
             "type": "array",
-            "items": { "type": "string", "enum": ["jihun", "pickle1", "pickle2", "claude", "gpt", "all"] }
+            "items": {
+              "type": "string",
+              "enum": [
+                "jihun",
+                "pickle1",
+                "pickle2",
+                "claude",
+                "gpt",
+                "all"
+              ]
+            }
           }
         },
         "additionalProperties": false
       },
       "Task": {
         "type": "object",
-        "required": ["id", "title"],
+        "required": [
+          "id",
+          "title"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "title": { "type": "string", "maxLength": 120 },
-          "assignee": { "type": "string", "description": "담당 에이전트 id 또는 이름" },
-          "status": { "type": "string", "description": "`todo`/`doing`/`done` 또는 `할 일`/`진행 중`/`완료`" },
-          "priority": { "type": "string", "examples": ["high"] },
-          "updated_at": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "assignee": {
+            "type": "string",
+            "description": "담당 에이전트 id 또는 이름"
+          },
+          "status": {
+            "type": "string",
+            "description": "`todo`/`doing`/`done` 또는 `할 일`/`진행 중`/`완료`"
+          },
+          "priority": {
+            "type": "string",
+            "examples": [
+              "high"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "TaskInput": {
         "type": "object",
-        "required": ["title"],
+        "required": [
+          "title"
+        ],
         "properties": {
-          "title": { "type": "string", "maxLength": 120 },
-          "assignee": { "type": "string" },
-          "status": { "type": "string", "default": "todo" },
-          "priority": { "type": "string" }
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "default": "todo"
+          },
+          "priority": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       },
       "TaskPatch": {
         "type": "object",
         "properties": {
-          "title": { "type": "string", "maxLength": 120 },
-          "status": { "type": "string" },
-          "assignee": { "type": "string" },
-          "priority": { "type": "string" }
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string"
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       },
       "Error": {
         "type": "object",
         "properties": {
-          "error": { "type": "string" },
-          "message": { "type": "string" }
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "WhoAmI": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "agent"
+            ]
+          }
+        }
+      },
+      "ReportInput": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approval",
+              "report"
+            ]
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "reviewer_id": {
+            "type": "string"
+          },
+          "assignee_id": {
+            "type": "string"
+          },
+          "dept": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "public_runtime",
+              "internal_staff",
+              "ceo_only"
+            ],
+            "default": "internal_staff"
+          },
+          "category": {
+            "type": "string"
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "artifact_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "idem_key": {
+            "type": "string"
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "reviewer_id": {
+            "type": "string"
+          },
+          "dept": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "qa_pending",
+              "approval_pending",
+              "approved",
+              "rejected",
+              "supplement",
+              "qa_failed",
+              "reported"
+            ]
+          },
+          "qa": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "reviewer_id": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "actor": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "approved_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportEnvelope": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          }
+        }
+      },
+      "ReportList": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Report"
+            }
+          },
+          "last_seq": {
+            "type": "integer"
+          }
+        }
+      },
+      "Artifact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "public_runtime",
+              "internal_staff",
+              "ceo_only"
+            ]
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "ArtifactEnvelope": {
+        "type": "object",
+        "properties": {
+          "artifact": {
+            "$ref": "#/components/schemas/Artifact"
+          }
+        }
+      },
+      "ArtifactList": {
+        "type": "object",
+        "properties": {
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Artifact"
+            }
+          }
+        }
+      },
+      "AgentInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "virtual"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "concurrency": {
+            "type": "integer"
+          },
+          "connection_status": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentList": {
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Agent"
+            }
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "aggregate_id": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      },
+      "EventList": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "last_seq": {
+            "type": "integer"
+          }
         }
       }
     }

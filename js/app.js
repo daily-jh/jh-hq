@@ -58,99 +58,10 @@
 
   var OWNER_ID = 'jihun';
 
-  /* ── 층(floor) 기하: 모든 좌표는 층 전체에 대한 % ── */
-  var ZONES = {
-    ceo:      { x: 1.5,  y: 1.8, w: 28.6, h: 48.6 },
-    strategy: { x: 31.9, y: 1.8, w: 37.6, h: 48.6 },
-    lounge:   { x: 71.3, y: 1.8, w: 27.2, h: 48.6 },
-    ops:      { x: 1.5,  y: 53.2, w: 97.0, h: 43.2 }
-  };
-
-  function ZP(zone, x, y) {
-    var z = ZONES[zone];
-    return { x: +(z.x + z.w * x / 100).toFixed(3), y: +(z.y + z.h * y / 100).toFixed(3), zone: zone };
-  }
-
-  /* 좌석 슬롯: 임원실(ceo/exec) · 자기 책상(desk0~9) · 회의실(meet0~7) · 라운지(lounge0~6) */
-  var SEATS = {
-    ceoDesk: ZP('ceo', 48, 52),
-    exec0:   ZP('ceo', 34, 82),
-    exec1:   ZP('ceo', 64, 82),
-    desk0: ZP('ops', 10, 32), desk1: ZP('ops', 30, 32), desk2: ZP('ops', 50, 32), desk3: ZP('ops', 70, 32), desk4: ZP('ops', 90, 32),
-    desk5: ZP('ops', 10, 74), desk6: ZP('ops', 30, 74), desk7: ZP('ops', 50, 74), desk8: ZP('ops', 70, 74), desk9: ZP('ops', 90, 74),
-    meet0: ZP('strategy', 26, 36), meet1: ZP('strategy', 46, 36), meet2: ZP('strategy', 66, 36), meet3: ZP('strategy', 82, 54),
-    meet4: ZP('strategy', 66, 78), meet5: ZP('strategy', 46, 78), meet6: ZP('strategy', 26, 78), meet7: ZP('strategy', 18, 54),
-    lounge0: ZP('lounge', 18, 30), lounge1: ZP('lounge', 36, 30), lounge2: ZP('lounge', 74, 42), lounge3: ZP('lounge', 74, 58),
-    lounge4: ZP('lounge', 32, 82), lounge5: ZP('lounge', 52, 82), lounge6: ZP('lounge', 72, 82)
-  };
-  var SEAT_ZONE = {
-    ceoDesk: 'ceo', exec0: 'ceo', exec1: 'ceo',
-    desk0: 'ops', desk1: 'ops', desk2: 'ops', desk3: 'ops', desk4: 'ops',
-    desk5: 'ops', desk6: 'ops', desk7: 'ops', desk8: 'ops', desk9: 'ops',
-    meet0: 'strategy', meet1: 'strategy', meet2: 'strategy', meet3: 'strategy',
-    meet4: 'strategy', meet5: 'strategy', meet6: 'strategy', meet7: 'strategy',
-    lounge0: 'lounge', lounge1: 'lounge', lounge2: 'lounge', lounge3: 'lounge',
-    lounge4: 'lounge', lounge5: 'lounge', lounge6: 'lounge'
-  };
-
-  /* ── 3D 오피스(assets/office-3d.png · 1327×1185) 좌표 ── */
-  var IMG3D = { w: 1327, h: 1185 };
-  var SEATS_3D = {
-    ceoDesk: { x: 25.4, y: 21.5 },
-    exec0:   { x: 21.3, y: 35.5 },
-    exec1:   { x: 28.6, y: 35.5 },
-    desk0:   { x: 22.0, y: 58.5 },
-    desk1:   { x: 36.0, y: 58.5 },
-    desk2:   { x: 50.0, y: 58.5 },
-    desk3:   { x: 63.8, y: 58.5 },
-    desk4:   { x: 76.2, y: 58.5 },
-    desk5:   { x: 20.8, y: 75.5 },
-    desk6:   { x: 35.0, y: 75.5 },
-    desk7:   { x: 50.0, y: 75.5 },
-    desk8:   { x: 64.5, y: 75.5 },
-    desk9:   { x: 77.5, y: 75.5 },
-    meet0:   { x: 43.3, y: 25.0 },
-    meet1:   { x: 50.3, y: 21.5 },
-    meet2:   { x: 55.4, y: 25.0 },
-    meet3:   { x: 57.5, y: 30.0 },
-    meet4:   { x: 56.8, y: 35.5 },
-    meet5:   { x: 50.3, y: 39.2 },
-    meet6:   { x: 44.2, y: 35.5 },
-    meet7:   { x: 42.8, y: 30.0 },
-    lounge0: { x: 74.5, y: 19.5 },
-    lounge1: { x: 78.5, y: 19.5 },
-    lounge2: { x: 85.8, y: 25.0 },
-    lounge3: { x: 85.8, y: 30.5 },
-    lounge4: { x: 76.8, y: 36.2 },
-    lounge5: { x: 80.8, y: 36.2 },
-    lounge6: { x: 84.5, y: 36.2 }
-  };
-
-  /* 3D 이미지 위 반투명 플로팅 배지(방 이름) */
-  var BADGES_3D = [
-    { x: 14.5, y: 42.5, label: '대표이사 임원실', sub: '01', color: '#e7c67f' },
-    { x: 44.0, y: 43.0, label: '대회의실',       sub: '02', color: '#7aa7ff', delay: '-1.7s' },
-    { x: 73.0, y: 43.0, label: '휴식 라운지',     sub: '05', color: '#5fe3ae', delay: '-3.3s' },
-    { x: 44.0, y: 49.0, label: '시스템 구축 · AI 오퍼레이션 존', sub: '03', color: '#b8a6ff', delay: '-4.6s' }
-  ];
-
-  var DESK_KEYS = ['desk0', 'desk1', 'desk2', 'desk3', 'desk4', 'desk5', 'desk6', 'desk7', 'desk8', 'desk9', 'exec0', 'exec1'];
-  var MEET_KEYS = ['meet0', 'meet1', 'meet2', 'meet3', 'meet4', 'meet5', 'meet6', 'meet7'];
-  var LOUNGE_KEYS = ['lounge0', 'lounge1', 'lounge2', 'lounge3', 'lounge4', 'lounge5', 'lounge6'];
-
-  /* 멤버별 전용석 · 복귀 구역 (대표 + 실제 6계정) */
-  var HOME_SEAT = {
-    jihun: 'ceoDesk',
-    gpt: 'exec0', pickle1: 'exec1',
-    pickle2: 'desk0', claude: 'desk1', notion: 'desk2', gemini: 'desk3'
-  };
+  /* 멤버별 복귀 구역 (회의 종료 후 자기 자리) — 좌석·좌표는 assets/layouts/*.json 이 소유한다 */
   var HOME_ROOM = {
     jihun: 'ceo', gpt: 'ceo', pickle1: 'ceo',
     pickle2: 'ops', claude: 'ops', notion: 'ops', gemini: 'ops'
-  };
-  var SEAT_LABEL = {
-    ceoDesk: '대표이사 데스크', exec0: '운영총괄석 (GPT)', exec1: '시스템운영석 (피클1)',
-    desk0: '운영지원석 (피클2)', desk1: '기술개발석 (Claude)', desk2: '업무혁신석 (Notion)', desk3: '전략연구석 (Gemini)'
   };
   var LEGACY_FAKE_IDS = {
     claude_fe: 1, claude_be: 1, claude_welfare: 1,
@@ -158,72 +69,11 @@
     pickle_infra: 1, pickle_review: 1, pickle_exp: 1
   };
 
-  /* ── 가구 배치표 (구역 안 % 좌표) ── */
-  var FURN = [
-    /* 01 CEO OFFICE — 유리 파티션 · L자 임원 데스크 · 듀얼 모니터 · 응접 소파 */
-    { z: 'ceo', c: 'f-wall f-wall--r', x: 96.4, y: 0, w: 3.6, h: 100 },
-    { z: 'ceo', c: 'f-wall f-wall--b', x: 0, y: 96.4, w: 58, h: 3.6 },
-    { z: 'ceo', c: 'f-wall f-wall--b', x: 70, y: 96.4, w: 30, h: 3.6 },
-    { z: 'ceo', c: 'f-rug', x: 33, y: 40, w: 42, h: 36 },
-    { z: 'ceo', c: 'f-desk f-desk--v', x: 5, y: 24, w: 14, h: 54 },
-    { z: 'ceo', c: 'f-desk f-desk--h', x: 5, y: 24, w: 62, h: 14 },
-    { z: 'ceo', c: 'f-mon f-mon--lg', x: 17, y: 14, w: 14, h: 13 },
-    { z: 'ceo', c: 'f-mon f-mon--lg', x: 33, y: 14, w: 14, h: 13 },
-    { z: 'ceo', c: 'f-lamp2', x: 7, y: 17, w: 6, h: 8 },
-    { z: 'ceo', c: 'f-chair f-chair--exec', x: 40, y: 40, w: 18, h: 18 },
-    { z: 'ceo', c: 'f-sofa', x: 59, y: 66, w: 33, h: 19 },
-    { z: 'ceo', c: 'f-ctable f-ctable--round', x: 64, y: 49, w: 22, h: 13 },
-    { z: 'ceo', c: 'f-shelf', x: 73, y: 17, w: 19, h: 6 },
-    { z: 'ceo', c: 'f-art', x: 49, y: 12, w: 15, h: 8 },
-    { z: 'ceo', c: 'f-chair f-chair--guest', x: 46, y: 45, w: 12, h: 12 },
-    { z: 'ceo', c: 'f-plant', x: 2.5, y: 80, w: 10, h: 16 },
-    { z: 'ceo', c: 'f-plant', x: 67, y: 26, w: 7, h: 11 },
-
-    /* 02 대회의실 — 유리 파티션 · 대형 회의 테이블 6석 · 프레젠테이션 스크린 · 화이트보드 */
-    { z: 'strategy', c: 'f-wall f-wall--r', x: 96.4, y: 0, w: 3.6, h: 100 },
-    { z: 'strategy', c: 'f-wall f-wall--b', x: 0, y: 96.4, w: 54, h: 3.6 },
-    { z: 'strategy', c: 'f-wall f-wall--b', x: 66, y: 96.4, w: 34, h: 3.6 },
-    { z: 'strategy', c: 'f-screen', x: 30, y: 4.5, w: 46, h: 11 },
-    { z: 'strategy', c: 'f-board', x: 1.2, y: 30, w: 4.5, h: 28 },
-    { z: 'strategy', c: 'f-table', x: 13, y: 40, w: 74, h: 30 },
-    { z: 'strategy', c: 'f-lap', x: 30, y: 50, w: 9, h: 5 },
-    { z: 'strategy', c: 'f-lap', x: 55, y: 56, w: 9, h: 5 },
-    { z: 'strategy', c: 'f-cup', x: 44, y: 46, w: 3.4, h: 4.4 },
-    { z: 'strategy', c: 'f-cup', x: 62, y: 47, w: 3.4, h: 4.4 },
-    { z: 'strategy', c: 'f-chair f-chair--meet', x: 25, y: 28, w: 12, h: 10 },
-    { z: 'strategy', c: 'f-chair f-chair--meet', x: 45, y: 28, w: 12, h: 10 },
-    { z: 'strategy', c: 'f-chair f-chair--meet', x: 65, y: 28, w: 12, h: 10 },
-    { z: 'strategy', c: 'f-chair f-chair--meet', x: 25, y: 68, w: 12, h: 10 },
-    { z: 'strategy', c: 'f-chair f-chair--meet', x: 45, y: 68, w: 12, h: 10 },
-    { z: 'strategy', c: 'f-chair f-chair--meet', x: 65, y: 68, w: 12, h: 10 },
-    { z: 'strategy', c: 'f-plant', x: 88, y: 80, w: 9, h: 16 },
-
-    /* 05 라운지 · 카페 — 소파 · 원형 커피 테이블 · 에스프레소 바 · 대형 관엽식물 · 시티뷰 */
-    { z: 'lounge', c: 'f-window', x: 93, y: 0, w: 7, h: 100 },
-    { z: 'lounge', c: 'f-wall f-wall--b', x: 0, y: 96.4, w: 38, h: 3.6 },
-    { z: 'lounge', c: 'f-wall f-wall--b', x: 50, y: 96.4, w: 50, h: 3.6 },
-    { z: 'lounge', c: 'f-rug', x: 6, y: 44, w: 46, h: 32 },
-    { z: 'lounge', c: 'f-sofa f-sofa--long', x: 3, y: 58, w: 50, h: 19 },
-    { z: 'lounge', c: 'f-ctable f-ctable--round', x: 17, y: 36, w: 28, h: 16 },
-    { z: 'lounge', c: 'f-bar', x: 54, y: 6, w: 39, h: 17 },
-    { z: 'lounge', c: 'f-machine', x: 61, y: 8, w: 15, h: 11 },
-    { z: 'lounge', c: 'f-cup', x: 82, y: 7, w: 4, h: 6 },
-    { z: 'lounge', c: 'f-cup', x: 88, y: 7, w: 4, h: 6 },
-    { z: 'lounge', c: 'f-stool', x: 59, y: 26, w: 9, h: 8 },
-    { z: 'lounge', c: 'f-stool', x: 73, y: 26, w: 9, h: 8 },
-    { z: 'lounge', c: 'f-plant f-plant--big', x: 76, y: 70, w: 16, h: 24 },
-    { z: 'lounge', c: 'f-art', x: 20, y: 9, w: 20, h: 9 },
-    { z: 'lounge', c: 'f-chair f-chair--guest', x: 47, y: 43, w: 12, h: 12 },
-    { z: 'lounge', c: 'f-plant', x: 45, y: 26, w: 7, h: 11 },
-    { z: 'lounge', c: 'f-plant', x: 4, y: 34, w: 9, h: 14 }
-  ];
-
   /* ─────────────────────── 상태 ─────────────────────── */
   var state = null;
   var ui = {
     tab: 'chat',
     view: 'map',
-    mapMode: '3d',
     selected: null,
     editingId: null,
     editColor: 'mint',
@@ -232,12 +82,8 @@
     meetTimer: null,
     senderSig: '',
     lastSenderId: OWNER_ID,
-    lastAssignee: 'pickle1',
-    seatKey: {},
-    seatPos: {}
+    lastAssignee: 'pickle1'
   };
-  var avatarNodes = {};
-  var zoneTimers = {};
   var el = {};
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -270,12 +116,13 @@
   function roomOf(m) { return ROOM_BY_ID[m && m.room] || ROOMS[2]; }
   function statusOf(m) { return STATUS[m && m.status] || STATUS.offline; }
 
-  /* 현재 위치: 3D 오피스 플로팅 배지와 같은 이름을 쓴다 → 명부·비서현황·지도가 한 좌표계로 읽힌다 */
-  var ZONE_LABEL = { ceo: '대표이사 임원실', strategy: '대회의실', ops: 'AI 워크스테이션', lounge: '휴식 라운지' };
+  /* 현재 위치: 장면 엔진이 계산한 좌석 이름(예: 2F 시스템실 · 데스크)을 그대로 쓴다 */
   function locOf(m) {
-    var key = (ui.seatKey && ui.seatKey[m.id]) || HOME_SEAT[m.id];
-    var zone = SEAT_ZONE[key] || (ROOM_BY_ID[m && m.room] || ROOMS[2]).zone;
-    return ZONE_LABEL[zone] || roomOf(m).ko;
+    if (window.HQEngine && HQEngine.where) {
+      var where = HQEngine.where(m && m.id);
+      if (where) return where;
+    }
+    return roomOf(m).ko;
   }
 
   function renderText(text) {
@@ -421,13 +268,14 @@
 
   /* 실바니안 패밀리 스타일 플로킹 미니어처 인형 (투명 PNG) — 대표 + 실제 6계정 */
   var AVATAR_IMG = {
-    jihun: 'assets/avatar-jihun.png?v=2',
-    gpt: 'assets/avatar-gpt.png',
-    pickle1: 'assets/avatar-pickle1.png',
-    pickle2: 'assets/avatar-pickle2.png',
-    claude: 'assets/avatar-claude.png',
-    notion: 'assets/avatar-notion.png',
-    gemini: 'assets/avatar-gemini.png'
+    /* 재정제 아바타(192×192, 원형 프레이밍) — P2 원본에서 7명 동일 규칙으로 다시 만든 파일 */
+    jihun: 'assets/avatars/jihun.png?v=2',
+    gpt: 'assets/avatars/gpt.png?v=2',
+    pickle1: 'assets/avatars/pickle1.png?v=2',
+    pickle2: 'assets/avatars/pickle2.png?v=2',
+    claude: 'assets/avatars/claude.png?v=2',
+    notion: 'assets/avatars/notion.png?v=2',
+    gemini: 'assets/avatars/gemini.png?v=2'
   };
 
   function charImg(m) {
@@ -527,17 +375,15 @@
     el = {
       connBtn: $('#connBtn'), connDot: $('#connDot'), connLabel: $('#connLabel'),
       demoBtn: $('#demoBtn'), addMemberBtn: $('#addMemberBtn'), meetingBtn: $('#meetingBtn'),
-      memberList: $('#memberList'), floor: $('#floor'), actors: $('#actors'),
+      memberList: $('#memberList'), scene: $('#hqScene'),
       app: $('#app'), layout: $('#layout'), rail: $('#rail'), modebar: $('#modebar'), panel: $('#panel'),
-      floor3d: $('#floor3d'), plan: $('#plan'), badges3d: $('#badges3d'), officeImg: $('#officeImg'),
-      mapModeToggle: $('#mapModeToggle'),
       meetingPeople: $('#meetingPeople'), meetingAgenda: $('#meetingAgenda'), meetingLog: $('#meetingLog'),
       meetingForm: $('#meetingForm'), meetingInput: $('#meetingInput'), meetPeopleN: $('#meetPeopleN'),
       meetAgendaN: $('#meetAgendaN'), meetMsgN: $('#meetMsgN'), meetCap: $('#meetCap'), meetLive: $('#meetLive'),
       taskForm2: $('#taskForm2'), taskTitle2: $('#taskTitle2'), taskAssignee2: $('#taskAssignee2'), boardWide: $('#boardWide'),
       workTodo: $('#workTodo'), workDoing: $('#workDoing'), workDone: $('#workDone'),
       crewGrid: $('#crewGrid'), crewActive: $('#crewActive'), crewMeeting: $('#crewMeeting'), crewIdle: $('#crewIdle'),
-      quotaBody: $('#quotaBody'), qMsgTotal: $('#qMsgTotal'), qDoing: $('#qDoing'), qActive: $('#qActive'),
+      quotaBody: $('#quotaBody'), qMsgTotal: $('#qMsgTotal'), qDoing: $('#qDoing'), qActive: $('#qActive'), quotaNote: $('#quotaNote'),
       memoForm: $('#memoForm'), memoInput: $('#memoInput'), memoSender: $('#memoSender'), memoList: $('#memoList'), memoCount: $('#memoCount'),
       chatJump: $('#chatJump'), chatJumpN: $('#chatJumpN'), officeKeyToggle: $('#officeKeyToggle'),
       statOnline: $('#statOnline'), statDoing: $('#statDoing'), statApproval: $('#statApproval'), statMsg: $('#statMsg'),
@@ -551,30 +397,29 @@
       board: $('#board'),
       clockTime: $('#clockTime'), clockDate: $('#clockDate'),
       dbDialog: $('#dbDialog'), dbForm: $('#dbForm'), dbStatus: $('#dbStatus'),
-      memberDialog: $('#memberDialog'), toast: $('#toast')
+      memberDialog: $('#memberDialog'), toast: $('#toast'),
+      approvalJump: $('#approvalJump'), orgChart: $('#orgChart'), orgDetail: $('#orgDetail'),
+      approvalList: $('#approvalList'), reportList: $('#reportList')
     };
-
-    buildFloor();
-    buildBadges();
-    applyMapMode(readMapMode(), true);
-
-    var lastWinW = window.innerWidth;
-    var fitRaf = 0;
-    function scheduleFit3d() {
-      if (fitRaf) return;
-      fitRaf = requestAnimationFrame(function () { fitRaf = 0; fit3d(); });
-    }
-    if (window.ResizeObserver && el.floor) {
-      try { new ResizeObserver(function () { scheduleFit3d(); }).observe(el.floor); } catch (e) {}
-    }
-    window.addEventListener('resize', function () {
-      var w = window.innerWidth;
-      if (w !== lastWinW) { lastWinW = w; scheduleFit3d(); }
-    });
 
     HQDB.init();
     HQDB.onStatus(renderStatus);
     HQDB.onChange(handleRemote);
+
+    /* 장면 엔진 — 좌석·카메라·이동·가림의 단일 소유자 */
+    if (window.HQEngine) {
+      HQEngine.init({
+        container: '#hqScene',
+        onEdit: function (id) { openMemberDialog(id); },
+        onMention: mentionTo,
+        onSelect: function (id) { ui.selected = id; renderRail(); },
+        onSynced: function () { if (state && !renderRail._busy) { renderRail._busy = 1; renderRail(); renderRail._busy = 0; } }
+      }).then(function () {
+        if (state) HQEngine.sync(state.members);
+      }).catch(function (e) {
+        console.warn('[HQ] scene engine init failed', e);
+      });
+    }
 
     bindEvents();
     startClock();
@@ -587,15 +432,43 @@
         state = seedState();
         HQDB.save(state);
       }
+      bootOrgAndLedger();
       setView(ui.view);
       renderAll();
-      fit3d();
     }).catch(function () {
       state = seedState();
+      bootOrgAndLedger();
       setView(ui.view);
       renderAll();
       toast('저장소를 읽지 못해 데모 데이터로 시작했습니다');
     });
+  }
+
+  /* P5 조직도·결재함·보고함 — 앱 상태를 콜백으로 넘겨 한 방향으로만 읽게 한다 */
+  function bootOrgAndLedger() {
+    if (window.HQOrg && !bootOrgAndLedger._org) {
+      bootOrgAndLedger._org = true;
+      HQOrg.init({
+        chart: '#orgChart',
+        detail: '#orgDetail',
+        onMention: mentionTo,
+        onEdit: function (id) { openMemberDialog(id); }
+      }).then(function () { if (state) HQOrg.render(state.members); });
+    }
+    if (window.HQLedger && !bootOrgAndLedger._ledger) {
+      bootOrgAndLedger._ledger = true;
+      HQLedger.init({
+        getState: function () { return state; },
+        getMembers: function () { return (state && state.members) || []; },
+        getMember: function (id) { return findMember(id); },
+        ownerId: function () { return OWNER_ID; },
+        toast: toast,
+        onOpenFile: function (path) { window.open(encodeURI(path), '_blank', 'noopener'); }
+      }).then(function () {
+        if (state) HQLedger.render();
+        renderAll();
+      });
+    }
   }
 
   function normalize(doc) {
@@ -645,92 +518,6 @@
     }
     tick();
     setInterval(tick, 1000);
-    setInterval(function () {
-      if (document.hidden || !state || !state.members) return;
-      var pool = state.members.filter(function (m) {
-        return m.id !== 'jihun' && m.status !== 'away' && m.status !== 'offline' && m.status !== 'meeting';
-      });
-      if (!pool.length) return;
-      var pick = pool[Math.floor(Math.random() * pool.length)];
-      var spots = [
-        SEATS_3D.lounge0, SEATS_3D.lounge1,
-        SEATS_3D.meet0, SEATS_3D.meet2,
-        { x: 52, y: 48 }, { x: 42, y: 66 }, { x: 65, y: 58 }
-      ].filter(Boolean);
-      if (!spots.length) return;
-      var dest = spots[Math.floor(Math.random() * spots.length)];
-      ui.roamPos = ui.roamPos || {};
-      ui.roamPos[pick.id] = { x: dest.x + (Math.random() * 4 - 2), y: dest.y + (Math.random() * 3 - 1.5) };
-      var node = avatarNodes[pick.id];
-      if (node) {
-        node.classList.add('is-walk');
-        setTimeout(function () { if (node) node.classList.remove('is-walk'); }, 1100);
-      }
-      renderFloor();
-      setTimeout(function () {
-        if (!ui.roamPos) return;
-        delete ui.roamPos[pick.id];
-        var n2 = avatarNodes[pick.id];
-        if (n2) {
-          n2.classList.add('is-walk');
-          setTimeout(function () { if (n2) n2.classList.remove('is-walk'); }, 1100);
-        }
-        renderFloor();
-      }, 6500);
-    }, 7500);
-  }
-
-  /* ─────────────────────── 층 · 가구 ─────────────────────── */
-  function buildFloor() {
-    /* 구역 기하 */
-    Object.keys(ZONES).forEach(function (id) {
-      var z = ZONES[id];
-      var node = $('.zone[data-zone="' + id + '"]');
-      if (!node) return;
-      node.style.left = z.x + '%';
-      node.style.top = z.y + '%';
-      node.style.width = z.w + '%';
-      node.style.height = z.h + '%';
-    });
-
-    /* 가구 */
-    FURN.forEach(function (f) {
-      var host = $('[data-furn="' + f.z + '"]');
-      if (!host) return;
-      var d = document.createElement('div');
-      d.className = f.c;
-      d.style.left = f.x + '%';
-      d.style.top = f.y + '%';
-      d.style.width = f.w + '%';
-      d.style.height = f.h + '%';
-      d.setAttribute('aria-hidden', 'true');
-      host.appendChild(d);
-    });
-
-    /* AI 오퍼레이션 존 — 개인 파티션 워크스테이션 4석 */
-    var ops = $('[data-furn="ops"]');
-    if (ops) {
-      for (var i = 0; i < 4; i++) {
-        var ws = document.createElement('div');
-        ws.className = 'ws';
-        ws.dataset.desk = String(i);
-        ws.style.left = (i * 25 + 0.7) + '%';
-        ws.style.top = '11%';
-        ws.style.width = '23.6%';
-        ws.style.height = '85%';
-        ws.innerHTML =
-          '<div class="ws__panel"></div>' +
-          '<div class="ws__plate"><b></b><i>WORKSTATION 0' + (i + 1) + '</i></div>' +
-          '<div class="ws__mon ws__mon--l"><span></span></div>' +
-          '<div class="ws__mon ws__mon--r"><span></span></div>' +
-          '<div class="ws__desk"></div>' +
-          '<div class="ws__lamp"><i></i></div>' +
-          '<div class="ws__cab"><b></b><b></b></div>' +
-          '<div class="ws__chair"></div>' +
-          '<div class="ws__mat"></div>';
-        ops.appendChild(ws);
-      }
-    }
   }
 
   /* ─────────────────────── 커밋 ─────────────────────── */
@@ -796,6 +583,9 @@
         pushActivity(next, 'message', (m ? m.name : '서버') + '님 메시지 · ' + (text.length > 42 ? text.slice(0, 42) + '…' : text));
       });
       if (fresh.length > shown.length) pushActivity(next, 'message', '새 메시지 ' + (fresh.length - shown.length) + '건이 더 도착했습니다');
+      if (window.HQEngine) {
+        fresh.forEach(function (msg) { HQEngine.event(msg.authorId, 'message'); });
+      }
     }
 
     var prevMem = {};
@@ -817,37 +607,6 @@
     });
   }
 
-  /* ─────────────────────── 좌석 배치 ─────────────────────── */
-  function allocSeats(members) {
-    var taken = {};
-    var out = {};
-    var desk = [];
-
-    function claim(keys) {
-      for (var i = 0; i < keys.length; i++) {
-        if (!taken[keys[i]]) { taken[keys[i]] = true; return keys[i]; }
-      }
-      return keys[keys.length - 1];
-    }
-
-    (members || []).forEach(function (m) {
-      var st = statusOf(m);
-      if (st.seat === 'meeting') out[m.id] = claim(MEET_KEYS);
-      else if (st.seat === 'lounge') out[m.id] = claim(LOUNGE_KEYS);
-      else desk.push(m);
-    });
-
-    desk.forEach(function (m) {
-      var prefs = [];
-      if (HOME_SEAT[m.id]) prefs.push(HOME_SEAT[m.id]);
-      if (m.room === 'ceo') prefs.push('ceoDesk');
-      prefs = prefs.concat(DESK_KEYS).concat(LOUNGE_KEYS);
-      out[m.id] = claim(prefs);
-    });
-
-    return out;
-  }
-
   /* ─────────────────────── 렌더 ─────────────────────── */
   function renderAll() {
     if (!state) return;
@@ -865,6 +624,8 @@
     renderQuota();
     renderMemo();
     renderStatus(HQDB.getStatus());
+    if (window.HQOrg) HQOrg.render(state.members);
+    if (window.HQLedger) HQLedger.render();
   }
 
   function renderStatus(st) {
@@ -894,147 +655,20 @@
     });
   }
 
-  /* 층 위 캐릭터 */
-  var ROLE_PROPS = {jihun:'📋',gpt:'🧭',pickle1:'🔧',pickle2:'🔍',claude:'📐',notion:'📚',gemini:'🔎'};
-  function avatarProp(m) {
-    if (m.status === 'busy') return ROLE_PROPS[m.id] || '💻';
-    return {online:'',approval:'❗',meeting:'💬',idle:'☕',waiting:'⏳',away:'',offline:''}[m.status] || '';
-  }
-  function ensureAvatar(m) {
-    var node = avatarNodes[m.id];
-    if (!node) {
-      node = document.createElement('button');
-      node.type = 'button';
-      node.className = 'ava';
-      node.dataset.id = m.id;
-      node.innerHTML =
-        '<span class="ava__bubble"><i></i><b></b></span>' +
-        '<span class="ava__ch"></span><span class="ava__prop" aria-hidden="true"></span>' +
-        '<span class="ava__tag"></span>';
-      /* 클릭 = 상세·상태 편집 (라벨과 실제 동작을 일치시킨다) */
-      node.addEventListener('click', function () {
-        ui.selected = m.id;
-        renderRail();
-        renderFloor();
-        openMemberDialog(m.id);
-      });
-      el.actors.appendChild(node);
-      avatarNodes[m.id] = node;
-    }
-    var st = statusOf(m);
-    node.dataset.status = m.status || 'offline';
-    node.dataset.seat = st.seat;
-    node.dataset.task = m.task || '';
-    node.dataset.statusLabel = st.label;
-    node.style.setProperty('--c', colorOf(m));
-    if (node._charFor !== m.id) {
-      node.querySelector('.ava__ch').innerHTML = charSvg(m);
-      node._charFor = m.id;
-    }
-    node.querySelector('.ava__prop').textContent = avatarProp(m);
-    var bub = node.querySelector('.ava__bubble');
-    bub.querySelector('i').textContent = st.icon;
-    var active = ['busy','meeting','approval'].includes(m.status);
-    var taskText = String(m.task || '').trim();
-    bub.querySelector('b').textContent = active ? (taskText ? Array.from(taskText).slice(0,24).join('') + (Array.from(taskText).length>24?'…':'') : st.label) : '';
-    bub.hidden = !active;
-    node.querySelector('.ava__prop').hidden = !active;
-    node.querySelector('.ava__tag').innerHTML = '<b>' + esc(m.name) + '</b>' + (m.role ? '<i>' + esc(String(m.role).split('·')[0].trim()) + '</i>' : '');
-    node.title = m.name + (m.role ? ' · ' + m.role : '') + '\n' + st.label + ' · ' + (m.task || '진행 중인 업무 없음');
-    node.setAttribute('aria-label', m.name + ' 상세 · 상태 편집 열기');
-    node.classList.toggle('is-selected', ui.selected === m.id);
-    return node;
-  }
-
+  /* ── 장면 엔진 브리지 ─────────────────────────────────────────
+     좌석·카메라·이동·가림은 js/hq-engine.js 가 소유한다. 여기서는 데이터만 넘긴다.
+     (상태 머신과 rAF 이동이 위치를 소유하므로 폴링 때 좌표를 다시 쓰지 않는다.) */
   function renderFloor() {
     if (!state) return;
-    var seats = allocSeats(state.members);
-    var seatMap = ui.mapMode === '3d' ? SEATS_3D : SEATS;
-
-    Object.keys(avatarNodes).forEach(function (id) {
-      if (!findMember(id)) {
-        avatarNodes[id].remove();
-        delete avatarNodes[id];
-      }
-    });
-
-    state.members.forEach(function (m) {
-      var node = ensureAvatar(m);
-      var key = seats[m.id] || 'desk0';
-      var pos = seatMap[key] || seatMap.desk0;
-      var roam = HQDB.getStatus().mode === 'local' && ui.roamPos && ui.roamPos[m.id];
-      var tx = roam ? roam.x : pos.x;
-      var ty = roam ? roam.y : pos.y;
-      var prevKey = ui.seatKey[m.id];
-      node.style.left = tx + '%';
-      node.style.top = ty + '%';
-      if (prevKey && prevKey !== key) {
-        node.classList.remove('is-walk');
-        void node.offsetWidth;
-        node.classList.add('is-walk');
-        setTimeout(function () { node.classList.remove('is-walk'); }, 1100);
-      }
-      ui.seatKey[m.id] = key;
-      ui.seatPos[m.id] = { x: tx, y: ty };
-    });
-
-    /* 구역별 인원 · 워크스테이션 이름표 · 모니터 불빛 */
-    var byZone = { ceo: 0, strategy: 0, ops: 0, lounge: 0 };
-    var deskOwner = {};
-    state.members.forEach(function (m) {
-      var zone = SEAT_ZONE[ui.seatKey[m.id]] || 'ops';
-      byZone[zone] = (byZone[zone] || 0) + 1;
-      var key = ui.seatKey[m.id];
-      if (key && key.indexOf('desk') === 0) deskOwner[key] = m;
-      if (key === 'ceoDesk') deskOwner.ceoDesk = m;
-    });
-    Object.keys(byZone).forEach(function (z) {
-      var badge = $('[data-count="' + z + '"]');
-      if (badge) badge.textContent = byZone[z];
-    });
-
-    $$('.ws').forEach(function (ws) {
-      var i = Number(ws.dataset.desk);
-      var key = 'desk' + i;
-      var owner = deskOwner[key] || null;
-      var homeId = Object.keys(HOME_SEAT).filter(function (id) { return HOME_SEAT[id] === key; })[0];
-      var home = homeId ? findMember(homeId) : null;
-      var who = owner || home;
-      var plate = ws.querySelector('.ws__plate b');
-      if (plate) plate.textContent = who ? who.name + ' 전용석' : SEAT_LABEL[key];
-      var st = who ? statusOf(who) : null;
-      var active = !!(owner && owner.status && owner.status !== 'offline' && owner.status !== 'away' && owner.status !== 'idle');
-      ws.classList.toggle('is-active', active);
-      ws.classList.toggle('is-hot', !!(owner && owner.id === ui.selected));
-      ws.dataset.status = who ? who.status : 'offline';
-    });
-
-    /* 선택된 멤버의 구역 하이라이트 */
-    $$('.zone').forEach(function (z) {
-      var sel = ui.selected && ui.seatKey[ui.selected] ? SEAT_ZONE[ui.seatKey[ui.selected]] : null;
-      z.classList.toggle('is-selected-room', !!sel && z.dataset.zone === sel);
-    });
+    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members);
   }
 
   function pingAvatar(id) {
-    var node = avatarNodes[id];
-    if (!node) return;
-    node.classList.remove('is-ping');
-    void node.offsetWidth;
-    node.classList.add('is-ping');
-    setTimeout(function () { node && node.classList.remove('is-ping'); }, 1200);
+    if (window.HQEngine) HQEngine.event(id, 'task');
   }
 
-  function pingZone(zoneId) {
-    var zone = $('.zone[data-zone="' + zoneId + '"]');
-    if (!zone) return;
-    zone.classList.add('is-hot');
-    clearTimeout(zoneTimers[zoneId]);
-    zoneTimers[zoneId] = setTimeout(function () {
-      zone.classList.remove('is-hot');
-      zoneTimers[zoneId] = null;
-    }, 2200);
-  }
+  /* 구역 하이라이트는 장면 엔진이 좌석 단위로 처리한다 (옛 .zone DOM 없음) */
+  function pingZone() {}
 
   /* 명부 */
   function renderRail() {
@@ -1060,7 +694,20 @@
   function selectMember(id) {
     ui.selected = (ui.selected === id) ? null : id;
     renderRail();
-    renderFloor();
+    if (window.HQEngine) HQEngine.select(ui.selected);
+  }
+
+  /* 선택한 멤버를 채팅 입력창에 멘션으로 넣는다 */
+  function mentionTo(id) {
+    var m = findMember(id);
+    if (!m) return;
+    setTab('chat');
+    if (el.chatInput) {
+      var tag = '@' + String(m.name || m.id).replace(/\s/g, '');
+      el.chatInput.value = (el.chatInput.value ? el.chatInput.value + ' ' : '') + tag + ' ';
+      el.chatInput.focus({ preventScroll: true });
+    }
+    toast((m.name || m.id) + '님을 멘션으로 불렀습니다');
   }
 
   /* 통계 */
@@ -1194,6 +841,7 @@
       el.taskAssignee2.innerHTML = el.taskAssignee ? el.taskAssignee.innerHTML : '';
       if (findMember(ui.lastAssignee)) el.taskAssignee2.value = ui.lastAssignee;
     }
+    if (window.HQLedger && HQLedger.refreshActors) HQLedger.refreshActors(state.members, OWNER_ID);
     if (el.memoSender) {
       var keep = el.memoSender.value;
       el.memoSender.innerHTML = state.members.map(function (m) {
@@ -1272,6 +920,13 @@
     renderMentionButtons();
 
     el.connBtn.addEventListener('click', openDbDialog);
+    if (el.approvalJump) {
+      el.approvalJump.addEventListener('click', function () {
+        setView('approval');
+        setTab('chat');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
     el.demoBtn.addEventListener('click', runDemo);
     el.addMemberBtn.addEventListener('click', function () { openMemberDialog(null); });
     $$('[data-meeting-btn]').forEach(function (b) {
@@ -1284,7 +939,7 @@
         if (!layout) return;
         var on = layout.classList.toggle('is-expand');
         expandBtn.textContent = on ? '◫ 기본 보기' : '⛶ 크게 보기';
-        requestAnimationFrame(fit3d);
+        window.dispatchEvent(new Event('resize'));
       });
     }
 
@@ -1302,14 +957,6 @@
         var n = (i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length;
         list[n].focus();
         setView(list[n].dataset.view);
-      });
-    }
-    if (el.mapModeToggle) {
-      el.mapModeToggle.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-mapmode]');
-        if (!b) return;
-        applyMapMode(b.dataset.mapmode);
-        toast(b.dataset.mapmode === '3d' ? '3D 오피스로 전환했습니다' : '도면 뷰로 전환했습니다');
       });
     }
     if (el.officeKeyToggle) {
@@ -1821,9 +1468,6 @@
     if (!window.confirm('이 브라우저의 데모 데이터를 처음 상태로 되돌릴까요?\n(실시간 DB에 연결된 경우에는 화면의 데이터가 다시 저장됩니다.)')) return;
     HQDB.resetLocal();
     state = seedState();
-    avatarNodes = {};
-    ui.seatKey = {};
-    if (el.actors) el.actors.innerHTML = '';
     renderAll();
     HQDB.save(state);
     el.dbDialog.close();
@@ -1906,78 +1550,13 @@
      V2 — 3D 오피스 · 6개 탭 · 회의실/비서현황/AI 한도/메모
      ══════════════════════════════════════════════════════════ */
 
-  /* ── 3D / 도면 모드 ── */
-  function readMapMode() {
-    try {
-      var v = localStorage.getItem('pickle-hq:mapmode:v1');
-      return v === 'plan' ? 'plan' : '3d';
-    } catch (e) { return '3d'; }
-  }
-
-  /** 3D 이미지를 floor 안에 비율 그대로(contain) 넣고, 캐릭터 층을 같은 사각형에 맞춘다. */
-  function fit3d() {
-    if (!el.floor || !el.floor3d) return;
-    var W = el.floor.clientWidth, H = el.floor.clientHeight;
-    if (!W || !H) return;
-    var ratio = IMG3D.w / IMG3D.h;
-    var w = W, h = W / ratio;
-    if (h > H) { h = H; w = H * ratio; }
-    w = Math.round(w); h = Math.round(h);
-    var l = Math.round((W - w) / 2), t = Math.round((H - h) / 2);
-    el.floor3d.style.left = l + 'px';
-    el.floor3d.style.top = t + 'px';
-    el.floor3d.style.width = w + 'px';
-    el.floor3d.style.height = h + 'px';
-
-    if (!el.actors) return;
-    if (ui.mapMode === '3d') {
-      el.actors.style.left = l + 'px';
-      el.actors.style.top = t + 'px';
-      el.actors.style.width = w + 'px';
-      el.actors.style.height = h + 'px';
-      el.actors.style.right = 'auto';
-      el.actors.style.bottom = 'auto';
-      el.actors.style.setProperty('--avaW', Math.max(20, Math.round(w * 0.046)) + 'px');
-    } else {
-      ['left', 'top', 'width', 'height', 'right', 'bottom'].forEach(function (k) { el.actors.style[k] = ''; });
-      el.actors.style.removeProperty('--avaW');
-    }
-  }
-
-  function applyMapMode(mode, silent) {
-    ui.mapMode = '3d';
-    if (el.floor) {
-      el.floor.classList.toggle('floor--3d', ui.mapMode === '3d');
-      el.floor.classList.toggle('floor--plan', ui.mapMode === 'plan');
-    }
-    if (el.floor3d) el.floor3d.hidden = ui.mapMode !== '3d';
-    if (el.plan) el.plan.hidden = ui.mapMode !== 'plan';
-    var pill = $('.hpill');
-    if (pill) pill.textContent = ui.mapMode === '3d' ? '3D' : '도면';
-    $$('#mapModeToggle button').forEach(function (b) {
-      b.classList.toggle('is-on', b.dataset.mapmode === ui.mapMode);
-      b.setAttribute('aria-pressed', String(b.dataset.mapmode === ui.mapMode));
-    });
-    if (!silent) {
-      try { localStorage.setItem('pickle-hq:mapmode:v1', ui.mapMode); } catch (e) {}
-    }
-    fit3d();
-    renderFloor();
-  }
-
-  function buildBadges() {
-    if (!el.badges3d) return;
-    el.badges3d.innerHTML = BADGES_3D.map(function (b) {
-      return '<span class="badge3d" style="left:' + b.x + '%;top:' + b.y + '%;--c:' + b.color +
-        (b.delay ? ';animation-delay:' + b.delay : '') + '">' +
-        '<i></i>' + esc(b.label) + '<u>' + esc(b.sub) + '</u></span>';
-    }).join('');
-  }
-
   /* ── 탭 전환 ── */
   var VIEW_INFO = {
-    map:     { rail: true },
-    meeting: { rail: false },
+    map:      { rail: true },
+    org:      { rail: false },
+    approval: { rail: false },
+    reports:  { rail: false },
+    meeting:  { rail: false },
     work:    { rail: false },
     crew:    { rail: false },
     quota:   { rail: false },
@@ -2002,8 +1581,12 @@
     if (el.layout) el.layout.classList.toggle('is-norail', !showRail);
     try { localStorage.setItem('pickle-hq:view:v1', name); } catch (e) {}
     if (name === 'map') {
-      requestAnimationFrame(function () { fit3d(); renderFloor(); });
+      requestAnimationFrame(function () {
+        if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members);
+      });
     }
+    if (name === 'org' && window.HQOrg) HQOrg.render(state.members);
+    if ((name === 'approval' || name === 'reports') && window.HQLedger) HQLedger.render();
     if (el.panel) el.panel.hidden = false;
   }
 
@@ -2202,11 +1785,10 @@
   function renderQuota() {
     if (!state || !el.quotaBody) return;
     var counts = todayMsgCounts();
-    var max = 1, totalMsg = 0, away = 0, active = 0;
+    var totalMsg = 0, away = 0, active = 0;
     state.members.forEach(function (m) {
       var c = counts[m.id] || 0;
       totalMsg += c;
-      if (c > max) max = c;
       if (m.status === 'busy' || m.status === 'online' || m.status === 'meeting') active++;
     });
     away = (state.tasks || []).filter(function (t) { return t.status === 'doing'; }).length;
@@ -2218,7 +1800,6 @@
       var s = statusOf(m), c = counts[m.id] || 0;
       var mine = (state.tasks || []).filter(function (t) { return t.assigneeId === m.id; });
       var myDoing = mine.filter(function (t) { return t.status === 'doing'; }).length;
-      var pct = c ? Math.max(6, Math.round(c / max * 100)) : 0;
       return '<div class="qrow" style="--c:' + colorOf(m) + '">' +
         '<div class="qrow__who"><span class="qrow__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
           '<span class="qrow__name"><b>' + esc(m.name) + '</b><i>' + esc(m.role || '—') + '</i></span></div>' +
@@ -2227,7 +1808,22 @@
         '<div class="qrow__state"><span class="badge badge--' + s.cls + '">' + s.icon + ' ' + s.label + '</span></div>' +
       '</div>';
     }).join('');
-    HQQuota.set(HQDB.getMode() === 'office_api' ? state.quotas : null);
+    var api = (window.HQLedger && HQLedger.apiState) ? HQLedger.apiState() : { state: 'idle', status: 0, detail: '' };
+    HQQuota.set(HQDB.getMode() === 'office_api' ? state.quotas : null, {
+      mode: HQDB.getMode(),
+      apiState: api.state,
+      detail: '서버에 연결하면 /api/state.quotas 의 계정별 잔여 토큰을 표시합니다.'
+    });
+    if (el.quotaNote) {
+      el.quotaNote.innerHTML =
+        '<b>읽는 법</b> — <span class="qlegend" data-quota-state="live">실측</span> 서버가 준 잔여 토큰 · ' +
+        '<span class="qlegend" data-quota-state="old">오래된 값</span> 10분 넘은 마지막 관측 · ' +
+        '<span class="qlegend" data-quota-state="stale">갱신 대기</span> 리셋 시각이 지남 · ' +
+        '<span class="qlegend" data-quota-state="missing">미수신</span> 응답에 없음 · ' +
+        '<span class="qlegend" data-quota-state="unsupported">미지원</span> 형식이 계약과 다름. ' +
+        '추정치를 실측처럼 섞지 않으며, API 호출 한도(RPM/TPM)와 구독 메시지 한도는 별개로 봅니다. ' +
+        '출처·관측 시각은 <code>quotas[agentId]</code>의 <code>source</code>·<code>observed_at</code> 값입니다.';
+    }
   }
 
   /* ── 메모 (localStorage) ── */

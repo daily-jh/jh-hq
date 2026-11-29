@@ -1,0 +1,153 @@
+{
+  "id": "building",
+  "label": "전체 사옥",
+  "title": "JH-HQ 합동 비서실 · 3층 사옥",
+  "imageSize": {
+    "w": 1672,
+    "h": 941
+  },
+  "backgrounds": {
+    "day": "assets/office/backgrounds/building/day.webp",
+    "night": "assets/office/backgrounds/building/night.webp"
+  },
+  "zones": [],
+  "seats": [],
+  "waypoints": {
+    "nodes": [],
+    "edges": []
+  },
+  "obstacles": [],
+  "bands": [
+    {
+      "floor": "3f",
+      "label": "3F 경영전략본부",
+      "x": 0.012,
+      "y": 0.155,
+      "w": 0.105,
+      "h": 0.125,
+      "cardX": 0.013,
+      "cardY": 0.315,
+      "cardW": 0.145
+    },
+    {
+      "floor": "2f",
+      "label": "2F 기술혁신본부",
+      "x": 0.012,
+      "y": 0.505,
+      "w": 0.105,
+      "h": 0.125,
+      "cardX": 0.013,
+      "cardY": 0.6,
+      "cardW": 0.145
+    },
+    {
+      "floor": "1f",
+      "label": "1F 업무지원본부",
+      "x": 0.012,
+      "y": 0.795,
+      "w": 0.105,
+      "h": 0.125,
+      "cardX": 0.013,
+      "cardY": 0.845,
+      "cardW": 0.145
+    }
+  ],
+  "memberSpots": [
+    {
+      "member": "jihun",
+      "x": 0.23,
+      "y": 0.312,
+      "height": 0.06
+    },
+    {
+      "member": "gpt",
+      "x": 0.437,
+      "y": 0.302,
+      "height": 0.06
+    },
+    {
+      "member": "pickle1",
+      "x": 0.205,
+      "y": 0.63,
+      "height": 0.056
+    },
+    {
+      "member": "pickle2",
+      "x": 0.372,
+      "y": 0.622,
+      "height": 0.056
+    },
+    {
+      "member": "claude",
+      "x": 0.523,
+      "y": 0.628,
+      "height": 0.056
+    },
+    {
+      "member": "notion",
+      "x": 0.76,
+      "y": 0.968,
+      "height": 0.052
+    },
+    {
+      "member": "gemini",
+      "x": 0.905,
+      "y": 0.964,
+      "height": 0.052
+    }
+  ],
+  "meetingSpots": [
+    {
+      "x": 0.788,
+      "y": 0.279,
+      "height": 0.04
+    },
+    {
+      "x": 0.824,
+      "y": 0.278,
+      "height": 0.04
+    },
+    {
+      "x": 0.86,
+      "y": 0.277,
+      "height": 0.04
+    },
+    {
+      "x": 0.896,
+      "y": 0.279,
+      "height": 0.04
+    },
+    {
+      "x": 0.806,
+      "y": 0.33,
+      "height": 0.042
+    },
+    {
+      "x": 0.842,
+      "y": 0.332,
+      "height": 0.042
+    },
+    {
+      "x": 0.878,
+      "y": 0.331,
+      "height": 0.042
+    }
+  ],
+  "restSpots": [
+    {
+      "x": 0.62,
+      "y": 0.94,
+      "height": 0.048
+    },
+    {
+      "x": 0.642,
+      "y": 0.945,
+      "height": 0.048
+    },
+    {
+      "x": 0.66,
+      "y": 0.95,
+      "height": 0.048
+    }
+  ]
+}

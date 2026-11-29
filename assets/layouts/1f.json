@@ -1,0 +1,514 @@
+{
+  "id": "1f",
+  "label": "1F 업무지원",
+  "title": "1F 업무지원본부",
+  "imageSize": {
+    "w": 1672,
+    "h": 941
+  },
+  "backgrounds": {
+    "day": "assets/office/backgrounds/1f/day.webp",
+    "night": "assets/office/backgrounds/1f/night.webp"
+  },
+  "zones": [
+    {
+      "id": "docs",
+      "label": "문서·자료실",
+      "x": 0.3,
+      "y": 0.325
+    },
+    {
+      "id": "reception",
+      "label": "리셉션",
+      "x": 0.476,
+      "y": 0.715
+    },
+    {
+      "id": "lounge",
+      "label": "라운지",
+      "x": 0.73,
+      "y": 0.435
+    },
+    {
+      "id": "cafe",
+      "label": "카페테리아",
+      "x": 0.79,
+      "y": 0.24
+    }
+  ],
+  "seats": [
+    {
+      "id": "1f.docs",
+      "zone": "docs",
+      "kind": "desk",
+      "groundX": 0.276,
+      "groundY": 0.438,
+      "anchorX": 0.276,
+      "anchorY": 0.438,
+      "height": 0.124,
+      "facing": "front",
+      "label": "문서혁신실 · 데스크",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "owner": "notion",
+      "walkNode": "docsSeat"
+    },
+    {
+      "id": "1f.archive",
+      "zone": "archive",
+      "kind": "desk",
+      "groundX": 0.362,
+      "groundY": 0.434,
+      "anchorX": 0.362,
+      "anchorY": 0.434,
+      "height": 0.124,
+      "facing": "front",
+      "label": "전략연구·자료실 · 데스크",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "owner": "gemini",
+      "walkNode": "archiveSeat"
+    },
+    {
+      "id": "1f.reception",
+      "zone": "reception",
+      "kind": "reception",
+      "groundX": 0.476,
+      "groundY": 0.74,
+      "anchorX": 0.476,
+      "anchorY": 0.74,
+      "height": 0.15,
+      "facing": "front",
+      "label": "리셉션 데스크",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "walkNode": "reception"
+    },
+    {
+      "id": "1f.rest.1",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.656,
+      "groundY": 0.479,
+      "anchorX": 0.656,
+      "anchorY": 0.479,
+      "height": 0.125,
+      "facing": "front",
+      "label": "라운지 소파 1번석",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.628,
+        "y": 0.467,
+        "w": 0.056,
+        "h": 0.034
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": -0.6,
+      "tagDy": 0.0
+    },
+    {
+      "id": "1f.rest.2",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.688,
+      "groundY": 0.49,
+      "anchorX": 0.688,
+      "anchorY": 0.49,
+      "height": 0.125,
+      "facing": "front",
+      "label": "라운지 소파 2번석",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.66,
+        "y": 0.478,
+        "w": 0.056,
+        "h": 0.034
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": 0.0,
+      "tagDy": 0.06
+    },
+    {
+      "id": "1f.rest.3",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.72,
+      "groundY": 0.498,
+      "anchorX": 0.72,
+      "anchorY": 0.498,
+      "height": 0.125,
+      "facing": "front",
+      "label": "라운지 소파 3번석",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.692,
+        "y": 0.486,
+        "w": 0.056,
+        "h": 0.034
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": 0.6,
+      "tagDy": 0.0
+    },
+    {
+      "id": "1f.rest.4",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.752,
+      "groundY": 0.499,
+      "anchorX": 0.752,
+      "anchorY": 0.499,
+      "height": 0.125,
+      "facing": "front",
+      "label": "라운지 소파 4번석",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.724,
+        "y": 0.487,
+        "w": 0.056,
+        "h": 0.034
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": 0.0,
+      "tagDy": 0.06
+    },
+    {
+      "id": "1f.rest.5",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.784,
+      "groundY": 0.492,
+      "anchorX": 0.784,
+      "anchorY": 0.492,
+      "height": 0.125,
+      "facing": "front",
+      "label": "라운지 소파 5번석",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.756,
+        "y": 0.48,
+        "w": 0.056,
+        "h": 0.034
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": -0.6,
+      "tagDy": 0.0
+    },
+    {
+      "id": "1f.rest.6",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.812,
+      "groundY": 0.479,
+      "anchorX": 0.812,
+      "anchorY": 0.479,
+      "height": 0.125,
+      "facing": "front",
+      "label": "라운지 소파 6번석",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.784,
+        "y": 0.467,
+        "w": 0.056,
+        "h": 0.034
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": 0.0,
+      "tagDy": 0.06
+    },
+    {
+      "id": "1f.cafe.1",
+      "zone": "cafe",
+      "kind": "rest",
+      "groundX": 0.7,
+      "groundY": 0.276,
+      "anchorX": 0.7,
+      "anchorY": 0.276,
+      "height": 0.105,
+      "facing": "front",
+      "label": "카페테리아 1",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.674,
+        "y": 0.266,
+        "w": 0.052,
+        "h": 0.03
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "cafe",
+      "tagDx": -0.3,
+      "tagDy": 0.0
+    },
+    {
+      "id": "1f.cafe.2",
+      "zone": "cafe",
+      "kind": "rest",
+      "groundX": 0.746,
+      "groundY": 0.274,
+      "anchorX": 0.746,
+      "anchorY": 0.274,
+      "height": 0.105,
+      "facing": "front",
+      "label": "카페테리아 2",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.72,
+        "y": 0.264,
+        "w": 0.052,
+        "h": 0.03
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "cafe",
+      "tagDx": 0.0,
+      "tagDy": 0.03
+    },
+    {
+      "id": "1f.cafe.3",
+      "zone": "cafe",
+      "kind": "rest",
+      "groundX": 0.866,
+      "groundY": 0.458,
+      "anchorX": 0.866,
+      "anchorY": 0.458,
+      "height": 0.105,
+      "facing": "front",
+      "label": "카페테리아 3",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.84,
+        "y": 0.448,
+        "w": 0.052,
+        "h": 0.03
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "cafe",
+      "tagDx": -0.3,
+      "tagDy": 0.0
+    },
+    {
+      "id": "1f.cafe.4",
+      "zone": "cafe",
+      "kind": "rest",
+      "groundX": 0.9,
+      "groundY": 0.47,
+      "anchorX": 0.9,
+      "anchorY": 0.47,
+      "height": 0.105,
+      "facing": "front",
+      "label": "카페테리아 4",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.874,
+        "y": 0.46,
+        "w": 0.052,
+        "h": 0.03
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "cafe",
+      "tagDx": 0.0,
+      "tagDy": 0.03
+    }
+  ],
+  "waypoints": {
+    "nodes": [
+      {
+        "id": "door",
+        "x": 0.12,
+        "y": 0.66
+      },
+      {
+        "id": "hallW",
+        "x": 0.23,
+        "y": 0.62
+      },
+      {
+        "id": "docsSeat",
+        "x": 0.31,
+        "y": 0.47
+      },
+      {
+        "id": "archiveSeat",
+        "x": 0.38,
+        "y": 0.47
+      },
+      {
+        "id": "reception",
+        "x": 0.476,
+        "y": 0.7
+      },
+      {
+        "id": "hallC",
+        "x": 0.52,
+        "y": 0.66
+      },
+      {
+        "id": "hallE",
+        "x": 0.7,
+        "y": 0.66
+      },
+      {
+        "id": "lounge",
+        "x": 0.73,
+        "y": 0.545
+      },
+      {
+        "id": "cafe",
+        "x": 0.79,
+        "y": 0.34
+      }
+    ],
+    "edges": [
+      [
+        "door",
+        "hallW"
+      ],
+      [
+        "hallW",
+        "docsSeat"
+      ],
+      [
+        "docsSeat",
+        "archiveSeat"
+      ],
+      [
+        "archiveSeat",
+        "reception"
+      ],
+      [
+        "reception",
+        "hallC"
+      ],
+      [
+        "hallC",
+        "hallE"
+      ],
+      [
+        "hallE",
+        "lounge"
+      ],
+      [
+        "lounge",
+        "cafe"
+      ],
+      [
+        "hallW",
+        "hallC"
+      ]
+    ]
+  },
+  "obstacles": [
+    {
+      "x": 0.243,
+      "y": 0.36,
+      "w": 0.165,
+      "h": 0.075,
+      "id": "1f.docs.desk",
+      "kind": "desk",
+      "note": "문서혁신실 데스크"
+    },
+    {
+      "x": 0.328,
+      "y": 0.357,
+      "w": 0.16,
+      "h": 0.073,
+      "id": "1f.archive.desk",
+      "kind": "desk",
+      "note": "자료실 데스크"
+    },
+    {
+      "x": 0.366,
+      "y": 0.733,
+      "w": 0.238,
+      "h": 0.142,
+      "id": "1f.reception.counter",
+      "kind": "counter",
+      "note": "리셉션 카운터"
+    },
+    {
+      "x": 0.628,
+      "y": 0.47,
+      "w": 0.195,
+      "h": 0.06,
+      "id": "1f.lounge.sofa",
+      "kind": "sofa",
+      "note": "라운지 소파"
+    },
+    {
+      "x": 0.69,
+      "y": 0.24,
+      "w": 0.1,
+      "h": 0.06,
+      "id": "1f.cafe.table",
+      "kind": "table",
+      "note": "카페테리아 테이블"
+    }
+  ]
+}
