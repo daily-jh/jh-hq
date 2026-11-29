@@ -27,7 +27,14 @@ STAGING_PREFIX = "/var/lib/jhq/staging/"
 # 키 이름에 이 조각이 들어가면 값은 저장하지 않고 마스킹한다.
 _SECRET_KEY_HINTS = (
     "api_key", "apikey", "api-key", "secret", "password", "passwd",
-    "authorization", "bearer", "private_key", "token",
+    "authorization", "bearer", "private_key",
+)
+
+# `token` 은 마스킹하지만 `tokens`(토큰 수)·`max_tokens`·`token_cap`(한도) 같은
+# 계량·한도 필드는 숫자일 뿐 비밀이 아니다(F-07). 정확한 이름 또는 `*_token` 접미사만 비밀로 본다.
+_SECRET_TOKEN_NAMES = (
+    "token", "access_token", "refresh_token", "id_token", "session_token",
+    "auth_token", "bearer_token", "api_token",
 )
 
 
@@ -253,6 +260,14 @@ CREATE TABLE IF NOT EXISTS receipt_idempotency (
     created_at  TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS receipt_client_events (
+    client_event_id TEXT PRIMARY KEY,
+    message_id      TEXT NOT NULL,
+    recipient       TEXT NOT NULL,
+    source          TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
+
 INSERT OR IGNORE INTO schema_meta(key, value) VALUES ('schema_version', '1');
 """
 
@@ -288,8 +303,14 @@ def _mask(value: Any) -> Any:
 
 
 def _is_secret_key(key: Any) -> bool:
-    low = str(key).lower()
-    return any(hint in low for hint in _SECRET_KEY_HINTS)
+    low = str(key).lower().strip()
+    if any(hint in low for hint in _SECRET_KEY_HINTS):
+        return True
+    if low in _SECRET_TOKEN_NAMES:
+        return True
+    # provider_token, telegram_token 처럼 토큰 보유를 뜻하는 접미사만 잡는다.
+    # tokens / max_tokens / token_cap / token_count 는 계량값이므로 지우지 않는다.
+    return low.endswith("_token")
 
 
 def redact(value: Any) -> Any:

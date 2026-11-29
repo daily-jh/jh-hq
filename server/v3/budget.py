@@ -23,6 +23,10 @@ from . import db
 
 WINDOWS = ("day", "hour")
 
+# 계량 pool 에 대한 예약은 아무리 작아도 이 하한을 쓴다.
+# `est_tokens=0`(또는 음수)으로 상한이 꽉 찬 pool 을 통과해 실행되던 우회(F-01)를 막는다.
+MIN_EST_TOKENS = 1
+
 
 class BudgetError(Exception):
     code = "budget_error"
@@ -155,6 +159,19 @@ class BudgetManager:
             "enabled": bool(row["enabled"]),
         }
 
+    @staticmethod
+    def requested_tokens(pool: Dict[str, Any], est_tokens: int) -> int:
+        """이 pool 에 대해 실제로 예약할 토큰 수.
+
+        계량 pool(토큰·비용 상한이 하나라도 있는 pool)에서는 최소 `MIN_EST_TOKENS` 를
+        요구한다. 0/음수 추정치는 '예약 없음'이 아니라 '1건분 최소 예약'으로 본다.
+        """
+        value = max(0, int(est_tokens or 0))
+        metered = pool.get("token_cap") is not None or pool.get("cost_cap_micros") is not None
+        if metered:
+            return max(MIN_EST_TOKENS, value)
+        return value
+
     def _usage(self, pool_id: str, key: str) -> tuple:
         row = self.conn.execute(
             "SELECT tokens, cost_micros, job_count FROM budget_usage WHERE pool_id=? AND window_key=?",
@@ -192,7 +209,7 @@ class BudgetManager:
     ) -> BudgetCheck:
         """쓰기 없이 '지금 이 작업을 받아도 되는가'만 본다."""
         pool = self.get_pool(pool_id)
-        tokens_in = max(0, int(est_tokens or 0))
+        tokens_in = self.requested_tokens(pool, est_tokens)
         cost_in = max(0, int(est_cost_micros or 0))
         current = db.now_ts() if now is None else float(now)
         key = window_key(pool["window"], current, pool["utc_offset_hours"])

@@ -146,12 +146,30 @@ def _pack(result: Dict[str, Any]) -> str:
     )
 
 
+def default_room_address(room: str) -> Optional[tuple]:
+    """`dm:<a>:<b>` 주소를 엄격히 해석한다. 형식이 어긋나면 None.
+
+    F-10: `dm:` 뒤에 사람이 정확히 둘, 비어 있지 않고 서로 달라야 한다.
+    `dm:a`, `dm:a:b:c:`, `dm::b`, `dm:a:a` 같은 문자열은 어떤 사람의 방도 아니다.
+    """
+    room = str(room or "")
+    if not room.startswith("dm:"):
+        return None
+    parts = room.split(":")
+    if len(parts) != 3:
+        return None
+    first, second = parts[1], parts[2]
+    if not first or not second or first == second:
+        return None
+    return first, second
+
+
 def default_room_acl(registry: Any, actor: str, room: str) -> bool:
     """기본 방 ACL. 모르는 방은 닫힌 기본값(False)이다.
 
     · `lounge`: 전체 계정 + 대표
     · `ceo`: 대표만
-    · `dm:<a>:<b>`: 두 사람만
+    · `dm:<a>:<b>`: 두 사람만(형식이 엄격히 맞을 때만)
     · 그 외: 거부
     """
     room = str(room or "")
@@ -163,9 +181,9 @@ def default_room_acl(registry: Any, actor: str, room: str) -> bool:
         if registry is None:
             return False
         return any(r["account_id"] == actor for r in registry.list_roles())
-    if room.startswith("dm:"):
-        parts = room.split(":")
-        return actor in parts[1:]
+    pair = default_room_address(room)
+    if pair is not None:
+        return str(actor) in pair
     return False
 
 
@@ -355,22 +373,44 @@ class ReceiptsService:
                 "seen requires screen_render or model_input evidence; polling is not reading",
                 source=source,
             )
-        if not str(client_event_id or "").strip():
+        event_id = str(client_event_id or "").strip()
+        if not event_id:
             raise ReceiptValidation("seen requires a client_event_id")
-        if receipt.seen_at:
-            return receipt
+        if len(event_id) > 200:
+            raise ReceiptValidation("client_event_id too long")
         stamp = db.utc_iso(now)
         with db.transaction(self.conn):
-            self.conn.execute(
-                "UPDATE message_receipts SET delivered_at=COALESCE(delivered_at, ?), "
-                "seen_at=?, seen_source=?, updated_at=? "
-                "WHERE message_id=? AND recipient=? AND seen_at IS NULL",
-                (stamp, stamp, source, stamp, message.message_id, recipient),
-            )
-            db.log_event(
-                self.conn, "receipt.seen", message.message_id,
-                {"recipient": recipient, "source": source}, actor="receipts",
-            )
+            # F-08: 같은 열람 증적(client_event_id)의 재전송은 한 번만 기록한다.
+            # 같은 메시지·수신자면 멱등 재생, 다른 메시지·수신자에 재사용되면 위조 증적으로 본다.
+            existing = self.conn.execute(
+                "SELECT message_id, recipient FROM receipt_client_events WHERE client_event_id=?",
+                (event_id,),
+            ).fetchone()
+            if existing is not None and (
+                existing["message_id"], existing["recipient"]
+            ) != (message.message_id, recipient):
+                raise ReceiptConflict(
+                    "client_event_id already used for another message/recipient",
+                    client_event_id=event_id,
+                )
+            if existing is None:
+                self.conn.execute(
+                    "INSERT INTO receipt_client_events(client_event_id, message_id, recipient, "
+                    "source, created_at) VALUES (?,?,?,?,?)",
+                    (event_id, message.message_id, recipient, source, stamp),
+                )
+                cursor = self.conn.execute(
+                    "UPDATE message_receipts SET delivered_at=COALESCE(delivered_at, ?), "
+                    "seen_at=?, seen_source=?, updated_at=? "
+                    "WHERE message_id=? AND recipient=? AND seen_at IS NULL",
+                    (stamp, stamp, source, stamp, message.message_id, recipient),
+                )
+                if cursor.rowcount > 0:  # 실제로 이번 호출이 열람을 기록했을 때만 감사로그
+                    db.log_event(
+                        self.conn, "receipt.seen", message.message_id,
+                        {"recipient": recipient, "source": source,
+                         "client_event_id": event_id}, actor="receipts",
+                    )
         updated = self.get_receipt(message.message_id, recipient)
         assert updated is not None
         return updated
@@ -397,18 +437,9 @@ class ReceiptsService:
         if len(key) > 200:
             raise ReceiptValidation("idempotency_key too long")
         if key:
-            row = self.conn.execute(
-                "SELECT * FROM receipt_idempotency WHERE idem_key=?", (key,)
-            ).fetchone()
-            if row is not None:
-                if (row["actor"], row["message_id"], row["action"]) == (actor, message.message_id, action):
-                    result = json.loads(row["result_json"])
-                    result["idempotent"] = True
-                    return result
-                raise ReceiptConflict(
-                    "idempotency key already used for another actor/message/action",
-                    idem_key=key,
-                )
+            replay = self._replay_idempotent(key, actor, message.message_id, action)
+            if replay is not None:
+                return replay
 
         if receipt.state == "completed" and action != "complete":
             raise InvalidTransition(
@@ -431,38 +462,69 @@ class ReceiptsService:
         acked = receipt.acked_at or stamp
         note_value = (str(note)[:300] if note else receipt.note)
 
-        with db.transaction(self.conn):
-            self.conn.execute(
-                "UPDATE message_receipts SET delivered_at=COALESCE(delivered_at, ?), "
-                "acked_at=?, work_status=?, work_updated_at=?, note=?, updated_at=? "
-                "WHERE message_id=? AND recipient=?",
-                (
-                    stamp, acked, work_status, work_stamp, note_value, stamp,
-                    message.message_id, actor,
-                ),
-            )
-            db.log_event(
-                self.conn, "receipt.%s" % action, message.message_id,
-                {"actor": actor, "work_status": work_status}, actor="receipts",
-            )
-            updated = self.get_receipt(message.message_id, actor)
-            assert updated is not None
-            result = {
-                "message_id": message.message_id,
-                "room": message.room,
-                "actor": actor,
-                "action": action,
-                "receipt": updated.as_dict(),
-                "recorded_at": stamp,
-                "idempotent": False,
-            }
-            if key:
+        try:
+            with db.transaction(self.conn):
+                if key:
+                    # F-04: 쓰기 잠금(BEGIN IMMEDIATE) 안에서 다시 본다. 같은 key 의 동시 요청 중
+                    # 먼저 끝난 쪽이 있으면 그 결과를 그대로 재생한다.
+                    replay = self._replay_idempotent(key, actor, message.message_id, action)
+                    if replay is not None:
+                        return replay
                 self.conn.execute(
-                    "INSERT INTO receipt_idempotency(idem_key, actor, message_id, action, "
-                    "result_json, created_at) VALUES (?,?,?,?,?,?)",
-                    (key, actor, message.message_id, action, _pack(result), stamp),
+                    "UPDATE message_receipts SET delivered_at=COALESCE(delivered_at, ?), "
+                    "acked_at=?, work_status=?, work_updated_at=?, note=?, updated_at=? "
+                    "WHERE message_id=? AND recipient=?",
+                    (
+                        stamp, acked, work_status, work_stamp, note_value, stamp,
+                        message.message_id, actor,
+                    ),
                 )
+                db.log_event(
+                    self.conn, "receipt.%s" % action, message.message_id,
+                    {"actor": actor, "work_status": work_status}, actor="receipts",
+                )
+                updated = self.get_receipt(message.message_id, actor)
+                assert updated is not None
+                result = {
+                    "message_id": message.message_id,
+                    "room": message.room,
+                    "actor": actor,
+                    "action": action,
+                    "receipt": updated.as_dict(),
+                    "recorded_at": stamp,
+                    "idempotent": False,
+                }
+                if key:
+                    self.conn.execute(
+                        "INSERT INTO receipt_idempotency(idem_key, actor, message_id, action, "
+                        "result_json, created_at) VALUES (?,?,?,?,?,?)",
+                        (key, actor, message.message_id, action, _pack(result), stamp),
+                    )
+        except sqlite3.IntegrityError:
+            # 경합에서 진 쪽: 같은 key 가 이미 들어갔다. 예외(500) 대신 200 idempotent replay.
+            replay = self._replay_idempotent(key, actor, message.message_id, action) if key else None
+            if replay is None:
+                raise
+            return replay
         return result
+
+    def _replay_idempotent(
+        self, key: str, actor: str, message_id: str, action: str
+    ) -> Optional[Dict[str, Any]]:
+        """이미 커밋된 같은 요청이면 저장된 결과를 돌려주고, 다른 요청에 쓰인 key 면 충돌."""
+        row = self.conn.execute(
+            "SELECT * FROM receipt_idempotency WHERE idem_key=?", (str(key),)
+        ).fetchone()
+        if row is None:
+            return None
+        if (row["actor"], row["message_id"], row["action"]) == (actor, message_id, action):
+            result = json.loads(row["result_json"])
+            result["idempotent"] = True
+            return result
+        raise ReceiptConflict(
+            "idempotency key already used for another actor/message/action",
+            idem_key=key,
+        )
 
     # ── 조회 ────────────────────────────────────────────────
     def receipts_for(self, message_id: str, actor: str) -> Dict[str, Any]:

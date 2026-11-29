@@ -23,11 +23,12 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from . import db
-from .budget import BudgetExceeded, BudgetManager
+from .budget import MIN_EST_TOKENS, BudgetExceeded, BudgetError, BudgetManager
 from .lease import (
-    AttemptsExhausted, JobAlreadyCompleted, LeaseHeld, LeaseManager,
+    AttemptsExhausted, IdempotencyConflict, JobAlreadyCompleted, LeaseError, LeaseHeld,
+    LeaseManager,
 )
-from .registry import Registry, VerifyResult
+from .registry import Registry, RoleNotFound, VerifyResult
 from .router import (
     NoEligibleSlot, RoleUnavailable, RouteTarget, Router, RouterBudgetStop,
     estimate_cost_micros,
@@ -53,7 +54,7 @@ class Job:
         jid = job_id or ("job_" + uuid.uuid4().hex)
         return Job(
             job_id=jid, role_id=role_id, idem_key=idem_key or jid,
-            payload=dict(payload or {}), est_tokens=int(est_tokens or 0),
+            payload=dict(payload or {}), est_tokens=max(0, int(est_tokens or 0)),
         )
 
     def fingerprint(self) -> str:
@@ -119,8 +120,9 @@ class MockAdapter:
 @dataclass(frozen=True)
 class RunOutcome:
     job_id: str
-    status: str  # completed | duplicate | in_flight | lease_conflict | budget_exceeded |
-                 # no_eligible_slot | role_unavailable | failed | attempts_exhausted
+    status: str  # completed | duplicate | in_flight | lease_conflict | conflict |
+                 # budget_exceeded | no_eligible_slot | role_unavailable | role_not_found |
+                 # failed | internal_error | attempts_exhausted
     code: str
     detail: str = ""
     target: Optional[RouteTarget] = None
@@ -165,7 +167,16 @@ class WorkerRunner:
         if self.reclaim_before_run:
             self.leases.reclaim_stale(now=now)
 
-        claim = self.leases.begin_idempotent(job.idem_key, fingerprint, now=now)
+        try:
+            claim = self.leases.begin_idempotent(job.idem_key, fingerprint, now=now)
+        except IdempotencyConflict as exc:
+            # 같은 idem_key 가 다른 요청(다른 job_id·payload)에 이미 묶여 있다.
+            # 예외를 밖으로 던지면 호출자(HTTP 계층)가 500 으로 받으므로 구조화된 결과로 돌려준다.
+            self._record_conflict(job, exc)
+            return RunOutcome(
+                job.job_id, "conflict", "idempotency_conflict",
+                detail="idempotency key is bound to a different request: %s" % job.idem_key,
+            )
         if claim.state == "duplicate":
             return RunOutcome(
                 job.job_id, "duplicate", "duplicate_suppressed",
@@ -200,22 +211,46 @@ class WorkerRunner:
             self.leases.fail_idempotent(job.idem_key, "job_already_completed")
             return RunOutcome(job.job_id, "duplicate", "job_already_completed",
                               detail=str(exc), lease_id=exc.detail.get("lease_id"))
+        except Exception as exc:  # lease 획득 단계의 예상 밖 오류로 idempotency 가 in_progress 로 남지 않게 한다
+            self.leases.fail_idempotent(job.idem_key, "lease_error")
+            return RunOutcome(job.job_id, "failed", "internal_error",
+                              detail="%s: %s" % (exc.__class__.__name__, exc))
 
+        # lease 를 잡은 뒤의 어떤 실패도 lease·idempotency 를 붙잡은 채 밖으로 새지 않게 한다(F-02).
         try:
-            decision = self.router.route(job.role_id, est_tokens=job.est_tokens, now=now)
+            return self._execute(job, lease, fingerprint, now=now)
+        except RoleNotFound as exc:
+            return self._abort(job, lease.lease_id, "role_not_found", exc.code, str(exc), now=now)
+        except IdempotencyConflict as exc:
+            return self._abort(job, lease.lease_id, "conflict", exc.code, str(exc), now=now)
+        except (LeaseError, BudgetError) as exc:
+            return self._abort(job, lease.lease_id, "failed", exc.code, str(exc), now=now)
+        except Exception as exc:  # 예기치 못한 오류도 고착 대신 재시도 가능한 실패로 남긴다
+            return self._abort(
+                job, lease.lease_id, "failed", "internal_error",
+                "%s: %s" % (exc.__class__.__name__, exc), now=now,
+            )
+
+    def _execute(
+        self, job: Job, lease: Any, fingerprint: str, now: Optional[float] = None
+    ) -> RunOutcome:
+        """lease 획득 이후의 본체. 여기서 나는 예외는 `run_once` 가 lease·idempotency 를 정리한다."""
+        est_tokens = max(MIN_EST_TOKENS, int(job.est_tokens or 0))
+        try:
+            decision = self.router.route(job.role_id, est_tokens=est_tokens, now=now)
         except RoleUnavailable as exc:
-            return self._stop(job, lease.lease_id, "role_unavailable", exc.code, str(exc))
+            return self._stop(job, lease.lease_id, "role_unavailable", exc.code, str(exc), now=now)
         except RouterBudgetStop as exc:
-            return self._stop(job, lease.lease_id, "budget_exceeded", exc.code, str(exc))
+            return self._stop(job, lease.lease_id, "budget_exceeded", exc.code, str(exc), now=now)
         except NoEligibleSlot as exc:
-            return self._stop(job, lease.lease_id, "no_eligible_slot", exc.code, str(exc))
+            return self._stop(job, lease.lease_id, "no_eligible_slot", exc.code, str(exc), now=now)
 
         unavailable: list = []
         last_error = ""
         for target in decision.targets:
             try:
                 reservation = self.budgets.reserve(
-                    target.pool_id, job.est_tokens, target.estimated_cost_micros, now=now
+                    target.pool_id, est_tokens, target.estimated_cost_micros, now=now
                 )
             except BudgetExceeded as exc:
                 last_error = "budget_exceeded: %s" % exc.detail.get("reason", "cap")
@@ -274,10 +309,35 @@ class WorkerRunner:
         return RunOutcome(job.job_id, "failed", "provider_unavailable",
                           detail=last_error or message, lease_id=lease.lease_id)
 
-    def _stop(self, job: Job, lease_id: str, status: str, code: str, detail: str) -> RunOutcome:
-        self.leases.fail(lease_id, code)
-        self.leases.fail_idempotent(job.idem_key, code)
+    def _stop(
+        self, job: Job, lease_id: str, status: str, code: str, detail: str,
+        now: Optional[float] = None,
+    ) -> RunOutcome:
+        return self._abort(job, lease_id, status, code, detail, now=now)
+
+    def _abort(
+        self, job: Job, lease_id: str, status: str, code: str, detail: str,
+        now: Optional[float] = None,
+    ) -> RunOutcome:
+        """실패 결과를 남기고 lease·idempotency 를 끝낸다(정리 중 예외는 삼킨다)."""
+        try:
+            self.leases.fail(lease_id, code, now=now)
+        except Exception:  # 이미 끝난 lease 등 — 정리 실패가 원래 오류를 덮지 않게 한다
+            pass
+        try:
+            self.leases.fail_idempotent(job.idem_key, code)
+        except Exception:
+            pass
         return RunOutcome(job.job_id, status, code, detail=detail, lease_id=lease_id)
+
+    def _record_conflict(self, job: Job, exc: Exception) -> None:
+        try:
+            db.log_event(
+                self.leases.conn, "idempotency.conflict", job.job_id,
+                {"idem_key": job.idem_key, "reason": str(exc)[:200]}, actor="worker",
+            )
+        except Exception:
+            pass
 
 
 @dataclass

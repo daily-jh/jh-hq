@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import sys
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +19,7 @@ from v3.receipts import (  # noqa: E402
     ReceiptForbidden,
     ReceiptValidation,
     ReceiptsService,
+    default_room_acl,
 )
 from v3.registry import Registry  # noqa: E402
 
@@ -227,6 +230,154 @@ class ReceiptPersistenceTests(ReceiptsCase):
         row = self.conn.execute("SELECT * FROM messages WHERE message_id='msg-1'").fetchone()
         self.assertNotIn("text", row.keys())
         self.assertNotIn("body", row.keys())
+
+
+class ReceiptConcurrencyTests(ReceiptsCase):
+    """F-04: 같은 idempotency_key 로 동시에 ACK 해도 500 없이 한 번만 기록된다."""
+
+    THREADS = 12
+
+    def _run_parallel(self, run):
+        barrier = threading.Barrier(self.THREADS)
+
+        def attempt(_):
+            conn = db.connect(self.db_path)
+            try:
+                svc = ReceiptsService(conn, Registry(conn))
+                barrier.wait(timeout=20)
+                return run(svc)
+            finally:
+                conn.close()
+
+        with ThreadPoolExecutor(max_workers=self.THREADS) as pool:
+            return list(pool.map(attempt, range(self.THREADS)))
+
+    def test_twelve_threads_same_key_single_write_and_same_result(self):
+        self.message()
+        results = self._run_parallel(
+            lambda svc: svc.acknowledge("msg-1", "pickle2", action="accept",
+                                        idempotency_key="race-key")
+        )
+        self.assertEqual(len(results), self.THREADS)
+        stamps = {r["receipt"]["acked_at"] for r in results}
+        self.assertEqual(len(stamps), 1)  # 모두 같은 시각의 한 건을 본다
+        self.assertEqual(sum(1 for r in results if not r["idempotent"]), 1)
+
+        rows = self.conn.execute(
+            "SELECT COUNT(*) AS n FROM receipt_idempotency"
+        ).fetchone()["n"]
+        self.assertEqual(rows, 1)
+        receipt = self.svc.get_receipt("msg-1", "pickle2")
+        self.assertEqual(receipt.state, "accepted")
+        self.assertIn(receipt.acked_at, stamps)
+
+    def test_twelve_threads_http_ack_all_return_200(self):
+        self.message()
+        results = self._run_parallel(
+            lambda svc: svc.handle_post_ack(
+                "pickle2", "msg-1", {"action": "ack", "idempotency_key": "http-race"}
+            )
+        )
+        codes = [status for status, _ in results]
+        self.assertEqual(set(codes), {200})
+        self.assertEqual(len(self.svc.receipts_for("msg-1", "pickle1")["receipts"]), 1)
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) AS n FROM receipt_idempotency").fetchone()["n"],
+            1,
+        )
+
+    def test_concurrent_ack_without_key_still_single_row(self):
+        self.message()
+        results = self._run_parallel(
+            lambda svc: svc.acknowledge("msg-1", "pickle2", action="ack")
+        )
+        self.assertEqual({r["action"] for r in results}, {"ack"})
+        receipt = self.svc.get_receipt("msg-1", "pickle2")
+        self.assertEqual(receipt.state, "acked")
+
+
+class ReceiptEvidenceTests(ReceiptsCase):
+    """F-08: client_event_id 중복·재사용 처리."""
+
+    def test_duplicate_client_event_id_is_recorded_once(self):
+        self.message()
+        first = self.svc.mark_seen("msg-1", "pickle2", "screen_render", "evt-dup")
+        called = self.adapter_seen_events()
+        second = self.svc.mark_seen("msg-1", "pickle2", "screen_render", "evt-dup")
+        self.assertEqual(second.seen_at, first.seen_at)
+        self.assertEqual(self.adapter_seen_events(), called)  # 감사로그 중복 없음
+        self.assertEqual(called, 1)
+        rows = self.conn.execute(
+            "SELECT COUNT(*) AS n FROM receipt_client_events"
+        ).fetchone()["n"]
+        self.assertEqual(rows, 1)
+
+    def test_client_event_id_cannot_be_reused_for_another_message(self):
+        self.message("msg-1")
+        self.message("msg-2")
+        self.svc.mark_seen("msg-1", "pickle2", "screen_render", "evt-shared")
+        with self.assertRaises(ReceiptConflict):
+            self.svc.mark_seen("msg-2", "pickle2", "screen_render", "evt-shared")
+        self.assertIsNone(self.svc.get_receipt("msg-2", "pickle2").seen_at)
+
+    def test_client_event_id_rejects_empty_and_absurd_length(self):
+        self.message()
+        with self.assertRaises(ReceiptValidation):
+            self.svc.mark_seen("msg-1", "pickle2", "model_input", "   ")
+        with self.assertRaises(ReceiptValidation):
+            self.svc.mark_seen("msg-1", "pickle2", "model_input", "e" * 201)
+
+    def test_concurrent_same_event_id_writes_one_record(self):
+        self.message()
+        threads = 6
+        barrier = threading.Barrier(threads)
+
+        def attempt(_):
+            conn = db.connect(self.db_path)
+            try:
+                svc = ReceiptsService(conn, Registry(conn))
+                barrier.wait(timeout=20)
+                return svc.mark_seen("msg-1", "pickle2", "screen_render", "evt-race").seen_at
+            finally:
+                conn.close()
+
+        with ThreadPoolExecutor(max_workers=threads) as pool:
+            stamps = list(pool.map(attempt, range(threads)))
+        self.assertEqual(len(set(stamps)), 1)
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) AS n FROM receipt_client_events").fetchone()["n"],
+            1,
+        )
+        self.assertEqual(self.adapter_seen_events(), 1)
+
+    def adapter_seen_events(self):
+        return sum(1 for e in db.events_since(self.conn) if e["type"] == "receipt.seen")
+
+
+class RoomAclTests(ReceiptsCase):
+    """F-10: `dm:` 방 주소는 정확히 두 사람만 인정한다."""
+
+    def test_dm_room_requires_exactly_two_distinct_people(self):
+        self.assertTrue(default_room_acl(self.registry, "pickle2", "dm:pickle2:claude"))
+        self.assertTrue(default_room_acl(self.registry, "claude", "dm:pickle2:claude"))
+        for bad in (
+            "dm:pickle2",            # 한 명
+            "dm:",
+            "dm::pickle2",           # 빈 이름
+            "dm:pickle2:",
+            "dm:pickle2:pickle2",    # 같은 사람 둘
+            "dm:pickle2:claude:gemini",  # 세 명
+            "dm:pickle2:claude:",
+            "dmx:pickle2:claude",
+            "dm: pickle2 :claude",   # 앞뒤 공백만으로는 통과하지 않는다(정규화 후 비교)
+        ):
+            self.assertFalse(default_room_acl(self.registry, "pickle2", bad), bad)
+
+    def test_malformed_dm_room_is_closed_to_polling(self):
+        self.svc.sync_message("msg-dm3", "dm:pickle2:claude:gemini", "pickle2",
+                              ("claude",))
+        with self.assertRaises(ReceiptForbidden):
+            self.svc.poll_messages("claude", "dm:pickle2:claude:gemini")
 
 
 if __name__ == "__main__":

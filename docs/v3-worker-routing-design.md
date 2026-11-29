@@ -571,6 +571,37 @@ SQLite에 남긴다.
 
 ---
 
+## 14. 독립 QA(V3-02·V3-07) Major 수정 — F-01~F-04 (+ Minor)
+
+피클2(`@jihun9`) 독립 QA가 `f0deb8d`에서 보고한 Major 4건과 고칠 수 있는 Minor를
+`v3/server-worker`에 반영하고 `origin/main`(`98ae44d`) 위로 리베이스했다.
+
+| ID | 증상 | 수정 |
+|---|---|---|
+| F-01 | 상한이 꽉 찬 pool(100/100)에 `est_tokens=0`(또는 음수) 작업을 넣으면 예약 0으로 통과해 `dispatch`가 실행됨 | `BudgetManager.requested_tokens()`가 **계량 pool**에서는 `MIN_EST_TOKENS=1` 을 하한으로 예약. 러너도 라우팅·예약에 최소 1을 쓴다(비용 추정 0원 우회도 함께 막힘) |
+| F-02 | 미지/오타 `role_id` 로 `router.route()` 가 `RoleNotFound` 를 던지면 lease 가 `active`, idempotency 가 `in_progress` 로 남아 그 job 이 영구 `in_flight` | lease 획득 뒤 본체를 `_execute()` 로 분리하고 `run_once` 가 `RoleNotFound`(→`role_not_found`), `LeaseError`/`BudgetError`, 그 밖의 예외(→`failed`/`internal_error`)를 모두 `lease.fail` + `idempotency failed`로 정리. 재시도 가능 |
+| F-03 | 같은 `idem_key`·다른 요청(`job_id`/payload)이 `IdempotencyConflict` 예외로 밖으로 샘 | 예외를 잡아 `status="conflict"`, `code="idempotency_conflict"` 결과로 반환(409 성격). lease 는 잡지 않고 `idempotency.conflict` 감사 이벤트만 남긴다 |
+| F-04 | 같은 `idempotency_key` 로 12스레드가 동시 ACK 하면 `receipt_idempotency` PK 충돌(`IntegrityError`)이 500 으로 샘 | 키 확인을 `BEGIN IMMEDIATE` 트랜잭션 안에서 다시 하고, 그래도 `IntegrityError` 가 나면 기존 레코드를 읽어 **200 idempotent replay**. 이미 커밋된 결과를 그대로 돌려준다 |
+
+Minor
+
+- **F-07**: 감사로그 `_is_secret_key()` 가 `"token"` 부분문자열로 `tokens`·`max_tokens`·`token_cap` 까지 `***` 로 지우던 문제. 정확한 이름(`token`, `access_token`, …)과 `*_token` 접미사만 비밀로 보고 토큰 수는 남긴다.
+- **F-08**: `client_event_id` 원장(`receipt_client_events`)을 두어 같은 열람 증적의 재전송은 한 번만 기록(감사로그 중복 없음), 다른 메시지·수신자에 재사용되면 `409`(위조 증적).
+- **F-10**: `dm:` 방 주소를 엄격히 해석(`default_room_address`). 사람이 정확히 둘, 비어 있지 않고 서로 달라야 하며, `dm:a`, `dm:a:b:c`, `dm::b`, `dm:a:a` 같은 문자열은 닫힌 기본값(거부)으로 떨어진다.
+
+검증
+
+```
+$ python3 -m unittest discover -s tests -p 'test_v3_*.py'
+Ran 67 tests ... OK        # 라우팅·워커 41 + 영수증 26
+$ cd server && python3 -m v3.worker_runner --self-check   # exit 0
+```
+
+회귀 테스트는 수정 전 코드(`f0deb8d`)에서 14건이 실패하고 수정 후 67건 전부 통과하는 것을 확인했다.
+F-04 는 12스레드 배리어 동시 ACK(`ReceiptConcurrencyTests`)로, F-02 는 lease 이력·idempotency 상태로 검증한다.
+
+---
+
 ## 부록 A. 테이블 요약
 
 | 테이블 | 역할 |
@@ -585,6 +616,7 @@ SQLite에 남긴다.
 | `idempotency_keys` | 중복 실행 차단과 결과 재생 |
 | `messages` / `message_receipts` | 메시지 메타(원문 없음)와 수신자별 전달·열람·ACK·업무 상태 |
 | `receipt_idempotency` | ACK 재전송 시 결과 재생, 행위자/메시지/동작 범위 |
+| `receipt_client_events` | 열람 증적 `client_event_id` 원장(중복·재사용 차단) |
 | `v3_events` | 상태 전이·차단·회수 감사(비밀값 마스킹) |
 
 ## 부록 B. 파일 목록
@@ -600,5 +632,5 @@ SQLite에 남긴다.
 | `server/v3/worker_runner.py` | 실행 루프·mock 어댑터·self-check CLI |
 | `server/v3/receipts.py` | V3-07 메시지 수신·열람·ACK 영속 기록·HTTP 초안 |
 | `server/v3/staging.env.example` | 스테이징 환경 변수 이름(비밀값 없음) |
-| `tests/test_v3_worker_routing.py` | 라우팅·워커·한도·lease 테스트 33개 |
-| `tests/test_v3_receipts.py` | 수신·열람·ACK·권한·영속 테스트 17개 |
+| `tests/test_v3_worker_routing.py` | 라우팅·워커·한도·lease 테스트 41개 |
+| `tests/test_v3_receipts.py` | 수신·열람·ACK·권한·영속·동시성 테스트 26개 |

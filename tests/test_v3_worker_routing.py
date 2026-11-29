@@ -89,6 +89,13 @@ class BoomAdapter(MockAdapter):
         raise RuntimeError("boom")
 
 
+class ExplodingRouter:
+    """라우터 내부 버그처럼 예상하지 못한 예외가 나는 경우를 흉내 낸다."""
+
+    def route(self, *args, **kwargs):
+        raise RuntimeError("router bug")
+
+
 class BaseCase(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="jhq-v3-test-")
@@ -300,6 +307,10 @@ class RoutingTests(BaseCase):
         self.assertEqual(estimate_cost_micros(1, 1000), 1)
         self.assertEqual(estimate_cost_micros(1500, 2000), 3000)
 
+    def test_unknown_role_raises_role_not_found(self):
+        with self.assertRaises(RoleNotFound):
+            self.router.route("pickle1.infraa")
+
 
 class BudgetTests(BaseCase):
     def test_budget_daily_cap_and_hour_window(self):
@@ -368,6 +379,29 @@ class BudgetTests(BaseCase):
             results = list(pool.map(attempt, range(6)))
         self.assertEqual(len([r for r in results if r]), 1)
         self.assertEqual(self.budget.status("pool-c", now=now)["tokens_used"], 60)
+
+    # ── F-01: 0/음수 추정치로 상한을 우회하지 못한다 ──────────
+    def test_metered_pool_requires_min_one_token_reservation(self):
+        now = 1_700_000_000.0
+        self.pool("pool-zero", tokens=10)
+        self.budget.reserve("pool-zero", 10, now=now)
+        for estimate in (0, -5, -10_000):
+            check = self.budget.check("pool-zero", estimate, now=now)
+            self.assertFalse(check.ok, estimate)
+            self.assertGreaterEqual(check.tokens_requested, 1)
+            with self.assertRaises(BudgetExceeded):
+                self.budget.reserve("pool-zero", estimate, now=now)
+        self.assertEqual(self.budget.status("pool-zero", now=now)["tokens_used"], 10)
+
+        # 감사로그의 토큰 수는 비밀값으로 마스킹되지 않는다(F-07)
+        reserved = [e for e in db.events_since(self.conn) if e["type"] == "budget.reserved"]
+        self.assertEqual(reserved[-1]["payload"]["tokens"], 10)
+
+        # 미계량 pool 은 예전처럼 0 추정을 그대로 둘 수 있다
+        self.pool("pool-free")
+        free = self.budget.check("pool-free", 0, now=now)
+        self.assertTrue(free.ok)
+        self.assertEqual(free.tokens_requested, 0)
 
 
 class LeaseTests(BaseCase):
@@ -485,6 +519,88 @@ class RunnerTests(BaseCase):
         self.assertEqual(self.adapter.dispatch_calls, 0)
         self.assertEqual(self.budget.status("pool-run")["tokens_used"], 0)
 
+    # ── F-01: 0/음수 추정치로 100/100 우회 불가 ────────────────
+    def test_runner_zero_or_negative_estimate_cannot_pass_exhausted_pool(self):
+        runner = self._stack_slot(pool_cap_tokens=100)
+        now = db.now_ts()
+        first = runner.run_once(
+            Job.create("pickle1.infra", {"fill": True}, est_tokens=100), now=now
+        )
+        self.assertEqual(first.status, "completed")
+        self.assertEqual(self.budget.status("pool-run", now=now)["tokens_used"], 100)
+
+        for estimate in (0, -50):
+            job = Job.create("pickle1.infra", {"sneaky": estimate}, est_tokens=estimate)
+            outcome = runner.run_once(job, now=now)
+            self.assertEqual(outcome.status, "budget_exceeded", estimate)
+            self.assertEqual(outcome.code, "budget_exceeded")
+            self.assertIsNone(self.leases.active(job.job_id))
+        self.assertEqual(self.adapter.dispatch_calls, 1)  # 우회 실행 없음
+        self.assertEqual(self.budget.status("pool-run", now=now)["tokens_used"], 100)
+
+    # ── F-02: RoleNotFound 가 lease·idempotency 를 붙잡지 않는다 ─
+    def test_runner_unknown_role_fails_lease_and_allows_retry(self):
+        runner = self._stack_slot()
+        job = Job.create("pickle1.infraa", {"typo": True}, est_tokens=10)
+        outcome = runner.run_once(job)
+        self.assertEqual(outcome.status, "role_not_found")
+        self.assertEqual(outcome.code, "role_not_found")
+        self.assertEqual(self.adapter.dispatch_calls, 0)
+
+        history = self.leases.history(job.job_id)
+        self.assertEqual([lease.status for lease in history], ["failed"])
+        self.assertIsNotNone(history[0].ended_at)  # lease 가 열린 채 남지 않는다
+        self.assertIsNone(self.leases.active(job.job_id))
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "failed")
+
+        # 같은 요청을 다시 넣어도 in_flight 로 영구 고착되지 않는다(새 시도)
+        again = runner.run_once(job)
+        self.assertEqual(again.status, "role_not_found")
+        self.assertEqual(len(self.leases.history(job.job_id)), 2)
+        self.assertEqual(self.adapter.dispatch_calls, 0)
+
+    def test_runner_lease_precondition_error_does_not_pin_idempotency(self):
+        runner = self._stack_slot()
+        job = Job.create("pickle1.infra", {"ttl": 0}, est_tokens=10)
+        outcome = runner.run_once(job, ttl_seconds=0)
+        self.assertEqual(outcome.status, "failed")
+        self.assertEqual(outcome.code, "internal_error")
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "failed")
+        self.assertEqual(self.adapter.dispatch_calls, 0)
+
+    def test_runner_unexpected_router_error_does_not_pin_lease(self):
+        self.online()
+        runner = WorkerRunner(self.registry, ExplodingRouter(), self.leases, self.budget,
+                              "worker-run", self.adapter)
+        job = Job.create("pickle1.infra", {"boom": True}, est_tokens=5)
+        outcome = runner.run_once(job)
+        self.assertEqual(outcome.status, "failed")
+        self.assertEqual(outcome.code, "internal_error")
+        self.assertIsNone(self.leases.active(job.job_id))
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "failed")
+        self.assertEqual(self.adapter.dispatch_calls, 0)
+
+    # ── F-03: IdempotencyConflict 는 예외가 아니라 결과 ─────────
+    def test_runner_idempotency_conflict_returns_conflict_result(self):
+        runner = self._stack_slot()
+        first = runner.run_once(Job.create(
+            "pickle1.infra", {"v": 1}, job_id="job-shared",
+            idem_key="idem-shared", est_tokens=10,
+        ))
+        self.assertEqual(first.status, "completed")
+
+        other = Job.create("pickle1.infra", {"v": 2}, job_id="job-other",
+                           idem_key="idem-shared", est_tokens=10)
+        outcome = runner.run_once(other)  # 예외를 던지지 않는다
+        self.assertEqual(outcome.status, "conflict")
+        self.assertEqual(outcome.code, "idempotency_conflict")
+        self.assertFalse(outcome.ok)
+        self.assertEqual(self.adapter.dispatch_calls, 1)
+        self.assertEqual(self.leases.history("job-other"), [])  # lease 도 잡지 않는다
+        self.assertEqual(self.leases.idempotency_record("idem-shared")["status"], "done")
+        events = [e["type"] for e in db.events_since(self.conn)]
+        self.assertIn("idempotency.conflict", events)
+
     def test_runner_lease_conflict(self):
         runner = self._stack_slot()
         job = Job.create("pickle1.infra", {"x": 1})
@@ -557,6 +673,30 @@ class SafetyTests(BaseCase):
         latest = db.events_since(self.conn)[-1]
         self.assertEqual(latest["payload"]["api_key"], "***")
         self.assertEqual(latest["payload"]["ok"], 1)
+
+    def test_audit_log_keeps_token_counts_and_masks_secrets(self):
+        """F-07: 토큰 수(tokens·max_tokens·token_cap)는 남기고 토큰 자체만 지운다."""
+        db.log_event(self.conn, "test.token_keys", "audit", {
+            "tokens": 120,
+            "tokens_requested": 5,
+            "max_tokens": 8000,
+            "token_cap": 100,
+            "token_count": 3,
+            "token": "sk-live-should-be-masked",
+            "access_token": "ya29-should-be-masked",
+            "provider_token": "pv-should-be-masked",
+            "api_key": "key-should-be-masked",
+        })
+        payload = db.events_since(self.conn)[-1]["payload"]
+        self.assertEqual(payload["tokens"], 120)
+        self.assertEqual(payload["tokens_requested"], 5)
+        self.assertEqual(payload["max_tokens"], 8000)
+        self.assertEqual(payload["token_cap"], 100)
+        self.assertEqual(payload["token_count"], 3)
+        self.assertEqual(payload["token"], "***")
+        self.assertEqual(payload["access_token"], "***")
+        self.assertEqual(payload["provider_token"], "***")
+        self.assertEqual(payload["api_key"], "***")
 
     def test_self_check_smoke_runs_without_network(self):
         from v3.worker_runner import self_check
