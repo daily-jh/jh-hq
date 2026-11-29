@@ -15,7 +15,7 @@ SHA-256 `5dfa13a2de611a118cbaeabaeff81f23a68c3f4749974fb25f51bd466ef3ead6`, 273 
 | 파일 | 원본(source-images) | 해상도 | 용량 |
 |---|---|---|---|
 | `building/day.webp` · `night.webp` | `a_detailed_cutaway_3d_office_illustration_of_jh_h.png` | 1672×941 | 205KB / 94KB |
-| `3f/day.webp` · `night.webp` | `a_detailed_clean_isometric_3d_rendered_office_fl.png` | 1752×897 | 182KB / 75KB |
+| `3f/day.webp` · `night.webp` | `a_detailed_clean_isometric_3d_rendered_office_fl.png` | 1752×898 | 182KB / 75KB |
 | `2f/day.webp` · `night.webp` | `a_detailed_3d_isometric_angled_interior_office_sce.png` | 1672×941 | 175KB / 74KB |
 | `1f/day.webp` · `night.webp` | `a_detailed_clean_photorealistic_3d_illustrated_o.png` | 1672×941 | 172KB / 85KB |
 
@@ -117,8 +117,15 @@ SHA-256 `5dfa13a2de611a118cbaeabaeff81f23a68c3f4749974fb25f51bd466ef3ead6`, 273 
 
 ## 3. 아바타 (`assets/avatars/{agent}.png`)
 
-원본 216×216 7종을 192×192 PNG(optimize)로 최적화해 보존했다(총 384KB).
-기존 `assets/avatar-*.png`(앱이 쓰는 파일)는 손대지 않았다 — 교체 시점은 P4 UI 작업에서 정한다.
+7명 모두 `stand-front-01`(s1 c11) 정면 컷을 기준으로 **얼굴 중심을 같은 비율로 원형 프레이밍**해
+216×216 원본을 다시 만들고, 게시 단계(`_tools/publish.py`)에서 192×192 PNG(LANCZOS, optimize)로 줄였다.
+
+- 1차 초안의 문제: `claude` 우하단 쏠림(주둥이 잘림), `notion`·`gpt`·`pickle2` 머리 과대/원판 어긋남,
+  `gpt` 상단 흰 쐐기 틈, `claude`·`gemini`·`notion` 좌측 가장자리에 이웃 원판의 베이지 호 잔여.
+- 재추출 후: 7종 모두 같은 머리 크기·중앙 정렬, 원판 밖 모서리 알파 0(원형 프레임). 192×192, 총 384KB.
+- 앱은 `assets/avatars/{id}.png?v=2` 를 쓴다(`js/app.js` 의 `AVATAR_SRC`, `js/hq-engine.js` 직원 스트립).
+  `assets/avatar-*.png`(구 경로)는 삭제하지 않고 호환용으로만 남아 있으며 새 화면은 참조하지 않는다.
+- 매니페스트 `avatars[]` 에 `sourceFile`(216×216) · `sourceHash` · `fileHash`(192×192) 를 같이 적었다.
 
 ## 4. 매니페스트 (`assets/office/asset-manifest.json`)
 

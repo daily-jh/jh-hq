@@ -7,13 +7,15 @@ JH-HQ P5~P6 서버 업그레이드 — 결재/보고, 자료실, 조직, 이벤�
 
     GET    /api/health
     GET    /api/whoami
-    GET    /api/reports?status=&kind=&limit=
-    POST   /api/reports                     {kind, task_id, title, author_id, reviewer_id, dept, version, category, body, artifact_refs}
-    PATCH  /api/reports/{id}/qa             {result: passed|failed, note, version}
-    POST   /api/reports/{id}/decision       {decision: approve|reject|supplement, reason, version}
-    GET    /api/artifacts
-    POST   /api/artifacts                   (원본 바이트 본문 + x-file-name, x-task-id, x-visibility)
+    GET    /api/reports?status=&kind=&task_id=&limit=
+    GET    /api/reports/{id}
+    POST   /api/reports                     {kind, task_id, title, author_id, reviewer_id, assignee_id, dept, version, visibility, category, body, artifact_refs}
+    PATCH  /api/reports/{id}/qa             {result: passed|failed, note, version(필수)}
+    POST   /api/reports/{id}/decision       {decision: approve|reject|supplement, reason, version(필수)}
+    GET    /api/artifacts?task_id=
+    POST   /api/artifacts                   (원본 바이트 본문 + x-file-name, x-task-id, x-version, x-visibility)
     GET    /api/artifacts/{id}/download
+    GET    /api/sync-outbox?status=          (대표 전용 — tasks 동기화 큐 상태)
     GET    /api/agents
     POST   /api/agents                      {id, parent_id, kind, name, role, capabilities, concurrency, connection_status}
     GET    /api/events?since=&limit=
@@ -26,28 +28,44 @@ artifacts/ 디렉터리에 저장하고, 원자적 교체(os.replace)로 반쯤 
     JHQ_PORT=8787
     JHQ_DATA=/var/lib/jhq/jhq.json
     JHQ_STORAGE=/var/lib/jhq/artifacts
-    JHQ_KEYS='{"jihun":{"key":"...","role":"owner"},"pickle1":{"key":"...","role":"agent"},"pickle2":{"key":"...","role":"agent"}}'
-    PICKLE_HQ_API_KEY=...            (JHQ_KEYS 가 없을 때 단일 키 = 대표)
+    JHQ_KEY_JIHUN=...                (역할별 개별 키 — 대표/피클1/피클2/GPT/클로드/노션/제미니)
+    JHQ_KEY_PICKLE1=... · JHQ_KEY_PICKLE2=... · JHQ_KEY_GPT=...
+    JHQ_KEY_CLAUDE=... · JHQ_KEY_NOTION=... · JHQ_KEY_GEMINI=...
+    JHQ_KEYS='{"jihun":{"key":"...","role":"owner"},"pickle1":{"key":"...","role":"agent"}}'
+                                     (선택 — 역할별 키를 한 번에 넣는 JSON. 개별 JHQ_KEY_* 가 우선)
     JHQ_CORS_ORIGINS=https://daily-jh.github.io,http://localhost:8130
     JHQ_MAX_UPLOAD_MB=50
     JHQ_RATE_PER_MIN=240
+    JHQ_TASKS_URL=https://15-165-23-228.sslip.io   (기존 메인 서버 — 설정 시 승인/반려를 /api/tasks/{id} 로 동기화)
+    JHQ_TASKS_KEY=...                (메인 서버 x-api-key)
+    JHQ_TASKS_TIMEOUT=5
+    JHQ_SYNC_RETRY_SEC=30            (아웃박스 재시도 간격)
+    JHQ_SYNC_MAX_ATTEMPTS=6
+
+    PICKLE_HQ_API_KEY 는 **읽지 않는다** — 단일 공용키가 대표 권한으로 동작하던 fallback 을 없앴다.
+    역할 키가 없으면 그 역할은 비활성(401)이며, 공용키와 같은 값의 역할 키는 무시한다.
 
 보안 원칙
     · 키는 로그·응답·화면에 남기지 않는다. 이 파일에 키를 적지 않는다.
     · 승인·반려는 대표(role=owner)만. QA 는 검수자만, 작성자 자체 QA 금지.
+    · 열람은 visibility 로 제한한다 — 대표는 전 범위, 직원은 public_runtime/internal_staff 와
+      본인이 작성·검수·담당인 건만. ceo_only 와 타인 private 은 403(목록에서는 제외).
     · 파일 이름은 basename 으로 정리하고 저장 키는 sha256 만 쓴다(경로 탈출 차단).
+    · 사례관리 원본 등 금지 키워드 파일명은 업로드 단계에서 거부한다.
     · 공개 GitHub 에는 승인된 공개 에셋만 올린다. 이 서비스는 비공개 저장소다.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
-import mimetypes
 import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -63,27 +81,86 @@ ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
 
 MAX_BODY = MAX_UPLOAD + 1024 * 1024
 
+# 기존 메인 서버(/api/tasks/{id}) 동기화 설정. 비어 있으면 아웃박스는 pending 으로만 쌓인다.
+TASKS_URL = os.environ.get("JHQ_TASKS_URL", "").strip().rstrip("/")
+TASKS_KEY = os.environ.get("JHQ_TASKS_KEY", "").strip()
+TASKS_TIMEOUT = float(os.environ.get("JHQ_TASKS_TIMEOUT", "5"))
+SYNC_RETRY_SEC = max(1.0, float(os.environ.get("JHQ_SYNC_RETRY_SEC", "30")))
+SYNC_MAX_ATTEMPTS = max(1, int(os.environ.get("JHQ_SYNC_MAX_ATTEMPTS", "6")))
+
+# 열람 범위. public 은 더 이상 쓰지 않는다(입력 호환으로만 받아 public_runtime 으로 정규화).
+VISIBILITY_VALUES = ("private", "public_runtime", "internal_staff", "ceo_only")
+TASK_STATUS_BY_DECISION = {"approve": "done", "reject": "todo", "supplement": "doing"}
+
+# 역할별 개별 키. 단일 공용키(PICKLE_HQ_API_KEY)는 대표 권한 fallback 으로 쓰지 않는다.
+ROLE_KEYS = (
+    ("jihun", "JHQ_KEY_JIHUN", "owner"),
+    ("pickle1", "JHQ_KEY_PICKLE1", "agent"),
+    ("pickle2", "JHQ_KEY_PICKLE2", "agent"),
+    ("gpt", "JHQ_KEY_GPT", "agent"),
+    ("claude", "JHQ_KEY_CLAUDE", "agent"),
+    ("notion", "JHQ_KEY_NOTION", "agent"),
+    ("gemini", "JHQ_KEY_GEMINI", "agent"),
+)
+
+# 사례관리 원본 등 반입 금지 파일명 조각(공백·구분자 제거 후 부분 일치).
+FORBIDDEN_ARTIFACT_TERMS = (
+    "사례관리", "사례일지", "사례기록", "주민등록", "수급자명단",
+    "casemanagement", "casefile", "caserecord", "residentregistration",
+)
+
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def hmac_compare(a: str, b: str) -> bool:
+    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+
 def load_keys() -> Dict[str, Dict[str, str]]:
-    """actor_id → {key, role}. JHQ_KEYS 우선, 없으면 단일 PICKLE_HQ_API_KEY(대표)."""
+    """actor_id → {key, role}. 역할별 개별 키만 인정한다(공용 단일키 fallback 없음)."""
+    shared = os.environ.get("PICKLE_HQ_API_KEY", "").strip()
+    out: Dict[str, Dict[str, str]] = {}
+    for actor, env_name, role in ROLE_KEYS:
+        key = os.environ.get(env_name, "").strip()
+        if key:
+            out[actor] = {"key": key, "role": role}
     raw = os.environ.get("JHQ_KEYS", "").strip()
     if raw:
-        data = json.loads(raw)
-        out = {}
-        for actor, v in data.items():
-            if isinstance(v, str):
-                out[actor] = {"key": v, "role": "owner" if actor == "jihun" else "agent"}
-            elif isinstance(v, dict) and v.get("key"):
-                out[actor] = {"key": str(v["key"]), "role": str(v.get("role") or "agent")}
-        return out
-    single = os.environ.get("PICKLE_HQ_API_KEY", "").strip()
-    if single:
-        return {"jihun": {"key": single, "role": "owner"}}
-    return {}
+        try:
+            data = json.loads(raw)
+        except Exception as e:
+            print("WARN JHQ_KEYS JSON 해석 실패 — 무시합니다: %s" % e, flush=True)
+            data = {}
+        if isinstance(data, dict):
+            for actor, v in data.items():
+                actor = str(actor)
+                if actor in out:
+                    continue  # JHQ_KEY_<ROLE> 개별 변수가 우선
+                if isinstance(v, str):
+                    out[actor] = {"key": v, "role": "owner" if actor == "jihun" else "agent"}
+                elif isinstance(v, dict) and v.get("key"):
+                    role = str(v.get("role") or ("owner" if actor == "jihun" else "agent"))
+                    out[actor] = {"key": str(v["key"]), "role": role}
+    for actor, cfg in out.items():
+        if cfg["role"] == "owner" and actor != "jihun":
+            print("WARN %s 는 대표가 아니므로 owner 역할을 agent 로 낮췄습니다." % actor, flush=True)
+            cfg["role"] = "agent"
+    if shared:
+        for actor, cfg in list(out.items()):
+            if hmac_compare(cfg["key"], shared):
+                print("WARN %s 키가 PICKLE_HQ_API_KEY 와 같아 비활성화했습니다(공용키 재사용 금지)." % actor, flush=True)
+                del out[actor]
+    seen: Dict[str, Dict[str, str]] = {}
+    for actor, cfg in list(out.items()):
+        dup = next((name for name, other in seen.items() if hmac_compare(cfg["key"], other["key"])), None)
+        if dup:
+            print("WARN %s 키가 %s 키와 중복되어 비활성화했습니다." % (actor, dup), flush=True)
+            del out[actor]
+            continue
+        seen[actor] = cfg
+    return out
 
 
 KEYS = load_keys()
@@ -96,13 +173,14 @@ class Store:
         self.path = path
         self.lock = threading.RLock()
         self.data = {
-            "seq": {"report": 0, "artifact": 0, "event": 0},
+            "seq": {"report": 0, "artifact": 0, "event": 0, "outbox": 0},
             "reports": [],
             "artifacts": [],
             "agents": [],
             "events": [],
             "audit": [],
             "idempotency": {},
+            "sync_outbox": [],
         }
         self._load()
 
@@ -169,6 +247,189 @@ class Store:
 STORE = Store(DATA_FILE)
 RATE: Dict[str, List[float]] = {}
 RATE_LOCK = threading.Lock()
+
+
+def is_owner(actor: str) -> bool:
+    return (KEYS.get(actor) or {}).get("role") == "owner"
+
+
+def normalise_visibility(value: Any, default: str = "internal_staff") -> Optional[str]:
+    v = str(value or "").strip().lower()
+    if not v:
+        return default
+    if v == "public":
+        return "public_runtime"  # 구 표기 호환
+    return v if v in VISIBILITY_VALUES else None
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[\s_\-.·]+", "", str(text or "").lower())
+
+
+def forbidden_artifact_name(name: str) -> bool:
+    squashed = _squash(name)
+    return any(term in squashed for term in FORBIDDEN_ARTIFACT_TERMS)
+
+
+def payload_fingerprint(value: Any) -> str:
+    raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def report_participants(task_id: str) -> set:
+    """그 업무에 참여한 작성·검수·담당자 집합(비공개 자료 열람 범위)."""
+    people = set()
+    if not task_id:
+        return people
+    for r in STORE.data["reports"]:
+        if r.get("task_id") == task_id:
+            for field in ("author_id", "reviewer_id", "assignee_id"):
+                if r.get(field):
+                    people.add(r[field])
+    return people
+
+
+def can_view_report(actor: str, rep: Dict[str, Any]) -> bool:
+    if is_owner(actor):
+        return True
+    if actor in {rep.get("author_id") or "", rep.get("reviewer_id") or "", rep.get("assignee_id") or ""}:
+        return True
+    visibility = normalise_visibility(rep.get("visibility"), "internal_staff")
+    return visibility in ("public_runtime", "internal_staff")
+
+
+def can_view_artifact(actor: str, art: Dict[str, Any]) -> bool:
+    if is_owner(actor):
+        return True
+    if art.get("created_by") == actor:
+        return True
+    visibility = normalise_visibility(art.get("visibility"), "private")
+    if visibility in ("public_runtime", "internal_staff"):
+        return True
+    if visibility == "ceo_only":
+        return False
+    return actor in report_participants(art.get("task_id") or "")
+
+
+def latest_report(task_id: str, kind: str) -> Optional[Dict[str, Any]]:
+    latest = None
+    if not task_id:
+        return None
+    for r in STORE.data["reports"]:
+        if r.get("task_id") == task_id and r.get("kind") == kind:
+            latest = r
+    return latest
+
+
+def enqueue_task_sync(rep: Dict[str, Any], decision: str, actor: str) -> Optional[str]:
+    """승인·반려·보완을 기존 메인 서버(/api/tasks/{id}) 동기화 큐에 쌓는다. 호출 시 STORE.lock 필요."""
+    task_id = rep.get("task_id") or ""
+    if not task_id:
+        return None
+    now = now_iso()
+    entry = {
+        "id": "out_%d" % STORE.next_seq("outbox"),
+        "report_id": rep["id"], "task_id": task_id, "version": rep.get("version"),
+        "decision": decision, "actor": actor,
+        "target": "/api/tasks/" + urllib.parse.quote(task_id, safe=""),
+        "method": "PATCH",
+        "payload": {"status": TASK_STATUS_BY_DECISION[decision]},
+        "expected_status": TASK_STATUS_BY_DECISION[decision],
+        "status": "pending", "attempts": 0, "last_error": "", "remote_status": "",
+        "created_at": now, "updated_at": now, "synced_at": None,
+        "next_retry_at": time.time(),
+    }
+    STORE.data["sync_outbox"].append(entry)
+    STORE.event("task.sync.queued", rep["id"], actor, {"task_id": task_id, "decision": decision})
+    return entry["id"]
+
+
+def attempt_task_sync(entry_id: str) -> None:
+    """아웃박스 1건을 메인 서버에 PATCH 하고 결과 상태를 대조해 기록한다."""
+    with STORE.lock:
+        entry = next((e for e in STORE.data["sync_outbox"] if e["id"] == entry_id), None)
+        if not entry or entry.get("status") == "synced":
+            return
+        target = entry["target"]
+        payload = dict(entry.get("payload") or {})
+        entry["attempts"] = int(entry.get("attempts") or 0) + 1
+        attempts = entry["attempts"]
+    if not TASKS_URL:
+        with STORE.lock:
+            entry["status"] = "pending"
+            entry["last_error"] = "JHQ_TASKS_URL not configured"
+            entry["updated_at"] = now_iso()
+            entry["next_retry_at"] = time.time() + SYNC_RETRY_SEC
+            STORE.save()
+        return
+    code = 0
+    raw = b""
+    detail = ""
+    try:
+        req = urllib.request.Request(TASKS_URL + target, data=json.dumps(payload).encode("utf-8"),
+                                     method="PATCH", headers={"Content-Type": "application/json"})
+        if TASKS_KEY:
+            req.add_header("x-api-key", TASKS_KEY)
+        with urllib.request.urlopen(req, timeout=TASKS_TIMEOUT) as r:
+            code = r.status
+            raw = r.read(65536)
+    except urllib.error.HTTPError as e:
+        code = e.code
+        try:
+            raw = e.read(65536)
+        except Exception:
+            raw = b""
+    except Exception as e:
+        detail = repr(e)[:200]
+    remote_status = ""
+    if raw:
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+            if isinstance(parsed, dict):
+                remote_status = str(parsed.get("status") or "")
+                detail = detail or str(parsed.get("error") or "")[:200]
+        except Exception:
+            detail = detail or raw.decode("utf-8", "replace")[:200]
+    ok = 200 <= code < 300
+    mismatch = bool(ok and remote_status and remote_status != entry.get("expected_status"))
+    with STORE.lock:
+        entry["updated_at"] = now_iso()
+        entry["remote_status"] = remote_status
+        if ok and not mismatch:
+            entry["status"] = "synced"
+            entry["synced_at"] = entry["updated_at"]
+            entry["last_error"] = ""
+            outcome = "ok"
+        else:
+            entry["status"] = "failed"
+            entry["last_error"] = ("status mismatch: expected %s, got %s" % (entry.get("expected_status"), remote_status)) \
+                if mismatch else ("HTTP %s %s" % (code, detail)).strip()
+            entry["next_retry_at"] = time.time() + SYNC_RETRY_SEC
+            outcome = "failed"
+        STORE.audit("system", "task.sync", entry["report_id"], outcome, entry["id"])
+        STORE.event("task.sync", entry["report_id"], "system",
+                    {"status": entry["status"], "task_id": entry["task_id"], "code": code,
+                     "remote_status": remote_status, "error": entry["last_error"]})
+        STORE.save()
+
+
+def sync_worker(stop: threading.Event) -> None:
+    """pending/failed 아웃박스를 주기적으로 재시도한다(최대 SYNC_MAX_ATTEMPTS 회)."""
+    while not stop.is_set():
+        due: List[str] = []
+        if TASKS_URL:
+            with STORE.lock:
+                now = time.time()
+                due = [e["id"] for e in STORE.data["sync_outbox"]
+                       if e.get("status") in ("pending", "failed")
+                       and int(e.get("attempts") or 0) < SYNC_MAX_ATTEMPTS
+                       and float(e.get("next_retry_at") or 0) <= now][:20]
+        for entry_id in due:
+            try:
+                attempt_task_sync(entry_id)
+            except Exception as e:
+                print("WARN task sync retry failed: %r" % e, flush=True)
+        stop.wait(SYNC_RETRY_SEC)
 
 
 def sanitize_filename(name: str) -> str:
@@ -241,7 +502,8 @@ class Handler(BaseHTTPRequestHandler):
     def actor_of(self) -> Tuple[Optional[str], str]:
         key = self.headers.get("x-api-key") or ""
         if not KEYS:
-            return None, "server has no API keys configured (JHQ_KEYS/PICKLE_HQ_API_KEY)"
+            return None, ("no role keys configured (set JHQ_KEY_JIHUN, JHQ_KEY_PICKLE1, ...; "
+                          "PICKLE_HQ_API_KEY fallback is disabled)")
         for actor, cfg in KEYS.items():
             if key and hmac_compare(key, cfg["key"]):
                 return actor, ""
@@ -269,7 +531,7 @@ class Handler(BaseHTTPRequestHandler):
         return actor
 
     def is_owner(self, actor: str) -> bool:
-        return (KEYS.get(actor) or {}).get("role") == "owner"
+        return is_owner(actor)
 
     # ── 라우팅 ────────────────────────────────────────────
     def do_OPTIONS(self):
@@ -311,18 +573,22 @@ class Handler(BaseHTTPRequestHandler):
                     return self.post_report()
             if path.startswith("/api/reports/"):
                 parts = path.split("/")
-                # /api/reports/{id}/qa | /api/reports/{id}/decision
+                # /api/reports/{id} | /api/reports/{id}/qa | /api/reports/{id}/decision
+                if len(parts) == 4 and method == "GET":
+                    return self.get_report(parts[3])
                 if len(parts) == 5 and parts[4] == "qa" and method == "PATCH":
                     return self.patch_qa(parts[3])
                 if len(parts) == 5 and parts[4] == "decision" and method == "POST":
                     return self.post_decision(parts[3])
             if path == "/api/artifacts":
                 if method == "GET":
-                    return self.get_artifacts()
+                    return self.get_artifacts(query)
                 if method == "POST":
                     return self.post_artifact()
             if path.startswith("/api/artifacts/") and path.endswith("/download") and method == "GET":
                 return self.download_artifact(path.split("/")[3])
+            if path == "/api/sync-outbox" and method == "GET":
+                return self.get_sync_outbox(query)
             if path == "/api/agents":
                 if method == "GET":
                     return self.get_agents()
@@ -347,18 +613,53 @@ class Handler(BaseHTTPRequestHandler):
             return
         status = (query.get("status") or [""])[0]
         kind = (query.get("kind") or [""])[0]
+        task_id = (query.get("task_id") or [""])[0]
         try:
             limit = min(200, max(1, int((query.get("limit") or ["100"])[0])))
         except ValueError:
             limit = 100
         with STORE.lock:
-            rows = list(STORE.data["reports"])
+            rows = [r for r in STORE.data["reports"] if can_view_report(actor, r)]
+            last_seq = STORE.data["seq"]["event"]
         if status:
             rows = [r for r in rows if r.get("status") == status]
         if kind:
             rows = [r for r in rows if r.get("kind") == kind]
+        if task_id:
+            rows = [r for r in rows if r.get("task_id") == task_id]
         rows.sort(key=lambda r: r.get("updated_at") or "", reverse=True)
-        return self.send_json(200, {"reports": rows[:limit], "last_seq": STORE.data["seq"]["event"]})
+        return self.send_json(200, {"reports": rows[:limit], "last_seq": last_seq})
+
+    def get_report(self, rid: str):
+        actor = self.require_auth()
+        if not actor:
+            return
+        denied = False
+        with STORE.lock:
+            rep = STORE.report(rid)
+            allowed = bool(rep) and can_view_report(actor, rep)
+            if rep and not allowed:
+                denied = True
+                STORE.audit(actor, "report.read", rid, "denied", self.request_id)
+                STORE.save()
+        if denied:
+            return self.error(HTTPStatus.FORBIDDEN, "no access to this report (visibility/participants)")
+        if not rep:
+            return self.error(HTTPStatus.NOT_FOUND, "report not found")
+        return self.send_json(200, {"report": rep})
+
+    def version_error(self, rep: Dict[str, Any], version: str):
+        """결재·QA 공통 버전 규칙. 문제가 있으면 (code, message, extra) 를 돌려준다."""
+        if version != rep.get("version"):
+            return HTTPStatus.CONFLICT, "version conflict", {"current": rep.get("version")}
+        if rep.get("status") == "superseded":
+            return HTTPStatus.CONFLICT, "report version is superseded", \
+                {"superseded_by": rep.get("superseded_by")}
+        latest = latest_report(rep.get("task_id") or "", rep.get("kind") or "")
+        if latest is not None and latest.get("id") != rep.get("id"):
+            return HTTPStatus.CONFLICT, "stale version — a newer report exists for this task", \
+                {"latest": latest.get("id"), "latest_version": latest.get("version")}
+        return None
 
     def post_report(self):
         actor = self.require_auth()
@@ -376,34 +677,87 @@ class Handler(BaseHTTPRequestHandler):
         reviewer = clip(body.get("reviewer_id"), 40)
         if reviewer and reviewer == author:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "reviewer must differ from author")
+        assignee = clip(body.get("assignee_id") or body.get("assignee"), 40)
         kind = body.get("kind") if body.get("kind") in ("approval", "report") else "approval"
         version = clip(body.get("version") or "v1", 12)
+        task_id = clip(body.get("task_id"), 40)
+        visibility = normalise_visibility(body.get("visibility"), "internal_staff")
+        if visibility is None:
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              "visibility must be private|public_runtime|internal_staff|ceo_only")
+        dept = clip(body.get("dept"), 60)
+        category = clip(body.get("category") or "진행", 20)
+        raw_lines = body.get("body") if isinstance(body.get("body"), list) else []
+        lines = [clip(x, 1000) for x in raw_lines if str(x).strip()][:40]
+        raw_refs = body.get("artifact_refs") if isinstance(body.get("artifact_refs"), list) else []
+        refs = [clip(x, 200) for x in raw_refs if str(x).strip()][:20]
+        if any(forbidden_artifact_name(ref) for ref in refs):
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              "forbidden artifact path — 사례관리 원본·개인정보 자료는 반입할 수 없습니다")
         idem = clip(self.headers.get("Idempotency-Key") or body.get("idem_key") or "", 200)
+        fingerprint = payload_fingerprint({
+            "actor": actor, "kind": kind, "task_id": task_id, "version": version,
+            "payload": {"title": title, "author_id": author, "reviewer_id": reviewer,
+                        "assignee_id": assignee, "dept": dept, "category": category,
+                        "body": lines, "artifact_refs": refs, "visibility": visibility},
+        })
 
         with STORE.lock:
-            if idem and idem in STORE.data["idempotency"]:
-                rid = STORE.data["idempotency"][idem]
-                return self.send_json(200, {"report": STORE.report(rid), "idempotent": True})
+            if idem:
+                record = STORE.data["idempotency"].get(idem)
+                if record is not None:
+                    if isinstance(record, str):  # 구버전 데이터 호환 — 범위를 알 수 없어 신원이 같을 때만 인정
+                        old = STORE.report(record)
+                        if old and old.get("author_id") == author and old.get("kind") == kind \
+                                and old.get("task_id") == task_id and old.get("version") == version:
+                            return self.send_json(200, {"report": old, "idempotent": True})
+                        return self.error(HTTPStatus.CONFLICT, "idempotency key already used", existing=record)
+                    if record.get("scope_hash") == fingerprint:
+                        return self.send_json(200, {"report": STORE.report(record.get("report_id")),
+                                                    "idempotent": True})
+                    return self.error(HTTPStatus.CONFLICT,
+                                      "idempotency key already bound to a different request",
+                                      existing=record.get("report_id"))
+            if task_id:
+                for r in reversed(STORE.data["reports"]):
+                    if r.get("task_id") == task_id and r.get("kind") == kind and r.get("version") == version:
+                        return self.error(HTTPStatus.CONFLICT,
+                                          "duplicate submission for the same task_id/kind/version",
+                                          existing=r["id"], version=version)
             rid = "rpt_%d" % STORE.next_seq("report")
             now = now_iso()
             rep = {
                 "id": rid, "kind": kind,
-                "task_id": clip(body.get("task_id"), 40), "title": title,
-                "author_id": author, "reviewer_id": reviewer,
-                "dept": clip(body.get("dept"), 60), "version": version,
+                "task_id": task_id, "title": title,
+                "author_id": author, "reviewer_id": reviewer, "assignee_id": assignee,
+                "dept": dept, "version": version, "visibility": visibility,
                 "status": "qa_pending" if kind == "approval" and reviewer else ("reported" if kind == "report" else "qa_pending"),
                 "qa": {"state": "pending" if kind == "approval" else "none",
                         "reviewer_id": reviewer, "at": now if kind == "approval" else None, "note": ""},
-                "category": clip(body.get("category") or "진행", 20),
-                "body": [clip(x, 1000) for x in (body.get("body") or [])][:40],
-                "artifact_refs": body.get("artifact_refs") if isinstance(body.get("artifact_refs"), list) else [],
+                "category": category,
+                "body": lines,
+                "artifact_refs": refs,
                 "history": [{"at": now, "actor": actor, "action": "상신", "note": "서버 기록"}],
                 "created_at": now, "updated_at": now,
                 "idem_key": idem or None, "approved_version": None,
             }
             STORE.data["reports"].append(rep)
             if idem:
-                STORE.data["idempotency"][idem] = rid
+                STORE.data["idempotency"][idem] = {
+                    "report_id": rid, "scope_hash": fingerprint, "actor": actor,
+                    "task_id": task_id, "kind": kind, "version": version, "at": now,
+                }
+            # 새 버전이 오면 같은 업무·종류의 이전 버전은 superseded 로 내린다.
+            for r in STORE.data["reports"]:
+                if r is rep or not task_id:
+                    continue
+                if r.get("task_id") == task_id and r.get("kind") == kind and r.get("status") != "superseded":
+                    r["status"] = "superseded"
+                    r["superseded_by"] = rid
+                    r["updated_at"] = now
+                    r.setdefault("history", []).append({"at": now, "actor": actor, "action": "구버전 대체",
+                                                        "note": "새 버전 %s (%s)" % (version, rid)})
+                    STORE.event("report.superseded", r["id"], actor, {"superseded_by": rid})
             STORE.event("report.created", rid, actor, {"status": rep["status"], "title": title})
             STORE.audit(actor, "report.create", rid, "ok", self.request_id)
             STORE.save()
@@ -419,6 +773,9 @@ class Handler(BaseHTTPRequestHandler):
         result = body.get("result")
         if result not in ("passed", "failed"):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "result must be passed|failed")
+        version = clip(body.get("version"), 12)
+        if not version:
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "version required")
         note = clip(body.get("note"), 400)
         with STORE.lock:
             rep = STORE.report(rid)
@@ -428,8 +785,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(HTTPStatus.FORBIDDEN, "author cannot QA their own report")
             if actor != (rep.get("reviewer_id") or ""):
                 return self.error(HTTPStatus.FORBIDDEN, "only the assigned reviewer can run QA")
-            if body.get("version") and body["version"] != rep["version"]:
-                return self.error(HTTPStatus.CONFLICT, "version conflict", current=rep["version"])
+            conflict = self.version_error(rep, version)
+            if conflict:
+                code, msg, extra = conflict
+                return self.error(code, msg, **extra)
             if rep["status"] not in ("qa_pending", "submitted", "qa_failed", "supplement"):
                 return self.error(HTTPStatus.CONFLICT, "report is not in QA", status=rep["status"])
             if result == "failed" and not note:
@@ -439,7 +798,7 @@ class Handler(BaseHTTPRequestHandler):
             rep["status"] = "approval_pending" if result == "passed" else "qa_failed"
             rep["updated_at"] = now
             rep["history"].append({"at": now, "actor": actor, "action": "QA 통과" if result == "passed" else "QA 반려", "note": note})
-            STORE.event("report.qa", rid, actor, {"result": result, "status": rep["status"]})
+            STORE.event("report.qa", rid, actor, {"result": result, "status": rep["status"], "version": version})
             STORE.audit(actor, "report.qa", rid, result, self.request_id)
             STORE.save()
         return self.send_json(200, {"report": rep})
@@ -456,19 +815,28 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "reject", "supplement"):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "decision must be approve|reject|supplement")
+        version = clip(body.get("version"), 12)
+        if not version:
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "version required")
         reason = clip(body.get("reason"), 400)
         if decision in ("reject", "supplement") and not reason:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "reason required")
         idem = clip(self.headers.get("Idempotency-Key") or body.get("idem_key") or "", 200)
+        outbox_id = None
         with STORE.lock:
             rep = STORE.report(rid)
             if not rep:
                 return self.error(HTTPStatus.NOT_FOUND, "report not found")
             for d in rep.get("decisions", []):
                 if idem and d.get("idem_key") == idem:
-                    return self.send_json(200, {"report": rep, "idempotent": True})
-            if body.get("version") and body["version"] != rep["version"]:
-                return self.error(HTTPStatus.CONFLICT, "version conflict", current=rep["version"])
+                    if d.get("decision") == decision and d.get("version") == version:
+                        return self.send_json(200, {"report": rep, "idempotent": True})
+                    return self.error(HTTPStatus.CONFLICT,
+                                      "idempotency key already used for another decision")
+            conflict = self.version_error(rep, version)
+            if conflict:
+                code, msg, extra = conflict
+                return self.error(code, msg, **extra)
             if decision == "approve" and (rep.get("qa") or {}).get("state") != "passed":
                 return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "independent QA must pass before approval")
             if rep["status"] != "approval_pending":
@@ -485,23 +853,34 @@ class Handler(BaseHTTPRequestHandler):
                 rep["status"] = "supplement"
                 rep["rejection_reason"] = reason
             rep["updated_at"] = now
-            rep.setdefault("decisions", []).append({"at": now, "actor": actor, "decision": decision, "reason": reason, "idem_key": idem or None})
+            rep.setdefault("decisions", []).append({"at": now, "actor": actor, "decision": decision,
+                                                     "reason": reason,
+                                                     "version": version, "idem_key": idem or None})
             rep["history"].append({"at": now, "actor": actor,
                                     "action": {"approve": "승인", "reject": "반려", "supplement": "보완 요청"}[decision],
                                     "note": reason})
             STORE.event("report.%s" % ("approved" if decision == "approve" else decision), rid, actor,
                         {"status": rep["status"], "version": rep["version"]})
             STORE.audit(actor, "report.decision." + decision, rid, "ok", self.request_id)
+            outbox_id = enqueue_task_sync(rep, decision, actor)
             STORE.save()
-        return self.send_json(200, {"report": rep})
+        if outbox_id:
+            attempt_task_sync(outbox_id)
+        result = {"report": rep}
+        if outbox_id:
+            result["sync_outbox_id"] = outbox_id
+        return self.send_json(200, result)
 
     # ── artifacts ─────────────────────────────────────────
-    def get_artifacts(self):
+    def get_artifacts(self, query):
         actor = self.require_auth()
         if not actor:
             return
+        task_id = (query.get("task_id") or [""])[0]
         with STORE.lock:
-            rows = list(STORE.data["artifacts"])
+            rows = [a for a in STORE.data["artifacts"] if can_view_artifact(actor, a)]
+        if task_id:
+            rows = [a for a in rows if a.get("task_id") == task_id]
         rows.sort(key=lambda a: a.get("created_at") or "", reverse=True)
         return self.send_json(200, {"artifacts": rows})
 
@@ -509,6 +888,21 @@ class Handler(BaseHTTPRequestHandler):
         actor = self.require_auth()
         if not actor:
             return
+        filename = sanitize_filename(self.headers.get("x-file-name") or "")
+        if not filename:
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "invalid file name")
+        if forbidden_artifact_name(filename):
+            with STORE.lock:
+                STORE.audit(actor, "artifact.upload", filename, "forbidden", self.request_id)
+                STORE.save()
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              "forbidden artifact name — 사례관리 원본·개인정보 자료는 반입할 수 없습니다")
+        visibility = normalise_visibility(self.headers.get("x-visibility"), "private")
+        if visibility is None:
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              "visibility must be private|public_runtime|internal_staff|ceo_only")
+        task_id = clip(self.headers.get("x-task-id"), 40)
+        version = clip(self.headers.get("x-version") or "v1", 12)
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -517,11 +911,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "empty body")
         if n > MAX_UPLOAD:
             return self.error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "file too large")
-        filename = sanitize_filename(self.headers.get("x-file-name") or "")
-        if not filename:
-            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "invalid file name")
         mime = (self.headers.get("Content-Type") or "application/octet-stream").split(";")[0].strip()
-        if mime in ("text/html", "application/x-httpd-php", "application/x-sh"):
+        if mime in ("text/html", "application/xhtml+xml", "image/svg+xml", "image/svg",
+                    "application/x-httpd-php", "application/x-sh"):
             return self.error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "mime type not allowed")
         h = hashlib.sha256()
         STORAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -544,24 +936,38 @@ class Handler(BaseHTTPRequestHandler):
             tmp.unlink(missing_ok=True)
         else:
             os.replace(tmp, target)
-        version = clip(self.headers.get("x-version") or "v1", 12)
-        visibility = self.headers.get("x-visibility") or "private"
-        if visibility not in ("private", "public"):
-            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "visibility must be private|public")
         with STORE.lock:
+            # 중복 판정 범위: task_id + version + visibility + digest + filename
             for a in STORE.data["artifacts"]:
-                if a["sha256"] == digest and a.get("filename") == filename:
+                if (a.get("task_id") or "") == task_id \
+                        and (a.get("version") or "v1") == version \
+                        and normalise_visibility(a.get("visibility"), "private") == visibility \
+                        and a.get("sha256") == digest and a.get("filename") == filename:
                     return self.send_json(200, {"artifact": a, "idempotent": True})
+            if task_id:
+                for a in STORE.data["artifacts"]:
+                    if (a.get("task_id") or "") == task_id \
+                            and (a.get("version") or "v1") == version \
+                            and normalise_visibility(a.get("visibility"), "private") == visibility \
+                            and a.get("filename") == filename and a.get("sha256") != digest:
+                        if not any(x.get("sha256") == digest for x in STORE.data["artifacts"]):
+                            try:
+                                target.unlink(missing_ok=True)  # 어떤 아티팩트도 쓰지 않는 blob 은 남기지 않는다
+                            except OSError:
+                                pass
+                        return self.error(HTTPStatus.CONFLICT, "artifact slot already holds different content",
+                                          existing=a["id"], existing_sha256=a.get("sha256"))
             art = {
                 "id": "art_%d" % STORE.next_seq("artifact"),
-                "task_id": clip(self.headers.get("x-task-id"), 40),
+                "task_id": task_id,
                 "version": version, "filename": filename,
                 "storage_key": digest, "sha256": digest, "size": n, "mime": mime,
-                "visibility": visibility, "created_by": actor,
+                "visibility": visibility, "created_by": actor, "owner_id": actor,
                 "review_status": "draft", "created_at": now_iso(),
             }
             STORE.data["artifacts"].append(art)
-            STORE.event("artifact.created", art["id"], actor, {"sha256": digest, "size": n, "visibility": visibility})
+            STORE.event("artifact.created", art["id"], actor, {"sha256": digest, "size": n,
+                                                              "visibility": visibility, "task_id": task_id})
             STORE.audit(actor, "artifact.upload", art["id"], "ok", self.request_id)
             STORE.save()
         return self.send_json(201, {"artifact": art})
@@ -570,11 +976,18 @@ class Handler(BaseHTTPRequestHandler):
         actor = self.require_auth()
         if not actor:
             return
+        denied = False
         with STORE.lock:
             art = next((a for a in STORE.data["artifacts"] if a["id"] == aid), None)
-            if art:
+            if art and not can_view_artifact(actor, art):
+                denied = True
+                STORE.audit(actor, "artifact.download", aid, "denied", self.request_id)
+                STORE.save()
+            elif art:
                 STORE.audit(actor, "artifact.download", aid, "ok", self.request_id)
                 STORE.save()
+        if denied:
+            return self.error(HTTPStatus.FORBIDDEN, "no access to this artifact (visibility/participants)")
         if not art:
             return self.error(HTTPStatus.NOT_FOUND, "artifact not found")
         path = STORAGE_DIR / art["storage_key"]
@@ -594,6 +1007,26 @@ class Handler(BaseHTTPRequestHandler):
                 if not chunk:
                     break
                 self.wfile.write(chunk)
+
+    # ── sync outbox (tasks 동기화 상태) ───────────────────
+    def get_sync_outbox(self, query):
+        actor = self.require_auth()
+        if not actor:
+            return
+        if not self.is_owner(actor):
+            return self.error(HTTPStatus.FORBIDDEN, "only the representative can inspect the sync outbox")
+        status = (query.get("status") or [""])[0]
+        with STORE.lock:
+            rows = [dict(e) for e in STORE.data["sync_outbox"]]
+        summary = {"pending": 0, "synced": 0, "failed": 0}
+        for e in rows:
+            key = e.get("status") or "pending"
+            summary[key] = summary.get(key, 0) + 1
+        if status:
+            rows = [e for e in rows if e.get("status") == status]
+        rows.sort(key=lambda e: e.get("created_at") or "", reverse=True)
+        return self.send_json(200, {"outbox": rows[:200], "summary": summary,
+                                    "tasks_url_configured": bool(TASKS_URL)})
 
     # ── agents ────────────────────────────────────────────
     def get_agents(self):
@@ -622,6 +1055,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "invalid id")
         kind = body.get("kind") if body.get("kind") in ("account", "virtual") else "virtual"
         parent = clip(body.get("parent_id"), 40)
+        try:
+            concurrency = int(body.get("concurrency") or 1)
+        except (TypeError, ValueError):
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "concurrency must be a number")
+        concurrency = max(1, min(8, concurrency))
+        caps_raw = body.get("capabilities") if isinstance(body.get("capabilities"), list) else []
         with STORE.lock:
             if kind == "virtual" and not any(a["id"] == parent for a in STORE.data["agents"]):
                 return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "virtual agent needs an existing parent")
@@ -633,8 +1072,8 @@ class Handler(BaseHTTPRequestHandler):
             row.update({
                 "parent_id": parent or None, "kind": kind,
                 "name": clip(body.get("name") or aid, 60), "role": clip(body.get("role"), 120),
-                "capabilities": [clip(c, 40) for c in (body.get("capabilities") or [])][:12],
-                "concurrency": max(1, min(8, int(body.get("concurrency") or 1))),
+                "capabilities": [clip(c, 40) for c in caps_raw][:12],
+                "concurrency": concurrency,
                 "connection_status": body.get("connection_status") or "waiting",
                 "execution_status": body.get("execution_status") or "idle",
                 "active_task_id": clip(body.get("active_task_id"), 40) or None,
@@ -694,20 +1133,23 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
-def hmac_compare(a: str, b: str) -> bool:
-    import hmac
-    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
-
-
 def main() -> None:
-    if not KEYS:
-        raise SystemExit("API 키가 없습니다. JHQ_KEYS 또는 PICKLE_HQ_API_KEY 환경변수를 설정하세요.")
     STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     port = int(os.environ.get("JHQ_PORT", "8787"))
     host = os.environ.get("JHQ_HOST", "0.0.0.0")
+    if not KEYS:
+        print("WARN 활성 역할 키가 없습니다 — JHQ_KEY_JIHUN 등 역할별 키를 설정하세요. "
+              "PICKLE_HQ_API_KEY 단일키는 대표 권한으로 쓰지 않습니다. 모든 요청은 401 입니다.", flush=True)
+    stop = threading.Event()
+    if TASKS_URL:
+        threading.Thread(target=sync_worker, args=(stop,), daemon=True).start()
     srv = ThreadingHTTPServer((host, port), Handler)
-    print("JH-HQ upgrade API on %s:%d · data=%s · actors=%d" % (host, port, DATA_FILE, len(KEYS)), flush=True)
-    srv.serve_forever()
+    print("JH-HQ upgrade API on %s:%d · data=%s · actors=%d · tasks=%s" % (
+        host, port, DATA_FILE, len(KEYS), TASKS_URL or "(not configured)"), flush=True)
+    try:
+        srv.serve_forever()
+    finally:
+        stop.set()
 
 
 if __name__ == "__main__":
