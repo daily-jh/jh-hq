@@ -20,7 +20,7 @@ GPT 부장 `#137` 요청(“빠진 서버 작업까지 전수 확인해 구현 �
 
 | 단계 | 뜻 | 이번 작업 후 상태 |
 |---|---|---|
-| ① 구현 완료 | 저장소에 코드·테스트·문서로 반영됨. 서버에는 배포만 하면 됨 | 11개 영역 / 테스트 115건 통과 |
+| ① 구현 완료 | 저장소에 코드·테스트·문서로 반영됨. 서버에는 배포만 하면 됨 | 13개 영역 / 테스트 125건 통과 |
 | ② 추가 개발 필요 | 아직 저장소에 없는 기능. 설계·비용·자격증명 판단 필요 | 12건 |
 | ③ SSH 적용 필요 | 서버에서 명령을 실행해야 실제로 켜짐 | 6단계 |
 | ④ 사용자 승인 필요 | 비용·외부 노출·실데이터 반입처럼 대표 결정이 먼저 | 10건 |
@@ -36,14 +36,16 @@ GPT 부장 `#137` 요청(“빠진 서버 작업까지 전수 확인해 구현 �
 | 3 | 조직 (`GET/POST /api/agents`, 가상 역할 `assignable`) | 같은 파일 | 상위 offline → `assignable=false` |
 | 4 | **이벤트·SSE ACL 패치** (GPT `#133`·`#137` ①) | 같은 파일 `can_view_event` · `visible_events` · `stream_events` | `P1-1` 테스트 9건: ceo_only·타인 private 이벤트가 목록·SSE 에서 사라지고, 제목 문자열도 0 |
 | 5 | **기존 공용키 호환 + 발신자 위조 차단** (GPT `#136`·`#137` ②) | 같은 파일 `load_legacy_key` · `identity_conflict` · `peek_actor` | `P1-2`·`P1-3` 테스트 13건: legacy whoami·읽기 전용·결재 403·`author_id`/`sender`/`actor` 위조 403 |
-| 6 | Caddy 경로별 라우팅 스니펫 | `server/caddy-jhq.snippet` | `route` 로 순서 고정(기본 순서에서 `reverse_proxy` 가 `handle` 보다 먼저라 `route` 필요). `caddy validate` + 실제 프록시 기능 테스트 12경로 통과: `/api/reports`ㆍ`artifacts`ㆍ`events`ㆍ`whoami`ㆍ`sync-outbox` ㆍ`GET/POST /api/agents` → :8788, `/api/state`ㆍ`health`ㆍ`PATCH /api/agents/*`ㆍ기타 경로 → :8787 |
+| 6 | Caddy 경로별 라우팅 스니펫 | `server/caddy-jhq.snippet` | `route` 로 순서 고정(Caddy 내장 순서는 `handle` → `route` → `reverse_proxy`. `route` 안은 쓴 순서 그대로 실행되고 매칭되지 않은 요청은 기존 :8787 `reverse_proxy` 로 넘긴다). `caddy validate` + 실제 프록시 기능 테스트 12경로 통과: `/api/reports`ㆍ`artifacts`ㆍ`events`ㆍ`whoami`ㆍ`sync-outbox` ㆍ`GET/POST /api/agents` → :8788, `/api/state`ㆍ`health`ㆍ`PATCH /api/agents/*`ㆍ기타 경로 → :8787 |
 | 7 | 단일 설치/업데이트/롤백 스크립트 | `server/install-or-update.sh` | 문법·기동·계약 검증 → 실패 시 자동 롤백. `--dry-run`·`--no-restart`·`--with-caddy`·`--rollback` |
-| 8 | 배포 직후 계약 점검 도구 | `tools/quick-contract-check.py` | 13건 점검. 키는 환경변수 이름으로만 받고 값은 출력하지 않음 |
+| 8 | 배포 직후 계약 점검 도구 | `tools/quick-contract-check.py` | 12건 점검(health `service` 식별자 포함). 키는 환경변수 이름으로만 받고 값은 출력하지 않음 |
 | 9 | 업무 상태 동기화(서버 측) | `post_decision` → `enqueue_task_sync` · `sync_outbox` | 승인→`done`, 반려→`todo`, 보완→`doing` PATCH + 재시도·상태 대조 |
 | 10 | UI 보완 (Claude `#131`) | `js/brief.js` · `js/db.js` · `index.html` | `/api/reports` 404 동안 브리핑 배지 “결재 대기 · 임시”(점선·툴팁), 401 에 **키 종류 진단 문구** |
 | 11 | 문서·계약 갱신 | `docs/*`, `openapi.json`, `README.md` | 이 체크리스트 + 연결 진단 가이드 + 가이드 Caddy 절 |
+| 12 | **M-1: 타인 private 자료 ACL 우회 차단** (피클2 독립 QA `cec225a`) | 같은 파일 `can_view_artifact` · `post_report` | `M-1` 테스트 8건: 타인이 같은 `task_id` 로 보고를 상신해도 타인 `private` 자료 다운로드·목록·이벤트 모두 403/제외(이전엔 200), 참여자 규칙은 `internal_staff` 범위에만. 미등록 담당자 지정 422 + 감사 기록 |
+| 13 | **M-2: health 오탐·문서 `:8787` 잔재** (같은 QA) | `server/install-or-update.sh` · `jhq-upgrade-service.py` · `docs/aws-server-upgrade-guide.md` | `/api/health` 에 `service:"jhq-upgrade"`·`version` 추가(HEAD 지원), 설치 스크립트는 `ok:true` 만이 아니라 서비스 식별자까지 확인(기존 Node `ok:true` 를 성공으로 오탐하지 않음). 서비스 파일 누락·재시작 실패 시 롤백 후 종료. 가이드 `:8787` 잔재 5곳 → `:8788`. 기본값 `JHQ_HOST=127.0.0.1`·`JHQ_PORT=8788` |
 
-검증 결과: `tools/e2e-server-test.py` **115/115 pass** (P0 83건 + 이번 P1 32건), `tools/verify-p5p6.py`·`verify-p7.py` 회귀 유지.
+검증 결과: `tools/e2e-server-test.py` **125/125 pass** (P0 83건 + 이번 P1 32건 + M-1·M-2 10건), `tools/verify-p5p6.py`·`verify-p7.py` 회귀 유지.
 
 ### 401 이 나는 이유 — 구 공용키 vs 신 역할키 (대표 PC 사례)
 

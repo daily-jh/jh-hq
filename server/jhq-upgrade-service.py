@@ -5,7 +5,7 @@ JH-HQ P5~P6 서버 업그레이드 — 결재/보고, 자료실, 조직, 이벤�
 기존 AWS 비서실 서버(/api/state · /api/messages · /api/tasks)는 그대로 두고,
 그 서버 앞단(리버스 프록시) 또는 별도 포트에서 이 서비스가 다음 경로를 맡는다.
 
-    GET    /api/health
+    GET    /api/health                     (HEAD 도 지원 — 본문 없이 상태만. service="jhq-upgrade" 식별자 포함)
     GET    /api/whoami
     GET    /api/reports?status=&kind=&task_id=&limit=
     GET    /api/reports/{id}
@@ -25,7 +25,8 @@ JH-HQ P5~P6 서버 업그레이드 — 결재/보고, 자료실, 조직, 이벤�
 artifacts/ 디렉터리에 저장하고, 원자적 교체(os.replace)로 반쯤 쓰인 파일을 남기지 않는다.
 
 환경변수
-    JHQ_PORT=8787
+    JHQ_HOST=127.0.0.1               (기본값 — loopback 전용. 외부 노출은 리버스 프록시로만)
+    JHQ_PORT=8788                    (기본값 — 기존 :8787 Node office-api 와 겹치지 않는 포트)
     JHQ_DATA=/var/lib/jhq/jhq.json
     JHQ_STORAGE=/var/lib/jhq/artifacts
     JHQ_KEY_JIHUN=...                (역할별 개별 키 — 대표/피클1/피클2/GPT/클로드/노션/제미니)
@@ -60,6 +61,9 @@ artifacts/ 디렉터리에 저장하고, 원자적 교체(os.replace)로 반쯤 
       인증된 행위자와 다르면 403 — 발신자 위조를 본문 단계에서 막는다.
     · 열람은 visibility 로 제한한다 — 대표는 전 범위, 직원은 public_runtime/internal_staff 와
       본인이 작성·검수·담당인 건만. ceo_only 와 타인 private 은 403(목록에서는 제외).
+    · 자료(artifact)의 private 은 더 좁다 — 올린 본인(created_by/owner_id)과 대표만. 업무(task_id)
+      참여자라는 이유로는 열람할 수 없다(타인이 같은 task_id 로 보고를 상신해 참여자가 되는 우회 차단).
+      여러 사람이 함께 봐야 하는 자료는 internal_staff 로 올린다.
     · 이벤트(`/api/events`, `/api/events/stream`)도 같은 ACL 을 적용한다 — 보고·자료 이벤트는
       참조 대상의 visibility 를 그대로 따르고, 판단할 수 없는 이벤트는 닫힌 기본값으로 숨긴다.
     · 파일 이름은 basename 으로 정리하고 저장 키는 sha256 만 쓴다(경로 탈출 차단).
@@ -92,6 +96,11 @@ ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
     "JHQ_CORS_ORIGINS", "https://daily-jh.github.io,http://localhost:8130,http://127.0.0.1:8130").split(",") if o.strip()]
 
 MAX_BODY = MAX_UPLOAD + 1024 * 1024
+
+# /api/health 의 서비스 식별자. 설치 스크립트(install-or-update.sh)와 점검 도구는 `ok:true` 만이 아니라
+# 이 값으로 “:8788 신 서비스가 답했는지”를 확인한다 — 기존 :8787 Node 의 ok:true 오탐을 막는다(M-2).
+SERVICE_NAME = "jhq-upgrade"
+SERVICE_VERSION = "1.1"
 
 # 기존 메인 서버(/api/tasks/{id}) 동기화 설정. 비어 있으면 아웃박스는 pending 으로만 쌓인다.
 TASKS_URL = os.environ.get("JHQ_TASKS_URL", "").strip().rstrip("/")
@@ -291,6 +300,15 @@ def is_owner(actor: str) -> bool:
     return (KEYS.get(actor) or {}).get("role") == "owner"
 
 
+def known_actor(name: str) -> bool:
+    """키가 발급된 행위자이거나 조직도에 등록된 에이전트(가상 역할 포함)인가."""
+    if not name:
+        return False
+    if name in KEYS:
+        return True
+    return any(str(a.get("id") or "") == name for a in STORE.data["agents"])
+
+
 def normalise_visibility(value: Any, default: str = "internal_staff") -> Optional[str]:
     v = str(value or "").strip().lower()
     if not v:
@@ -315,7 +333,11 @@ def payload_fingerprint(value: Any) -> str:
 
 
 def report_participants(task_id: str) -> set:
-    """그 업무에 참여한 작성·검수·담당자 집합(비공개 자료 열람 범위)."""
+    """그 업무에 작성·검수·담당자로 이름을 올린 사람 집합.
+
+    주의 — 자료(artifact) 열람 판정에는 쓰지 않는다. 같은 `task_id` 로는 누구나 보고를 상신할 수 있어
+    참여자 기반 열람은 타인 `private` 자료 열람 우회가 된다(M-1). 감사·표시용으로만 남긴다.
+    """
     people = set()
     if not task_id:
         return people
@@ -400,16 +422,22 @@ def visible_events(actor: str, since: int, limit: int) -> Tuple[List[Dict[str, A
 
 
 def can_view_artifact(actor: str, art: Dict[str, Any]) -> bool:
+    """자료 열람 판정 — private 은 올린 본인과 대표만(M-1).
+
+    · 대표(owner)는 전 범위.
+    · private 은 `created_by`/`owner_id` 와 **대표(jihun)만** — 업무(task_id) 참여자 규칙은 쓰지 않는다.
+      같은 `task_id` 로 누구나 보고를 상신할 수 있으므로 참여자 기반 규칙은 타인 private 자료 열람 우회다.
+      여러 사람이 함께 봐야 하는 자료는 `internal_staff` 로 올린다.
+    · `ceo_only`·알 수 없는 값은 닫힌 기본값(차단).
+    """
     if is_owner(actor):
         return True
-    if art.get("created_by") == actor:
+    if not actor:
+        return False
+    if actor in {str(art.get("created_by") or ""), str(art.get("owner_id") or "")}:
         return True
     visibility = normalise_visibility(art.get("visibility"), "private")
-    if visibility in ("public_runtime", "internal_staff"):
-        return True
-    if visibility == "ceo_only":
-        return False
-    return actor in report_participants(art.get("task_id") or "")
+    return visibility in ("public_runtime", "internal_staff")
 
 
 def latest_report(task_id: str, kind: str) -> Optional[Dict[str, Any]]:
@@ -577,6 +605,8 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
+        if self.command == "HEAD":
+            return  # HEAD 은 헤더만 — Content-Length 는 GET 과 같은 값을 알린다
         self.wfile.write(raw)
 
     def error(self, code: int, msg: str, **extra) -> None:
@@ -655,6 +685,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.dispatch("GET")
 
+    def do_HEAD(self):
+        self.dispatch("HEAD")
+
     def do_POST(self):
         self.dispatch("POST")
 
@@ -682,8 +715,9 @@ class Handler(BaseHTTPRequestHandler):
                 "actor": actor, "role": role, "scope": "full",
                 "can_write": True, "can_approve": role == "owner",
             })
-        if path == "/api/health":
-            return self.send_json(200, {"ok": True, "time": now_iso(), "service": "jhq-upgrade",
+        if path == "/api/health" and method in ("GET", "HEAD"):
+            return self.send_json(200, {"ok": True, "time": now_iso(),
+                                        "service": SERVICE_NAME, "version": SERVICE_VERSION,
                                         "keys": len(KEYS), "legacy": LEGACY_ENABLED,
                                         "events_acl": 1})
         if not self.rate_ok():
@@ -818,6 +852,12 @@ class Handler(BaseHTTPRequestHandler):
         if reviewer and reviewer == author:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "reviewer must differ from author")
         assignee = clip(body.get("assignee_id") or body.get("assignee"), 40)
+        # 담당자 지정은 “이 보고를 볼 수 있는 사람”을 정하는 일이다. 타인 지정은 등록된 행위자만 받고
+        # 감사에 남긴다. 업무(task_id)의 private 자료 열람권은 주지 않는다 — can_view_artifact 참고(M-1).
+        assignee_delegated = bool(assignee and assignee != actor)
+        if assignee_delegated and not known_actor(assignee):
+            return self.error(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              "assignee_id must be a registered actor")
         kind = body.get("kind") if body.get("kind") in ("approval", "report") else "approval"
         version = clip(body.get("version") or "v1", 12)
         task_id = clip(body.get("task_id"), 40)
@@ -900,6 +940,8 @@ class Handler(BaseHTTPRequestHandler):
                     STORE.event("report.superseded", r["id"], actor, {"superseded_by": rid})
             STORE.event("report.created", rid, actor, {"status": rep["status"], "title": title})
             STORE.audit(actor, "report.create", rid, "ok", self.request_id)
+            if assignee_delegated:
+                STORE.audit(actor, "report.assign:" + assignee, rid, "ok", self.request_id)
             STORE.save()
         return self.send_json(201, {"report": rep})
 
@@ -1133,7 +1175,7 @@ class Handler(BaseHTTPRequestHandler):
                 STORE.audit(actor, "artifact.download", aid, "ok", self.request_id)
                 STORE.save()
         if denied:
-            return self.error(HTTPStatus.FORBIDDEN, "no access to this artifact (visibility/participants)")
+            return self.error(HTTPStatus.FORBIDDEN, "no access to this artifact (visibility/owner)")
         if not art:
             return self.error(HTTPStatus.NOT_FOUND, "artifact not found")
         path = STORAGE_DIR / art["storage_key"]
@@ -1295,8 +1337,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-    port = int(os.environ.get("JHQ_PORT", "8787"))
-    host = os.environ.get("JHQ_HOST", "0.0.0.0")
+    port = int(os.environ.get("JHQ_PORT", "8788"))
+    host = os.environ.get("JHQ_HOST", "127.0.0.1")  # 기본 loopback — 외부 노출은 리버스 프록시로만
     if not KEYS:
         print("WARN 활성 역할 키가 없습니다 — JHQ_KEY_JIHUN 등 역할별 키를 설정하세요. "
               "PICKLE_HQ_API_KEY 단일키는 대표 권한으로 쓰지 않습니다. 모든 요청은 401 입니다.", flush=True)

@@ -75,27 +75,36 @@ mask() { sed -E 's/[A-Za-z0-9_-]{24,}/***/g'; }
 
 sha12() { [ -f "$1" ] && sha256sum "$1" | cut -c1-12 || echo "-"; }
 
-health_ok() {  # $1 = port
-  python3 - "$1" <<'PY'
+health_ok() {  # $1 = port · $2 = strict(기본 1: service 식별자까지 확인) | 0(ok:true 만 — 롤백 진단용)
+  python3 - "$1" "${2:-1}" <<'PY'
 import json, sys, urllib.request
+port, strict = sys.argv[1], sys.argv[2] != "0"
 try:
-    with urllib.request.urlopen("http://127.0.0.1:%s/api/health" % sys.argv[1], timeout=3) as r:
+    with urllib.request.urlopen("http://127.0.0.1:%s/api/health" % port, timeout=3) as r:
         d = json.loads(r.read().decode() or "{}")
-        print("ok=%s keys=%s legacy=%s" % (d.get("ok"), d.get("keys"), d.get("legacy")))
-        raise SystemExit(0 if d.get("ok") is True else 1)
 except Exception as e:
     print("health 실패: %r" % (e,))
     raise SystemExit(1)
+print("ok=%s service=%s version=%s keys=%s legacy=%s" % (
+    d.get("ok"), d.get("service"), d.get("version"), d.get("keys"), d.get("legacy")))
+if d.get("ok") is not True:
+    print("health 실패: ok=true 가 아닙니다")
+    raise SystemExit(1)
+if strict and d.get("service") != "jhq-upgrade":
+    # :8787 Node office-api 도 ok:true 를 돌려준다 — 서비스 식별자 없이는 성공으로 보지 않는다(M-2).
+    print("health 실패: service 식별자가 jhq-upgrade 가 아닙니다 — 이 포트는 다른 서비스입니다")
+    raise SystemExit(1)
+raise SystemExit(0)
 PY
 }
 
-wait_health() {  # $1 = port
+wait_health() {  # $1 = port · $2 = strict(기본 1)
   local i
   for i in $(seq 1 40); do
-    if health_ok "$1" >/dev/null 2>&1; then health_ok "$1"; return 0; fi
+    if health_ok "$1" "${2:-1}" >/dev/null 2>&1; then health_ok "$1" "${2:-1}"; return 0; fi
     sleep 0.25
   done
-  health_ok "$1" || true
+  health_ok "$1" "${2:-1}" || true
   return 1
 }
 
@@ -178,15 +187,20 @@ make_backup() {
 # ── 재시작·되돌리기 ─────────────────────────────────────
 service_reload() {
   [ "$DO_RESTART" = 1 ] || { say "  · --no-restart: systemd 재시작 생략"; return 0; }
-  [ -f "$SERVICE_FILE" ] || die "서비스 파일이 없습니다: $SERVICE_FILE — 첫 설치면 systemd 등록 후 --no-restart 없이 다시 실행하세요."
+  [ -f "$SERVICE_FILE" ] || { warn "서비스 파일이 없습니다: $SERVICE_FILE — 첫 설치면 systemd 등록 후 --no-restart 없이 다시 실행하세요."; return 1; }
   systemctl restart "$SERVICE" || { warn "systemctl restart $SERVICE 실패"; return 1; }
   say "  · 재시작: $SERVICE"
   return 0
 }
 
-do_rollback() {
+do_rollback() {  # $1 = soft — 되돌릴 파일이 없어도 종료하지 않는다(설치 실패 경로)
+  local soft="${1:-}"
   say "↩ 롤백 — 이전 설치본으로 되돌립니다"
   if [ ! -f "$INSTALL_DIR/jhq-upgrade-service.py.prev" ]; then
+    if [ "$soft" = "soft" ]; then
+      warn "이전 버전이 없습니다($INSTALL_DIR/jhq-upgrade-service.py.prev) — 되돌릴 파일 없이 종료합니다. 백업 폴더: ${BK:-$BACKUP_ROOT}"
+      return 0
+    fi
     die "이전 버전이 없습니다($INSTALL_DIR/jhq-upgrade-service.py.prev). 백업 폴더를 확인하세요: ${BK:-$BACKUP_ROOT}"
   fi
   ts="$(date +%Y%m%dT%H%M%S)"
@@ -196,7 +210,7 @@ do_rollback() {
   say "  · 복원 파일 sha256(12): $(sha12 "$INSTALL_DIR/jhq-upgrade-service.py")"
   if [ "$DO_RESTART" = 1 ] && [ -f "$SERVICE_FILE" ]; then
     systemctl restart "$SERVICE" || warn "서비스 재시작 실패 — 수동 확인 필요"
-    if wait_health "$PORT"; then say "  · 롤백 후 health OK"; else warn "롤백 후 health 실패 — 수동 확인 필요"; fi
+    if wait_health "$PORT" 0; then say "  · 롤백 후 health OK"; else warn "롤백 후 health 실패 — 수동 확인 필요"; fi
   fi
   say "  · 실패본 보관: $BACKUP_ROOT/failed-$ts.py (원인 분석용, 비밀값 없음)"
 }
@@ -305,13 +319,13 @@ fi
 # 5) 재시작 → 실서비스 health 확인, 실패 시 자동 롤백
 say "· 재시작·확인"
 if ! service_reload; then
-  do_rollback
+  do_rollback soft
   die "재시작 실패 — 이전 버전으로 롤백했습니다"
 fi
 if [ "$DO_RESTART" = 1 ]; then
   if ! wait_health "$PORT"; then
-    do_rollback
-    die "실서비스 health 실패 — 이전 버전으로 롤백했습니다"
+    do_rollback soft
+    die "실서비스 health 실패(:8788 이 jhq-upgrade 가 아님) — 이전 버전으로 롤백했습니다"
   fi
 fi
 

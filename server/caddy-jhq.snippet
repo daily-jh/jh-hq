@@ -14,13 +14,14 @@
 #   · 기존 :8787 의 /api/state · /api/messages · /api/tasks · PATCH /api/agents/{id} 동작.
 #
 # 왜 route 인가 (중요)
-#   Caddy 의 기본 지시자 순서에서 reverse_proxy 가 handle 보다 **먼저** 실행된다.
-#   그래서 사이트 블록에 `reverse_proxy 127.0.0.1:8787` 이 이미 있으면 handle 로 만든 분기는 무시된다.
-#   route 는 reverse_proxy 보다 앞에 실행되므로 여기서 먼저 가로챌 수 있다.
-#   route 안에서 매칭되지 않은 요청은 기존 설정(사이트의 reverse_proxy :8787)으로 그대로 흘러간다.
+#   Caddy 는 지시자를 파일에 쓴 순서가 아니라 **내장 순서**로 실행한다(handle → handle_path → route → … → reverse_proxy).
+#   사이트 블록에 `reverse_proxy 127.0.0.1:8787` 이 이미 있어도 그보다 먼저 실행되는 자리에 분기를 두면
+#   가로챌 수 있고, route 안은 쓴 순서를 그대로 지킨다(내장 순서 정렬을 받지 않는다).
+#   route 안에서 매칭되지 않은 요청은 사이트 블록의 나머지 설정(기존 reverse_proxy :8787)으로 그대로 흘러간다.
 #   → 그래서 아래에는 catch-all 을 두지 않는다. :8787 로 가는 요청은 이 스니펫이 건드리지 않는다.
 #
-# /api/health 는 두 서비스 모두 가지고 있다. 기존 모니터링을 깨지 않도록 :8787 에 그대로 둔다.
+# /api/health 는 두 서비스 모두 가지고 있다(신 서비스 응답에는 service:"jhq-upgrade" 가 붙는다).
+# 기존 모니터링을 깨지 않도록 외부 경로는 :8787 에 그대로 둔다.
 # 신규 서비스 상태는 loopback 에서 직접 확인한다:  curl -s http://127.0.0.1:8788/api/health
 
 route {

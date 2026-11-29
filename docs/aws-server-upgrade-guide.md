@@ -37,7 +37,7 @@ Python 3.9+ 표준 라이브러리만 쓴다(설치할 패키지 없음).
       /api/artifacts · /api/artifacts/{id}/download
       /api/agents (GET/POST) · /api/events · /api/events/stream · /api/whoami
       /api/reports/{id} · /api/sync-outbox
-                                        → jhq-upgrade-service.py (:8787)
+                                        → jhq-upgrade-service.py (:8788)
 ```
 
 - 기존 서버 코드는 **한 줄도 고치지 않는다.** 새 경로만 새 서비스가 맡는다.
@@ -82,12 +82,17 @@ python3 -c "import secrets;print(secrets.token_urlsafe(32))"   # 키 후보 생�
 | `public_runtime` | 열람 | 열람 |
 | `internal_staff` | 열람 | 열람 |
 | `ceo_only` | 열람 | **차단(403)** |
-| `private` | 열람 | 작성자·검수자·담당자만, 타인은 **차단(403)** |
+| `private` | 열람 | 올린 본인(자료)·작성/검수/담당(보고)만, 타인은 **차단(403)** |
 
 - 보고·결재(`POST /api/reports`)의 기본값은 `internal_staff`, 자료(`x-visibility`)의 기본값은 `private`.
+- **자료(`artifact`)의 `private` 은 업무 참여자에게 열리지 않는다** — 올린 본인(`created_by`/`owner_id`)과
+  대표만 내려받을 수 있다. 같은 `task_id` 로는 누구나 보고를 상신할 수 있어, 참여자 기반 열람은 타인
+  `private` 자료 열람 우회가 되기 때문이다(2026-11-29 M-1 패치). 여러 사람이 함께 봐야 하는 자료는
+  `internal_staff` 로 올린다. 보고(`report`)의 `private` 은 기존대로 작성·검수·담당자가 볼 수 있다.
 - 목록(`GET /api/reports`, `GET /api/artifacts`)은 **볼 수 있는 항목만 걸러서** 돌려준다(유출 없음).
   단건 조회(`GET /api/reports/{id}`)와 다운로드(`GET /api/artifacts/{id}/download`)는 권한이 없으면 `403`.
-- `assignee_id`(또는 `assignee`)를 보고에 넣으면 그 담당자도 해당 업무 자료를 열람할 수 있다.
+- `assignee_id`(또는 `assignee`)는 **그 보고**를 볼 수 있는 사람을 정한다(업무 자료 열람권은 주지 않는다).
+  타인을 지정하려면 키가 발급된 행위자이거나 조직도에 등록된 에이전트여야 하고(`422`), 지정은 감사 로그에 남는다.
 - `public` 은 구 표기 호환으로만 받고 `public_runtime` 으로 저장한다.
 - 사례관리 원본·개인정보 자료는 업로드 단계에서 거부한다(파일명 금지어 검사 + 감사 로그).
 
@@ -124,12 +129,17 @@ scp server/jhq-upgrade-service.py  ubuntu@<서버>:/opt/jhq/jhq-upgrade-service.
 ssh ubuntu@<서버> 'sudo mkdir -p /var/lib/jhq/artifacts && sudo chown -R $USER:$USER /var/lib/jhq'
 ```
 
+반복 배포는 `server/install-or-update.sh` 로 한다(검증 → 백업 → 교체 → 재시작 → 실패 시 자동 롤백).
+이 스크립트의 health 판정은 `ok:true` 만이 아니라 **`service:"jhq-upgrade"` 식별자까지** 확인하므로,
+`JHQ_PORT` 가 :8788 이 아니거나 그 포트에 기존 Node(:8787) 가 답해도 성공으로 오판하지 않고 롤백한다.
+systemd 서비스 파일이 없거나 재시작이 실패해도 백업에서 되돌린 뒤 종료한다(되돌릴 이전 파일이 없으면 경고 후 종료).
+
 ### 4-2. 환경변수 파일
 
 `/etc/jhq/upgrade.env` (권한 600, 소유자 실행 계정):
 
 ```ini
-JHQ_PORT=8787
+JHQ_PORT=8788
 JHQ_HOST=127.0.0.1
 JHQ_DATA=/var/lib/jhq/jhq.json
 JHQ_STORAGE=/var/lib/jhq/artifacts
@@ -186,7 +196,9 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable --now jhq-upgrade
 sudo systemctl status jhq-upgrade --no-pager
-curl -s http://127.0.0.1:8787/api/health
+curl -s http://127.0.0.1:8788/api/health
+# → {"ok":true,"service":"jhq-upgrade","version":"1.1",…}  — service 값으로 :8787 이 아닌지 확인한다
+curl -sI http://127.0.0.1:8788/api/health | head -1   # HEAD 도 200
 ```
 
 ### 4-4. 리버스 프록시 라우팅
@@ -209,7 +221,7 @@ curl -s http://127.0.0.1:8787/api/health
 ```nginx
 # 결재·보고·자료실·조직·이벤트 → 새 서비스
 location ~ ^/api/(reports|artifacts|agents|events|whoami) {
-    proxy_pass         http://127.0.0.1:8787;
+    proxy_pass         http://127.0.0.1:8788;
     proxy_http_version 1.1;
     proxy_set_header   Host $host;
     proxy_set_header   X-Real-IP $remote_addr;
@@ -237,7 +249,7 @@ location /api/ {
 > 기존 `PATCH /api/agents/{id}` 를 그대로 두고 싶으면 정규식에서 `agents` 를 빼고 아래처럼 정확 경로만 보낸다.
 
 ```nginx
-location = /api/agents        { proxy_pass http://127.0.0.1:8787; proxy_set_header Host $host; }
+location = /api/agents        { proxy_pass http://127.0.0.1:8788; proxy_set_header Host $host; }
 ```
 (화면의 조직도는 `GET /api/agents` 와 `POST /api/agents` 만 쓰고, 상태 변경은 기존 `PATCH /api/agents/{id}` 를 쓴다.)
 
@@ -347,6 +359,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST $BASE/api/reports \
 - [ ] 승인·반려는 `role=owner` 만 (서버가 검사). 화면 버튼 숨김은 보안이 아니다.
 - [ ] QA 는 지정 검수자만, 작성자 자체 QA 차단. QA·결재에 `version` 필수.
 - [ ] `visibility` 가 `private`/`ceo_only` 인 자료와 보고가 직원 키로 `403`(목록에서 제외)인지 확인.
+- [ ] 타인이 같은 `task_id` 로 보고를 상신해도 **타인 `private` 자료는 `403`** 인지 확인(참여자 기반 우회 차단, M-1).
+- [ ] `/api/health` 에 `service:"jhq-upgrade"` 가 있는지 확인 — 없으면 그 포트는 기존 :8787 서비스다(M-2).
 - [ ] **이벤트·SSE 에서도** 같은 항목이 보이지 않는지 확인(`/api/events`, `/api/events/stream`).
 - [ ] `LEGACY_API_KEY` 를 켰다면 legacy 읽기 전용(쓰기 `403`)이고 `jihun` 결재가 막히는지 확인.
 - [ ] 업로드 파일명은 basename 만, 저장 키는 sha256 — 경로 탈출 불가.

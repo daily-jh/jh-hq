@@ -15,6 +15,9 @@
     tasks 동기화 아웃박스(pending/synced/failed·재시도·상태 대조), artifact 중복 범위
   · P1 보안 보완(GPT #133·#136·#137 ①·② / Claude #131): 이벤트·SSE ACL 차단,
     LEGACY_API_KEY 공용키 호환(읽기 전용·대표 결재 불가), 발신자 위조(sender/actor/author_id) 403
+  · M-1(2026-11-29 QA): 같은 task_id 참여자로 타인 private 자료를 열람하는 우회 차단(403),
+    등록되지 않은 담당자 지정 422, 참여자로는 이벤트도 새지 않음
+  · M-2(2026-11-29 QA): /api/health 의 service 식별자, HEAD /api/health 200 · 본문 없음
   · UI: 서버 연결 시 결재함이 서버 보고를 표시하고, 상신→QA→승인이 실제 서버에 기록되는지
 """
 import functools
@@ -96,6 +99,16 @@ def download_code(aid, key):
             return r.status
     except urllib.error.HTTPError as e:
         return e.code
+
+
+def head_health():
+    """HEAD /api/health — 상태코드와 본문(비어 있어야 한다)."""
+    req = urllib.request.Request("http://127.0.0.1:%d/api/health" % SVC_PORT, method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
 
 
 def sse_snapshot(key, since=0, seconds=6.0):
@@ -468,6 +481,36 @@ def main():
         check("P0-1: 담당자(assignee)는 비공개 보고 열람 200", st == 200, st)
         st, body = api("/api/reports/%s" % assignee_rep.get("id"), key=PICKLE2_KEY)
         check("P0-1: 비담당 직원은 비공개 보고 403", st == 403, st)
+
+        # ── M-1: 같은 task_id 참여자 기반 private 자료 열람 우회 차단 (2026-11-29 QA) ──
+        # 공격: 타인이 피해자 업무와 같은 task_id 로 (담당자를 피해자로 적어) 보고를 상신한 뒤 private 자료를 내려받기
+        st, body = api("/api/reports", "POST", {
+            "kind": "report", "task_id": "TASK-ACL-P1", "title": "타인 업무에 얹은 보고",
+            "assignee_id": "pickle1", "visibility": "internal_staff",
+            "version": "v1", "idem_key": "m1-enroll"}, key=PICKLE2_KEY)
+        check("M-1: 같은 task_id 로 보고 상신은 201(참여자 등록 시도)",
+              st == 201 and (body.get("report") or {}).get("assignee_id") == "pickle1", (st, body.get("error")))
+        check("M-1: 그래도 타인 private 자료 다운로드 403", download_code(p1_priv.get("id"), PICKLE2_KEY) == 403)
+        st, body = api("/api/artifacts", key=PICKLE2_KEY)
+        check("M-1: 타인 private 자료가 목록에도 없음",
+              p1_priv.get("id") not in {a["id"] for a in body.get("artifacts", [])})
+        st, body = api("/api/events?since=0", key=PICKLE2_KEY)
+        leaked = [e for e in body.get("events", []) if e.get("aggregate_id") == p1_priv.get("id")]
+        check("M-1: 타인 private 자료 이벤트도 직원에게 숨김", leaked == [], len(leaked))
+        st, body = api("/api/reports", "POST", {
+            "kind": "report", "task_id": "TASK-ACL-P1", "title": "미등록 담당자 지정",
+            "assignee_id": "ghost-agent", "version": "v1", "idem_key": "m1-ghost"}, key=PICKLE2_KEY)
+        check("M-1: 등록되지 않은 담당자 지정 422", st == 422, (st, body.get("error")))
+        check("M-1: 피해자 본인은 여전히 열람 200", download_code(p1_priv.get("id"), PICKLE1_KEY) == 200)
+        check("M-1: 대표는 여전히 열람 200", download_code(p1_priv.get("id"), OWNER_KEY) == 200)
+        check("M-1: 팀 공유(internal_staff)는 그대로 열람 200", download_code(staff_art.get("id"), PICKLE2_KEY) == 200)
+
+        # ── M-2: /api/health 서비스 식별자 + HEAD (설치 스크립트 오탐 방지) ──
+        st, body = api("/api/health")
+        check("M-2: health 에 service 식별자", st == 200 and body.get("service") == "jhq-upgrade",
+              (st, body.get("service")))
+        code, payload = head_health()
+        check("M-2: HEAD /api/health 200 · 본문 없음", code == 200 and payload == b"", (code, payload[:40]))
 
         # 3) 멱등키 범위 + 동일 (task, kind, version) 중복 상신 차단
         idem_payload = {"kind": "report", "task_id": "TASK-IDEM", "title": "멱등 범위 검증",

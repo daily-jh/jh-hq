@@ -10,7 +10,7 @@
         --owner-env JHQ_KEY_JIHUN --agent-env JHQ_KEY_PICKLE1 --legacy-env LEGACY_API_KEY
 
 검증
-  · /api/health 200 (ok=true)
+  · /api/health 200 (ok=true) · service="jhq-upgrade" 식별자(다른 서비스 오탐 방지)
   · 키 없음 /api/whoami 401
   · 대표 키 whoami role=owner · 직원 키 role=agent
   · 직원 키: 다른 사람 author_id 상신 403 (발신자 위조 차단)
@@ -101,6 +101,9 @@ def main():
 
     st, body = request(args.base, "/api/health")
     check("health 200", st == 200 and isinstance(body, dict) and body.get("ok") is True, st)
+    check("health 서비스 식별자 service=jhq-upgrade",
+          isinstance(body, dict) and body.get("service") == "jhq-upgrade",
+          (body or {}).get("service") if isinstance(body, dict) else body)
     st, body = request(args.base, "/api/whoami")
     check("무인증 whoami 401", st == 401, st)
     if not owner:
