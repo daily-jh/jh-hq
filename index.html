@@ -497,20 +497,20 @@
 
       <div class="fieldset" id="officeFields" hidden>
         <label class="field"><span>Base URL</span><input type="url" id="officeUrl" placeholder="https://15-165-23-228.sslip.io" spellcheck="false" autocomplete="off"></label>
-        <label class="field"><span>x-api-key</span>
+        <label class="field"><span>기존 API 키 (채팅·업무보드)</span>
           <span class="field__secret">
             <input type="password" id="officeKey" placeholder="서버에서 발급한 API 키" spellcheck="false" autocomplete="new-password">
             <button type="button" class="keytoggle" id="officeKeyToggle" aria-pressed="false" aria-label="API 키 보기" title="입력한 키 보기/숨기기">👁</button>
           </span>
         </label>
+        <label class="field"><span>신규 역할키 (보고·결재·자료실, 선택)</span><input type="password" id="officeRoleKey" placeholder="본인 JHQ_KEY_*" spellcheck="false" autocomplete="new-password"></label>
         <p class="hint">
           키는 소스에 저장되지 않고 이 브라우저의 <code>localStorage</code>에만 남습니다.
           <code>#api_url=…&amp;api_key=…</code> 해시로 접속하면 자동 저장 후 주소창에서 즉시 지웁니다.
         </p>
         <p class="hint" id="officeKeyHint">
-          <b>401 이 날 때</b> — 기존 공개 도메인(<code>:8787</code>)은 <b>구 공용키</b>만 받고,
-          새 역할키(<code>JHQ_KEY_JIHUN</code> 등)는 <code>:8788</code> 라우팅·키 설정 전에는 401 입니다.
-          서버 교체 전이면 구 공용키로, 신 서버에 붙였다면 역할키로 다시 시도하세요(오타·앞뒤 공백 확인).
+          기존 API 키는 유지하고, 신규 서버 라우팅 검증 후 본인 역할키를 두 번째 칸에 입력하세요.
+          역할키 미설정 시 신규 API 쓰기는 제한됩니다. 대표 키를 다른 AI와 공유하지 마세요.
         </p>
         <label class="field"><span>폴링 주기 (ms · 기본 5초, 비활성 탭에서는 일시중지)</span><input type="number" id="officePoll" value="5000" min="1000" max="30000" step="500" spellcheck="false"></label>
       </div>
@@ -617,10 +617,10 @@
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
 <script src="js/quota.js?v=2"></script>
-<script src="js/db.js?v=5"></script>
+<script src="js/db.js?v=6-dualauth"></script>
 <script src="js/org.js?v=1"></script>
 <script src="js/ledger.js?v=1"></script>
-<script src="js/app.js?v=p7"></script>
+<script src="js/app.js?v=p7-dualauth"></script>
 <script src="js/brief.js?v=1"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
