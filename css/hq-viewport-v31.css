@@ -1,0 +1,8 @@
+/* V3.1 camera controls, independent of scene transforms and layer coordinates. */
+.hq-camera{display:inline-flex;align-items:center;gap:3px;flex:none;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--bg-2)}
+.hq-camera button{font:inherit;font-size:12px;font-weight:700;color:var(--text);background:transparent;border:0;border-radius:7px;min-width:32px;min-height:32px;cursor:pointer}
+.hq-camera button:disabled{opacity:.36;cursor:default}
+.hq-camera button:focus-visible,.hq-stage:focus-visible{outline:2px solid #78aaf5;outline-offset:-2px}
+.hq-stage[data-camera-zoom="1"]{touch-action:none;cursor:grab}
+.hq-stage[data-camera-zoom="1"]:active{cursor:grabbing}
+@media(max-width:760px){.hq-camera button{min-width:40px;min-height:44px}.hq-tools{flex-wrap:wrap;justify-content:flex-start;gap:4px}.hq-tools__clock{margin-left:auto}}

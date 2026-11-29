@@ -253,6 +253,7 @@
     D.stage.dataset.mood = 'day';
     D.frame = el('div', 'hq-frame', D.stage);
     D.frame.style.setProperty('--sh', '600px');
+    if (window.HQViewport) window.HQViewport.mount(D.stage, D.frame, D.tools);
 
     D.bgDay = el('img', 'hq-bg hq-bg--day', D.frame);
     D.bgDay.alt = ''; D.bgDay.draggable = false;
@@ -917,7 +918,7 @@
     var on = false;
     var L3 = S.layouts['3f'];
     /* 플뤄시 3F는 대회의실이 화면 안에 충분히 크게 그려져 확대가 필요 없다(layout.meetFocus=false) */
-    var allowFocus = !(L3 && L3.meetFocus === false);
+    var allowFocus = !window.HQViewport && !(L3 && L3.meetFocus === false);
     if (S.floor === '3f' && allowFocus) {
       on = S.meetFocusUser === null ? meetingCount() >= 3 : !!S.meetFocusUser;
     }
@@ -925,7 +926,7 @@
     S.meetFocus = on;
     if (D.root) D.root.classList.toggle('is-meetfocus', on);
     if (D.meetBtn) {
-      D.meetBtn.hidden = S.floor !== '3f';
+      D.meetBtn.hidden = S.floor !== '3f' || !allowFocus;
       D.meetBtn.setAttribute('aria-pressed', String(on));
       D.meetBtn.classList.toggle('is-on', on);
       D.meetBtn.textContent = on ? '🔍 원래 보기' : '🔍 대회의실';
@@ -1876,7 +1877,7 @@
     S.placeDirect = true;
     /* 검증 이벤트 공급 — opts.events 배열·함수 또는 window.HQ_LIVE_EVENTS 를 쓴다(없으면 장식 상태만) */
     if (Array.isArray(opts.events)) S.events = opts.events.slice();
-    else if (Array.isArray(window.HQ_LIVE_EVENTS)) S.events = window.HQ_LIVE_EVENTS.slice();
+    // No arbitrary browser global may supply verified production events.
     if (prefersReduced()) {
       /* 이동 전환을 짧게 — 위치 변경 자체는 유지하고 시간만 줄인다 */
       WALK_SPEED *= 3.4;

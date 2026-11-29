@@ -1,0 +1,11 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {bound,zoom}=require('../js/hq-viewport-v31.js');
+const view={w:390,h:240,frameW:390,frameH:220};
+test('reset clears pan',()=>assert.deepEqual(bound({z:1,x:900,y:900},view),{z:1,x:0,y:0}));
+test('clamps scale and pan',()=>assert.deepEqual(bound({z:2,x:999,y:-999},view),{z:2,x:195,y:-100}));
+test('maximum scale 3',()=>assert.equal(bound({z:99,x:0,y:0},view).z,3));
+test('minimum scale 1',()=>assert.equal(bound({z:0.1,x:0,y:0},view).z,1));
+test('off-center anchor remains fixed when not constrained',()=>assert.deepEqual(zoom({z:2,x:0,y:0},3,{x:80,y:-40},view),{z:3,x:-40,y:20}));
+test('small scene cannot be panned beyond its viewport',()=>assert.deepEqual(bound({z:2,x:50,y:50},{w:500,h:500,frameW:100,frameH:100}),{z:2,x:0,y:0}));
