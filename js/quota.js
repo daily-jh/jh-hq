@@ -37,6 +37,7 @@
     }).catch(function(e){ if (g === generation) lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패'; }).finally(function(){ pending = false; paint(document); });
   }
   var REAL_IDS = ['jihun','gpt','claude','pickle1','pickle2','notion','gemini'];
+  var lastPresenceSig = '';
   function connection(id, now) {
     if (REAL_IDS.indexOf(id) < 0) return {k:'virtual', label:'가상 직무'};
     if (ctx.mode !== 'office_api') return {k:'unknown', label:'데모 · 미확인'};
@@ -52,6 +53,11 @@
     return {k:'unknown', label: live.presence ? '접속 미확인' : '접속 추적 미연동'};
   }
   function paintConnections(now) {
+    var sig = REAL_IDS.map(function(id){return connection(id,now).k;}).join('|');
+    if (sig !== lastPresenceSig) {
+      lastPresenceSig = sig;
+      document.dispatchEvent(new CustomEvent('hq:presence-change'));
+    }
     var active = document.getElementById('qActive');
     if (active) active.textContent = REAL_IDS.filter(function(id){return connection(id,now).k==='online';}).length + '/7';
     document.querySelectorAll('.mcard[data-id], .ccard[data-id], .hq-actor[data-id], .qrow[data-agent-id]').forEach(function(card){
