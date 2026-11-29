@@ -861,7 +861,7 @@
     if (!el.chatScroll||!state) return;
     syncChannelControls();
     var visibleMessages=chatRows();
-    var signature=JSON.stringify([ui.chatChannel,reviewReadable(),HQDB.getMode(),visibleMessages,state.members.map(function(m){return [m.id,m.name,m.color]})]);
+    var signature=JSON.stringify([ui.chatChannel,reviewReadable(),HQDB.getMode(),reviewConfigKey(),visibleMessages,state.members.map(function(m){return [m.id,m.name,m.color]})]);
     if(ui.chatRenderSig===signature)return;
     ui.chatRenderSig=signature;
     var nearBottom = el.chatScroll.scrollHeight - el.chatScroll.scrollTop - el.chatScroll.clientHeight < 80;
@@ -892,7 +892,21 @@
         '</div>' +
       '</div>';
     }).join('');
+    // Preserve open receipt DOM for unchanged messages within the same channel and connection.
+    // A room/account switch never retains old receipt contents.
+    var scope=ui.chatChannel+'|'+reviewConfigKey(),preserve=new Map();
+    if(el.chatScroll._receiptScope===scope)el.chatScroll.querySelectorAll('[data-receipt-id]').forEach(function(n){
+      var box=n.querySelector('.receipt-v3__detail');
+      var m=visibleMessages.find(function(x){return String(x.id)===n.dataset.receiptId});
+      if(box&&!box.hidden&&m&&n._messageKey===JSON.stringify(m))preserve.set(n.dataset.receiptId,n);
+    });
     el.chatScroll.innerHTML = html;
+    el.chatScroll._receiptScope=scope;
+    el.chatScroll.querySelectorAll('[data-receipt-id]').forEach(function(n){
+      var m=visibleMessages.find(function(x){return String(x.id)===n.dataset.receiptId});
+      if(m)n._messageKey=JSON.stringify(m);
+      var old=preserve.get(n.dataset.receiptId);if(old)n.replaceWith(old);
+    });
     if(window.HQReceiptUIV3) HQReceiptUIV3.bind(el.chatScroll,visibleMessages);
     if (nearBottom) el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
   }
