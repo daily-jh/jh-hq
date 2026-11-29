@@ -1194,6 +1194,7 @@
   function plan(a, d) {
     var seat = d.seatId ? seatOf(d.floor, d.seatId) : null;
     a.target = d;
+    delete a.node.dataset.seatWaiting;
     a.queue = [];
     a.path = null;
     a.node.classList.remove('is-walking');
@@ -1325,6 +1326,16 @@
 
     if (job.type === 'sit') {
       var st = job.seat;
+      var occupied = false;
+      A.forEach(function (other) {
+        if (other !== a && other.seated && other.cur.floor === a.target.floor && other.cur.seatId === st.id) occupied = true;
+      });
+      if (occupied) {
+        a.node.dataset.seatWaiting = 'true';
+        setPose(a, 'idle/stand-front-01');
+        return;
+      }
+      delete a.node.dataset.seatWaiting;
       job.left = (job.left == null ? SIT_MS : job.left) - dt * 1000;
       var t = clamp(1 - job.left / SIT_MS, 0, 1);
       var e = easeInOut(t);
@@ -1336,6 +1347,7 @@
         setPos(a, st.anchorX, st.anchorY);
         a.cur = { floor: a.target.floor, seatId: st.id, state: job.state };
         a.seated = true;
+        if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, st.anchorY));
         a.node.dataset.state = job.state;
         /* 착석 즉시 좌석별 이름표 위치를 적용한다(폴링을 기다리지 않는다) */
         if (st.height) a.node.style.setProperty('--h', st.height);
