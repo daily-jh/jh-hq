@@ -36,7 +36,7 @@ assets/org/model-positions-v3.json: 9개 모델별 후보. 실제 model_id는 �
 | 업무 수락/수행 불가 | 수신자 명시 수락/거절, 거절 사유 |
 | 진행/완료 | 업무보드 상태, 결과물 및 QA 근거 별도 |
 | 결재 승인/반려 | 기존 대표 전용 reports decision만 사용. ACK와 다름 |
-- 초안 API: GET /api/messages/{id}/receipts, POST /api/messages/{id}/ack (kind: read/acknowledged/accepted/declined, optional reason, idempotency_key). 서버가 actor를 인증에서 강제, 서버 시각 사용, 대상/방 ACL 확인, 409 잘못된 전이 또는 403 권한. delivered는 서버 내부 이벤트. 레거시 키는 개인별 인증 증거 불가.
+- 서버 계약: GET /api/messages/{id}/receipts는 recipients와 receipts의 서버 스냅샷을 반환한다. POST /api/messages/{id}/ack는 action: ack/accept/reject/complete, optional note, idempotency_key를 사용한다. 실제 화면 표시·모델 입력을 입증한 열람 기록은 별도 mark_seen 경로이며 단순 조회로 생성하지 않는다. actor는 서버 인증으로 결정하고 서버 시각·수신자/방 접근 제한을 적용한다. 잘못된 전이는 409, 권한 위반은 403. 레거시 키는 개인별 확인 증거로 사용하지 않는다.
 - 저장: receipt_events(message_id,actor_id,kind,at,source,idempotency_key), message_recipients(message_id,actor_id); 유일성 및 거래 원자성, 재시작 보존. 화면에 없는 메시지/비수신자 정보 유출 금지. heartbeat/단순 폴링/다른 사람이 대신 작성한 메시지로 ACK 생성 금지.
 - UI: 내 지시 카드 아래 "내용 확인 2/6 · 미확인 4명", 아바타별 수신/열람/확인/수락과 시각, 사유, 미응답 필터·재알림(중복 제한). "확인" 버튼은 해당 수신자, "결재 승인"은 기존 결재 화면 대표 권한. 읽음=이해 아님. 과거 메시지는 미확인으로 시작, 추정 소급 금지.
 - 임시 운영: [ACK #메시지ID] 확인 / 담당 / 착수·대기·장애. 이 텍스트는 실제 회신의 증빙으로만 사용, 서버의 인증 receipt와 구분. 자동화는 실제 새 지시를 이해한 뒤 ACK 작성. 한도 소진/접속 불가 상태에서는 대기.
