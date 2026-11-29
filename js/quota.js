@@ -10,6 +10,41 @@
 
   var samples = {};
   var ctx = { mode: 'local', apiState: 'idle', detail: '' };
+  var live = null, lastError = '', pending = false, lastTry = 0, identity = '', generation = 0;
+  var MAX_AGE = 45000;
+
+  // Read raw server state, not the UI's merged local/demo records. No additional provider calls.
+  function resetIfChanged() {
+    var db = window.HQDB;
+    var cfg = db && db.getConfig ? db.getConfig() : null;
+    var next = cfg && cfg.mode === 'office_api' ? JSON.stringify([cfg.office.baseUrl, cfg.office.key]) : '';
+    if (next !== identity) { identity = next; generation++; live = null; lastError = ''; lastTry = 0; }
+  }
+  function refresh(force) {
+    resetIfChanged();
+    var view = document.getElementById('viewQuota');
+    if (!identity || !view || view.hidden || document.hidden || pending || (!force && Date.now() - lastTry < 15000)) return;
+    pending = true; lastTry = Date.now(); var g = generation;
+    window.HQDB.officeRequest('GET', '/api/state').then(function (d) {
+      if (g !== generation) return;
+      if (!d || !Array.isArray(d.agents) || !Array.isArray(d.messages) || !Array.isArray(d.tasks)) throw new Error('invalid state');
+      var latest = {};
+      d.messages.forEach(function (m) {
+        var t = Date.parse(m.created_at || m.createdAt || m.at);
+        if (typeof m.sender === 'string' && Number.isFinite(t) && t <= Date.now() + 60000 && (!latest[m.sender] || latest[m.sender] < t)) latest[m.sender] = t;
+      });
+      live = { at: Date.now(), agents: d.agents.map(function(a){return String(a.id);}), latest: latest, quotas: d.quotas || {} };
+      lastError = '';
+    }).catch(function(e){ if (g === generation) lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패'; }).finally(function(){ pending = false; paint(document); });
+  }
+  function evidence(id, now) {
+    if (ctx.mode !== 'office_api') return '데모 · 실제 접속 미확인';
+    if (!live || now - live.at > MAX_AGE || lastError) return '실제 활동 미확인' + (lastError ? ' · ' + lastError : '');
+    if (live.agents.indexOf(id) < 0) return '서버 명부 미등록';
+    var at = live.latest[id];
+    if (!at) return '명부 등록 · 최근 조회 범위 내 메시지 없음';
+    return '서버 메시지 ' + kStamp(at) + ' · ' + (now-at < 15*60000 ? '최근 15분 활동 기록' : '과거 활동 기록') + ' (현재 접속 보장 아님)';
+  }
 
   function minutes(ms) { return Math.max(0, Math.round(ms / 60000)); }
   function seconds(ms) { return Math.max(0, Math.round(ms / 1000)); }
@@ -41,9 +76,15 @@
   }
 
   function paint(root) {
+    resetIfChanged();
+    var now = Date.now();
+    var summary = document.getElementById('quotaEvidence');
+    if (summary) summary.textContent = ctx.mode !== 'office_api' ? '로컬 데모 · 실제 서버 미확인' : (live && now-live.at <= MAX_AGE && !lastError ? 'AWS 상태 조회 성공 · ' + kStamp(live.at) + ' · 명부/메시지 기록 기준, AI 세션 접속 여부와 별개' : 'AWS 상태 조회 ' + (lastError || (pending ? '중' : '대기')) + ' · 실시간 접속 미확인');
     (root || document).querySelectorAll('[data-token-quota]').forEach(function (el) {
-      var q = samples[el.dataset.tokenQuota];
+      var fresh = ctx.mode === 'office_api' && live && now-live.at <= MAX_AGE && !lastError;
+      var q = fresh ? live.quotas[el.dataset.tokenQuota] : null;
       var st = judge(q);
+      if (!q && ctx.mode === 'office_api') st = {k:'missing', label: fresh ? '잔여 한도 미제공' : '잔여 한도 확인 대기'};
       el.dataset.quotaState = st.k;
       el.textContent = '';
       var main = document.createElement('b');
@@ -53,16 +94,14 @@
       var meta = document.createElement('small');
       meta.className = 'qrow__meta';
       if (st.amount === undefined) {
-        meta.textContent = ctx.mode === 'office_api' && ctx.apiState === 'ok'
-          ? '서버가 계정별 잔여량을 주지 않았습니다 (추정 표시 없음)'
-          : (ctx.detail || '서버가 연결되면 계정별 실측값을 표시합니다');
+        meta.textContent = evidence(el.dataset.tokenQuota, now) + ' · ' + (fresh ? '공급자 한도 데이터 없음' : '실측 없음');
         el.appendChild(meta);
         return;
       }
       meta.textContent = [
         st.label,
         q.source + (q.window ? ' · ' + q.window : '') + (q.scope ? ' · ' + q.scope : ''),
-        kStamp(q.observed_at)
+        kStamp(q.observed_at), evidence(el.dataset.tokenQuota, now)
       ].filter(Boolean).join(' · ');
       el.appendChild(meta);
     });
@@ -72,11 +111,13 @@
     set: function (values, nextCtx) {
       samples = values || {};
       if (nextCtx) ctx = nextCtx;
+      refresh(false);
       paint(document);
     },
     setContext: function (next) { ctx = Object.assign({}, ctx, next || {}); },
     paint: paint,
-    judge: judge
+    judge: judge, refresh: refresh, evidence: evidence
   };
-  setInterval(function () { if (!document.hidden) paint(document); }, 5000);
+  setInterval(function () { if (!document.hidden) { refresh(false); paint(document); } }, 5000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(false); });
 })();
