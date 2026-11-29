@@ -320,8 +320,8 @@
       }
       return { ok: true, detail: '비서실 서버 응답 확인 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t };
     }).catch(function (e) {
-      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — x-api-key를 확인하세요.' };
-      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요.' };
+      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류를 구분해 보세요. 기존 공개 도메인(:8787)은 구 공용키만 받고, 새 역할키(JHQ_KEY_*)는 :8788 라우팅 전이면 401입니다. 서버 교체 전이면 구 공용키로, 신 서버(:8788)에 붙였다면 역할키로 다시 시도하세요(오타·앞뒤 공백도 확인).' };
+      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 레거시(읽기 전용) 키로 쓰기를 시도하면 403입니다.' };
       if (e && e.status === 404) return { ok: false, detail: '경로 없음(404) — Base URL 뒤에 /api 가 붙는지 확인하세요.' };
       var msg = e && e.message ? e.message : String(e);
       if (/Failed to fetch|NetworkError|Load failed|네트워크/i.test(msg)) {

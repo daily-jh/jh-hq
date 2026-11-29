@@ -1,0 +1,72 @@
+# JH-HQ 경로별 라우팅 스니펫 — Caddy 2.11 (AWS 비서실 서버)
+#
+#   기존 :8787 (office-api Node/SQLite)  ← 그대로 유지
+#   신규 :8788 (jhq-upgrade Python)      ← 결재·자료실·조직·이벤트·whoami·sync-outbox
+#
+# 포함 방법 (사이트 블록 안, 기존 `reverse_proxy 127.0.0.1:8787` **앞**)
+#   1) sudo cp server/caddy-jhq.snippet /etc/caddy/jhq-routes.caddy
+#   2) Caddyfile 의 사이트 블록({ ... }) 안에 한 줄 추가
+#        import /etc/caddy/jhq-routes.caddy
+#   3) sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# 절대 바꾸지 않는 것
+#   · :8765 (토스 연동 서비스) 과 Tailscale 설정은 이 스니펫과 무관하다. 건드리지 않는다.
+#   · 기존 :8787 의 /api/state · /api/messages · /api/tasks · PATCH /api/agents/{id} 동작.
+#
+# 왜 route 인가
+#   Caddy 의 handle 은 "먼저 정의된 순서"가 아니라 배타 매칭이라 파일 위치에 따라 결과가 달라진다.
+#   route 로 감싸면 안쪽 순서가 고정되어, /api/reports 가 실수로 :8787 로 새는 일이 없다.
+#
+# /api/health 는 두 서비스 모두 가지고 있다. 기존 모니터링을 깨지 않도록 :8787 에 그대로 둔다.
+# 신규 서비스 상태는 loopback 에서 직접 확인한다:  curl -s http://127.0.0.1:8788/api/health
+
+@jhq_api path /api/*
+
+handle @jhq_api {
+	route {
+		# ① 신규 서비스가 맡는 경로 (기존 서버에 없음 — 새로 여는 API)
+		@jhq_reports path /api/reports /api/reports/*
+		handle @jhq_reports {
+			reverse_proxy 127.0.0.1:8788
+		}
+
+		@jhq_artifacts path /api/artifacts /api/artifacts/*
+		handle @jhq_artifacts {
+			reverse_proxy 127.0.0.1:8788
+		}
+
+		# SSE — 버퍼링을 끄지 않으면 이벤트가 모였다가 한 번에 온다.
+		@jhq_events path /api/events /api/events/*
+		handle @jhq_events {
+			reverse_proxy 127.0.0.1:8788 {
+				flush_interval -1
+			}
+		}
+
+		@jhq_misc path /api/whoami /api/sync-outbox
+		handle @jhq_misc {
+			reverse_proxy 127.0.0.1:8788
+		}
+
+		# ② /api/agents 는 컬렉션(GET 목록·POST 등록)만 신규 서비스,
+		#    PATCH /api/agents/{id} (상태 변경)는 기존 :8787 그대로 유지한다.
+		@jhq_agents_collection {
+			path /api/agents
+			method GET POST
+		}
+		handle @jhq_agents_collection {
+			reverse_proxy 127.0.0.1:8788
+		}
+
+		# ③ 나머지 /api/* (state·messages·tasks·agents PATCH·health) → 기존 :8787
+		handle {
+			reverse_proxy 127.0.0.1:8787
+		}
+	}
+}
+
+# 메모
+# · 신규 :8788 은 loopback(127.0.0.1) 전용으로 띄운다(JHQ_HOST=127.0.0.1). 외부에 직접 열지 않는다.
+# · 위 라우팅을 넣는 순간부터 외부에서 /api/reports 가 열린다 — 대표 승인 후에만 적용한다.
+# · 되돌리기: Caddyfile 에서 `import /etc/caddy/jhq-routes.caddy` 한 줄을 지우고
+#   `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`.

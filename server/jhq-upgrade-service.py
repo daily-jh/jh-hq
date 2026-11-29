@@ -18,8 +18,8 @@ JH-HQ P5~P6 서버 업그레이드 — 결재/보고, 자료실, 조직, 이벤�
     GET    /api/sync-outbox?status=          (대표 전용 — tasks 동기화 큐 상태)
     GET    /api/agents
     POST   /api/agents                      {id, parent_id, kind, name, role, capabilities, concurrency, connection_status}
-    GET    /api/events?since=&limit=
-    GET    /api/events/stream               (SSE, Last-Event-ID 지원)
+    GET    /api/events?since=&limit=        (호출자 ACL 로 걸러서 반환 — private/ceo_only 은 차단)
+    GET    /api/events/stream               (SSE, Last-Event-ID·?since= 지원, 같은 ACL 적용)
 
 의존성 없음 — Python 3.9+ 표준 라이브러리만 쓴다. 데이터는 JSON 한 파일과
 artifacts/ 디렉터리에 저장하고, 원자적 교체(os.replace)로 반쯤 쓰인 파일을 남기지 않는다.
@@ -41,15 +41,27 @@ artifacts/ 디렉터리에 저장하고, 원자적 교체(os.replace)로 반쯤 
     JHQ_TASKS_TIMEOUT=5
     JHQ_SYNC_RETRY_SEC=30            (아웃박스 재시도 간격)
     JHQ_SYNC_MAX_ATTEMPTS=6
+    LEGACY_API_KEY=...               (선택 — 기존 :8787 공용키 호환. 설정한 경우에만 동작)
 
     PICKLE_HQ_API_KEY 는 **읽지 않는다** — 단일 공용키가 대표 권한으로 동작하던 fallback 을 없앴다.
     역할 키가 없으면 그 역할은 비활성(401)이며, 공용키와 같은 값의 역할 키는 무시한다.
 
+기존 공용키 호환 (LEGACY_API_KEY)
+    · LEGACY_API_KEY 를 설정하면 그 값으로 인증하는 호출자는 행위자 `legacy`, 역할 `legacy` 가 된다.
+    · legacy 는 **읽기 전용**이다 — 모든 POST/PATCH 는 403(결재·승인·상신·업로드·조직 등록 불가).
+      `jihun` 대표 결재나 다른 사람 이름의 `sender`/`author_id` 를 주장하면 403 으로 막는다.
+    · 열람은 일반 직원과 같은 ACL 을 따른다 — private/ceo_only 은 목록에서 빠지고 단건은 403.
+    · LEGACY_API_KEY 를 비우면(기본값) 공용키는 401 이다. 역할 키와 같은 값을 넣으면 공용키 호환이 꺼진다.
+
 보안 원칙
     · 키는 로그·응답·화면에 남기지 않는다. 이 파일에 키를 적지 않는다.
     · 승인·반려는 대표(role=owner)만. QA 는 검수자만, 작성자 자체 QA 금지.
+    · 신원 필드(`actor`·`sender`·`author_id`·`created_by`·`owner_id`·`approved_by` 등)가
+      인증된 행위자와 다르면 403 — 발신자 위조를 본문 단계에서 막는다.
     · 열람은 visibility 로 제한한다 — 대표는 전 범위, 직원은 public_runtime/internal_staff 와
       본인이 작성·검수·담당인 건만. ceo_only 와 타인 private 은 403(목록에서는 제외).
+    · 이벤트(`/api/events`, `/api/events/stream`)도 같은 ACL 을 적용한다 — 보고·자료 이벤트는
+      참조 대상의 visibility 를 그대로 따르고, 판단할 수 없는 이벤트는 닫힌 기본값으로 숨긴다.
     · 파일 이름은 basename 으로 정리하고 저장 키는 sha256 만 쓴다(경로 탈출 차단).
     · 사례관리 원본 등 금지 키워드 파일명은 업로드 단계에서 거부한다.
     · 공개 GitHub 에는 승인된 공개 에셋만 올린다. 이 서비스는 비공개 저장소다.
@@ -164,6 +176,32 @@ def load_keys() -> Dict[str, Dict[str, str]]:
 
 
 KEYS = load_keys()
+
+# 기존 공용키 호환(선택). 설정한 경우에만 읽기 전용 행위자 `legacy` 가 생긴다.
+LEGACY_ACTOR = "legacy"
+
+
+def load_legacy_key(keys: Dict[str, Dict[str, str]]) -> str:
+    """LEGACY_API_KEY 가 있으면 기존 :8787 공용키와의 호환을 위해 그 값을 돌려준다.
+
+    · 역할 키와 같은 값이면 공용키 호환이 의미가 없으므로 끈다(역할 키를 우선한다).
+    · 너무 짧은 값은 오타로 보고 끈다. 값은 절대 출력하지 않는다.
+    """
+    raw = os.environ.get("LEGACY_API_KEY", "").strip()
+    if not raw:
+        return ""
+    if len(raw) < 8:
+        print("WARN LEGACY_API_KEY 가 너무 짧아 무시합니다(8자 이상 필요).", flush=True)
+        return ""
+    for actor, cfg in keys.items():
+        if hmac_compare(cfg["key"], raw):
+            print("WARN LEGACY_API_KEY 가 %s 역할 키와 같아 공용키 호환을 끕니다(역할 키 우선)." % actor, flush=True)
+            return ""
+    return raw
+
+
+LEGACY_API_KEY = load_legacy_key(KEYS)
+LEGACY_ENABLED = bool(LEGACY_API_KEY)
 
 
 class Store:
@@ -296,6 +334,69 @@ def can_view_report(actor: str, rep: Dict[str, Any]) -> bool:
         return True
     visibility = normalise_visibility(rep.get("visibility"), "internal_staff")
     return visibility in ("public_runtime", "internal_staff")
+
+
+def artifact_by_id(aid: str) -> Optional[Dict[str, Any]]:
+    for a in STORE.data["artifacts"]:
+        if a.get("id") == aid:
+            return a
+    return None
+
+
+# 본문이 주장할 수 있는 신원 필드. 인증된 행위자와 다르면 위조로 본다.
+IDENTITY_FIELDS = ("actor", "sender", "created_by", "owner_id", "author_id",
+                   "approved_by", "decided_by", "qa_by", "representative")
+
+
+def identity_conflict(actor: str, body: Dict[str, Any]) -> Optional[str]:
+    """요청 본문이 인증된 행위자와 다른 신원을 주장하면 이유를 돌려준다(발신자 위조 차단)."""
+    for field in IDENTITY_FIELDS:
+        if field not in body:
+            continue
+        value = body.get(field)
+        if value is None or str(value).strip() == "":
+            continue
+        claimed = str(value).strip()
+        if claimed == actor:
+            continue
+        if actor == LEGACY_ACTOR:
+            return "legacy 공용키는 신원을 주장할 수 없습니다 (%s=%s)" % (field, claimed)
+        if field == "author_id" and is_owner(actor):
+            continue  # 대표는 다른 이름으로 상신을 지정할 수 있다(기존 계약)
+        return "sender spoof blocked: %s=%s (인증 행위자 %s)" % (field, claimed, actor)
+    return None
+
+
+def can_view_event(actor: str, ev: Dict[str, Any]) -> bool:
+    """이벤트 가시성 — 참조 대상(report/artifact)의 ACL 을 그대로 따른다. 판단할 수 없으면 닫는다."""
+    etype = str(ev.get("type") or "")
+    agg = str(ev.get("aggregate_id") or "")
+    if etype.startswith("report.") or etype.startswith("task.sync"):
+        rep = STORE.report(agg)
+        return bool(rep) and can_view_report(actor, rep)
+    if etype.startswith("artifact."):
+        art = artifact_by_id(agg)
+        return bool(art) and can_view_artifact(actor, art)
+    if etype.startswith("agent."):
+        return True  # 조직도 메타데이터 — 비공개 자료 없음
+    return False  # 모르는 유형은 숨긴다(새 이벤트는 여기 분류를 추가해야 보인다)
+
+
+def visible_events(actor: str, since: int, limit: int) -> Tuple[List[Dict[str, Any]], int]:
+    """since 이후 이벤트 중 actor 가 볼 수 있는 것만 limit 까지. 두번째 값은 다음 커서(seq)."""
+    out: List[Dict[str, Any]] = []
+    cursor = since
+    for e in STORE.data["events"]:
+        seq = int(e.get("seq") or 0)
+        if seq <= since:
+            continue
+        cursor = max(cursor, seq)  # 숨긴 이벤트도 커서는 넘긴다(무한 재조회 방지)
+        if not can_view_event(actor, e):
+            continue
+        out.append(e)
+        if len(out) >= limit:
+            break
+    return out, cursor
 
 
 def can_view_artifact(actor: str, art: Dict[str, Any]) -> bool:
@@ -499,14 +600,25 @@ class Handler(BaseHTTPRequestHandler):
             return None, "json object required"
         return data, ""
 
-    def actor_of(self) -> Tuple[Optional[str], str]:
+    def peek_actor(self) -> Optional[str]:
+        """키만 보고 행위자를 찾는다(응답을 보내지 않음). legacy 공용키도 여기서 식별된다."""
         key = self.headers.get("x-api-key") or ""
-        if not KEYS:
-            return None, ("no role keys configured (set JHQ_KEY_JIHUN, JHQ_KEY_PICKLE1, ...; "
-                          "PICKLE_HQ_API_KEY fallback is disabled)")
+        if not key:
+            return None
         for actor, cfg in KEYS.items():
-            if key and hmac_compare(key, cfg["key"]):
-                return actor, ""
+            if hmac_compare(key, cfg["key"]):
+                return actor
+        if LEGACY_ENABLED and hmac_compare(key, LEGACY_API_KEY):
+            return LEGACY_ACTOR
+        return None
+
+    def actor_of(self) -> Tuple[Optional[str], str]:
+        if not KEYS and not LEGACY_ENABLED:
+            return None, ("no role keys configured (set JHQ_KEY_JIHUN, JHQ_KEY_PICKLE1, ...; "
+                          "PICKLE_HQ_API_KEY fallback is disabled, legacy 공용키는 LEGACY_API_KEY 로만 켠다)")
+        actor = self.peek_actor()
+        if actor:
+            return actor, ""
         return None, "unauthorized"
 
     def rate_ok(self) -> bool:
@@ -559,11 +671,33 @@ class Handler(BaseHTTPRequestHandler):
             actor = self.require_auth()
             if not actor:
                 return
-            return self.send_json(200, {"actor": actor, "role": (KEYS.get(actor) or {}).get("role") or "agent"})
+            if actor == LEGACY_ACTOR:
+                return self.send_json(200, {
+                    "actor": LEGACY_ACTOR, "role": "legacy", "scope": "legacy_readonly",
+                    "can_write": False, "can_approve": False,
+                    "note": "기존 공용키 호환(읽기 전용) — 쓰기·결재는 역할별 키(JHQ_KEY_*)를 쓰세요",
+                })
+            role = (KEYS.get(actor) or {}).get("role") or "agent"
+            return self.send_json(200, {
+                "actor": actor, "role": role, "scope": "full",
+                "can_write": True, "can_approve": role == "owner",
+            })
         if path == "/api/health":
-            return self.send_json(200, {"ok": True, "time": now_iso(), "service": "jhq-upgrade", "keys": len(KEYS)})
+            return self.send_json(200, {"ok": True, "time": now_iso(), "service": "jhq-upgrade",
+                                        "keys": len(KEYS), "legacy": LEGACY_ENABLED,
+                                        "events_acl": 1})
         if not self.rate_ok():
             return self.error(HTTPStatus.TOO_MANY_REQUESTS, "rate limit exceeded")
+
+        # legacy 공용키 호환 — 읽기 전용. 결재·상신·업로드·조직 등록은 역할별 키로만.
+        if method in ("POST", "PATCH"):
+            who = self.peek_actor()
+            if who == LEGACY_ACTOR:
+                with STORE.lock:
+                    STORE.audit(LEGACY_ACTOR, "legacy.write", path, "denied", self.request_id)
+                    STORE.save()
+                return self.error(HTTPStatus.FORBIDDEN,
+                                  "legacy 공용키는 읽기 전용입니다 — 쓰기·결재는 역할별 키(JHQ_KEY_*)를 쓰세요")
 
         try:
             if path == "/api/reports":
@@ -598,7 +732,7 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "GET":
                     return self.get_events(query)
             if path == "/api/events/stream" and method == "GET":
-                return self.stream_events()
+                return self.stream_events(query)
             return self.error(HTTPStatus.NOT_FOUND, "not found")
         except BrokenPipeError:
             return
@@ -668,6 +802,12 @@ class Handler(BaseHTTPRequestHandler):
         body, err = self.read_json()
         if err:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, err)
+        spoof = identity_conflict(actor, body)
+        if spoof:
+            with STORE.lock:
+                STORE.audit(actor, "report.create", "-", "denied", self.request_id)
+                STORE.save()
+            return self.error(HTTPStatus.FORBIDDEN, spoof)
         title = clip(body.get("title"), 200)
         if not title:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "title required")
@@ -770,6 +910,9 @@ class Handler(BaseHTTPRequestHandler):
         body, err = self.read_json()
         if err:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, err)
+        spoof = identity_conflict(actor, body)
+        if spoof:
+            return self.error(HTTPStatus.FORBIDDEN, spoof)
         result = body.get("result")
         if result not in ("passed", "failed"):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "result must be passed|failed")
@@ -812,6 +955,9 @@ class Handler(BaseHTTPRequestHandler):
         body, err = self.read_json()
         if err:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, err)
+        spoof = identity_conflict(actor, body)
+        if spoof:
+            return self.error(HTTPStatus.FORBIDDEN, spoof)
         decision = body.get("decision")
         if decision not in ("approve", "reject", "supplement"):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "decision must be approve|reject|supplement")
@@ -1050,6 +1196,9 @@ class Handler(BaseHTTPRequestHandler):
         body, err = self.read_json()
         if err:
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, err)
+        spoof = identity_conflict(actor, body)
+        if spoof:
+            return self.error(HTTPStatus.FORBIDDEN, spoof)
         aid = clip(body.get("id"), 40)
         if not re.match(r"^[a-z0-9._-]{2,40}$", aid or ""):
             return self.error(HTTPStatus.UNPROCESSABLE_ENTITY, "invalid id")
@@ -1098,15 +1247,17 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             limit = 200
         with STORE.lock:
-            rows = [e for e in STORE.data["events"] if e["seq"] > since][:limit]
-        return self.send_json(200, {"events": rows, "last_seq": STORE.data["seq"]["event"]})
+            rows, cursor = visible_events(actor, since, limit)
+            last_seq = STORE.data["seq"]["event"]
+        return self.send_json(200, {"events": rows, "last_seq": last_seq, "cursor": cursor})
 
-    def stream_events(self):
+    def stream_events(self, query=None):
         actor = self.require_auth()
         if not actor:
             return
+        raw_since = self.headers.get("Last-Event-ID") or ((query or {}).get("since") or [""])[0]
         try:
-            since = int(self.headers.get("Last-Event-ID") or 0)
+            since = int(raw_since or 0)
         except ValueError:
             since = 0
         self.send_response(200)
@@ -1119,11 +1270,20 @@ class Handler(BaseHTTPRequestHandler):
         started = time.time()
         while time.time() - started < 300:  # 5분 후 정상 종료 — 클라이언트가 재접속한다
             with STORE.lock:
-                rows = [e for e in STORE.data["events"] if e["seq"] > last][:100]
+                rows: List[Dict[str, Any]] = []
+                for e in STORE.data["events"]:
+                    seq = int(e.get("seq") or 0)
+                    if seq <= last:
+                        continue
+                    last = seq  # 숨긴 이벤트도 커서는 넘긴다(무한 재전송 방지)
+                    if not can_view_event(actor, e):
+                        continue
+                    rows.append(e)
+                    if len(rows) >= 100:
+                        break
             for e in rows:
                 payload = json.dumps(e, ensure_ascii=False)
                 self.wfile.write(("id: %d\nevent: %s\ndata: %s\n\n" % (e["seq"], e["type"], payload)).encode("utf-8"))
-                last = e["seq"]
             self.wfile.write(b": keep-alive\n\n")
             self.wfile.flush()
             time.sleep(2)

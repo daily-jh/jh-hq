@@ -59,6 +59,12 @@ python3 -c "import secrets;print(secrets.token_urlsafe(32))"   # 키 후보 생�
 | `JHQ_KEY_JIHUN` | 김지훈 대표 | `owner` |
 | `JHQ_KEY_PICKLE1` · `JHQ_KEY_PICKLE2` | 피클1 · 피클2 | `agent` |
 | `JHQ_KEY_GPT` · `JHQ_KEY_CLAUDE` · `JHQ_KEY_NOTION` · `JHQ_KEY_GEMINI` | 외부 AI 계정 | `agent` |
+| `LEGACY_API_KEY` (선택) | 기존 :8787 공용키 | `legacy` — **읽기 전용** |
+
+- `LEGACY_API_KEY` 는 기존 MCP·스크립트를 끊지 않기 위한 호환용이다. 설정하면 그 키로 인증한 호출자는
+  `legacy` 로 식별되어 **읽기만** 된다(상신·QA·결재·업로드·조직 등록 모두 `403`).
+  설정하지 않으면(기본) 구 공용키는 `401` 이다. 역할 키와 같은 값을 넣으면 공용키 호환이 꺼진다(역할 키 우선).
+  → 401 원인 구분과 무중단 키 교체 절차: [`docs/server-connection-troubleshooting.md`](server-connection-troubleshooting.md), [`docs/aws-integration-checklist.md`](aws-integration-checklist.md)
 
 - `role=owner` 는 **대표(`jihun`) 한 명뿐**이다. 다른 이름에 `owner` 를 줘도 서버가 `agent` 로 낮춘다.
 - 승인·반려는 대표 키로만 가능하다. 브라우저 화면도 대표 키를 쓴다.
@@ -84,6 +90,14 @@ python3 -c "import secrets;print(secrets.token_urlsafe(32))"   # 키 후보 생�
 - `assignee_id`(또는 `assignee`)를 보고에 넣으면 그 담당자도 해당 업무 자료를 열람할 수 있다.
 - `public` 은 구 표기 호환으로만 받고 `public_runtime` 으로 저장한다.
 - 사례관리 원본·개인정보 자료는 업로드 단계에서 거부한다(파일명 금지어 검사 + 감사 로그).
+
+### 3-1-1. 이벤트도 같은 ACL 을 따른다
+
+`GET /api/events` · `GET /api/events/stream`(SSE)은 인증된 호출자의 `actor` 기준으로 걸러서 준다.
+보고 이벤트는 그 보고의 `visibility`, 자료 이벤트는 그 자료의 `visibility` 를 그대로 따르므로
+직원에게는 `ceo_only`·타인 `private` 이벤트가 **목록·스트림 모두** 나오지 않는다.
+분류되지 않은 새 이벤트 유형은 기본값이 **숨김**이므로, 이벤트를 추가할 때 `can_view_event()` 에 규칙을 넣어야 화면에 보인다.
+응답의 `cursor` 를 다음 `since` 로 쓰면 숨겨진 이벤트를 반복 조회하지 않는다.
 
 ### 3-2. 무결성 규칙 — 멱등·버전·중복
 
@@ -133,6 +147,8 @@ JHQ_MAX_UPLOAD_MB=50
 JHQ_RATE_PER_MIN=240
 JHQ_SYNC_RETRY_SEC=30
 JHQ_SYNC_MAX_ATTEMPTS=6
+# 선택 — 기존 :8787 공용키 호환(읽기 전용). 기존 MCP·브라우저를 끊지 않으려면 설정한다.
+LEGACY_API_KEY=…기존 공용키…
 ```
 
 ```bash
@@ -173,7 +189,20 @@ sudo systemctl status jhq-upgrade --no-pager
 curl -s http://127.0.0.1:8787/api/health
 ```
 
-### 4-4. nginx 라우팅
+### 4-4. 리버스 프록시 라우팅
+
+>> 이 서버는 nginx 가 아니라 **Caddy 2.11** 로 443 을 받고 있다. 아래 nginx 예시는 개념 설명이고,
+>> 실제 적용은 `server/caddy-jhq.snippet` 를 Caddyfile 의 사이트 블록 안에 `import` 한다.
+>> 스니펫은 `route` 로 순서를 고정해 `/api/reports` 가 :8787 로 새지 않게 하고,
+>> `/api/agents` 는 `GET/POST` 만 :8788, `PATCH /api/agents/{id}` 는 :8787 에 남긴다. SSE 는 `flush_interval -1`.
+>>
+>> ```bash
+>> sudo cp server/caddy-jhq.snippet /etc/caddy/jhq-routes.caddy
+>> sudoedit /etc/caddy/Caddyfile     # 사이트 블록 안에  import /etc/caddy/jhq-routes.caddy
+>> sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+>> ```
+>>
+>> 되돌리기: import 한 줄 삭제 → validate → reload. `:8765`·Tailscale 은 건드리지 않는다.
 
 기존 서버가 이미 443 에 떠 있다면 그 server 블록에 새 location 만 추가한다.
 
@@ -278,6 +307,14 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "x-api-key: $P2" $BASE/api/artifacts
 
 # 12) tasks 동기화 아웃박스 상태 (대표만)
 curl -s -H "x-api-key: $OWNER" $BASE/api/sync-outbox
+
+# 13) 이벤트 ACL — 직원 키로 ceo_only 보고의 이벤트가 안 보이는지
+curl -s -H "x-api-key: $P2" "$BASE/api/events?since=0" | grep -c '대표 전용'   # 0 이어야 함
+
+# 14) legacy 공용키 호환 — 읽기 200 · 쓰기 403
+curl -s -H "x-api-key: $LEGACY" $BASE/api/whoami          # role=legacy
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $BASE/api/reports \
+  -H "x-api-key: $LEGACY" -H 'Content-Type: application/json' -d '{"title":"x"}'   # 403
 ```
 
 기대값: 9) 422, 10) 409, 11) 403, 12) `summary` 에 `synced`(또는 `JHQ_TASKS_URL` 미설정 시 `pending`)가 보인다.
@@ -310,6 +347,8 @@ curl -s -H "x-api-key: $OWNER" $BASE/api/sync-outbox
 - [ ] 승인·반려는 `role=owner` 만 (서버가 검사). 화면 버튼 숨김은 보안이 아니다.
 - [ ] QA 는 지정 검수자만, 작성자 자체 QA 차단. QA·결재에 `version` 필수.
 - [ ] `visibility` 가 `private`/`ceo_only` 인 자료와 보고가 직원 키로 `403`(목록에서 제외)인지 확인.
+- [ ] **이벤트·SSE 에서도** 같은 항목이 보이지 않는지 확인(`/api/events`, `/api/events/stream`).
+- [ ] `LEGACY_API_KEY` 를 켰다면 legacy 읽기 전용(쓰기 `403`)이고 `jihun` 결재가 막히는지 확인.
 - [ ] 업로드 파일명은 basename 만, 저장 키는 sha256 — 경로 탈출 불가.
 - [ ] `text/html`, `image/svg+xml`, `application/x-sh` 등 실행형 MIME 차단, 50MB 제한.
 - [ ] 잘못된 `visibility`/MIME 업로드는 디스크에 파일을 남기지 않는지(고아 blob 0) 확인.
@@ -323,10 +362,18 @@ curl -s -H "x-api-key: $OWNER" $BASE/api/sync-outbox
 
 ## 9. 롤백
 
+스크립트로 한 번에(권장):
+
+```bash
+sudo server/install-or-update.sh --rollback     # 직전 파일 복원 + 재시작 + health 확인
+```
+
+수동:
+
 ```bash
 sudo systemctl disable --now jhq-upgrade
-# nginx 에서 새 location 블록 제거 후
-sudo nginx -t && sudo systemctl reload nginx
+# 프록시(Caddy)에서 import 한 줄 제거 후
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 
 화면은 `/api/reports` 가 401/404 를 받으면 자동으로 파일 카탈로그로 돌아간다. 기존 `/api/state`·

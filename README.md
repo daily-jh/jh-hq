@@ -47,7 +47,8 @@ jh-hq/
 │   ├── office/backgrounds/  # 층별 day/night WebP 8장
 │   ├── characters/     # 에이전트별 idle·walk·working·rest 스프라이트
 │   └── avatars/        # 192×192 원형 아바타 7종
-├── docs/               # 미리보기 이미지 (데스크톱 · 회의 · 작업실 · 비서현황 · AI 한도 · 설정 · 모바일)
+├── docs/               # 문서·미리보기 이미지 (통합 체크리스트 · 연결 진단 · 서버 가이드 · 화면 캡처)
+├── server/             # jhq-upgrade-service.py · install-or-update.sh · caddy-jhq.snippet
 ├── openapi.json        # AWS 비서실 서버 API 명세 (x-api-key)
 └── README.md
 ```
@@ -233,12 +234,20 @@ https://daily-jh.github.io/jh-hq/#api_url=https://15-165-23-228.sslip.io&api_key
 | `GET /api/reports` · `POST /api/reports` | 결재함·보고함. 서버가 없으면 `office/workspace/index.json` 카탈로그로 폴백 (P5) |
 | `PATCH /api/reports/{id}/qa` · `POST /api/reports/{id}/decision` | 독립 QA(검수자만) · 대표 승인/반려/보완(사유 필수, 버전 409) |
 | `GET|POST /api/artifacts` · `GET /api/artifacts/{id}/download` | 자료실 원본 업로드/다운로드 (sha256 저장 키) — 업로드 UI 는 아직 비활성 |
-| `GET|POST /api/agents` · `GET /api/events` · `GET /api/events/stream` | 조직(가상 역할 assignable) · 이벤트 증분/SSE |
-| `GET /api/whoami` | 이 키의 행위자·권한(대표/에이전트) — 화면 행위자 잠금 |
+| `GET|POST /api/agents` · `GET /api/events` · `GET /api/events/stream` | 조직(가상 역할 assignable) · 이벤트 증분/SSE (이벤트도 호출자 ACL 로 필터) |
+| `GET /api/whoami` | 이 키의 행위자·권한(대표/에이전트/레거시 읽기 전용) — 화면 행위자 잠금 |
 
-새 경로는 `server/jhq-upgrade-service.py` 를 서버에 붙이면 열립니다.
+새 경로는 `server/jhq-upgrade-service.py` 를 서버에 붙이면 열립니다. 배포는 `server/install-or-update.sh`
+(검증 → 설치 → 실패 시 자동 롤백), Caddy 라우팅은 `server/caddy-jhq.snippet`.
 절차는 [`docs/aws-server-upgrade-guide.md`](docs/aws-server-upgrade-guide.md), 복사용 프롬프트는
 [`docs/server-upgrade-prompt.md`](docs/server-upgrade-prompt.md) 에 있습니다.
+
+- [`docs/aws-integration-checklist.md`](docs/aws-integration-checklist.md) — 구현 완료 / 추가 개발 / SSH 적용 / 사용자 승인 4단계 전수 체크리스트
+- [`docs/server-connection-troubleshooting.md`](docs/server-connection-troubleshooting.md) — **401 원인 구분(구 공용키 vs 신 역할키)** · 무중단 키 교체 · 브라우저 회귀 테스트
+
+**키 종류** — 화면의 연결 테스트는 `/api/state`(**기존 :8787**)를 부르므로 **구 공용키**가 필요합니다.
+신 역할키(`JHQ_KEY_*`)는 `:8788` 의 결재·자료실·이벤트 API 용이고, `/api/state` 에 넣으면 401 입니다.
+기존 MCP 를 끊지 않으려면 서버 env 에 `LEGACY_API_KEY=<구 공용키>` 를 추가합니다(읽기 전용, 쓰기 403).
 
 **변환 레이어** — 화면 값과 서버 값을 양방향으로 맞춥니다.
 

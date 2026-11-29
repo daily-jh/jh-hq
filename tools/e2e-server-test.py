@@ -13,6 +13,8 @@
   · P0 보안 보완(GPT #117): visibility ACL 교차 계정 403, 단일 공용키 fallback 차단,
     멱등키 범위(actor/kind/task/version/payload) 409, QA·결재 version 필수 422·구버전 409,
     tasks 동기화 아웃박스(pending/synced/failed·재시도·상태 대조), artifact 중복 범위
+  · P1 보안 보완(GPT #133·#136·#137 ①·② / Claude #131): 이벤트·SSE ACL 차단,
+    LEGACY_API_KEY 공용키 호환(읽기 전용·대표 결재 불가), 발신자 위조(sender/actor/author_id) 403
   · UI: 서버 연결 시 결재함이 서버 보고를 표시하고, 상신→QA→승인이 실제 서버에 기록되는지
 """
 import functools
@@ -44,6 +46,7 @@ OWNER_KEY = "owner-test-key-123"
 PICKLE1_KEY = "pickle1-test-key-456"
 PICKLE2_KEY = "pickle2-test-key-789"
 SHARED_KEY = "legacy-shared-key-000"
+LEGACY_KEY = "legacy-public-key-777"
 MOCK_TASKS_KEY = "mock-tasks-key"
 
 RESULTS = []
@@ -58,7 +61,7 @@ def check(name, ok, detail=""):
 
 def base_env():
     """상속된 서버 설정을 지워 테스트가 환경에 좌우되지 않게 한다."""
-    drop = ("JHQ_KEYS", "PICKLE_HQ_API_KEY", "JHQ_TASKS_URL", "JHQ_TASKS_KEY")
+    drop = ("JHQ_KEYS", "PICKLE_HQ_API_KEY", "JHQ_TASKS_URL", "JHQ_TASKS_KEY", "LEGACY_API_KEY")
     return {k: v for k, v in os.environ.items() if not k.startswith("JHQ_KEY_") and k not in drop}
 
 
@@ -93,6 +96,25 @@ def download_code(aid, key):
             return r.status
     except urllib.error.HTTPError as e:
         return e.code
+
+
+def sse_snapshot(key, since=0, seconds=6.0):
+    """SSE 스트림의 첫 배치를 받아 문자열로 돌려준다(events + 첫 keep-alive 까지)."""
+    req = urllib.request.Request(
+        "http://127.0.0.1:%d/api/events/stream?since=%d" % (SVC_PORT, since),
+        headers={"x-api-key": key, "Accept": "text/event-stream", "Last-Event-ID": str(since)})
+    buf = []
+    started = time.time()
+    with urllib.request.urlopen(req, timeout=8) as r:
+        while time.time() - started < seconds:
+            line = r.readline()
+            if not line:
+                break
+            text = line.decode("utf-8", "replace")
+            buf.append(text)
+            if ": keep-alive" in text and any("data:" in x for x in buf):
+                break
+    return "".join(buf)
 
 
 class MockTasks(http.server.BaseHTTPRequestHandler):
@@ -257,6 +279,8 @@ def main():
         # 역할별 개별 키만 — 공용 단일키(PICKLE_HQ_API_KEY)는 fallback 으로 쓰이지 않아야 한다.
         "JHQ_KEY_JIHUN": OWNER_KEY, "JHQ_KEY_PICKLE1": PICKLE1_KEY, "JHQ_KEY_PICKLE2": PICKLE2_KEY,
         "PICKLE_HQ_API_KEY": SHARED_KEY,
+        # 기존 :8787 공용키 호환(선택) — 읽기 전용 행위자 legacy
+        "LEGACY_API_KEY": LEGACY_KEY,
         "JHQ_TASKS_URL": "http://127.0.0.1:%d" % TASKS_PORT, "JHQ_TASKS_KEY": MOCK_TASKS_KEY,
         "JHQ_TASKS_TIMEOUT": "3", "JHQ_SYNC_RETRY_SEC": "1", "JHQ_SYNC_MAX_ATTEMPTS": "4",
         "JHQ_CORS_ORIGINS": "*", "JHQ_RATE_PER_MIN": "10000",
@@ -553,6 +577,113 @@ def main():
         st, d5 = upload(OWNER_KEY, "dedup-spec.md", b"dedup-bytes", "TASK-DEDUP", vis="ceo_only")
         check("P0-6: 같은 digest·다른 visibility 는 별도 201",
               st == 201 and (d5.get("artifact") or {}).get("id") != a1, st)
+
+        # ── P1 보안 보완 (GPT #133·#136·#137 ①·② / Claude #131) ──────────
+        # ① 이벤트·SSE ACL — 인증된 호출자의 actor 기준으로 보고·자료 이벤트를 걸러야 한다.
+        st, body = api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-EVT-STAFF",
+                                                "title": "이벤트 범위 내부 보고", "visibility": "internal_staff",
+                                                "idem_key": "evt-staff"})
+        staff_rep = (body.get("report") or {}).get("id")
+        check("P1-1: 이벤트 검증용 내부 보고 201", st == 201 and staff_rep, (st, body.get("error")))
+
+        def event_pairs(key):
+            st_, b_ = api("/api/events?since=0&limit=500", key=key)
+            pairs_ = {(e.get("type"), e.get("aggregate_id")) for e in b_.get("events", [])}
+            return st_, b_, pairs_, json.dumps(b_, ensure_ascii=False)
+
+        st_o, b_o, pairs_o, raw_o = event_pairs(OWNER_KEY)
+        st_1, b_1, pairs_1, raw_1 = event_pairs(PICKLE1_KEY)
+        st_2, b_2, pairs_2, raw_2 = event_pairs(PICKLE2_KEY)
+        check("P1-1: 대표 이벤트 목록은 ceo_only 보고·자료 이벤트 포함",
+              st_o == 200 and ("report.created", ceo_rep.get("id")) in pairs_o
+              and ("artifact.created", ceo_art.get("id")) in pairs_o, sorted(pairs_o)[:6])
+        check("P1-1: 직원 이벤트 목록에서 ceo_only 보고 이벤트 제외",
+              ("report.created", ceo_rep.get("id")) not in pairs_1
+              and ("report.created", ceo_rep.get("id")) not in pairs_2,
+              [p for p in pairs_1 if p[1] == ceo_rep.get("id")])
+        check("P1-1: 직원 이벤트 목록에서 ceo_only 자료 이벤트 제외",
+              ("artifact.created", ceo_art.get("id")) not in pairs_1,
+              [p for p in pairs_1 if p[1] == ceo_art.get("id")])
+        check("P1-1: 타인 private 보고 이벤트 제외(피클2←피클1)",
+              ("report.created", p1_rep.get("id")) not in pairs_2, b_2.get("events") is None)
+        check("P1-1: 작성자 본인 private 보고 이벤트는 포함",
+              ("report.created", p1_rep.get("id")) in pairs_1)
+        check("P1-1: 내부 보고 이벤트는 직원에게 포함", ("report.created", staff_rep) in pairs_1)
+        check("P1-1: 직원 이벤트 응답에 ceo_only 제목 문자열 0",
+              "대표 전용 보고" not in raw_1 and "대표 전용 보고" not in raw_2)
+        check("P1-1: 대표 이벤트에는 ceo_only 제목 포함", "대표 전용 보고" in raw_o)
+        ceo_seq = next((e["seq"] for e in b_o.get("events", []) if e.get("aggregate_id") == ceo_rep.get("id")), 0)
+        st, body = api("/api/events?since=%d&limit=1" % max(0, ceo_seq - 1), key=PICKLE1_KEY)
+        check("P1-1: 숨긴 이벤트도 커서는 전진(무한 재조회 방지)",
+              st == 200 and int(body.get("cursor") or 0) >= ceo_seq, (ceo_seq, body.get("cursor")))
+
+        # SSE 도 같은 ACL 이어야 한다 — 새 이벤트 2건을 만든 뒤 두 계정으로 비교한다.
+        st, body = api("/api/events?since=0&limit=1", key=OWNER_KEY)
+        since_seq = int(body.get("last_seq") or 0)
+        api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-SSE-CEO",
+                                      "title": "SSE 대표 비밀", "visibility": "ceo_only", "idem_key": "sse-ceo"})
+        api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-SSE-STAFF",
+                                      "title": "SSE 직원 공개", "visibility": "internal_staff", "idem_key": "sse-staff"})
+        live1 = sse_snapshot(PICKLE1_KEY, since=since_seq)
+        liveo = sse_snapshot(OWNER_KEY, since=since_seq)
+        check("P1-1: SSE 스트림(직원)에 ceo_only 이벤트 0",
+              st_o == 200 and "SSE 대표 비밀" not in live1 and "TASK-SSE-CEO" not in live1, live1[:140])
+        check("P1-1: SSE 스트림(직원)에 내부 이벤트 포함", "SSE 직원 공개" in live1, live1[:140])
+        check("P1-1: SSE 스트림(대표)에는 ceo_only 이벤트 포함", "SSE 대표 비밀" in liveo, liveo[:140])
+
+        # ② 기존 :8787 공용키 호환(LEGACY_API_KEY) — 읽기 전용·대표 결재 불가
+        st, body = api("/api/whoami", key=LEGACY_KEY)
+        check("P1-2: LEGACY 공용키 whoami · role=legacy·읽기 전용",
+              st == 200 and body.get("actor") == "legacy" and body.get("role") == "legacy"
+              and body.get("can_write") is False and body.get("can_approve") is False, body)
+        st, body = api("/api/reports", key=LEGACY_KEY)
+        lids = {r["id"] for r in body.get("reports", [])}
+        check("P1-2: LEGACY 목록에서 ceo_only·타인 private 제외",
+              ceo_rep.get("id") not in lids and p1_rep.get("id") not in lids, sorted(lids))
+        check("P1-2: LEGACY 목록에 내부 보고 포함", staff_rep in lids)
+        st, body = api("/api/reports/%s" % ceo_rep.get("id"), key=LEGACY_KEY)
+        check("P1-2: LEGACY ceo_only 단건 403", st == 403, (st, body.get("error")))
+        check("P1-2: LEGACY ceo_only 자료 다운로드 403", download_code(ceo_art.get("id"), LEGACY_KEY) == 403)
+        check("P1-2: LEGACY 내부 자료 다운로드 200", download_code(staff_art.get("id"), LEGACY_KEY) == 200)
+        st, body = api("/api/reports", "POST", {"kind": "approval", "task_id": "TASK-LEGACY",
+                                                "title": "legacy 상신", "reviewer_id": "pickle2",
+                                                "idem_key": "legacy-1"}, key=LEGACY_KEY)
+        check("P1-2: LEGACY 상신(쓰기) 403", st == 403, (st, body.get("error")))
+        st, body = api("/api/reports/%s/decision" % ver2.get("id"), "POST",
+                       {"decision": "approve", "version": "v2"}, key=LEGACY_KEY)
+        check("P1-2: LEGACY 대표 결재 시도 403", st == 403, (st, body.get("error")))
+        st, body = api("/api/reports/%s/qa" % rid_sync, "PATCH", {"result": "passed", "version": "v1"}, key=LEGACY_KEY)
+        check("P1-2: LEGACY QA 403", st == 403, st)
+        st, body = api("/api/artifacts", "POST", raw=b"legacy-bytes", key=LEGACY_KEY, headers={
+            "Content-Type": "text/plain", "x-file-name": "legacy.txt"})
+        check("P1-2: LEGACY 업로드 403", st == 403, st)
+        st, body = api("/api/sync-outbox", key=LEGACY_KEY)
+        check("P1-2: LEGACY 아웃박스 403", st == 403, st)
+        st, body = api("/api/events?since=0", key=LEGACY_KEY)
+        check("P1-2: LEGACY 이벤트도 ACL 적용(ceo_only 제외)",
+              st == 200 and all(e.get("aggregate_id") != ceo_rep.get("id") for e in body.get("events", [])),
+              st)
+        st, body = probe_whoami({"JHQ_KEY_PICKLE1": PICKLE1_KEY, "LEGACY_API_KEY": PICKLE1_KEY}, 8805, PICKLE1_KEY)
+        check("P1-2: LEGACY 값이 역할 키와 같으면 역할 키 우선(actor=pickle1)",
+              st == 200 and body.get("actor") == "pickle1", body)
+        st, body = probe_whoami({"JHQ_KEY_PICKLE1": PICKLE1_KEY}, 8806, LEGACY_KEY)
+        check("P1-2: LEGACY_API_KEY 미설정 서버에서는 공용키 401", st == 401, st)
+        st, body = probe_whoami({"JHQ_KEY_PICKLE1": PICKLE1_KEY, "LEGACY_API_KEY": "short"}, 8807, "short")
+        check("P1-2: 너무 짧은 LEGACY_API_KEY 는 꺼짐(401)", st == 401, st)
+
+        # ③ 발신자 위조 차단 — 본문의 신원 필드가 인증 행위자와 다르면 403
+        st, body = api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-SPOOF", "title": "위조 상신",
+                                                "author_id": "pickle2", "idem_key": "spoof-1"}, key=PICKLE1_KEY)
+        check("P1-3: 다른 사람 author_id 위조 403", st == 403, (st, body.get("error")))
+        st, body = api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-SPOOF", "title": "위조 발신",
+                                                "sender": "jihun", "idem_key": "spoof-2"}, key=PICKLE1_KEY)
+        check("P1-3: sender 위조 403", st == 403, (st, body.get("error")))
+        st, body = api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-SPOOF", "title": "위조 행위자",
+                                                "actor": "jihun", "idem_key": "spoof-3"}, key=PICKLE2_KEY)
+        check("P1-3: actor 필드 위조 403", st == 403, (st, body.get("error")))
+        st, body = api("/api/reports", "POST", {"kind": "report", "task_id": "TASK-SPOOF", "title": "정상 상신",
+                                                "author_id": "pickle1", "idem_key": "spoof-ok"}, key=PICKLE1_KEY)
+        check("P1-3: 자기 이름 author_id 는 정상 201", st == 201, (st, body.get("error")))
 
         # ── UI 통합 ──────────────────────────────────────
         owner_page_errors = []

@@ -507,6 +507,11 @@
           키는 소스에 저장되지 않고 이 브라우저의 <code>localStorage</code>에만 남습니다.
           <code>#api_url=…&amp;api_key=…</code> 해시로 접속하면 자동 저장 후 주소창에서 즉시 지웁니다.
         </p>
+        <p class="hint" id="officeKeyHint">
+          <b>401 이 날 때</b> — 기존 공개 도메인(<code>:8787</code>)은 <b>구 공용키</b>만 받고,
+          새 역할키(<code>JHQ_KEY_JIHUN</code> 등)는 <code>:8788</code> 라우팅·키 설정 전에는 401 입니다.
+          서버 교체 전이면 구 공용키로, 신 서버에 붙였다면 역할키로 다시 시도하세요(오타·앞뒤 공백 확인).
+        </p>
         <label class="field"><span>폴링 주기 (ms · 기본 5초, 비활성 탭에서는 일시중지)</span><input type="number" id="officePoll" value="5000" min="1000" max="30000" step="500" spellcheck="false"></label>
       </div>
 
