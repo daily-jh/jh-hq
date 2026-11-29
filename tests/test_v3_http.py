@@ -347,6 +347,8 @@ class HttpSocketTests(HttpCase):
             payload = json.loads(response.read().decode())
             self.assertEqual(response.status, 413)
             self.assertEqual(payload["error"], "body_too_large")
+            # MN-8: 프록시·클라이언트가 keep-alive 로 오판하지 않도록 명시한다
+            self.assertEqual((response.getheader("Connection") or "").lower(), "close")
         finally:
             connection.close()
 

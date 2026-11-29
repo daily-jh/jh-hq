@@ -188,6 +188,40 @@ class ValidationTests(BootstrapCase):
         self.assertIn("key_too_short", reasons)
 
 
+class UnverifiedKeyTests(BootstrapCase):
+    """대표 승인 범위 밖 계정은 **새로 만든 키**로 active 로 올리지 않는다(#297·#298 지시)."""
+
+    def test_generated_key_does_not_activate_collab_accounts(self):
+        report = bootstrap_from_env(
+            self.conn, environ=ENV,
+            unverified=["jihun", "pickle1", "pickle2", "gpt", "notion", "gemini"],
+        )
+        outcomes = {a["account_id"]: a["outcome"] for a in report["accounts"]}
+        self.assertEqual(outcomes["gpt"], "skipped_unverified_key")
+        # notion·gemini 는 키 자체가 없어 등록 대상이 아니다
+        self.assertEqual(report["missing"], ["gemini", "notion"])
+        # 대표 승인 범위의 셋은 등록하되 generated_key 로 표시한다
+        for actor in ("jihun", "pickle1", "pickle2"):
+            self.assertTrue(outcomes[actor].startswith(("activated", "kept")), actor)
+        self.assertEqual(self.state("gpt"), None)
+        self.assertEqual(report["skipped_unverified"], 1)
+        flagged = [a for a in report["accounts"] if a["account_id"] == "pickle1"][0]
+        self.assertTrue(flagged["generated_key"])
+
+    def test_verified_key_still_activates_collab_account(self):
+        report = bootstrap_from_env(self.conn, environ=ENV, unverified=["pickle2"])
+        outcomes = {a["account_id"]: a["outcome"] for a in report["accounts"]}
+        self.assertEqual(outcomes["gpt"], "activated_new")
+        self.assertEqual(outcomes["pickle2"], "activated_new")
+
+    def test_already_active_account_is_not_demoted_by_unverified_marking(self):
+        bootstrap_from_env(self.conn, environ=ENV)
+        report = bootstrap_from_env(self.conn, environ=ENV, unverified=["gpt"])
+        outcomes = {a["account_id"]: a["outcome"] for a in report["accounts"]}
+        self.assertEqual(outcomes["gpt"], "kept_active")
+        self.assertEqual(self.state("gpt"), "active")
+
+
 class IdempotencyAndOperatorStateTests(BootstrapCase):
     def test_second_run_keeps_active_without_new_event(self):
         bootstrap_from_env(self.conn, environ=ENV)

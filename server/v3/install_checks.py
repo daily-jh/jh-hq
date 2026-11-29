@@ -191,6 +191,13 @@ def run_checks(
 
         gpt_key = keys.get("gpt")
         if gpt_key:
+            # gpt 가 active 면 '보고 종류 금지(daily_report_kind_forbidden)'까지 확인하고,
+            # 새로 만든 키라 아직 active 가 아니면 'account_not_active' 로 막히는 것이 정상이다.
+            active_status, _, _, _ = _request(
+                local_base, "GET", "/api/rooms/daily/contract", key=gpt_key)
+            allowed_codes = {"daily_report_kind_forbidden"}
+            if active_status != 200:
+                allowed_codes.add("account_not_active")
             body = {"kind": "report", "text": "설치 점검 — 보고 종류는 협업 계정이 쓸 수 없어야 합니다.",
                     "idempotency_key": "install-check-forbidden-report-gpt-v1"}
             status, payload, _, error = _request(
@@ -198,7 +205,7 @@ def run_checks(
             code = (payload or {}).get("error")
             _record(results, "gpt_report_forbidden", "local", [403], status,
                     detail=error or code)
-            if status == 403 and code != "daily_report_kind_forbidden":
+            if status == 403 and code not in allowed_codes:
                 results[-1]["ok"] = False
                 results[-1]["detail"] = "error 코드 불일치: %s" % code
 

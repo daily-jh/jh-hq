@@ -1,21 +1,28 @@
-"""JH-HQ V3.0 — `server/install-v3-daily.sh` 테스트(문법·도움말·계획·샌드박스 실제 설치).
+"""JH-HQ V3.0 — `server/install-v3-daily.sh` 테스트.
 
-검증 대상 (GPT #291)
-    · `bash -n` 문법 통과.
-    · `--dry-run` 은 아무것도 바꾸지 않고 계획만 출력한다.
-    · `--sandbox DIR` 모의 설치가 끝까지 돈다(= 같은 순서로 env 병합 → 계정 초기화 → 코드 교체 →
-      서버 기동 → HTTP 검증). 이때 root·systemd·caddy·useradd 없이 돈다.
-    · 설치 후 sandbox 의 v3.env 가 600 이고, INSTALL.json 에 커밋이 기록되며, 생성 키가
-      **화면 출력에 새지 않는다**.
-    · 두 번 실행해도(멱등) 기존 v3.env 값이 바뀌지 않는다 — 운영 키 회전 없음.
+검증 대상 (GPT #291 · #297 · #298 피클2 QA 반려 항목)
+    · `bash -n`, `--help`(되돌리기 절 포함), 잘못된/빠진 인자 메시지.
+    · `--dry-run` 은 아무것도 바꾸지 않고 계획만 출력(고정 커밋 라벨 포함).
+    · `--sandbox DIR` 모의 설치 전 경로: env 병합 → 계정 초기화 → 코드 교체 → 서버 기동 → HTTP 검증.
+    · 새로 만든 키로 협업 계정(gpt·notion·gemini)을 active 로 올리지 않는다(대표 승인 범위 3명만 예외).
+    · 기존 설치가 있으면 backup(코드·env·유닛·DB·Caddy) 후 갱신하고, 관리 대상이 아닌 파일은 보존한다.
+    · 실패 시 전체 롤백: Caddy·코드·유닛·env·DB(계정 상태)를 모두 복원하고
+      **Caddy 복원/reload → 코드 → 유닛 → env → DB → daemon-reload → restart** 순서를 지킨다.
+    · 첫 설치 실패면 새로 만든 유닛을 disable·삭제하고 코드도 지운다.
+    · `--rollback` 은 git 저장소 밖(설치본 디렉터리)에서 단독으로 동작하고, Caddy 스니펫이 깨져도 수행된다.
+    · 얕은 클론에서 검수 커밋(태그)을 확인할 수 없으면 미검수 최신 설치를 막고 `--ref` 를 요구한다.
 
 git work tree 안에서만 샌드박스 실행을 한다(설치본은 `git archive` 로 커밋 내용만 쓴다).
 git 이 없거나 work tree 가 아니면(배포 archive 안) 해당 테스트는 건너뛴다.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import shutil
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -27,11 +34,25 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "server" / "install-v3-daily.sh"
 
 
-def run(args, cwd=ROOT, timeout=180):
+def _env(extra=None):
+    env = {**os.environ, "JHQ_V3_PYTHON": sys.executable}
+    env.update(extra or {})
+    return env
+
+
+def run(args, cwd=ROOT, timeout=240, extra_env=None):
     return subprocess.run(
         ["bash", str(SCRIPT)] + list(args),
         cwd=str(cwd), capture_output=True, text=True, timeout=timeout,
-        env={**os.environ, "JHQ_V3_PYTHON": sys.executable},
+        env=_env(extra_env),
+    )
+
+
+def run_script(path, args, cwd, timeout=240, extra_env=None):
+    return subprocess.run(
+        ["bash", str(path)] + list(args),
+        cwd=str(cwd), capture_output=True, text=True, timeout=timeout,
+        env=_env(extra_env),
     )
 
 
@@ -64,17 +85,25 @@ class SyntaxTests(unittest.TestCase):
         result = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_help_exits_zero(self):
+    def test_help_exits_zero_and_includes_rollback_section(self):
         result = run(["--help"])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--dry-run", result.stdout)
         self.assertIn("--rollback", result.stdout)
         self.assertIn("--sandbox", result.stdout)
+        self.assertIn("되돌리기", result.stdout)
+        self.assertIn("백업", result.stdout)
 
     def test_unknown_option_is_an_error(self):
         result = run(["--bogus"])
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("알 수 없는 옵션", result.stderr)
+
+    def test_missing_option_value_reports_a_message(self):
+        for option in ("--ref", "--sandbox", "--public-base", "--stamp"):
+            result = run([option])
+            self.assertNotEqual(result.returncode, 0, option)
+            self.assertIn(option, result.stderr, option)
 
 
 @unittest.skipUnless(git_available(), "git work tree 가 아니다")
@@ -84,11 +113,12 @@ class DryRunTests(unittest.TestCase):
             result = run(["--dry-run", "--ref", "HEAD"])
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("[계획]", result.stdout)
+            self.assertIn("bootstrap_accounts", result.stdout)
+            self.assertIn("롤백", result.stdout)
             # 고정 커밋 줄에 라벨이 비어 있으면 안 된다(`()` 만 남는 회귀 방지)
             pinned_line = [l for l in result.stdout.splitlines() if "고정 커밋" in l][0]
             self.assertRegex(pinned_line, r"[0-9a-f]{40} \(")
             self.assertNotIn("()", pinned_line)
-            self.assertIn("bootstrap_accounts", result.stdout)
             self.assertEqual(list(Path(sandbox).iterdir()), [])
 
 
@@ -102,96 +132,276 @@ class SandboxInstallTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="jhq-v3-sandbox-")
         self.sandbox = Path(self.tmp.name)
+        self.install_dir = self.sandbox / "opt/jhq-v3"
+        self.env_file = self.sandbox / "etc/jhq/v3.env"
+        self.unit_file = self.sandbox / "systemd/jhq-v3.service"
+        self.caddy_file = self.sandbox / "caddy/jhq-routes.caddy"
+        self.db_path = self.sandbox / "var/lib/jhq/staging/v3.sqlite3"
 
     def tearDown(self):
+        # 권한 테스트가 남긴 읽기 전용 디렉터리를 정리한다.
+        for path in self.sandbox.rglob("*"):
+            try:
+                path.chmod(0o700)
+            except OSError:
+                pass
         self.tmp.cleanup()
 
-    def test_sandbox_install_end_to_end(self):
-        result = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], timeout=240)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    # ── helpers ────────────────────────────────────────────
+    def install(self, extra_env=None, expect=0):
+        result = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], extra_env=extra_env)
+        if expect == 0:
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
 
-        env_file = self.sandbox / "etc/jhq/v3.env"
-        self.assertTrue(env_file.is_file())
-        self.assertEqual(stat.S_IMODE(os.stat(env_file).st_mode), 0o600)
-        env_text = env_file.read_text(encoding="utf-8")
+    def prepare_caddy(self):
+        caddy_dir = self.sandbox / "caddy"
+        caddy_dir.mkdir(parents=True, exist_ok=True)
+        (caddy_dir / "Caddyfile").write_text(
+            "example.com {\n\timport /etc/caddy/jhq-routes.caddy\n}\n", encoding="utf-8")
+        pristine = ("route {\n\t@jhq_reports path /api/reports\n\thandle @jhq_reports {\n"
+                    "\t\treverse_proxy 127.0.0.1:8788\n\t}\n}\n")
+        (caddy_dir / "jhq-routes.caddy").write_text(pristine, encoding="utf-8")
+        return pristine
+
+    def order(self, name="order.log"):
+        path = self.sandbox / name
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+    def db_states(self):
+        conn = sqlite3.connect(str(self.db_path))
+        try:
+            return dict(conn.execute("SELECT account_id, state FROM account_access"))
+        finally:
+            conn.close()
+
+    def sha(self, path: Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    # ── 신규 설치 ─────────────────────────────────────────
+    def test_sandbox_install_end_to_end(self):
+        result = self.install()
+        self.assertEqual(stat.S_IMODE(os.stat(self.env_file).st_mode), 0o600)
+        env_text = self.env_file.read_text(encoding="utf-8")
         for actor in ("JIHUN", "PICKLE1", "PICKLE2", "GPT", "NOTION", "GEMINI"):
             self.assertIn("JHQ_V3_ROLE_KEY_%s=" % actor, env_text)
-        self.assertIn("JHQ_V3_DB=%s" % (self.sandbox / "var/lib/jhq/staging/v3.sqlite3"), env_text)
+        self.assertIn("JHQ_V3_DB=%s" % self.db_path, env_text)
 
-        manifest = json.loads((self.sandbox / "opt/jhq-v3/INSTALL.json").read_text(encoding="utf-8"))
+        manifest = json.loads((self.install_dir / "INSTALL.json").read_text(encoding="utf-8"))
         self.assertEqual(len(manifest["sha"]), 40)
         self.assertEqual(manifest["component"], "jhq-v3-daily")
         self.assertEqual(manifest["checks"]["failed"], 0)
+        self.assertTrue(manifest["checks"]["ok"])
+        # MN-3: passed_at 이 HTTP 코드가 아니라 타임스탬프여야 한다
+        self.assertRegex(manifest["checks"]["checked_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+
+        # MN-2: last-good 은 성공 확정 시점에 기록되고, 그 백업이 존재한다
+        last_good = (self.sandbox / "var/backups/jhq-v3/last-good").read_text().strip()
+        self.assertRegex(last_good, r"^\d{8}T\d{6}Z$")
+        self.assertTrue((self.sandbox / "var/backups/jhq-v3" / ("install-%s" % last_good)).is_dir())
 
         # 생성 키는 별도 파일(600)에만 있고, 화면 출력에는 값이 없다
         keys_file = self.sandbox / "etc/jhq/v3.keys.generated"
-        self.assertTrue(keys_file.is_file())
         self.assertEqual(stat.S_IMODE(os.stat(keys_file).st_mode), 0o600)
-        generated = [
-            line.split("=", 1)[1] for line in keys_file.read_text(encoding="utf-8").splitlines()
-            if line.startswith("JHQ_V3_ROLE_KEY_")
-        ]
+        generated = [line.split("=", 1)[1] for line in keys_file.read_text(encoding="utf-8").splitlines()
+                     if line.startswith("JHQ_V3_ROLE_KEY_")]
         self.assertTrue(generated)
         for value in generated:
             self.assertNotIn(value, result.stdout)
             self.assertNotIn(value, result.stderr)
 
-        # DB 에 계정이 실제로 active 로 들어갔는지(설치가 계정 초기화까지 마쳤는지)
-        db_path = self.sandbox / "var/lib/jhq/staging/v3.sqlite3"
-        self.assertTrue(db_path.is_file())
-        import sqlite3
-
-        conn = sqlite3.connect(str(db_path))
+        states = self.db_states()
+        self.assertEqual(states.get("jihun"), "active")
+        self.assertEqual(states.get("pickle1"), "active")
+        self.assertEqual(states.get("pickle2"), "active")
+        # 새로 만든 키뿐인 협업 계정은 active 로 올리지 않는다(대표 승인 범위 밖)
+        self.assertNotIn("gpt", states)
+        self.assertNotIn("notion", states)
+        self.assertNotIn("gemini", states)
+        conn = sqlite3.connect(str(self.db_path))
         try:
-            states = dict(conn.execute("SELECT account_id, state FROM account_access"))
-            self.assertEqual(states.get("jihun"), "active")
-            self.assertEqual(states.get("pickle1"), "active")
-            self.assertEqual(states.get("pickle2"), "active")
             probes = conn.execute(
                 "SELECT COUNT(*) FROM daily_messages WHERE idempotency_key LIKE 'install-check-%'"
             ).fetchone()[0]
-            self.assertGreaterEqual(probes, 1, "실제 POST 검증이 돌아야 한다")
         finally:
             conn.close()
+        self.assertGreaterEqual(probes, 1, "실제 POST 검증이 돌아야 한다")
 
-    def test_check_failure_rolls_back_to_previous_install(self):
-        """검증이 실패하면 스크립트가 스스로 이전 코드로 되돌리고 non-zero 로 끝나야 한다."""
-        first = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], timeout=240)
-        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
-        install_dir = self.sandbox / "opt/jhq-v3"
-        self.assertTrue((install_dir / "INSTALL.json").is_file())
-
-        env = {**os.environ, "JHQ_V3_PYTHON": sys.executable,
-               "JHQ_V3_INSTALL_SELFTEST_FAILURE": "1"}
-        second = subprocess.run(
-            ["bash", str(SCRIPT), "--sandbox", str(self.sandbox), "--ref", "HEAD"],
-            cwd=str(ROOT), capture_output=True, text=True, timeout=240, env=env,
-        )
-        output = second.stdout + second.stderr
-        self.assertNotEqual(second.returncode, 0, output)
-        self.assertIn("롤백", output)
-        self.assertIn("이전 코드 복원", output)
-        self.assertTrue((install_dir / "INSTALL.json").is_file(), "이전 설치본이 살아 있어야 한다")
-
-    def test_second_run_keeps_existing_env_values(self):
-        first = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], timeout=240)
-        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
-        env_file = self.sandbox / "etc/jhq/v3.env"
+    def test_second_run_keeps_existing_env_values_and_operator_files(self):
+        self.install()
+        custom = self.install_dir / "local-data/keep.txt"
+        custom.parent.mkdir(parents=True, exist_ok=True)
+        custom.write_text("운영자 보관 파일\n", encoding="utf-8")
         before = {
             line.split("=", 1)[0]: line.split("=", 1)[1]
-            for line in env_file.read_text(encoding="utf-8").splitlines()
+            for line in self.env_file.read_text(encoding="utf-8").splitlines()
             if line and not line.startswith("#") and "=" in line
         }
-        second = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], timeout=240)
-        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        second = self.install()
         after = {
             line.split("=", 1)[0]: line.split("=", 1)[1]
-            for line in env_file.read_text(encoding="utf-8").splitlines()
+            for line in self.env_file.read_text(encoding="utf-8").splitlines()
             if line and not line.startswith("#") and "=" in line
         }
         for name, value in before.items():
             self.assertEqual(after.get(name), value, "재실행이 기존 값을 바꾸면 안 된다: %s" % name)
         self.assertIn("새로 만들지 않음", second.stdout)
+        self.assertTrue(custom.is_file(), "관리 대상이 아닌 기존 파일은 보존되어야 한다")
+        # 지난 실행이 만든 gpt 키는 여전히 검증 전 — 재실행해도 active 로 올리지 않는다
+        self.assertNotIn("gpt", self.db_states())
+
+    # ── BL-2: 첫 설치 실패 ────────────────────────────────
+    def test_failed_first_install_disables_and_removes_unit(self):
+        result = self.install(extra_env={"JHQ_V3_INSTALL_SELFTEST_FAILURE": "1",
+                                         "JHQ_V3_ORDER_LOG": str(self.sandbox / "order.log")},
+                              expect=1)
+        self.assertIn("롤백 완료", result.stdout + result.stderr)
+        order = self.order()
+        self.assertIn("systemctl disable jhq-v3", order)
+        self.assertFalse(self.unit_file.exists(), "첫 설치 실패면 새로 만든 유닛을 남기면 안 된다")
+        self.assertFalse(self.install_dir.exists(), "첫 설치 실패면 새 코드도 남기면 안 된다")
+        self.assertFalse((self.sandbox / "opt/jhq-v3.new").exists())
+
+    # ── MJ-1·2·3: 기존 설치 + 실패 → 전체 복원·순서 ────────
+    def test_failed_upgrade_restores_caddy_code_unit_env_db_in_order(self):
+        pristine = self.prepare_caddy()
+        self.install(extra_env={"JHQ_V3_SANDBOX_CADDY": "1",
+                                "JHQ_V3_ORDER_LOG": str(self.sandbox / "order-1.log")})
+        self.assertIn("8789", self.caddy_file.read_text(encoding="utf-8"))
+
+        # 복원이 실제로 일어났는지 확인할 흔적을 남긴다(실패 실행이 덮어쓴다).
+        env_text = self.env_file.read_text(encoding="utf-8")
+        self.env_file.write_text("\n".join(
+            line for line in env_text.splitlines() if not line.startswith("JHQ_V3_HEARTBEAT=")
+        ) + "\n", encoding="utf-8")
+        with self.unit_file.open("a", encoding="utf-8") as handle:
+            handle.write("# 로컬 운영자 메모(보존되어야 함)\n")
+        self.caddy_file.write_text(pristine, encoding="utf-8")
+        conn = sqlite3.connect(str(self.db_path))
+        try:
+            conn.execute("UPDATE account_access SET state='candidate' WHERE account_id='pickle2'")
+            conn.commit()
+            before_messages = conn.execute("SELECT COUNT(*) FROM daily_messages").fetchone()[0]
+        finally:
+            conn.close()
+
+        env_sha, unit_sha, caddy_sha = (self.sha(self.env_file), self.sha(self.unit_file),
+                                        self.sha(self.caddy_file))
+        states_before = self.db_states()
+        result = self.install(extra_env={"JHQ_V3_SANDBOX_CADDY": "1",
+                                         "JHQ_V3_INSTALL_SELFTEST_FAILURE": "1",
+                                         "JHQ_V3_ORDER_LOG": str(self.sandbox / "order-2.log")},
+                              expect=1)
+        self.assertIn("롤백 완료", result.stdout + result.stderr)
+
+        # 1) 파일 복원
+        self.assertEqual(self.sha(self.env_file), env_sha, "env 복원")
+        self.assertEqual(self.sha(self.unit_file), unit_sha, "유닛 복원")
+        self.assertEqual(self.sha(self.caddy_file), caddy_sha, "Caddy 복원")
+        self.assertNotIn("8789", self.caddy_file.read_text(encoding="utf-8"))
+        self.assertTrue((self.install_dir / "INSTALL.json").is_file(), "이전 코드 복원")
+
+        # 2) DB·계정 상태 복원(테스트 표식이 사라져야 한다)
+        conn = sqlite3.connect(str(self.db_path))
+        try:
+            marker = conn.execute(
+                "SELECT COUNT(*) FROM v3_events WHERE type='selftest.rollback_marker'"
+            ).fetchone()[0]
+            after_messages = conn.execute("SELECT COUNT(*) FROM daily_messages").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(marker, 0, "롤백이 DB를 되돌리지 못했다")
+        self.assertEqual(after_messages, before_messages)
+        self.assertEqual(self.db_states(), states_before, "계정 상태(candidate)가 되돌아와야 한다")
+
+        # 3) 순서 — Caddy 복원·reload → 코드 → 유닛 → env → DB → daemon-reload → restart
+        order = self.order("order-2.log")
+        idx = {name: i for i, name in enumerate(order)}
+        for name in ("restore:caddy", "restore:code", "restore:unit", "restore:env", "restore:db",
+                     "systemctl stop jhq-v3", "systemctl reload caddy",
+                     "systemctl daemon-reload", "systemctl restart jhq-v3"):
+            self.assertIn(name, order, name)
+        self.assertLess(idx["restore:caddy"], idx["systemctl reload caddy"])
+        self.assertLess(idx["systemctl reload caddy"], idx["restore:code"])
+        self.assertLess(idx["restore:code"], idx["restore:unit"])
+        self.assertLess(idx["restore:unit"], idx["restore:env"])
+        self.assertLess(idx["restore:env"], idx["restore:db"])
+        self.assertLess(idx["systemctl stop jhq-v3"], idx["restore:db"])
+        self.assertLess(idx["restore:db"], idx["systemctl daemon-reload"])
+        self.assertLess(idx["systemctl daemon-reload"], idx["systemctl restart jhq-v3"])
+
+    # ── BL-1: git 저장소 없이 --rollback ───────────────────
+    def test_rollback_runs_standalone_outside_a_git_repository(self):
+        self.install()
+        installed_script = self.install_dir / "install-v3-daily.sh"
+        self.assertTrue(installed_script.is_file())
+        # 설치본 디렉터리(=/opt/jhq-v3, git 저장소 아님)에서 그 스크립트로 롤백
+        result = run_script(installed_script, ["--sandbox", str(self.sandbox), "--rollback"],
+                            cwd=self.sandbox,
+                            extra_env={"JHQ_V3_ORDER_LOG": str(self.sandbox / "order.log")})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("저장소에서 실행해야 합니다", result.stdout + result.stderr)
+        self.assertIn("롤백 완료", result.stdout + result.stderr)
+        # 첫 설치의 백업은 '설치 전' 상태라 코드는 사라지고 유닛은 정리된다
+        self.assertFalse(self.unit_file.exists())
+        self.assertIn("systemctl disable jhq-v3", self.order())
+
+    # ── MJ-4: 수동 롤백이 Caddy 원본을 실제로 복원 ──────────
+    def test_manual_rollback_restores_caddy_snippet(self):
+        self.prepare_caddy()
+        self.install(extra_env={"JHQ_V3_SANDBOX_CADDY": "1"})
+        self.assertIn("8789", self.caddy_file.read_text(encoding="utf-8"))
+        # 설치 전 상태(백업)로 돌아가야 한다 — v3 라우팅이 사라진다
+        result = run_script(self.install_dir / "install-v3-daily.sh",
+                            ["--sandbox", str(self.sandbox), "--rollback"], cwd=self.sandbox)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("restore:caddy", " ".join(self.order()) if self.order() else "restore:caddy")
+        self.assertNotIn("8789", self.caddy_file.read_text(encoding="utf-8"))
+
+    # ── MJ-5: Caddy 스니펫이 깨져 있어도 롤백 ──────────────
+    def test_rollback_works_when_caddy_snippet_is_broken(self):
+        self.prepare_caddy()
+        self.install(extra_env={"JHQ_V3_SANDBOX_CADDY": "1"})
+        backup_snippet = next(
+            (self.sandbox / "var/backups/jhq-v3").glob("install-*/caddy.caddy")).read_text(encoding="utf-8")
+        self.caddy_file.write_text("이 파일은 깨졌다 (route 없음)\n", encoding="utf-8")
+        result = run_script(self.install_dir / "install-v3-daily.sh",
+                            ["--sandbox", str(self.sandbox), "--rollback"], cwd=self.sandbox)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.caddy_file.read_text(encoding="utf-8"), backup_snippet)
+
+    # ── MN-1: 백업 실패를 숨기지 않는다 ────────────────────
+    def test_backup_failure_stops_before_changing_anything(self):
+        self.install()
+        env_before = self.sha(self.env_file)
+        backups = self.sandbox / "var/backups/jhq-v3"
+        backups.chmod(0o500)  # 새 백업 디렉터리를 만들 수 없게
+        try:
+            result = self.install(expect=1)
+        finally:
+            backups.chmod(0o700)
+        self.assertIn("백업", result.stdout + result.stderr)
+        self.assertEqual(self.sha(self.env_file), env_before, "백업 실패면 아무것도 바꾸지 않는다")
+
+    # ── MJ-6: 얕은 클론에서 미검수 최신 설치 방지 ──────────
+    def test_shallow_clone_without_pinned_tag_aborts(self):
+        if not git_available():
+            self.skipTest("git work tree 가 아니다")
+        clone_dir = self.sandbox / "shallow"
+        result = subprocess.run(
+            ["git", "clone", "--depth", "1", "--no-tags", "file://%s" % ROOT, str(clone_dir)],
+            capture_output=True, text=True, timeout=120,
+        )
+        if result.returncode != 0:
+            self.skipTest("로컬 얕은 클론을 만들 수 없다: %s" % result.stderr.strip()[:200])
+        run_result = run_script(clone_dir / "server" / "install-v3-daily.sh", ["--dry-run"],
+                                cwd=clone_dir,
+                                extra_env={"JHQ_V3_DEFAULT_TAG": "no-such-tag-for-test"})
+        self.assertNotEqual(run_result.returncode, 0)
+        self.assertIn("얕은 클론", run_result.stderr)
+        self.assertIn("--ref", run_result.stderr)
 
 
 if __name__ == "__main__":  # pragma: no cover

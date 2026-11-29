@@ -671,7 +671,8 @@ def make_request_handler(api: V3Api):
                 # 본문을 읽지 않고 응답하므로 keep-alive 연결을 재사용하면 다음 요청 파싱이 깨진다.
                 # (GPT #291 재확인: 413 뒤 연결 종료 처리) — 연결을 닫고 정상 응답을 보낸다.
                 self.close_connection = True
-                self._send(413, {"error": "body_too_large", "message": "본문이 너무 큽니다."})
+                self._send(413, {"error": "body_too_large", "message": "본문이 너무 큽니다."},
+                           close=True)
                 return
             body = self.rfile.read(length) if length > 0 else b""
             # 쿼리(since·limit·room)를 버리지 않도록 전체 경로를 넘긴다(handle 이 path/query 로 나눈다).
@@ -684,12 +685,15 @@ def make_request_handler(api: V3Api):
                 self.send_header("Access-Control-Allow-Origin", origin)
                 self.send_header("Vary", "Origin")
 
-        def _send(self, status: int, payload: Dict[str, Any]) -> None:
+        def _send(self, status: int, payload: Dict[str, Any], close: bool = False) -> None:
             raw = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
             self.send_response(int(status))
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
+            if close:
+                # 본문을 읽지 않고 응답한 경우(413) 프록시·클라이언트가 keep-alive 로 오판하지 않게 명시한다.
+                self.send_header("Connection", "close")
             self._cors_headers()
             self.end_headers()
             self.wfile.write(raw)

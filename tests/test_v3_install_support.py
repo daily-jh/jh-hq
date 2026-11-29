@@ -128,6 +128,16 @@ class RoleKeyCollectionTests(unittest.TestCase):
             validate_conflicts(roles, None)
         self.assertIn("같은 키 값", str(ctx.exception))
 
+    def test_previously_generated_keys_stay_unverified(self):
+        """지난 실행이 만든 키(`(새로 생성)` 주석)는 재실행에서도 검증 전으로 본다."""
+        existing = ("JHQ_V3_ROLE_KEY_GPT=generated-gpt-key-0001-abcdef\n"
+                    "# Notion 협업 계정 역할 키 (기존 JHQ_V3_ROLE_KEY_NOTION)\n"
+                    "JHQ_V3_ROLE_KEY_NOTION=real-notion-key-0002-abcdef\n"
+                    "# GPT 협업 계정 역할 키 (새로 생성)\n"
+                    "JHQ_V3_ROLE_KEY_GPT=generated-gpt-key-0001-abcdef\n")
+        from v3.install_support import generated_actors_in_env
+        self.assertEqual(generated_actors_in_env(existing), ["gpt"])
+
     def test_legacy_same_as_role_key_is_not_imported(self):
         legacy, warnings = collect_legacy(
             {}, {"LEGACY_API_KEY": "pickle1-key-value-0001-abcdef"}, ["pickle1-key-value-0001-abcdef"])
@@ -168,6 +178,19 @@ class CaddyInsertTests(unittest.TestCase):
         with self.assertRaises(InstallSupportError) as ctx:
             insert_daily_route(":80 {\n\trespond ok\n}\n")
         self.assertIn("route {", str(ctx.exception))
+
+    def test_comment_mentioning_the_port_does_not_block_insertion(self):
+        """OB-6 — 주석에 `127.0.0.1:8789` 문자열만 있어도 삽입을 건너뛰면 라우팅이 없다."""
+        text = "# 예전에 127.0.0.1:8789 를 쓰던 흔적\n" + CADDY
+        merged, changed = insert_daily_route(text)
+        self.assertTrue(changed)
+        self.assertIn("@jhq_v3_daily", merged)
+
+    def test_existing_matcher_is_idempotent(self):
+        text = CADDY.replace("route {", "route {\n\t@jhq_v3_daily path /api/daily")
+        merged, changed = insert_daily_route(text)
+        self.assertFalse(changed)
+        self.assertEqual(merged, text)
 
     def test_other_indentation_is_followed(self):
         merged, _ = insert_daily_route("    route {\n    }\n")

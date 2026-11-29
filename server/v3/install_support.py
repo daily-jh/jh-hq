@@ -59,6 +59,7 @@ UPGRADE_KEY_PREFIX = "JHQ_KEY_"
 UPGRADE_LEGACY_NAME = "LEGACY_API_KEY"
 
 CADDY_MARKER = "127.0.0.1:8789"
+CADDY_MARKER_NAME = "@jhq_v3_daily"
 CADDY_BLOCK = """\
 # 일상업무 보고창(V3) — server/install-v3-daily.sh 가 추가(원본은 /var/backups/jhq-v3).
 # 보고창 경로만 V3로 보내고, 매칭되지 않는 요청은 아래 기존 규칙으로 그대로 흐른다.
@@ -227,6 +228,28 @@ def collect_role_keys(
     return roles, sorted(generated_actors), new_values
 
 
+def generated_actors_in_env(text: str) -> List[str]:
+    """기존 env 에서 **새로 생성된 키**로 표시된 계정을 찾는다.
+
+    이 스크립트는 새로 만든 역할 키 줄 위에 `(새로 생성)` 주석을 남긴다. 그 표시가 있는 키는
+    '그 사람이 실제로 쓰는 키'라는 증거가 아니므로, 재실행 때도 active 로 올리지 않는다.
+    """
+    found: List[str] = []
+    previous = ""
+    for raw in str(text or "").splitlines():
+        line = raw.strip()
+        if line.startswith("#"):
+            previous = line
+            continue
+        if line.startswith("JHQ_V3_ROLE_KEY_") and "=" in line:
+            name = line.split("=", 1)[0]
+            actor = name[len("JHQ_V3_ROLE_KEY_"):].strip().lower()
+            if "새로 생성" in previous and actor and actor not in found:
+                found.append(actor)
+        previous = line
+    return found
+
+
 def collect_legacy(
     existing: Mapping[str, str],
     upgrade: Mapping[str, str],
@@ -286,7 +309,8 @@ def write_private_file(path: Any, text: str) -> None:
 def insert_daily_route(caddy_text: str) -> Tuple[str, bool]:
     """`route {` 블록 맨 앞에 보고창 라우팅을 넣는다(이미 있으면 그대로)."""
     text = str(caddy_text or "")
-    if CADDY_MARKER in text:
+    # 멱등 판정은 matcher 이름으로 한다 — 주석에 IP 문자열만 있어도 삽입을 건너뛰면 라우팅이 없다.
+    if CADDY_MARKER_NAME in text:
         return text, False
     lines = text.splitlines()
     indent = ""
@@ -402,6 +426,11 @@ def _cmd_env_merge(args: argparse.Namespace) -> int:
     report["generated"] = [
         {"actor": actor, "length": len(new_values[actor])} for actor in generated_actors
     ]
+    # 지난 실행에서 새로 만들어 env 에 남아 있는 키도 '검증 전'으로 계속 취급한다.
+    carried = [actor for actor in generated_actors_in_env(existing_text)
+               if actor in roles and actor not in generated_actors]
+    report["unverified"] = sorted(set(generated_actors) | set(carried))
+    report["carried_generated"] = carried
     report["existing_present"] = sorted(existing)
     report["upgrade_env_found"] = bool(upgrade_text)
 
@@ -426,6 +455,13 @@ def _cmd_caddy_insert(args: argparse.Namespace) -> int:
     if not text:
         raise InstallSupportError("Caddy 라우팅 파일이 없습니다: %s" % args.file)
     merged, changed = insert_daily_route(text)
+    manual = (not changed) and (CADDY_MARKER_NAME not in text) and (CADDY_MARKER in text)
+    if manual:
+        print(json.dumps({"changed": False, "manual_route": True,
+                          "path": args.out or args.file,
+                          "message": "8789 라우팅이 이미 있으나 이 스크립트의 블록이 아닙니다 — 수동 확인"},
+                         ensure_ascii=False))
+        return 0
     if changed and not args.dry_run:
         target = Path(args.out or args.file)
         if args.private:

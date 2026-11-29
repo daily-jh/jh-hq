@@ -48,6 +48,11 @@ PRIMARY_ACCOUNTS: Tuple[str, ...] = ("jihun", "pickle1", "pickle2", "gpt", "noti
 # 키가 있어도 기본 등록 대상이 아닌 계정(읽기 전용 참고용). 필요하면 --include-extra.
 EXTRA_ACCOUNTS: Tuple[str, ...] = ("claude",)
 
+# 설치 스크립트가 **새로 만든(검증되지 않은) 키**로는 원칙적으로 active 로 올리지 않는다.
+# 예외는 대표 승인 범위의 보고 주체 세 계정뿐이다(이 셋이 없으면 보고창에 쓸 사람이 없다).
+# 그 밖의 계정(gpt·notion·gemini 등)은 기존 env(:8788 upgrade.env 등)에 실제로 있던 키일 때만 등록한다.
+APPROVED_GENERATED_ACCOUNTS: Tuple[str, ...] = ("jihun", "pickle1", "pickle2")
+
 ACCOUNT_TITLES: Dict[str, str] = {
     "jihun": "대표",
     "pickle1": "피클1 과장",
@@ -316,9 +321,17 @@ def bootstrap(
     force: bool = False,
     min_length: int = MIN_KEY_LENGTH,
     actor: str = "bootstrap",
+    unverified: Sequence[str] = (),
 ) -> Dict[str, Any]:
-    """검증을 통과한 계정만 `active` 로 등록/동기화한다(멱등)."""
+    """검증을 통과한 계정만 `active` 로 등록/동기화한다(멱등).
+
+    `unverified`: 설치 스크립트가 **새로 만든** 키를 쓰는 계정. 이 키는 '그 사람이 실제로
+    그 키를 쓴다는 증거'가 아니므로 active 로 올리지 않는다(`skipped_unverified_key`).
+    단, `APPROVED_GENERATED_ACCOUNTS`(대표 승인 범위: jihun·pickle1·pickle2)는 예외로
+    등록하되 결과에 `generated_key=True` 로 표시한다.
+    """
     validate(evidence, legacy=legacy, min_length=min_length)
+    unverified_set = {str(a) for a in (unverified or ())}
     report: Dict[str, Any] = {
         "dry_run": bool(dry_run),
         "found": [evidence[a].as_public_dict() for a in sorted(evidence)],
@@ -326,12 +339,31 @@ def bootstrap(
         "activated": 0,
         "kept": 0,
         "left_operator_state": 0,
+        "skipped_unverified": 0,
         "missing": sorted(set(PRIMARY_ACCOUNTS) - set(evidence)),
     }
     now = db.utc_iso()
     for account in sorted(evidence):
         item = evidence[account]
         previous = _current_state(conn, account)
+        generated = account in unverified_set
+        if (generated and account not in APPROVED_GENERATED_ACCOUNTS
+                and previous != STATE_ACTIVE):
+            # 이미 검증돼 active 인 계정은 새 키 표시만으로 내리지 않는다(운영 상태 보존).
+            # 새로 만든 키는 그 사람이 실제로 쓰는 키라는 증거가 아니다 — 등록하지 않는다.
+            entry = {
+                "account_id": account,
+                "outcome": "skipped_unverified_key",
+                "previous_state": previous,
+                "state": previous,
+                "key_source": item.source,
+                "key_origin": item.origin,
+                "title": ACCOUNT_TITLES.get(account, account),
+                "generated_key": True,
+            }
+            report["accounts"].append(entry)
+            report["skipped_unverified"] += 1
+            continue
         if previous in _OPERATOR_STATES and not force:
             outcome = "left_%s" % previous
             report["left_operator_state"] += 1
@@ -358,6 +390,7 @@ def bootstrap(
             "key_source": item.source,
             "key_origin": item.origin,
             "title": ACCOUNT_TITLES.get(account, account),
+            "generated_key": bool(generated),
         }
         report["accounts"].append(entry)
         if dry_run or outcome.startswith("left_") or outcome == "kept_active":
@@ -412,6 +445,7 @@ def bootstrap_from_env(
     dry_run: bool = False,
     force: bool = False,
     min_length: int = MIN_KEY_LENGTH,
+    unverified: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """환경·env 파일에서 증거를 모아 검증·등록을 한 번에 한다."""
     if not dry_run:
@@ -419,7 +453,7 @@ def bootstrap_from_env(
     evidence, warnings = collect_evidence(environ=environ, env_files=env_files, accounts=accounts)
     legacy = legacy_key_from(environ=environ, env_files=env_files)
     report = bootstrap(conn, evidence, legacy=legacy, dry_run=dry_run, force=force,
-                       min_length=min_length)
+                       min_length=min_length, unverified=unverified)
     report["warnings"] = warnings
     report["legacy_configured"] = legacy is not None
     return report
@@ -467,6 +501,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--include-extra", action="store_true",
                         help="기본 대상 외 계정(예: claude)의 키도 있으면 등록한다")
     parser.add_argument("--min-key-length", type=int, default=MIN_KEY_LENGTH)
+    parser.add_argument("--unverified", default="",
+                        help="설치 스크립트가 새로 만든 키를 쓰는 계정(쉼표 구분) — active 로 올리지 않는다")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     accounts = list(PRIMARY_ACCOUNTS) + (list(EXTRA_ACCOUNTS) if args.include_extra else [])
@@ -480,6 +516,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             dry_run=args.dry_run,
             force=args.force,
             min_length=int(args.min_key_length),
+            unverified=[a.strip() for a in (args.unverified or "").split(",") if a.strip()],
         )
     except BootstrapError as exc:
         if args.json:
@@ -516,6 +553,10 @@ def _print_report(report: Mapping[str, Any]) -> None:
             entry["previous_state"] or "없음", entry["state"]))
     if report.get("missing"):
         print("키 증거 없음(등록하지 않음): %s" % ", ".join(report["missing"]))
+    skipped = [a["account_id"] for a in report.get("accounts", [])
+               if a.get("outcome") == "skipped_unverified_key"]
+    if skipped:
+        print("새로 만든 키라 active 하지 않음(검증 전): %s" % ", ".join(skipped))
     for warning in report.get("warnings", []):
         print("WARN %s" % warning)
     print("활성화 %d · 유지 %d · 운영자 상태 보존 %d" % (

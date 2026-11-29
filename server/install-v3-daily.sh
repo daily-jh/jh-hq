@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# JH-HQ V3 일상업무 보고창(`daily`) — 안전 설치·갱신 스크립트
+# JH-HQ V3 일상업무 보고창(`daily`) — 안전 설치·갱신·복구 스크립트
 #
 #   sudo bash server/install-v3-daily.sh                  # 검수 태그(v3-daily-install-20261129) 커밋 설치
 #   sudo bash server/install-v3-daily.sh --ref <SHA>      # 특정 커밋으로 고정
@@ -7,31 +7,33 @@
 #   sudo bash server/install-v3-daily.sh --no-caddy       # Caddy 라우팅은 건드리지 않는다(공개 검증도 생략)
 #   sudo bash server/install-v3-daily.sh --no-tests       # 서버 내 pytest 생략(문법·import 검사는 유지)
 #   sudo bash server/install-v3-daily.sh --local-only     # public 헬스체크 생략(권장하지 않음)
-#   sudo bash server/install-v3-daily.sh --rollback       # 직전 설치본·Caddy 원본으로 되돌린다
+#   sudo bash server/install-v3-daily.sh --rollback       # 직전 설치 전 상태로 전부 되돌린다(git 저장소 불필요)
 #   sudo bash server/install-v3-daily.sh --sandbox <DIR>  # root·systemd 없이 임시 디렉터리 모의 설치(테스트용)
 #
-# 무엇을 하는가 (GPT #291 정적 검수 지적 전부 반영)
-#   1. 계정 초기화: 새 SQLite 에 `account_access` 가 비어 피클1·피클2·GPT 가 candidate→403 이 되던
-#      문제를 `python3 -m v3.bootstrap_accounts` 로 해소한다. **실제 역할 키가 env 에 있는 계정만**
-#      active 로 등록하고(일괄 위조 금지), 키 중복·legacy 공용키 동일값이면 아무것도 쓰지 않고 중단한다.
-#   2. env: `/etc/jhq/v3.env` 가 이미 있으면 **덮어쓰지 않고 기존 값을 보존**한다. 없는 변수만 보충하고,
-#      역할 키는 (a) 기존 v3.env → (b) 기존 :8788 `/etc/jhq/upgrade.env` 의 `JHQ_KEY_*` → (c) 새로 생성
-#      순으로 확보한다. 새로 만든 키만 `/etc/jhq/v3.keys.generated`(600)에 적고 **화면·로그에는 값을 쓰지 않는다.**
-#   3. 코드: 검수 커밋을 `git archive` 로 임시 디렉터리에 풀어 문법·import(가능하면 pytest)를 통과한 뒤
-#      `/opt/jhq-v3/v3.new` → 기존 코드는 `/var/backups/jhq-v3/` 로 백업 → 원자적 교체. 실패하면 되돌린다.
-#   4. 서비스: 비특권 시스템 유저 `jhqv3`(없으면 `useradd --system --no-create-home`)로 `jhq-v3.service`
-#      실행. `/opt/jhq-v3` 750, `/var/lib/jhq/staging` 750, `/etc/jhq/v3.env` 600, 모두 jhqv3 그룹.
-#      `systemctl enable` + `systemctl restart` — 이미 돌던 프로세스도 반드시 새 코드로 재시작한다.
-#   5. Caddy: `/etc/caddy/jhq-routes.caddy` 를 백업한 뒤 보고창 경로(`/api/daily/*`, `/api/rooms/daily/*`)만
-#      `127.0.0.1:8789` 로 보내는 블록을 멱등 삽입한다. `caddy validate` 실패 → 원본 즉시 복원 후 종료.
-#   6. 검증: `python3 -m v3.install_checks` 로 local/public/기존 경로를 실제 HTTP 코드로 확인한다.
-#      대표·피클1·피클2 GET/POST, 금지 권한(403·401), CORS, 기존 :8787/:8788 회귀까지 하나라도 어긋나면
-#      Caddy 원본 복원 + `systemctl reload caddy` + 코드 롤백 후 non-zero 종료.
+# 무엇을 하는가 (GPT #291 · #297 · #298 피클2 QA 반려 항목 전부 반영)
+#   1. 코드: 검수 태그(없으면 이 스크립트를 마지막으로 바꾼 커밋)를 `git archive` 로 임시 디렉터리에 풀어
+#      문법·import(가능하면 pytest)를 통과한 뒤 `/opt/jhq-v3.new` → 원자적 교체. 얕은 클론에서 고정 커밋을
+#      확인할 수 없으면 **중단**하고 `--ref` 를 요구한다(미검수 main 최신 설치 방지).
+#   2. 백업: 바꾸기 전 상태를 통째로 남긴다 — 코드·`/etc/jhq/v3.env`·systemd 유닛·staging DB·Caddy.
+#      `/var/backups/jhq-v3/install-<시각>/` + `last-good`(성공 확정 시점에 갱신), 최근 5개 보관.
+#   3. 계정: 새 SQLite 가 `candidate` 라 피클1·피클2가 403 이 되던 문제를 초기화로 해소하되,
+#      **실제 역할 키가 확인된 계정만** active. 설치가 새로 만든 키뿐인 gpt·notion·gemini 는 올리지 않는다
+#      (대표 승인 범위 jihun·pickle1·pickle2 만 예외, 결과에 표시). 키 중복·legacy 동일값이면 중단.
+#   4. env: `/etc/jhq/v3.env` 가 있으면 덮어쓰지 않는다. 없는 변수만 보충하고, 역할 키는 기존 v3.env →
+#      기존 :8788 `/etc/jhq/upgrade.env`(`JHQ_KEY_*`·`JHQ_KEYS`) → 생성 순. 새 키는 `/etc/jhq/v3.keys.generated`(600).
+#   5. 서비스: 비특권 `jhqv3`(홈 없음)로 `jhq-v3.service`. `/opt/jhq-v3` 750, staging 750, v3.env 600.
+#      `systemctl enable` + `restart`. 이 스크립트가 관리하지 않는 `/opt/jhq-v3` 파일은 지우지 않고 살린다.
+#   6. Caddy: 스니펫을 백업한 뒤 보고창 경로만 `127.0.0.1:8789` 로 보내는 블록을 멱등 삽입(문자열 치환 아님).
+#      시작 전 `caddy validate` 로 기존 설정도 확인, 삽입 후 실패하면 원본 복원.
+#   7. 검증: `v3.install_checks` 로 local/public/기존 경로를 실제 HTTP 코드로 확인한다. 대표·피클1·피클2
+#      GET/POST, 금지 권한(403·401), CORS, 기존 :8787/:8788 회귀까지 하나라도 어긋나면 자동 롤백 후 non-zero.
+#   8. 롤백 순서: **Caddy 복원·reload → 코드 복원 → 유닛 복원 → env 복원 → DB 복원(‑wal/‑shm 포함)
+#      → daemon-reload → restart jhq-v3.** 첫 설치 실패면 새로 만든 유닛은 disable 후 삭제하고 코드도 지운다.
 #
 # 건드리지 않는 것
-#   · 기존 `:8787`(office-api)·`:8788`(jhq-upgrade)·`:8765`(토스)·Tailscale 설정. `/etc/jhq/upgrade.env` 는 **읽기만** 한다.
+#   · 기존 `:8787`(office-api)·`:8788`(jhq-upgrade)·`:8765`(토스)·Tailscale 설정. `/etc/jhq/upgrade.env` 는 읽기만.
 #   · 운영 JSON/artifacts(`/var/lib/jhq/` 직하). V3 DB 는 `/var/lib/jhq/staging/` 에만 만든다.
-#   · `v3/office-motion` 등 보류 중인 V3 이미지·모션 작업(#274). 이 스크립트는 `main` 의 `server/v3` 만 설치한다.
+#   · 보류 중인 V3 이미지·모션(`v3/office-motion`, #274). 이 스크립트는 `main` 의 `server/v3` 만 설치한다.
 #
 # 비밀값
 #   · `umask 077`. 키 값은 화면·저널·커밋에 쓰지 않는다. 생성 키는 파일 경로만 안내한다.
@@ -39,18 +41,18 @@
 # 문서: docs/v3-daily-install.md (설치·키 처리·되돌리기·건드리지 않는 것)
 #
 # 되돌리기
-#   · 자동: 위 검증 실패 시 스크립트가 스스로 되돌린다.
-#   · 테스트 전용: `JHQ_V3_INSTALL_SELFTEST_FAILURE=1` 이면 검증을 일부러 실패로 처리해
-#     자동 롤백 경로를 확인한다(운영에서는 설정하지 않는다).
-#   · 수동: `sudo bash server/install-v3-daily.sh --rollback`
-#   · 백업 위치: /var/backups/jhq-v3/ (code-<시각>/, caddy-<시각>.caddy, v3.env-<시각>, last-good)
+#   · 자동: 검증 실패 시 스크립트가 위 순서로 스스로 되돌린다.
+#   · 수동: `sudo bash /opt/jhq-v3/install-v3-daily.sh --rollback`  (git 저장소가 아니어도 동작)
+#   · 백업: /var/backups/jhq-v3/install-<시각>/{code/,v3.env,unit.service,v3.sqlite3,caddy.caddy} · last-good
+#   · 테스트 전용: `JHQ_V3_INSTALL_SELFTEST_FAILURE=1`(검증 강제 실패 + DB 복원 확인 표식),
+#     `JHQ_V3_ORDER_LOG=<파일>`(복원·재시작 순서 기록), `JHQ_V3_SANDBOX_CADDY=1`(샌드박스에서 Caddy 모의)
 
 set -euo pipefail
 umask 077
 
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." 2>/dev/null && pwd || echo "$SCRIPT_DIR")"
 
 # ── 경로·이름 (테스트에서는 환경변수로 바꾼다) ─────────────────────────────
 INSTALL_DIR="${JHQ_V3_INSTALL_DIR:-/opt/jhq-v3}"
@@ -72,43 +74,82 @@ LOCAL_BASE="${JHQ_V3_LOCAL_BASE:-http://127.0.0.1:8789}"
 UPGRADE_BASE="${JHQ_V3_UPGRADE_BASE:-http://127.0.0.1:8788}"
 OFFICE_BASE="${JHQ_V3_OFFICE_BASE:-http://127.0.0.1:8787}"
 PYTHON="${JHQ_V3_PYTHON:-}"
+DEFAULT_TAG="${JHQ_V3_DEFAULT_TAG:-v3-daily-install-20261129}"
 
 REF=""
-DEFAULT_TAG="${JHQ_V3_DEFAULT_TAG:-v3-daily-install-20261129}"
 DRY=0
 DO_CADDY=1
 DO_TESTS=1
 LOCAL_ONLY=0
 MODE="install"
 SANDBOX=""
+BACKUP_STAMP_OPT=""
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARN %s\n' "$*" >&2; }
 die() { printf 'ERROR %s\n' "$*" >&2; exit 1; }
 mask() { sed -E 's/[A-Za-z0-9_-]{24,}/***/g'; }
 
+# 복구·재시작 순서를 테스트에서 확인할 수 있게 남긴다(운영에서는 JHQ_V3_ORDER_LOG 가 없으면 아무것도 쓰지 않는다).
+step() {
+  if [ -n "${JHQ_V3_ORDER_LOG:-}" ]; then printf '%s\n' "$*" >> "$JHQ_V3_ORDER_LOG"; fi
+}
+
+# systemctl 래퍼 — 샌드박스·테스트에서는 기록만 하고 실제로 부르지 않는다.
+ctl() {
+  step "systemctl $*"
+  if [ -n "$SANDBOX" ] || [ -n "${JHQ_V3_SYSTEMCTL_DRYRUN:-}" ]; then return 0; fi
+  systemctl "$@"
+}
+
+caddy_validate() {
+  step "caddy validate"
+  if [ -n "${JHQ_V3_SYSTEMCTL_DRYRUN:-}" ]; then return 0; fi
+  caddy validate --config "$1" >/dev/null 2>&1
+}
+
 usage() {
-  sed -n '2,40p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'
+  local line
+  while IFS= read -r line; do
+    case "$line" in
+      "set -euo pipefail") break ;;
+      '#!'*) continue ;;
+      '#'*) printf '%s\n' "${line#'#' }" ;;
+    esac
+  done < "$SCRIPT_PATH"
   exit 0
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --ref) REF="${2:-}"; shift 2 ;;
+    --ref)
+      [ $# -ge 2 ] || die "--ref 뒤에 커밋(SHA·태그)을 지정하세요: --ref <SHA>"
+      REF="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --no-caddy) DO_CADDY=0; shift ;;
     --no-tests) DO_TESTS=0; shift ;;
     --local-only) LOCAL_ONLY=1; shift ;;
     --rollback) MODE="rollback"; shift ;;
-    --sandbox) SANDBOX="${2:-}"; shift 2 ;;
-    --public-base) PUBLIC_BASE="${2:-}"; shift 2 ;;
+    --sandbox)
+      [ $# -ge 2 ] || die "--sandbox 뒤에 디렉터리를 지정하세요: --sandbox <DIR>"
+      SANDBOX="$2"; shift 2 ;;
+    --public-base)
+      [ $# -ge 2 ] || die "--public-base 뒤에 주소를 지정하세요"
+      PUBLIC_BASE="$2"; shift 2 ;;
+    --stamp)
+      [ $# -ge 2 ] || die "--stamp 뒤에 백업 시각을 지정하세요"
+      BACKUP_STAMP_OPT="$2"; shift 2 ;;
     -h|--help) usage ;;
     *) die "알 수 없는 옵션: $1 (--help 참고)" ;;
   esac
 done
 
 if [ -n "$SANDBOX" ]; then
-  SANDBOX="$(cd "$SANDBOX" 2>/dev/null && pwd || (mkdir -p "$SANDBOX" && cd "$SANDBOX" && pwd))"
+  if [ -d "$SANDBOX" ]; then
+    SANDBOX="$(cd "$SANDBOX" && pwd)"
+  else
+    mkdir -p "$SANDBOX" && SANDBOX="$(cd "$SANDBOX" && pwd)" || die "샌드박스 디렉터리를 만들 수 없습니다: $SANDBOX"
+  fi
   INSTALL_DIR="$SANDBOX/opt/jhq-v3"
   ENV_DIR="$SANDBOX/etc/jhq"
   ENV_FILE="$ENV_DIR/v3.env"
@@ -120,15 +161,17 @@ if [ -n "$SANDBOX" ]; then
   BACKUP_DIR="$SANDBOX/var/backups/jhq-v3"
   CADDY_SNIPPET="$SANDBOX/caddy/jhq-routes.caddy"
   CADDYFILE="$SANDBOX/caddy/Caddyfile"
-  DO_CADDY=0
+  # 기본은 Caddy 를 건드리지 않는다. 순서·복원 테스트는 JHQ_V3_SANDBOX_CADDY=1 로 켠다.
+  if [ -n "${JHQ_V3_SANDBOX_CADDY:-}" ]; then DO_CADDY=1; else DO_CADDY=0; fi
   LOCAL_ONLY=1
   DO_TESTS=0  # 모의 설치가 자체 테스트를 다시 돌리면 재귀가 된다
+  JHQ_V3_SYSTEMCTL_DRYRUN="1"
+  export JHQ_V3_SYSTEMCTL_DRYRUN
   say "샌드박스 모드: $SANDBOX (root·systemd·caddy·useradd 를 쓰지 않는다)"
 fi
 
 WORK_DIR=""
 SERVER_PID=""
-COMMITTED=0
 
 cleanup() {
   if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
@@ -141,18 +184,155 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [ -z "$PYTHON" ]; then
+  if [ -x /usr/bin/python3 ]; then PYTHON=/usr/bin/python3; else PYTHON="$(command -v python3 || true)"; fi
+fi
+
+# ── 백업·롤백 (정의는 git 검사보다 먼저 — `--rollback` 은 git 저장소 없이도 돌아야 한다) ──
+BACKUP_STAMP=""
+BACKUP_PATH=""
+
+take_backup() {
+  # 바꾸기 **전** 상태를 통째로 남긴다: 코드·env·유닛·DB·Caddy.
+  BACKUP_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+  BACKUP_PATH="$BACKUP_DIR/install-$BACKUP_STAMP"
+  mkdir -p "$BACKUP_PATH" || die "백업 디렉터리를 만들 수 없습니다: $BACKUP_PATH"
+  # 빈 디렉터리는 '기존 설치'가 아니다(첫 설치 실패 때 롤백이 빈 코드를 되살리지 않게).
+  if [ -d "$INSTALL_DIR" ] && [ -n "$(ls -A "$INSTALL_DIR" 2>/dev/null)" ]; then
+    cp -a "$INSTALL_DIR" "$BACKUP_PATH/code" || die "기존 코드 백업 실패(디스크·권한 확인): $INSTALL_DIR"
+    step "backup:code"
+  fi
+  if [ -f "$ENV_FILE" ]; then
+    cp -a "$ENV_FILE" "$BACKUP_PATH/v3.env" || die "기존 env 백업 실패: $ENV_FILE"
+    step "backup:env"
+  fi
+  if [ -f "$UNIT_FILE" ]; then
+    cp -a "$UNIT_FILE" "$BACKUP_PATH/unit.service" || die "기존 systemd 유닛 백업 실패: $UNIT_FILE"
+    step "backup:unit"
+  fi
+  if [ -f "$CADDY_SNIPPET" ]; then
+    cp -a "$CADDY_SNIPPET" "$BACKUP_PATH/caddy.caddy" || die "기존 Caddy 라우팅 백업 실패: $CADDY_SNIPPET"
+    step "backup:caddy"
+  fi
+  if [ -f "$DB_PATH" ]; then
+    if "$PYTHON" "$REPO_DIR/server/v3/db_snapshot.py" "$DB_PATH" "$BACKUP_PATH/v3.sqlite3"; then
+      step "backup:db"
+    else
+      rm -f "$BACKUP_PATH/v3.sqlite3"
+      warn "DB 스냅샷 실패 — 이번 설치는 DB를 되돌릴 수 없습니다(서비스는 그대로 둔다)"
+    fi
+  fi
+  {
+    echo "backup_stamp=$BACKUP_STAMP"
+    echo "created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "install_dir=$INSTALL_DIR"
+    echo "env_file=$ENV_FILE"
+    echo "unit_file=$UNIT_FILE"
+    echo "db_path=$DB_PATH"
+    echo "caddy_snippet=$CADDY_SNIPPET"
+  } > "$BACKUP_PATH/BACKUP.txt"
+}
+
+# 롤백: Caddy 복원·reload → 코드 → 유닛 → env → DB → daemon-reload → restart
+rollback() {
+  local reason="${1:-검증 실패}"
+  warn "롤백: $reason"
+  local bk="$BACKUP_PATH"
+  if [ -z "$bk" ] || [ ! -d "$bk" ]; then
+    warn "롤백 기준 백업이 없습니다 — 자동 복원할 수 없습니다. 수동 확인이 필요합니다."
+    return 1
+  fi
+
+  # 1) 공개 경로(Caddy)부터 되돌리고 reload — 사이트가 반쯤 설치된 서비스를 보지 않게.
+  if [ -f "$bk/caddy.caddy" ]; then
+    if cp -a "$bk/caddy.caddy" "$CADDY_SNIPPET"; then
+      step "restore:caddy"
+      ctl reload caddy || warn "caddy reload 실패 — 수동 확인 필요"
+    else
+      warn "Caddy 라우팅 복원 실패 — 수동 확인 필요"
+    fi
+  fi
+
+  # 2) 서비스 정지 후 파일 복원 (DB 파일을 갈아끼우기 전에 프로세스를 멈춘다).
+  ctl stop "$SERVICE" >/dev/null 2>&1 || true
+
+  # 2-1) 코드
+  rm -rf "$INSTALL_DIR.new" "$INSTALL_DIR.rollback"
+  if [ -d "$bk/code" ]; then
+    if [ -d "$INSTALL_DIR" ]; then mv "$INSTALL_DIR" "$INSTALL_DIR.rollback"; fi
+    if cp -a "$bk/code" "$INSTALL_DIR"; then
+      rm -rf "$INSTALL_DIR.rollback"; step "restore:code"
+    else
+      warn "코드 복원 실패 — 이전 코드: $bk/code"
+      [ -d "$INSTALL_DIR.rollback" ] && [ ! -d "$INSTALL_DIR" ] && mv "$INSTALL_DIR.rollback" "$INSTALL_DIR"
+    fi
+  elif [ -d "$INSTALL_DIR" ]; then
+    # 설치 전에 없던 코드 — 지운다. 이 스크립트를 그 디렉터리에서 실행 중이면 파일이 잠겨
+    # 삭제가 실패할 수 있으므로, 그때는 이름을 바꿔 설치 경로에서만 치운다(서비스는 뜨지 않는다).
+    if rm -rf "$INSTALL_DIR" 2>/dev/null; then
+      step "restore:code(원래 없음 → 삭제)"
+    else
+      mv "$INSTALL_DIR" "$INSTALL_DIR.rollback-$BACKUP_STAMP" \
+        && step "restore:code(원래 없음 → 옮김)" \
+        && warn "코드 디렉터리를 $INSTALL_DIR.rollback-$BACKUP_STAMP 로 옮겼습니다(실행 중인 스크립트 때문에 삭제 불가)"
+      warn "설치본이 정리되어 이 스크립트 사본이 사라졌습니다 — 이후 복구는 저장소의 server/install-v3-daily.sh 로 하세요."
+    fi
+  fi
+
+  # 2-2) systemd 유닛 — 이번 실행에서 새로 만든 유닛이면 disable 하고 지운다(부팅 실패 방지).
+  if [ -f "$bk/unit.service" ]; then
+    if cp -a "$bk/unit.service" "$UNIT_FILE"; then step "restore:unit"; else warn "유닛 복원 실패"; fi
+  elif [ -f "$UNIT_FILE" ]; then
+    ctl disable "$SERVICE" >/dev/null 2>&1 || true
+    rm -f "$UNIT_FILE" && step "restore:unit(원래 없음 → disable·삭제)"
+  fi
+
+  # 2-3) env
+  if [ -f "$bk/v3.env" ]; then
+    if cp -a "$bk/v3.env" "$ENV_FILE"; then step "restore:env"; else warn "env 복원 실패"; fi
+  fi
+
+  # 2-4) staging DB — ‑wal/‑shm 까지 지우고 스냅샷으로 되돌린다(계정 상태 포함).
+  rm -f "$DB_PATH-wal" "$DB_PATH-shm"
+  if [ -f "$bk/v3.sqlite3" ]; then
+    if cp -a "$bk/v3.sqlite3" "$DB_PATH"; then step "restore:db"; else warn "DB 복원 실패"; fi
+  elif [ -f "$DB_PATH" ]; then
+    rm -f "$DB_PATH" && step "restore:db(원래 없음 → 삭제)"
+  fi
+
+  # 3) **복원이 모두 끝난 뒤에만** 데몬 재적재 → 서비스 재시작.
+  ctl daemon-reload
+  if [ -f "$UNIT_FILE" ] && [ -d "$INSTALL_DIR" ]; then
+    ctl restart "$SERVICE" || warn "서비스 재시작 실패 — 수동 확인 필요"
+  else
+    ctl disable "$SERVICE" >/dev/null 2>&1 || true
+  fi
+  warn "롤백 완료 — Caddy·코드·유닛·env·DB 를 모두 되돌린 뒤 서비스를 다시 올렸습니다."
+  warn "백업: $bk · 원인 로그: journalctl -u $SERVICE -n 80 --no-pager"
+}
+
+fail_step() { rollback "$1"; exit 1; }
+
+# ── 수동 롤백 모드 (git 저장소·사전확인 불필요) ───────────
+if [ "$MODE" = "rollback" ]; then
+  [ -f "$BACKUP_DIR/last-good" ] || die "직전 설치 기록이 없습니다: $BACKUP_DIR/last-good"
+  BACKUP_STAMP="$([ -n "$BACKUP_STAMP_OPT" ] && echo "$BACKUP_STAMP_OPT" || cat "$BACKUP_DIR/last-good")"
+  BACKUP_PATH="$BACKUP_DIR/install-$BACKUP_STAMP"
+  [ -d "$BACKUP_PATH" ] || die "설치 백업이 없습니다: $BACKUP_PATH"
+  rollback "수동 롤백 요청(--rollback, 기준 $BACKUP_STAMP)" || die "롤백 실패"
+  exit 0
+fi
+
 # ── 사전 확인 ──────────────────────────────────────────────
 if [ "$DRY" -eq 0 ] && [ -z "$SANDBOX" ] && [ "$(id -u)" -ne 0 ]; then
   die "root 로 실행해야 합니다: sudo bash server/install-v3-daily.sh"
 fi
 command -v git >/dev/null || die "git 이 필요합니다"
-if [ -z "$PYTHON" ]; then
-  if [ -x /usr/bin/python3 ]; then PYTHON=/usr/bin/python3; else PYTHON="$(command -v python3 || true)"; fi
-fi
 [ -n "$PYTHON" ] && [ -x "$PYTHON" ] || die "python3 를 찾을 수 없습니다(JHQ_V3_PYTHON 로 지정 가능)"
 
 cd "$REPO_DIR"
-git rev-parse --git-dir >/dev/null 2>&1 || die "저장소에서 실행해야 합니다: $REPO_DIR"
+git rev-parse --git-dir >/dev/null 2>&1 \
+  || die "저장소에서 실행해야 합니다: $REPO_DIR (롤백은 --rollback 으로 설치본 디렉터리에서 실행하세요)"
 
 REF_LABEL=""
 RESOLVED_SHA=""
@@ -170,7 +350,7 @@ resolve_ref() {
     RESOLVED_SHA="$(git rev-parse "refs/tags/$DEFAULT_TAG^{commit}")"
     return
   fi
-  # 얕은 클론 등에 태그가 없으면 한 번만 받아 본다(실패해도 다음 단계로).
+  # 태그가 없으면 한 번만 받아 본다(얕은 클론 대비).
   if git fetch --quiet --depth 1 origin \
       "refs/tags/$DEFAULT_TAG:refs/tags/$DEFAULT_TAG" >/dev/null 2>&1; then
     REF_LABEL="검수 태그 $DEFAULT_TAG(방금 받음)"
@@ -178,6 +358,10 @@ resolve_ref() {
     return
   fi
   # 기본값 ②(태그가 없을 때): 이 스크립트를 마지막으로 바꾼 커밋.
+  # 얕은 클론에서는 이 값이 HEAD 와 같아져 '고정'이 무력화되므로 중단하고 --ref 를 요구한다.
+  if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
+    die "얕은 클론이라 검수 커밋(태그 $DEFAULT_TAG)을 확인할 수 없습니다. 전체 클론을 쓰거나 --ref <SHA> 로 고정하세요."
+  fi
   local pinned
   pinned="$(git log -1 --format=%H -- server/install-v3-daily.sh 2>/dev/null || true)"
   if [ -n "$pinned" ]; then
@@ -192,21 +376,11 @@ resolve_ref() {
 resolve_ref
 SHA="$RESOLVED_SHA"
 [ -n "$SHA" ] || die "설치 커밋을 정하지 못했습니다"
-REF_INPUT="$REF_LABEL"
 SHORT_SHA="$(git rev-parse --short "$SHA")"
 HEAD_SHA="$(git rev-parse HEAD)"
+REF_INPUT="$REF_LABEL"
 
-say "JH-HQ V3 일상업무 보고창 설치"
-say "  저장소   : $REPO_DIR"
-say "  고정 커밋: $SHA ($REF_INPUT)"
-say "  설치 위치: $INSTALL_DIR  ·  서비스: $SERVICE  ·  DB: $DB_PATH"
-say "  env      : $ENV_FILE (기존 값 보존)  ·  백업: $BACKUP_DIR"
-if [ "$HEAD_SHA" != "$SHA" ]; then
-  warn "현재 체크아웃($HEAD_SHA)과 설치 커밋($SHA)이 다릅니다 — 설치 커밋 기준으로만 진행합니다."
-fi
-
-# Caddy 사전 확인 — 코드를 바꾸기 **전에** 막을 수 있는 문제는 여기서 막는다(중간에 멈춰
-# 코드만 새로 깔리고 라우팅이 없는 상태를 만들지 않는다).
+# Caddy 사전 확인 — 코드를 바꾸기 **전에** 막을 수 있는 문제는 여기서 막는다.
 caddy_preflight_problem() {
   if [ ! -f "$CADDY_SNIPPET" ]; then
     echo "Caddy 라우팅 파일이 없습니다: $CADDY_SNIPPET (기존 :8787/:8788 라우팅을 먼저 확인하세요)"; return 1
@@ -220,10 +394,10 @@ caddy_preflight_problem() {
   if ! grep -q 'jhq-routes.caddy' "$CADDYFILE"; then
     echo "$CADDYFILE 에 'import /etc/caddy/jhq-routes.caddy' 가 없습니다 — 사이트 블록에 한 줄을 추가한 뒤 다시 실행하세요."; return 1
   fi
-  if ! command -v caddy >/dev/null; then
+  if [ -z "${JHQ_V3_SYSTEMCTL_DRYRUN:-}" ] && ! command -v caddy >/dev/null; then
     echo "caddy 명령을 찾을 수 없습니다 — Caddy 설치 상태를 확인하세요"; return 1
   fi
-  if ! caddy validate --config "$CADDYFILE" >/dev/null 2>&1; then
+  if ! caddy_validate "$CADDYFILE"; then
     echo "기존 Caddy 설정이 이미 유효하지 않습니다(caddy validate 실패). 먼저 원인을 해결하세요."; return 1
   fi
   return 0
@@ -239,69 +413,28 @@ if [ "$DO_CADDY" -eq 1 ]; then
   fi
 fi
 
+say "JH-HQ V3 일상업무 보고창 설치"
+say "  저장소   : $REPO_DIR"
+say "  고정 커밋: $SHA ($REF_INPUT)"
+say "  설치 위치: $INSTALL_DIR  ·  서비스: $SERVICE  ·  DB: $DB_PATH"
+say "  env      : $ENV_FILE (기존 값 보존)  ·  백업: $BACKUP_DIR"
+if [ "$HEAD_SHA" != "$SHA" ]; then
+  warn "현재 체크아웃($HEAD_SHA)과 설치 커밋($SHA)이 다릅니다 — 설치 커밋 기준으로만 진행합니다."
+fi
+
 if [ "$DRY" -eq 1 ]; then
   say ""
   say "[계획] 아래를 수행한다(아무것도 바꾸지 않음):"
   say "  1) git archive $SHORT_SHA → 임시 디렉터리, python compileall·import 검사"
   [ "$DO_TESTS" -eq 1 ] && say "  2) python3 -m pytest tests -q (pytest 가 있을 때)"
   say "  3) 사용자 $INSTALL_USER(시스템·홈 없음) 확인/생성, $INSTALL_DIR 750 · $DB_DIR 750"
-  say "  4) $ENV_FILE 병합(기존 값 보존, 없는 역할 키만 :8788 env 에서 복사/생성)"
-  say "  5) $UNIT_FILE 설치 후 systemctl enable + restart"
-  say "  6) python3 -m v3.bootstrap_accounts (실제 역할 키가 있는 계정만 active)"
-  say "  7) /opt/jhq-v3 원자적 교체(이전 코드는 $BACKUP_DIR 백업, 실패 시 자동 롤백)"
-  [ "$DO_CADDY" -eq 1 ] && say "  8) $CADDY_SNIPPET 백업 후 보고창 라우팅 삽입 + caddy validate + reload(실패 시 원본 복원)"
-  say "  9) local${PUBLIC_BASE:+·public} 검증(대표·피클1·피클2 GET/POST, 403/401, 기존 경로 회귀) — 실패 시 롤백"
-  exit 0
-fi
-
-# ── 롤백 ──────────────────────────────────────────────────
-CURRENT_CODE_BACKUP=""
-CURRENT_CADDY_BACKUP=""
-ENV_BACKUP=""
-CODE_WAS_PRESENT=0
-
-rollback() {
-  local reason="${1:-검증 실패}"
-  warn "롤백: $reason"
-  if [ -n "$CURRENT_CADDY_BACKUP" ] && [ -f "$CURRENT_CADDY_BACKUP" ]; then
-    cp -a "$CURRENT_CADDY_BACKUP" "$CADDY_SNIPPET" && warn "Caddy 라우팅 원본 복원: $CADDY_SNIPPET"
-    if [ -z "$SANDBOX" ]; then
-      systemctl reload caddy 2>/dev/null || warn "caddy reload 실패 — 수동 확인 필요"
-    fi
-  fi
-  if [ "$CODE_WAS_PRESENT" -eq 0 ]; then
-    rm -rf "$INSTALL_DIR"
-    if [ -z "$SANDBOX" ]; then
-      systemctl stop "$SERVICE" 2>/dev/null || true
-    fi
-  elif [ -n "$CURRENT_CODE_BACKUP" ] && [ -d "$CURRENT_CODE_BACKUP" ]; then
-    rm -rf "$INSTALL_DIR.new" "$INSTALL_DIR.old"
-    if [ -d "$INSTALL_DIR" ]; then mv "$INSTALL_DIR" "$INSTALL_DIR.old"; fi
-    cp -a "$CURRENT_CODE_BACKUP" "$INSTALL_DIR"
-    rm -rf "$INSTALL_DIR.old"
-    if [ -z "$SANDBOX" ]; then
-      systemctl restart "$SERVICE" 2>/dev/null || warn "서비스 재시작 실패 — 수동 확인 필요"
-    fi
-    warn "이전 코드 복원: $CURRENT_CODE_BACKUP"
-  fi
-  if [ -n "$ENV_BACKUP" ] && [ -f "$ENV_BACKUP" ]; then
-    cp -a "$ENV_BACKUP" "$ENV_FILE"
-    warn "v3.env 원본 복원: $ENV_FILE"
-  fi
-  warn "자동 롤백을 마쳤습니다. 원인 로그: journalctl -u $SERVICE -n 80"
-}
-
-# ── 수동 롤백 모드 ─────────────────────────────────────────
-if [ "$MODE" = "rollback" ]; then
-  [ -f "$BACKUP_DIR/last-good" ] || die "직전 설치 기록이 없습니다: $BACKUP_DIR/last-good"
-  LAST="$(cat "$BACKUP_DIR/last-good")"
-  CODE_BACKUP="$BACKUP_DIR/code-$LAST"
-  CADDY_BACKUP="$BACKUP_DIR/caddy-$LAST.caddy"
-  [ -d "$CODE_BACKUP" ] || die "코드 백업이 없습니다: $CODE_BACKUP"
-  CODE_WAS_PRESENT=1
-  CURRENT_CODE_BACKUP="$CODE_BACKUP"
-  if [ -f "$CADDY_BACKUP" ]; then CURRENT_CADDY_BACKUP="$CADDY_BACKUP"; else DO_CADDY=0; fi
-  rollback "수동 롤백 요청(--rollback, 기준 $LAST)"
+  say "  4) 백업: $BACKUP_DIR/install-<시각>/{code,v3.env,unit.service,v3.sqlite3,caddy.caddy}"
+  say "  5) $ENV_FILE 병합(기존 값 보존, 없는 역할 키만 :8788 env 에서 복사/생성)"
+  say "  6) $UNIT_FILE 설치 후 systemctl enable + restart"
+  say "  7) python3 -m v3.bootstrap_accounts (실제 역할 키가 있는 계정만 active)"
+  say "  8) /opt/jhq-v3 원자적 교체(이전 코드는 백업, 실패 시 자동 롤백)"
+  [ "$DO_CADDY" -eq 1 ] && say "  9) $CADDY_SNIPPET 백업 후 보고창 라우팅 삽입 + caddy validate + reload"
+  say " 10) local${PUBLIC_BASE:+·public} 검증 — 실패 시 자동 롤백(Caddy→코드→유닛→env→DB→재시작)"
   exit 0
 fi
 
@@ -312,17 +445,17 @@ STAGE_DIR="$INSTALL_DIR.new"
 mkdir -p "$SRC_DIR"
 say ""
 say "[1/8] 코드 준비 — git archive $SHORT_SHA"
-git archive --format=tar "$SHA" | tar -x -C "$SRC_DIR"
+git archive --format=tar "$SHA" | tar -x -C "$SRC_DIR" \
+  || die "설치 커밋을 풀 수 없습니다: $SHA"
 [ -f "$SRC_DIR/server/v3/http_api.py" ] || die "설치 커밋에 server/v3 가 없습니다: $SHA"
-if [ -n "$(git status --porcelain server/ 2>/dev/null)" ] && [ "$SHA" = "$(git rev-parse HEAD)" ]; then
+if [ -n "$(git status --porcelain server/ 2>/dev/null || true)" ] && [ "$SHA" = "$HEAD_SHA" ]; then
   warn "server/ 에 커밋되지 않은 변경이 있습니다 — 설치에는 커밋된 내용만 쓰입니다."
 fi
 
 say "[2/8] 문법·import 검사"
 ( cd "$SRC_DIR" && PYTHONPATH="$SRC_DIR/server" "$PYTHON" - <<'PY'
 import compileall, sys
-ok = True
-ok = compileall.compile_dir("server/v3", quiet=1, force=True) and ok
+ok = compileall.compile_dir("server/v3", quiet=1, force=True)
 import v3.http_api, v3.daily_room, v3.review_room, v3.registry, v3.bootstrap_accounts
 import v3.install_support, v3.install_checks, v3.run
 sys.exit(0 if ok else 1)
@@ -378,13 +511,17 @@ else
   INSTALL_GROUP="$(id -gn 2>/dev/null || id -g)"
 fi
 
-# ── 3) env 병합(기존 값 보존) ─────────────────────────────
-say "[4/8] v3.env 병합 — 기존 값 보존, 없는 변수만 보충"
-if [ -f "$ENV_FILE" ]; then
-  ENV_BACKUP="$BACKUP_DIR/v3.env-$(date -u +%Y%m%dT%H%M%SZ)"
-  cp -a "$ENV_FILE" "$ENV_BACKUP"
-  say "  기존 env 백업: $ENV_BACKUP"
-fi
+# ── 3) 백업(코드·env·유닛·DB·Caddy) ───────────────────────
+say "[4/8] 기존 설치 백업"
+take_backup
+say "  백업: $BACKUP_PATH"
+[ -f "$BACKUP_PATH/v3.env" ] && say "    · /etc/jhq/v3.env 보존"
+[ -f "$BACKUP_PATH/v3.sqlite3" ] && say "    · staging DB 스냅샷 보존"
+[ -f "$BACKUP_PATH/unit.service" ] && say "    · 기존 systemd 유닛 보존"
+[ -d "$BACKUP_PATH/code" ] && say "    · 기존 /opt/jhq-v3 코드 보존"
+[ -f "$BACKUP_PATH/caddy.caddy" ] && say "    · 기존 Caddy 라우팅 보존"
+
+say "[4b/8] v3.env 병합 — 기존 값 보존, 없는 변수만 보충"
 ENV_REPORT="$WORK_DIR/env-report.json"
 ( cd "$STAGE_DIR" && PYTHONPATH="$STAGE_DIR" "$PYTHON" -m v3.install_support env-merge \
     --existing "$ENV_FILE" \
@@ -394,7 +531,7 @@ ENV_REPORT="$WORK_DIR/env-report.json"
     --keys-out "$GENERATED_KEYS_FILE" \
     --db-path "$DB_PATH" \
     --ensure jihun,pickle1,pickle2,gpt,notion,gemini >"$ENV_REPORT" ) \
-  || die "v3.env 병합 실패(충돌·중복 키) — 아무것도 설치하지 않았습니다"
+  || fail_step "v3.env 병합 실패(충돌·중복 키)"
 if [ -z "$SANDBOX" ]; then
   chown root:root "$ENV_FILE"   # systemd 가 root 로 읽는다 — 서비스 계정에는 열지 않는다
   chmod 600 "$ENV_FILE"
@@ -423,29 +560,18 @@ fi
 say "[5/8] systemd 유닛"
 if [ -n "$SANDBOX" ]; then
   mkdir -p "$(dirname "$UNIT_FILE")"
-  cp -a "$STAGE_DIR/jhq-v3.service" "$UNIT_FILE"
+  cp -a "$STAGE_DIR/jhq-v3.service" "$UNIT_FILE" || fail_step "샌드박스 유닛 기록 실패"
   say "  샌드박스: 유닛 파일만 기록($UNIT_FILE), systemctl 생략"
 else
-  if [ -f "$UNIT_FILE" ]; then
-    cp -a "$UNIT_FILE" "$BACKUP_DIR/$SERVICE.service-$(date -u +%Y%m%dT%H%M%SZ)"
-  fi
-  install -m 644 -o root -g root "$STAGE_DIR/jhq-v3.service" "$UNIT_FILE"
-  systemctl daemon-reload
-  systemctl enable "$SERVICE" >/dev/null 2>&1 || warn "systemctl enable 실패 — 수동 확인 필요"
+  install -m 644 -o root -g root "$STAGE_DIR/jhq-v3.service" "$UNIT_FILE" \
+    || fail_step "systemd 유닛 설치 실패: $UNIT_FILE"
+  ctl daemon-reload
+  ctl enable "$SERVICE" >/dev/null 2>&1 || warn "systemctl enable 실패 — 수동 확인 필요"
   say "  유닛 설치: $UNIT_FILE (enable 완료)"
 fi
 
 # ── 5) 코드 교체(원자적) ─────────────────────────────────
-say "[6/8] 코드 교체"
-if [ -d "$INSTALL_DIR/v3" ] || [ -f "$INSTALL_DIR/run.py" ]; then
-  CODE_WAS_PRESENT=1
-  STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-  CURRENT_CODE_BACKUP="$BACKUP_DIR/code-$STAMP"
-  mkdir -p "$CURRENT_CODE_BACKUP"
-  cp -a "$INSTALL_DIR/." "$CURRENT_CODE_BACKUP/" 2>/dev/null || true
-  echo "$STAMP" > "$BACKUP_DIR/last-good"
-  say "  이전 코드 백업: $CURRENT_CODE_BACKUP"
-fi
+say "[6/8] 코드 교체 — 기존 코드는 $BACKUP_PATH/code 에 보존"
 chmod -R go-w "$STAGE_DIR" 2>/dev/null || true
 if [ -z "$SANDBOX" ]; then
   chown -R root:"$INSTALL_GROUP" "$STAGE_DIR"
@@ -455,24 +581,46 @@ if [ -z "$SANDBOX" ]; then
   if [ -f "$STAGE_DIR/run.py" ]; then chmod 750 "$STAGE_DIR/run.py"; fi
 fi
 rm -rf "$INSTALL_DIR.old"
-if [ -d "$INSTALL_DIR" ]; then mv "$INSTALL_DIR" "$INSTALL_DIR.old"; fi
-mv "$STAGE_DIR" "$INSTALL_DIR"
+if [ -d "$INSTALL_DIR" ]; then mv "$INSTALL_DIR" "$INSTALL_DIR.old" || fail_step "기존 코드 이동 실패"; fi
+mv "$STAGE_DIR" "$INSTALL_DIR" || fail_step "새 코드 반영 실패"
 rm -rf "$INSTALL_DIR.old"
+# 이 스크립트가 관리하지 않는 파일(예: 가상환경·자체 데이터·로그)은 지우지 않고 되살린다.
+if [ -d "$BACKUP_PATH/code" ]; then
+  for entry in "$BACKUP_PATH/code"/*; do
+    [ -e "$entry" ] || continue
+    base="$(basename "$entry")"
+    case "$base" in
+      v3|run.py|INSTALL.json|install-v3-daily.sh|jhq-v3.service|staging.env.example|__pycache__) continue ;;
+    esac
+    if [ ! -e "$INSTALL_DIR/$base" ]; then
+      cp -a "$entry" "$INSTALL_DIR/$base" && step "preserve:unmanaged:$base"
+    fi
+  done
+fi
 say "  설치 위치: $INSTALL_DIR (커밋 $SHORT_SHA)"
 
 # ── 6) 계정 초기화 ───────────────────────────────────────
 say "[7/8] 계정 초기화 — 실제 역할 키가 있는 계정만 active"
+# 설치가 **새로 만든** 키를 쓰는 계정은 active 로 올리지 않는다(대표 승인 범위 3명만 예외).
+UNVERIFIED_ACCOUNTS="$("$PYTHON" "$REPO_DIR/server/v3/unverified_actors.py" "$ENV_REPORT")"
 BOOTSTRAP_REPORT="$WORK_DIR/bootstrap.json"
 set +e
 ( cd "$INSTALL_DIR" && PYTHONPATH="$INSTALL_DIR" "$PYTHON" -m v3.bootstrap_accounts \
-    --env-file "$ENV_FILE" --db "$DB_PATH" --json >"$BOOTSTRAP_REPORT" 2>"$WORK_DIR/bootstrap.err" )
+    --env-file "$ENV_FILE" --db "$DB_PATH" --json \
+    --unverified "$UNVERIFIED_ACCOUNTS" >"$BOOTSTRAP_REPORT" 2>"$WORK_DIR/bootstrap.err" )
 BOOT_RC=$?
 set -e
 if [ "$BOOT_RC" -ne 0 ]; then
   mask < "$WORK_DIR/bootstrap.err" >&2 || true
   head -c 2000 "$BOOTSTRAP_REPORT" | mask >&2 || true
-  rollback "계정 초기화 실패(rc=$BOOT_RC)"
-  exit 1
+  if [ "$BOOT_RC" -eq 3 ]; then
+    fail_step "역할 키 증거가 하나도 없습니다 — /etc/jhq/v3.env 또는 /etc/jhq/upgrade.env 의 역할 키를 확인하세요"
+  fi
+  fail_step "계정 초기화 실패(rc=$BOOT_RC)"
+fi
+if [ -n "${JHQ_V3_INSTALL_SELFTEST_FAILURE:-}" ]; then
+  # 테스트 전용: DB 복원 여부를 확인할 표식을 남긴다(롤백되면 사라져야 한다).
+  "$PYTHON" "$REPO_DIR/server/v3/selftest_marker.py" "$DB_PATH" || warn "selftest 표식 기록 실패"
 fi
 if [ -z "$SANDBOX" ]; then
   chown -R "$INSTALL_USER":"$INSTALL_GROUP" "$DB_DIR"
@@ -482,10 +630,12 @@ fi
 "$PYTHON" - "$BOOTSTRAP_REPORT" <<'PY'
 import json, sys
 report = json.load(open(sys.argv[1], encoding="utf-8"))
-print("  활성화 %s · 유지 %s · 운영자 상태 보존 %s" % (
-    report.get("activated", 0), report.get("kept", 0), report.get("left_operator_state", 0)))
+print("  활성화 %s · 유지 %s · 운영자 상태 보존 %s · 새 키라 보류 %s" % (
+    report.get("activated", 0), report.get("kept", 0),
+    report.get("left_operator_state", 0), report.get("skipped_unverified", 0)))
 for entry in report.get("accounts", []):
-    print("   - %-8s %s" % (entry["account_id"], entry["outcome"]))
+    mark = " (새로 만든 키)" if entry.get("generated_key") else ""
+    print("   - %-8s %s%s" % (entry["account_id"], entry["outcome"], mark))
 if report.get("missing"):
     print("  키 없음(등록 안 함): %s" % ", ".join(report["missing"]))
 PY
@@ -515,15 +665,14 @@ PY
   done
   say "  샌드박스 서버 기동(pid $SERVER_PID, $LOCAL_BASE)"
 else
-  systemctl restart "$SERVICE" || { tail -n 20 "$WORK_DIR"/*.log 2>/dev/null | mask >&2; rollback "systemctl restart 실패"; exit 1; }
+  ctl restart "$SERVICE" || { tail -n 20 "$WORK_DIR"/*.log 2>/dev/null | mask >&2 || true; fail_step "systemctl restart 실패"; }
   for _ in $(seq 1 60); do
-    if systemctl is-active --quiet "$SERVICE"; then break; fi
+    if ctl is-active --quiet "$SERVICE"; then break; fi
     sleep 0.5
   done
-  systemctl is-active --quiet "$SERVICE" || {
+  ctl is-active --quiet "$SERVICE" || {
     journalctl -u "$SERVICE" -n 40 --no-pager 2>/dev/null | mask >&2 || true
-    rollback "서비스가 기동하지 않았습니다"
-    exit 1
+    fail_step "서비스가 기동하지 않았습니다"
   }
   say "  서비스 활성: $SERVICE"
 fi
@@ -531,22 +680,21 @@ fi
 # ── 8) Caddy 라우팅 ──────────────────────────────────────
 if [ "$DO_CADDY" -eq 1 ]; then
   say "[Caddy] 보고창 경로 라우팅"
-  [ -f "$CADDY_SNIPPET" ] || { rollback "Caddy 라우팅 파일이 사라졌습니다: $CADDY_SNIPPET"; exit 1; }
-  CURRENT_CADDY_BACKUP="$BACKUP_DIR/caddy-$(date -u +%Y%m%dT%H%M%SZ).caddy"
-  cp -a "$CADDY_SNIPPET" "$CURRENT_CADDY_BACKUP"
-  say "  원본 백업: $CURRENT_CADDY_BACKUP"
+  [ -f "$CADDY_SNIPPET" ] || fail_step "Caddy 라우팅 파일이 사라졌습니다: $CADDY_SNIPPET"
   ( cd "$INSTALL_DIR" && PYTHONPATH="$INSTALL_DIR" "$PYTHON" -m v3.install_support caddy-insert \
       --file "$CADDY_SNIPPET" ) >"$WORK_DIR/caddy.json" \
-    || { rollback "Caddy 라우팅 삽입 실패"; exit 1; }
+    || fail_step "Caddy 라우팅 삽입 실패"
+  "$PYTHON" - "$WORK_DIR/caddy.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1], encoding="utf-8"))
+print("  라우팅: %s" % ("삽입함" if report.get("changed") else "이미 있음(변경 없음)"))
+PY
   if [ -z "$SANDBOX" ]; then
-    if ! caddy validate --config "$CADDYFILE" >/dev/null 2>"$WORK_DIR/caddy-validate.err"; then
-      mask < "$WORK_DIR/caddy-validate.err" >&2 || true
-      rollback "caddy validate 실패"
-      exit 1
+    if ! caddy_validate "$CADDYFILE"; then
+      fail_step "caddy validate 실패 — Caddy 원본을 복원합니다"
     fi
-    if ! systemctl reload caddy; then
-      rollback "caddy reload 실패"
-      exit 1
+    if ! ctl reload caddy; then
+      fail_step "caddy reload 실패"
     fi
     say "  caddy validate·reload 통과"
   fi
@@ -560,7 +708,7 @@ if [ -n "$SANDBOX" ]; then
 else
   CHECK_ARGS=(--env-file "$ENV_FILE" --local "$LOCAL_BASE" --upgrade "$UPGRADE_BASE" --office "$OFFICE_BASE")
 fi
-if [ "$LOCAL_ONLY" -eq 1 ] || [ "$DO_CADDY" -eq 0 ]; then
+if [ "$LOCAL_ONLY" -eq 1 ] || [ "$DO_CADDY" -eq 0 ] || [ -n "$SANDBOX" ]; then
   CHECK_ARGS+=(--allow-local-only)
 else
   CHECK_ARGS+=(--public "$PUBLIC_BASE")
@@ -570,6 +718,7 @@ set +e
   >"$WORK_DIR/checks.json" 2>"$WORK_DIR/checks.err"
 CHECK_RC=$?
 set -e
+CHECKED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 "$PYTHON" - "$WORK_DIR/checks.json" <<'PY' || true
 import json, sys
 try:
@@ -589,36 +738,48 @@ if [ -n "${JHQ_V3_INSTALL_SELFTEST_FAILURE:-}" ]; then
 fi
 if [ "$CHECK_RC" -ne 0 ]; then
   mask < "$WORK_DIR/checks.err" >&2 || true
-  rollback "HTTP 검증 실패(rc=$CHECK_RC)"
-  exit 1
+  fail_step "HTTP 검증 실패(rc=$CHECK_RC)"
 fi
 
-# ── 설치 기록 ────────────────────────────────────────────
-CHECKS_JSON="$("$PYTHON" - "$WORK_DIR/checks.json" <<'PY'
+# ── 성공 확정: last-good·설치 기록 ───────────────────────
+printf '%s\n' "$BACKUP_STAMP" > "$BACKUP_DIR/last-good"
+step "last-good:$BACKUP_STAMP"
+# 최근 5개만 남긴다(전체 코드 사본이라 계속 쌓이면 디스크를 먹는다).
+if [ -d "$BACKUP_DIR" ]; then
+  ls -1d "$BACKUP_DIR"/install-* 2>/dev/null | sort | head -n -5 | while read -r old; do
+    case "$old" in "$BACKUP_PATH") continue ;; esac
+    rm -rf "$old"
+  done
+fi
+
+CHECKS_JSON="$("$PYTHON" - "$WORK_DIR/checks.json" "$CHECKED_AT" <<'PY'
 import json, sys
 try:
     report = json.load(open(sys.argv[1], encoding="utf-8"))
 except Exception:
     report = {}
-print(json.dumps({"total": report.get("total"), "failed": report.get("failed"),
-                  "passed_at": report.get("results", [{}])[-1].get("status") if report else None},
-                 ensure_ascii=False))
+print(json.dumps({
+    "ok": bool(report.get("ok")),
+    "total": report.get("total"),
+    "failed": report.get("failed"),
+    "checked_at": sys.argv[2],
+}, ensure_ascii=False))
 PY
 )"
 ( cd "$INSTALL_DIR" && PYTHONPATH="$INSTALL_DIR" "$PYTHON" -m v3.install_support manifest \
-    --out "$INSTALL_DIR/INSTALL.json" --ref "$REF_INPUT" --sha "$SHA" --repo "$(git remote get-url origin 2>/dev/null || echo daily-jh/jh-hq)" \
+    --out "$INSTALL_DIR/INSTALL.json" --ref "$REF_INPUT" --sha "$SHA" \
+    --repo "$(git remote get-url origin 2>/dev/null || echo daily-jh/jh-hq)" \
     --install-dir "$INSTALL_DIR" --env-file "$ENV_FILE" --db-path "$DB_PATH" \
     --keys-file "$([ -f "$GENERATED_KEYS_FILE" ] && echo "$GENERATED_KEYS_FILE" || echo "")" \
-    --checks "$CHECKS_JSON" ) >/dev/null
-COMMITTED=1
+    --checks "$CHECKS_JSON" ) >/dev/null || warn "INSTALL.json 기록 실패 — 설치 자체는 완료"
 
 say ""
 say "설치 완료 — 커밋 $SHORT_SHA"
 say "  서비스: systemctl status $SERVICE"
 say "  로그  : journalctl -u $SERVICE -n 50 --no-pager"
 say "  기록  : $INSTALL_DIR/INSTALL.json"
+say "  백업  : $BACKUP_PATH (되돌리기: sudo bash $INSTALL_DIR/install-v3-daily.sh --rollback)"
 if [ -f "$GENERATED_KEYS_FILE" ]; then
   say "  새로 만든 역할 키: $GENERATED_KEYS_FILE (600, root) — 앱의 x-api-key 칸에 넣어야 보고창 쓰기가 열립니다."
   say "    확인: sudo cat $GENERATED_KEYS_FILE   (화면·로그에는 값을 남기지 않습니다)"
 fi
-say "  되돌리기: sudo bash $INSTALL_DIR/install-v3-daily.sh --rollback"
