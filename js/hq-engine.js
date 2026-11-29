@@ -154,7 +154,7 @@
     if (state === 'rest') return poseFor(agent, seat, 'rest');
     if (state === 'meeting') return poseFor(agent, seat, 'meeting');
     /* 오프라인은 자리에 앉은 채 흐리게 — 책상 좌석이면 착석 자세를 유지한다 */
-    if (state === 'offline' && seat && seat.kind === 'desk') return poseFor(agent, seat, 'working');
+    if (state === 'offline' && seat && seat.kind === 'desk') return poseFor(agent, seat, 'idle');
     if (state === 'working') return poseFor(agent, seat, 'working');
     return poseFor(agent, seat, 'idle');
   }
@@ -533,13 +533,13 @@
     var hit = matches && matches[r.id];
     if (hit) {
       var t = String(hit).replace(/\s+/g, ' ').trim();
-      return { text: '「' + (t.length > 16 ? t.slice(0, 15) + '…' : t) + '」', state: 'working' };
+      return { text: '배정 · 「' + (t.length > 16 ? t.slice(0, 15) + '…' : t) + '」', state: 'waiting' };
     }
-    if (parent.status === 'meeting') return { text: '회의 자료 준비 · 대기', state: 'meeting' };
+    if (parent.status === 'meeting') return { text: '회의 자료 준비 · 대기', state: 'waiting' };
     if (parent.status === 'idle' || parent.status === 'away') {
       return { text: '복귀 대기 · ' + roleTitle(r), state: 'rest' };
     }
-    return { text: ROLE_STANDBY[r.id] || (roleTitle(r) + ' · 모니터링'), state: 'working' };
+    return { text: ROLE_STANDBY[r.id] || (roleTitle(r) + ' · 모니터링'), state: 'waiting' };
   }
 
   function roleTitle(r) {
@@ -634,7 +634,7 @@
     if (m.status === 'approval') return 'approval';
     if (m.status === 'meeting') return 'meeting';
     if (m.status === 'idle' || m.status === 'away') return 'rest';
-    return 'working';
+    return m.status === 'busy' ? 'working' : 'idle';
   }
   function chipTextOf(m) {
     if (!m) return '—';
