@@ -40,6 +40,9 @@
 .v3-work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0}.v3-work-card,.v3-work-plan{border:1px solid currentColor;border-radius:12px;padding:14px;overflow-wrap:anywhere}.v3-work-card[data-status="suspended"]{opacity:.75}.v3-work-card h3{margin:8px 0;font-size:17px}.v3-work-card p,.v3-work-plan p{margin:8px 0}.v3-work-note{font-size:12px}.v3-work-summary{font-weight:600;margin:12px 0}.v3-work-plan select{max-width:100%;margin:8px}.v3-legacy-org{margin-top:18px}.v3-legacy-org summary{cursor:pointer;padding:10px}.v3-work-card button,.v3-work-plan button{min-height:40px}.v3-work-plan:focus{outline:2px solid currentColor}
 </style>
 <style>.receipt-v3__actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.receipt-v3__actions input{max-width:100%;flex-basis:100%}.receipt-v3__actions p{flex-basis:100%}.receipt-v3__actions button{min-height:36px}</style>
+<style>
+.v3-appearance-studio{margin:16px 0;border:1px solid currentColor;border-radius:14px;padding:12px}.v3-appearance-studio summary{cursor:pointer;font-weight:650;padding:8px}.v3-look-note{font-size:12px;line-height:1.6}.v3-look-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0 18px}.v3-look-card{border:1px solid #a5a5a540;border-radius:12px;padding:10px;overflow-wrap:anywhere}.v3-look-card h3{font-size:15px;margin:4px 0}.v3-look-card p{font-size:12px;margin:6px 0}.v3-look-image{min-height:132px;display:grid;place-items:center;background:linear-gradient(145deg,#e4dccb40,#a6b7bf20);border-radius:10px;margin:8px 0}.v3-look-image img{width:auto;height:124px;max-width:100%;object-fit:contain}.v3-look-buttons{display:flex;gap:4px;flex-wrap:wrap}.v3-look-buttons button{min-height:36px}.v3-look-buttons button[aria-pressed=true]{outline:2px solid currentColor}.v3-look-concept{border-style:dashed}.v3-look-card small{display:block;margin-top:7px;font-size:11px}
+</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -220,6 +223,7 @@
         </div>
       </div>
       <div id="v3Workforce" aria-label="모델별 직원 목록"></div>
+      <details class="v3-appearance-studio"><summary>캐릭터 디자인 스튜디오 · 기존 자세 및 신규 모델 외형 설계</summary><div id="v3AppearanceStudio" aria-label="캐릭터 디자인 미리보기"></div></details>
       <details class="v3-legacy-org"><summary>기존 계정·직무 편제 참고 (실행 배정용 아님)</summary><div class="org-wrap">
         <div class="org-chart" id="orgChart" aria-live="polite">
           <p class="org-note">조직 편제를 불러오는 중입니다…</p>
@@ -634,6 +638,7 @@
 <script src="js/db.js?v=6-role-chat"></script>
 <script src="js/org.js?v=1"></script>
 <script src="js/model-org-v3.js?v=1"></script>
+<script src="js/office-lookbook-v3.js?v=1"></script>
 <script src="js/ledger.js?v=1"></script>
 <script src="js/receipts-v3.js?v=1"></script>
 <script src="js/receipts-ui-v3.js?v=3-ack"></script>
