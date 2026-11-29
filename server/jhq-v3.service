@@ -1,0 +1,34 @@
+[Unit]
+Description=JH-HQ V3 일상업무 보고창 API (staging, 127.0.0.1:8789)
+Documentation=file:/opt/jhq-v3/INSTALL.json
+After=network-online.target
+Wants=network-online.target
+
+# 기존 :8787 office-api / :8788 jhq-upgrade / :8765 토스 와 무관한 별도 프로세스다.
+# 이 유닛은 그 서비스들을 시작·정지·재시작하지 않는다.
+
+[Service]
+Type=simple
+User=jhqv3
+Group=jhqv3
+WorkingDirectory=/opt/jhq-v3
+EnvironmentFile=/etc/jhq/v3.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/jhq-v3/run.py
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+UMask=0027
+
+# 비특권 실행 — 코드는 읽기 전용, 쓰기는 staging DB 디렉터리만.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/jhq/staging
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
