@@ -77,6 +77,7 @@ class SyntaxTests(unittest.TestCase):
         self.assertIn("알 수 없는 옵션", result.stderr)
 
 
+@unittest.skipUnless(git_available(), "git work tree 가 아니다")
 class DryRunTests(unittest.TestCase):
     def test_dry_run_plans_and_touches_nothing(self):
         with tempfile.TemporaryDirectory(prefix="jhq-v3-dry-") as sandbox:

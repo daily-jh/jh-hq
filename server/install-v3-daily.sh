@@ -36,6 +36,8 @@
 # 비밀값
 #   · `umask 077`. 키 값은 화면·저널·커밋에 쓰지 않는다. 생성 키는 파일 경로만 안내한다.
 #
+# 문서: docs/v3-daily-install.md (설치·키 처리·되돌리기·건드리지 않는 것)
+#
 # 되돌리기
 #   · 자동: 위 검증 실패 시 스크립트가 스스로 되돌린다.
 #   · 테스트 전용: `JHQ_V3_INSTALL_SELFTEST_FAILURE=1` 이면 검증을 일부러 실패로 처리해
@@ -180,6 +182,40 @@ if [ "$HEAD_SHA" != "$SHA" ]; then
   warn "현재 체크아웃($HEAD_SHA)과 설치 커밋($SHA)이 다릅니다 — 설치 커밋 기준으로만 진행합니다."
 fi
 
+# Caddy 사전 확인 — 코드를 바꾸기 **전에** 막을 수 있는 문제는 여기서 막는다(중간에 멈춰
+# 코드만 새로 깔리고 라우팅이 없는 상태를 만들지 않는다).
+caddy_preflight_problem() {
+  if [ ! -f "$CADDY_SNIPPET" ]; then
+    echo "Caddy 라우팅 파일이 없습니다: $CADDY_SNIPPET (기존 :8787/:8788 라우팅을 먼저 확인하세요)"; return 1
+  fi
+  if ! grep -qE '^[[:space:]]*route[[:space:]]*\{' "$CADDY_SNIPPET"; then
+    echo "$CADDY_SNIPPET 안에 'route {' 블록이 없습니다 — 이 스크립트는 사이트 블록을 새로 만들지 않습니다."; return 1
+  fi
+  if [ ! -f "$CADDYFILE" ]; then
+    echo "Caddyfile 이 없습니다: $CADDYFILE"; return 1
+  fi
+  if ! grep -q 'jhq-routes.caddy' "$CADDYFILE"; then
+    echo "$CADDYFILE 에 'import /etc/caddy/jhq-routes.caddy' 가 없습니다 — 사이트 블록에 한 줄을 추가한 뒤 다시 실행하세요."; return 1
+  fi
+  if ! command -v caddy >/dev/null; then
+    echo "caddy 명령을 찾을 수 없습니다 — Caddy 설치 상태를 확인하세요"; return 1
+  fi
+  if ! caddy validate --config "$CADDYFILE" >/dev/null 2>&1; then
+    echo "기존 Caddy 설정이 이미 유효하지 않습니다(caddy validate 실패). 먼저 원인을 해결하세요."; return 1
+  fi
+  return 0
+}
+
+if [ "$DO_CADDY" -eq 1 ]; then
+  if ! CADDY_PROBLEM="$(caddy_preflight_problem)"; then
+    if [ "$DRY" -eq 1 ]; then
+      warn "Caddy 사전 확인: $CADDY_PROBLEM"
+    else
+      die "$CADDY_PROBLEM"
+    fi
+  fi
+fi
+
 if [ "$DRY" -eq 1 ]; then
   say ""
   say "[계획] 아래를 수행한다(아무것도 바꾸지 않음):"
@@ -309,10 +345,11 @@ if [ -z "$SANDBOX" ]; then
   fi
   INSTALL_GROUP="$(id -gn "$INSTALL_USER")"
   mkdir -p "$INSTALL_DIR" "$DB_DIR" "$ENV_DIR" "$BACKUP_DIR"
-  chown root:"$INSTALL_GROUP" "$INSTALL_DIR" "$ENV_DIR"
+  chown root:"$INSTALL_GROUP" "$INSTALL_DIR"
   chown "$INSTALL_USER":"$INSTALL_GROUP" "$DB_DIR"
-  chmod 750 "$INSTALL_DIR" "$ENV_DIR" "$DB_DIR"
-  [ -f "$CADDY_SNIPPET" ] && chown root:root "$CADDY_SNIPPET" && chmod 644 "$CADDY_SNIPPET"
+  chmod 750 "$INSTALL_DIR" "$DB_DIR"
+  # /etc/jhq 는 기존 :8788 설정이 있는 디렉터리다 — 소유권·권한을 바꾸지 않는다.
+  if [ -f "$CADDY_SNIPPET" ]; then chown root:root "$CADDY_SNIPPET"; chmod 644 "$CADDY_SNIPPET"; fi
 else
   mkdir -p "$INSTALL_DIR" "$DB_DIR" "$ENV_DIR" "$BACKUP_DIR"
   INSTALL_GROUP="$(id -gn 2>/dev/null || id -g)"
@@ -336,7 +373,7 @@ ENV_REPORT="$WORK_DIR/env-report.json"
     --ensure jihun,pickle1,pickle2,gpt,notion,gemini >"$ENV_REPORT" ) \
   || die "v3.env 병합 실패(충돌·중복 키) — 아무것도 설치하지 않았습니다"
 if [ -z "$SANDBOX" ]; then
-  chown root:"$INSTALL_GROUP" "$ENV_FILE"
+  chown root:root "$ENV_FILE"   # systemd 가 root 로 읽는다 — 서비스 계정에는 열지 않는다
   chmod 600 "$ENV_FILE"
 fi
 "$PYTHON" - "$ENV_REPORT" <<'PY'
@@ -392,7 +429,7 @@ if [ -z "$SANDBOX" ]; then
   chmod 750 "$STAGE_DIR"
   find "$STAGE_DIR/v3" -type f -name '*.py' -exec chmod 640 {} +
   chmod 750 "$STAGE_DIR/v3"
-  [ -f "$STAGE_DIR/run.py" ] && chmod 750 "$STAGE_DIR/run.py"
+  if [ -f "$STAGE_DIR/run.py" ]; then chmod 750 "$STAGE_DIR/run.py"; fi
 fi
 rm -rf "$INSTALL_DIR.old"
 if [ -d "$INSTALL_DIR" ]; then mv "$INSTALL_DIR" "$INSTALL_DIR.old"; fi
@@ -471,10 +508,7 @@ fi
 # ── 8) Caddy 라우팅 ──────────────────────────────────────
 if [ "$DO_CADDY" -eq 1 ]; then
   say "[Caddy] 보고창 경로 라우팅"
-  [ -f "$CADDY_SNIPPET" ] || die "Caddy 라우팅 파일이 없습니다: $CADDY_SNIPPET (기존 :8787/:8788 라우팅을 먼저 확인하세요)"
-  if [ -f "$CADDYFILE" ] && ! grep -q 'jhq-routes.caddy' "$CADDYFILE"; then
-    die "$CADDYFILE 에 'import /etc/caddy/jhq-routes.caddy' 가 없습니다 — 사이트 블록에 한 줄을 추가한 뒤 다시 실행하세요."
-  fi
+  [ -f "$CADDY_SNIPPET" ] || { rollback "Caddy 라우팅 파일이 사라졌습니다: $CADDY_SNIPPET"; exit 1; }
   CURRENT_CADDY_BACKUP="$BACKUP_DIR/caddy-$(date -u +%Y%m%dT%H%M%SZ).caddy"
   cp -a "$CADDY_SNIPPET" "$CURRENT_CADDY_BACKUP"
   say "  원본 백업: $CURRENT_CADDY_BACKUP"
