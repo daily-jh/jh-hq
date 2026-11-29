@@ -40,7 +40,7 @@ html[data-theme="dark"] .modebar__badge--alt{background:#7aa7ff;color:#08121f}
 
 /* ───────────────────────── 장면: 이름표 오프셋 · 확대 ───────────────────────── */
 .hq-actor__tag{left:var(--ldx,0%);
-  bottom:calc(var(--sh) * (var(--h,.14) + var(--ldy,0)) + 2px);transition:bottom .3s ease,left .3s ease}
+  bottom:calc(var(--sh) * (var(--h,.14) * (1 - var(--tpad,0)) + var(--sdy,0) + var(--ldy,0)) + 2px);transition:bottom .3s ease,left .3s ease}
 .hq-frame{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
 .hq-meetfocus{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:9px;
   border:1px solid var(--line-2);background:var(--bg-2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}

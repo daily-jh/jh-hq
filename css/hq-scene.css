@@ -53,7 +53,7 @@
 .hq-role:hover .hq-role__img{filter:drop-shadow(0 3px 6px rgba(10,20,16,.45)) drop-shadow(0 0 5px rgba(95,227,174,.5))}
 .hq-role.is-waiting .hq-role__img{opacity:.55;filter:grayscale(.5) drop-shadow(0 2px 3px rgba(10,20,16,.3))}
 .hq-role.is-building .hq-role__tag,.hq-role.is-building .hq-role__chip{display:none}
-.hq-role__tag{position:absolute;left:0;bottom:calc(var(--sh) * var(--h, .11) + 1px);transform:translateX(-50%);
+.hq-role__tag{position:absolute;left:0;bottom:calc(var(--sh) * var(--h, .11) * (1 - var(--tpad, 0)) + 1px);transform:translateX(-50%);
   display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;
   padding:0 4px;border-radius:999px;white-space:nowrap;
   background:rgba(9,15,24,.72);border:1px solid rgba(141,171,209,.22);color:#dfe9f7;
@@ -70,7 +70,7 @@
 
 /* 역할 분신의 1줄 상태 칩 — 본계정 칩보다 한 단계 작게 */
 .hq-role__chip{position:absolute;left:0;transform:translateX(-50%);
-  bottom:calc(var(--sh) * var(--h, .11) + 1px + clamp(14px, calc(var(--sh) * .025), 19px));
+  bottom:calc(var(--sh) * var(--h, .11) * (1 - var(--tpad, 0)) + 1px + clamp(14px, calc(var(--sh) * .025), 19px));
   display:flex;align-items:center;gap:3px;max-width:calc(var(--sh) * .52);padding:1px 5px;border-radius:999px;
   background:rgba(8,14,22,.78);border:1px solid rgba(141,171,209,.2);color:#dbe7f6;
   font-size:clamp(7px,calc(var(--sh) * .0135),10px);font-weight:700;line-height:1.45;white-space:nowrap;pointer-events:none}
@@ -95,16 +95,18 @@
 .hq-actor__flip{position:absolute;left:0;bottom:0;width:0;height:0;transform:scaleX(var(--flip,1))}
 .hq-actor.is-flip{--flip:-1}
 .hq-actor__bob{position:absolute;left:0;bottom:0;width:0;height:0}
-.hq-actor__img{position:absolute;left:0;bottom:0;height:calc(var(--sh) * var(--h, .14));width:auto;
+.hq-actor__img{position:absolute;left:0;bottom:calc(var(--sh) * var(--sdy, 0));height:calc(var(--sh) * var(--h, .14));width:auto;
   transform:translateX(-50%);display:block;pointer-events:auto;
   filter:drop-shadow(0 3px 4px rgba(10,20,16,.35));transition:filter .25s ease}
 .hq-actor:hover .hq-actor__img,.hq-actor.is-selected .hq-actor__img{
   filter:drop-shadow(0 4px 7px rgba(10,20,16,.5)) drop-shadow(0 0 6px rgba(122,167,255,.55))}
-.hq-actor__shadow{position:absolute;left:0;bottom:-1.2%;width:calc(var(--sh) * var(--h, .14) * .58);
+.hq-actor__shadow{position:absolute;left:0;bottom:calc(-1.2% - var(--sh) * var(--sdy, 0));width:calc(var(--sh) * var(--h, .14) * .58);
   height:calc(var(--sh) * var(--h, .14) * .15);transform:translateX(-50%);border-radius:50%;
   background:radial-gradient(ellipse at center,rgba(12,24,18,.42) 0%,rgba(12,24,18,0) 72%);pointer-events:none}
 
-.hq-actor__tag{position:absolute;left:0;bottom:calc(var(--sh) * var(--h, .14) + 2px);transform:translateX(-50%);
+/* 이름표·칩·말풍선은 스프라이트 상단이 아니라 **머리 위**에 붙는다.
+   캐릭터 아트는 위쪽에 투명 여백이 있어(엔진이 --tpad 로 포즈별 여백을 준다) 그만큼 내린다. */
+.hq-actor__tag{position:absolute;left:0;bottom:calc(var(--sh) * (var(--h, .14) * (1 - var(--tpad, 0)) + var(--sdy, 0)) + 2px);transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:0;padding:1px 6px;border-radius:999px;
   background:rgba(10,17,26,.82);border:1px solid rgba(141,171,209,.28);white-space:nowrap;
   font-size:clamp(8.5px,calc(var(--sh) * .019),12.5px);line-height:1.35;font-weight:700;color:#eef4ff;pointer-events:none;
@@ -115,7 +117,7 @@
 .hq-actor__tag[data-v="0"]{display:none}
 .hq-actor.is-selected .hq-actor__tag{background:#e9f2ff;color:#10203a;border-color:#8fb6f0}
 
-.hq-actor__bubble{position:absolute;left:0;bottom:calc(var(--sh) * var(--h, .14) + 4px);transform:translateX(-50%);width:max-content;
+.hq-actor__bubble{position:absolute;left:0;bottom:calc(var(--sh) * (var(--h, .14) * (1 - var(--tpad, 0)) + var(--sdy, 0)) + 4px);transform:translateX(-50%);width:max-content;
   display:flex;align-items:flex-start;gap:4px;max-width:min(240px,52vw);padding:5px 8px;border-radius:10px;
   background:rgba(255,255,255,.97);color:#16241d;border:1px solid #b9d7c6;
   box-shadow:0 6px 18px rgba(0,0,0,.28);font-size:11px;font-weight:600;line-height:1.35;
@@ -125,7 +127,7 @@
   transform:translateX(-50%) rotate(45deg);background:inherit;border-right:1px solid #b9d7c6;border-bottom:1px solid #b9d7c6}
 
 .hq-actor__chip{position:absolute;left:var(--ldx,0%);transform:translateX(-50%);
-  bottom:calc(var(--sh) * (var(--h,.14) + var(--ldy,0)) + 2px + clamp(18px, calc(var(--sh) * .032), 26px));
+  bottom:calc(var(--sh) * (var(--h,.14) * (1 - var(--tpad, 0)) + var(--sdy, 0) + var(--ldy,0)) + 2px + clamp(18px, calc(var(--sh) * .032), 26px));
   display:flex;align-items:center;gap:4px;max-width:min(190px, 30vw);padding:2px 7px;border-radius:999px;
   background:rgba(9,16,26,.86);border:1px solid rgba(141,171,209,.26);color:#eaf2ff;
   font-size:clamp(8.5px,calc(var(--sh) * .0165),11.5px);line-height:1.4;font-weight:700;white-space:nowrap;
@@ -152,7 +154,7 @@
 /* 사옥 조감도에서는 이름표처럼 칩도 술긴다(카드가 정보를 대신한다) */
 .hq-stage[data-floor="building"] .hq-actor__chip{display:none}
 
-.hq-actor__pulse{position:absolute;left:0;bottom:calc(var(--sh) * var(--h, .14) * .92);transform:translate(-50%,-50%);
+.hq-actor__pulse{position:absolute;left:0;bottom:calc(var(--sh) * (var(--h, .14) * .92 + var(--sdy, 0)));transform:translate(-50%,-50%);
   display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:999px;
   background:#ffd76a;color:#3a2a00;font-size:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);
   animation:hqPulse 1.1s ease-in-out infinite;pointer-events:none;z-index:5}

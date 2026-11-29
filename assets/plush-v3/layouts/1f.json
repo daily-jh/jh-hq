@@ -218,7 +218,7 @@
    "x": 0.74,
    "groundY": 0.33,
    "height": 0.12,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "1f.cafe.1",
@@ -236,7 +236,7 @@
    "x": 0.812,
    "groundY": 0.33,
    "height": 0.12,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "1f.cafe.2",
@@ -385,7 +385,7 @@
    "groundY": 0.4356,
    "anchorX": 0.212,
    "anchorY": 0.4356,
-   "height": 0.1364,
+   "height": 0.1302,
    "facing": "front",
    "label": "문서혁신실 · 데스크",
    "poses": {
@@ -400,7 +400,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.docs.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0,
+   "seatedContact": 0.84
   },
   {
    "id": "1f.archive",
@@ -410,7 +412,7 @@
    "groundY": 0.4356,
    "anchorX": 0.302,
    "anchorY": 0.4356,
-   "height": 0.1364,
+   "height": 0.1302,
    "facing": "front",
    "label": "전략·조사실 · 데스크",
    "poses": {
@@ -425,7 +427,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.archive.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0,
+   "seatedContact": 0.84
   },
   {
    "id": "1f.reception",
@@ -450,7 +454,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.reception",
-   "behind": true
+   "behind": true,
+   "seatedDy": -0.0,
+   "seatedContact": 0.88
   },
   {
    "id": "1f.cafe.1",
@@ -460,7 +466,7 @@
    "groundY": 0.3324,
    "anchorX": 0.74,
    "anchorY": 0.3324,
-   "height": 0.1056,
+   "height": 0.1104,
    "facing": "front",
    "label": "카페 바 의자",
    "poses": {
@@ -475,7 +481,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.cafe.stool.1",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0506,
+   "seatedContact": 0.92
   },
   {
    "id": "1f.cafe.2",
@@ -485,7 +493,7 @@
    "groundY": 0.3324,
    "anchorX": 0.812,
    "anchorY": 0.3324,
-   "height": 0.1056,
+   "height": 0.1104,
    "facing": "front",
    "label": "카페 바 의자",
    "poses": {
@@ -500,7 +508,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.cafe.stool.2",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0506,
+   "seatedContact": 0.92
   },
   {
    "id": "1f.cafe.3",
@@ -510,7 +520,7 @@
    "groundY": 0.4283,
    "anchorX": 0.69,
    "anchorY": 0.4283,
-   "height": 0.132,
+   "height": 0.12,
    "facing": "front",
    "label": "카페 테이블 A",
    "poses": {
@@ -525,7 +535,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.cafe.chair.1",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0028,
+   "seatedContact": 0.8
   },
   {
    "id": "1f.cafe.4",
@@ -535,7 +547,7 @@
    "groundY": 0.4243,
    "anchorX": 0.766,
    "anchorY": 0.4243,
-   "height": 0.132,
+   "height": 0.12,
    "facing": "front",
    "label": "카페 테이블 B",
    "poses": {
@@ -550,7 +562,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.cafe.chair.2",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0033,
+   "seatedContact": 0.8
   },
   {
    "id": "1f.rest.1",
@@ -560,7 +574,7 @@
    "groundY": 0.616,
    "anchorX": 0.7125,
    "anchorY": 0.616,
-   "height": 0.1716,
+   "height": 0.1365,
    "facing": "front",
    "label": "1F 라운지",
    "poses": {
@@ -575,7 +589,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.lounge.sofa",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0024,
+   "seatedContact": 0.7
   },
   {
    "id": "1f.rest.2",
@@ -585,7 +601,7 @@
    "groundY": 0.616,
    "anchorX": 0.7405,
    "anchorY": 0.616,
-   "height": 0.1716,
+   "height": 0.1365,
    "facing": "front",
    "label": "1F 라운지",
    "poses": {
@@ -600,7 +616,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.lounge.sofa",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0024,
+   "seatedContact": 0.7
   },
   {
    "id": "1f.rest.3",
@@ -610,7 +628,7 @@
    "groundY": 0.616,
    "anchorX": 0.7685,
    "anchorY": 0.616,
-   "height": 0.1716,
+   "height": 0.1365,
    "facing": "front",
    "label": "1F 라운지",
    "poses": {
@@ -625,7 +643,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.lounge.sofa",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0024,
+   "seatedContact": 0.7
   },
   {
    "id": "1f.rest.4",
@@ -635,7 +655,7 @@
    "groundY": 0.6486,
    "anchorX": 0.814,
    "anchorY": 0.6486,
-   "height": 0.1364,
+   "height": 0.124,
    "facing": "front",
    "label": "1F 라운지 의자",
    "poses": {
@@ -650,7 +670,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.lounge.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0034,
+   "seatedContact": 0.8
   }
  ],
  "waypoints": {

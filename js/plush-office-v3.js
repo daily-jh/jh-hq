@@ -160,6 +160,26 @@
     return (c.characters && c.characters[agent]) || null;
   }
 
+  /**
+   * 포즈 첫 프레임의 알파 상단 여백(캔버스 높이 대비).
+   *  캐릭터 아트는 위쪽에 투명 여백이 있어(약 17%) 이름표·말풍선이 머리 위로 떠 보인다.
+   *  엔진이 이 값을 --tpad 로 받아 이름표를 머리 높이까지 내린다.
+   */
+  function contentTop(agent, key) {
+    var ch = agentPoses(agent);
+    if (!ch || !ch.content_top) return 0;
+    var k = POSE_MAP[key] || key;
+    var v = ch.content_top[k];
+    return typeof v === 'number' ? v : 0;
+  }
+
+  /** 가구별 착석 접점(catalogue.seated_contact) — 좌석 배율·들어올림의 단일 출처 */
+  function seatedContact(asset) {
+    var c = C.catalogue;
+    var t = (c && c.seated_contact) || {};
+    return t[asset] || t['default'] || { scale: 0.88, lift: 0 };
+  }
+
   /* ───────────────── 상태 분류 (업무 / 비업무) ─────────────────
      v3/office-motion 의 규칙을 그대로 따른다: 근거가 있는 업무 상태만 isWork=true,
      휴식·산책·대기·오프라인은 업무 통계에 넣지 않는다. */
@@ -360,6 +380,8 @@
     catalogue: function () { return C.catalogue; },
     resolve: resolve,
     legacyPose: legacyPose,
+    contentTop: contentTop,
+    seatedContact: seatedContact,
     isWork: isWork,
     stateLabel: stateLabel,
     stateFromSeat: stateFromSeat,

@@ -59,9 +59,12 @@ class P0AssetContractTests(unittest.TestCase):
             self.assertTrue(self.cat["characters"][agent]["applied"], agent)
         self.assertEqual(self.cat["characters"]["gemini"]["missing"], ["rest/talk"])
         self.assertEqual(self.cat["characters"]["notion"]["missing"], ["rest/sofa"])
-        # 미등록 후보 6계정은 여전히 카탈로그에 없다(원칙: 후보 활성화 금지)
-        self.assertEqual(sorted(self.cat["characters"]),
-                         ["gemini", "gpt", "jihun", "notion", "pickle1", "pickle2"])
+        # 2026-11-30 지시로 후보 6종을 정식 등록한다 — applied 는 실제 제작된 포즈로 계산한다
+        for agent in ("gemini-flash", "gemini-lite", "gemini-pro", "openai-astra", "openai-general", "openai-mini"):
+            doc = self.cat["characters"][agent]
+            self.assertTrue(doc["candidate"], agent)
+            self.assertTrue(doc["poses"]["idle/front"], agent)
+            self.assertEqual(doc["applied"], not doc["missing"], agent)
 
     def test_no_desk_seat_uses_standing_art(self):
         bad = []
@@ -155,6 +158,8 @@ JS_HARNESS = r"""
   try {
     var H = (typeof window !== 'undefined' ? window : globalThis).HQPlushOffice;
     globalThis.matchMedia = function () { return { matches: false }; };
+    /* LAYOUTS 는 ctx.set 으로 문자열이 들어온다 — 문자열이면 파싱한다(안 하면 Object.keys 가 인덱스가 된다) */
+    var LAY = (typeof globalThis.LAYOUTS === 'string') ? JSON.parse(globalThis.LAYOUTS) : globalThis.LAYOUTS;
     globalThis.fetch = function () { return Promise.resolve({ ok: true, json: function () { return JSON.parse(globalThis.CAT); } }); };
     H.load('assets/plush-v3/').then(function () {
       var out = {};
@@ -177,8 +182,8 @@ JS_HARNESS = r"""
       out.transMs = H.transitionMs(sit, 0);
       /* 깊이 불변식: split 가구는 back < 착석 캐릭터 < front */
       out.depth = {};
-      Object.keys(globalThis.LAYOUTS).forEach(function (fl) {
-        var L = globalThis.LAYOUTS[fl];
+      Object.keys(LAY).forEach(function (fl) {
+        var L = LAY[fl];
         var stream = H.buildStream(L);
         var bad = [];
         (L.objects || []).forEach(function (o) {

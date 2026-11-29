@@ -241,7 +241,7 @@
    "x": 0.7494,
    "groundY": 0.2575,
    "height": 0.13,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "3f.meet.1",
@@ -259,7 +259,7 @@
    "x": 0.768,
    "groundY": 0.234,
    "height": 0.13,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "3f.meet.2",
@@ -277,7 +277,7 @@
    "x": 0.7867,
    "groundY": 0.2106,
    "height": 0.13,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "3f.meet.3",
@@ -295,7 +295,7 @@
    "x": 0.8092,
    "groundY": 0.3648,
    "height": 0.13,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "3f.meet.4",
@@ -313,7 +313,7 @@
    "x": 0.8276,
    "groundY": 0.3416,
    "height": 0.13,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "3f.meet.5",
@@ -331,7 +331,7 @@
    "x": 0.8459,
    "groundY": 0.3184,
    "height": 0.13,
-   "mode": "whole",
+   "mode": "split",
    "seats": [
     {
      "id": "3f.meet.6",
@@ -433,7 +433,7 @@
    "groundY": 0.3616,
    "anchorX": 0.206,
    "anchorY": 0.3616,
-   "height": 0.1364,
+   "height": 0.1302,
    "facing": "front",
    "label": "대표실 · 대표 집무 데스크",
    "poses": {
@@ -448,7 +448,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.ceo.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0,
+   "seatedContact": 0.84
   },
   {
    "id": "3f.ops",
@@ -458,7 +460,7 @@
    "groundY": 0.6736,
    "anchorX": 0.5,
    "anchorY": 0.6736,
-   "height": 0.1364,
+   "height": 0.1302,
    "facing": "front",
    "label": "운영총괄실 · 총괄 데스크",
    "poses": {
@@ -473,7 +475,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.ops.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0,
+   "seatedContact": 0.84
   },
   {
    "id": "3f.collab.1",
@@ -483,7 +487,7 @@
    "groundY": 0.6736,
    "anchorX": 0.605,
    "anchorY": 0.6736,
-   "height": 0.1364,
+   "height": 0.1302,
    "facing": "front",
    "label": "운영총괄실 · 협업석",
    "poses": {
@@ -498,7 +502,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.collab.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0,
+   "seatedContact": 0.84
   },
   {
    "id": "3f.meet.1",
@@ -508,7 +514,7 @@
    "groundY": 0.2601,
    "anchorX": 0.7494,
    "anchorY": 0.2601,
-   "height": 0.1144,
+   "height": 0.1118,
    "facing": "front",
    "label": "3F 회의 A",
    "poses": {
@@ -523,7 +529,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c1",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0036,
+   "seatedContact": 0.86
   },
   {
    "id": "3f.meet.2",
@@ -533,7 +541,7 @@
    "groundY": 0.2366,
    "anchorX": 0.768,
    "anchorY": 0.2366,
-   "height": 0.1144,
+   "height": 0.1118,
    "facing": "front",
    "label": "3F 회의 B",
    "poses": {
@@ -548,7 +556,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c2",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0036,
+   "seatedContact": 0.86
   },
   {
    "id": "3f.meet.3",
@@ -558,7 +568,7 @@
    "groundY": 0.2132,
    "anchorX": 0.7867,
    "anchorY": 0.2132,
-   "height": 0.1144,
+   "height": 0.1118,
    "facing": "front",
    "label": "3F 회의 C",
    "poses": {
@@ -573,7 +583,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c3",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0036,
+   "seatedContact": 0.86
   },
   {
    "id": "3f.meet.4",
@@ -583,7 +595,7 @@
    "groundY": 0.3674,
    "anchorX": 0.8092,
    "anchorY": 0.3674,
-   "height": 0.1144,
+   "height": 0.1118,
    "facing": "front",
    "label": "3F 회의 D",
    "poses": {
@@ -598,7 +610,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c4",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0036,
+   "seatedContact": 0.86
   },
   {
    "id": "3f.meet.5",
@@ -608,7 +622,7 @@
    "groundY": 0.3442,
    "anchorX": 0.8276,
    "anchorY": 0.3442,
-   "height": 0.1144,
+   "height": 0.1118,
    "facing": "front",
    "label": "3F 회의 E",
    "poses": {
@@ -623,7 +637,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c5",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0036,
+   "seatedContact": 0.86
   },
   {
    "id": "3f.meet.6",
@@ -633,7 +649,7 @@
    "groundY": 0.321,
    "anchorX": 0.8459,
    "anchorY": 0.321,
-   "height": 0.1144,
+   "height": 0.1118,
    "facing": "front",
    "label": "3F 회의 F",
    "poses": {
@@ -648,7 +664,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c6",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0036,
+   "seatedContact": 0.86
   },
   {
    "id": "3f.rest.1",
@@ -658,7 +676,7 @@
    "groundY": 0.658,
    "anchorX": 0.7404,
    "anchorY": 0.658,
-   "height": 0.1672,
+   "height": 0.133,
    "facing": "front",
    "label": "3F 라운지",
    "poses": {
@@ -673,7 +691,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.lounge.sofa",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0023,
+   "seatedContact": 0.7
   },
   {
    "id": "3f.rest.2",
@@ -683,7 +703,7 @@
    "groundY": 0.658,
    "anchorX": 0.7676,
    "anchorY": 0.658,
-   "height": 0.1672,
+   "height": 0.133,
    "facing": "front",
    "label": "3F 라운지",
    "poses": {
@@ -698,7 +718,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.lounge.sofa",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0023,
+   "seatedContact": 0.7
   },
   {
    "id": "3f.rest.3",
@@ -708,7 +730,7 @@
    "groundY": 0.658,
    "anchorX": 0.7949,
    "anchorY": 0.658,
-   "height": 0.1672,
+   "height": 0.133,
    "facing": "front",
    "label": "3F 라운지",
    "poses": {
@@ -723,7 +745,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.lounge.sofa",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0023,
+   "seatedContact": 0.7
   },
   {
    "id": "3f.rest.4",
@@ -733,7 +757,7 @@
    "groundY": 0.6806,
    "anchorX": 0.838,
    "anchorY": 0.6806,
-   "height": 0.1364,
+   "height": 0.124,
    "facing": "front",
    "label": "3F 라운지 의자",
    "poses": {
@@ -748,7 +772,9 @@
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.lounge.chair",
-   "behind": false
+   "behind": false,
+   "seatedDy": -0.0034,
+   "seatedContact": 0.8
   }
  ],
  "waypoints": {

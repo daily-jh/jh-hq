@@ -15,6 +15,18 @@
 
   var FLOORS = ['building', '3f', '2f', '1f'];
   var AGENTS = { jihun: 1, gpt: 1, pickle1: 1, pickle2: 1, claude: 1, notion: 1, gemini: 1 };
+  /* 역할 분신 캐릭터 — 1캐릭터 = 화면 최대 1마리(새끼치기 금지).
+     ZIP 03 에 함께 제작된 OpenAI·Gemini 계열 후보 6종을 역할마다 1:1 로 배정한다.
+     배정이 없는 역할은 화면에 그리지 않는다(명부·조직도에는 그대로 남는다).
+     여기에 계정 캐릭터(jihun·gpt·pickle1·pickle2·claude·notion·gemini)를 넣으면 안 된다. */
+  var ROLE_CHARACTER = {
+    'gpt.plan': 'openai-general',
+    'gpt.ux': 'openai-astra',
+    'gpt.coord': 'openai-mini',
+    'gemini.analysis': 'gemini-flash',
+    'gemini.research': 'gemini-pro',
+    'gemini.strategy': 'gemini-lite'
+  };
   var WALK_SPEED = 0.185;      // 화면 높이 / 초 (방 하나를 6~8초에 횡단)
   var STAND_MS = 380;
   var SIT_MS = 420;
@@ -455,6 +467,22 @@
   }
 
   /* ─────────────────── 역할 분신 (roster.json 18역할) ─────────────────── */
+  /** 화면에 등장하는 캐릭터 주인 목록 — 계정 7 + 역할 캐릭터. 같은 그림이 두 번 나오면 안 된다. */
+  function characterOwners() {
+    var list = [];
+    Object.keys(AGENTS).forEach(function (id) { list.push({ id: id, character: id }); });
+    Object.keys(ROLE_CHARACTER).forEach(function (rid) { list.push({ id: rid, character: ROLE_CHARACTER[rid] }); });
+    return list;
+  }
+  function duplicateCharacters() {
+    var seen = {};
+    var dup = [];
+    characterOwners().forEach(function (o) {
+      if (seen[o.character]) dup.push(o.character);
+      else seen[o.character] = 1;
+    });
+    return dup;
+  }
   function rosterRole(roleId) {
     var roster = S.roster;
     if (!roster || !Array.isArray(roster.accounts)) return null;
@@ -477,6 +505,10 @@
       var L = S.layouts[f];
       if (!L) return;
       (L.roleSeats || []).forEach(function (rs) {
+        var character = ROLE_CHARACTER[rs.role];
+        /* 캐릭터가 배정되지 않은 역할은 그리지 않는다 — 상위 계정 캐릭터를 복제해
+           같은 그림을 여러 마리 띄우던 동작(새끼치기)은 여기서 끝난다. */
+        if (!character) return;
         var meta = rosterRole(rs.role);
         var parentId = rs.parent || (meta && meta.account && meta.account.id) || '';
         var node = document.createElement('button');
@@ -514,7 +546,7 @@
           node.addEventListener('blur', function () { on(false); });
         })(parentId, rs.role);
         R.set(rs.role, {
-          id: rs.role, seat: rs, floor: f, parent: parentId,
+          id: rs.role, seat: rs, floor: f, parent: parentId, character: character,
           node: node, chip: chip, dot: dot, chipText: chipText,
           tag: tb, tagBox: tag, sub: ti, img: img, pose: '', text: '', state: '', hover: false
         });
@@ -596,10 +628,12 @@
       if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
       var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);
       var title = (meta && meta.role && meta.role.title) || r.id;
-      if (AGENTS[r.parent]) {
-        var pose = rolePose(r.parent, act.state);
-        if (r.pose !== pose) { r.pose = pose; r.img.src = spriteUrl(r.parent, pose); }
+      var pose = rolePose(r.character, act.state);
+      var sp = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, pose, 0) : null;
+      if (sp) {
+        if (r.pose !== pose) { r.pose = pose; r.img.src = sp.url; }
         r.img.hidden = false;
+        r.node.style.setProperty('--tpad', String(window.HQPlushOffice.contentTop(r.character, sp.key) || 0));
       } else {
         r.img.hidden = true;
       }
@@ -619,6 +653,7 @@
       r.node.setAttribute('aria-label', title + ' · ' + act.text +
         ' · ' + ((meta && meta.account && meta.account.name) || r.parent) + '님의 역할 분신');
       r.node.title = title + ' · ' + act.text + '\n' +
+        '모델 후보 캐릭터(' + r.character + ') · ' +
         ((S.roster && S.roster.rules && S.roster.rules.kind) || '가상 역할은 상위 계정에 종속된 전문 역할입니다.');
       S.roleSig[r.id] = act.state + '|' + act.text;
     });
@@ -1201,6 +1236,12 @@
     a.frame = 0;
     a.blinkBack = 0;
     a.plush = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.resolve(a.id, pose) : null;
+    /* 카탈로그의 포즈별 상단 여백 — 이름표가 아트 여백만큼 떠 보이지 않게 머리 높이로 내린다 */
+    if (a.node) {
+      var tp = (a.plush && window.HQPlushOffice && window.HQPlushOffice.contentTop)
+        ? window.HQPlushOffice.contentTop(a.id, a.plush.key) : 0;
+      a.node.style.setProperty('--tpad', String(tp || 0));
+    }
     if (AGENTS[a.id]) {
       a.img.src = spriteUrl(a.id, pose);
       a.img.hidden = false;
@@ -1253,6 +1294,13 @@
     var H = window.HQEvidence;
     if (!H || typeof H.classify !== 'function') return null;
     try { return H.classify(m, S.events || [], Date.now(), EVIDENCE_MAX_AGE); } catch (e) { return null; }
+  }
+  /** 좌석별 착석 접점 — 그림 크기(레이아웃 height)와 좌판 높이(seatedDy)를 함께 적용한다.
+   *  레이아웃의 seatedDy 는 "위로 올리는 양"을 음수로 적는다(스툴처럼 좌판이 바닥에서 떨어진 가구). */
+  function applySeatContact(node, seat) {
+    if (!node) return;
+    var dy = (seat && seat.seatedDy) ? -seat.seatedDy : 0;
+    node.style.setProperty('--sdy', String(dy || 0));
   }
   /** L2 깊이 — 앉아 있으면 소속 가구의 back/front 사이, 이동 중이면 지금 groundY */
   function actorZ(a, y) {
@@ -1462,6 +1510,7 @@
         a.node.dataset.state = job.state;
         /* 착석 즉시 좌석별 이름표 위치를 적용한다(폴링을 기다리지 않는다) */
         if (st.height) a.node.style.setProperty('--h', st.height);
+        applySeatContact(a.node, st);
         a.node.style.setProperty('--ldx', (st.tagDx || 0) + '%');
         a.node.style.setProperty('--ldy', String((st.tagDy || 0) + (a.extraLdy || 0)));
         a.node.dataset.seatKind = st.kind || '';
@@ -1539,6 +1588,7 @@
         a.node.classList.add('is-glide');
         a.node.dataset.building = '1';
         a.node.style.setProperty('--h', spot.height);
+        applySeatContact(a.node, null);
         if (a.cur.floor !== 'building' || !a.pos) {
           a.queue = []; a.path = null;
           setPos(a, spot.x, spot.y);
@@ -1582,6 +1632,7 @@
         var hh = seatNow ? seatNow.height
           : (a.target && a.target.seatId ? (seatOf(a.target.floor, a.target.seatId) || {}).height : 0.14);
         if (hh) a.node.style.setProperty('--h', hh);
+        applySeatContact(a.node, seatNow);
         /* 좌석별 이름표 오프셋 — 대회의실처럼 좌석이 촘촘한 곳에서 겹침을 줄인다 */
         a.node.style.setProperty('--ldx', ((seatNow && seatNow.tagDx) || 0) + '%');
         a.node.style.setProperty('--ldy', String(((seatNow && seatNow.tagDy) || 0) + (a.extraLdy || 0)));
@@ -2001,6 +2052,10 @@
       if (typeof seat === 'string') seat = { kind: seat, poses: null };
       return seatPose(agent, seat || null, state);
     },
+    /** QA용 — 역할 캐릭터 배정표와 중복 검사(1캐릭터 = 화면 1마리) */
+    _roleCharacters: function () { return ROLE_CHARACTER; },
+    _agents: function () { return AGENTS; },
+    _duplicateCharacters: duplicateCharacters,
     _debug: function () {
       var out = { floor: S.floor, alloc: allocate(S.members), actors: [] };
       A.forEach(function (a) { out.actors.push({ id: a.id, cur: a.cur, target: a.target, queue: a.queue.map(function (q) { return q.type; }) }); });

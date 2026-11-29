@@ -1,6 +1,6 @@
 {
- "version": "3.0.0-03",
- "generated_at": "2026-11-30T00:56:28+0900",
+ "version": "3.1.0-diversity",
+ "generated_at": "2026-11-30T07:28:31+0900",
  "source": {
   "package": "2._JH-HQ-V3-Plush-Production-03-Partial.zip",
   "candidates": 977,
@@ -18,7 +18,7 @@
    256,
    480
   ],
-  "seated_contact": null
+  "seated_contact": "furniture_seat_anchors + seated_contact 표 참조"
  },
  "characters": {
   "jihun": {
@@ -147,7 +147,31 @@
     ]
    },
    "missing": [],
-   "applied": true
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.1211,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1191,
+    "idle/right": 0.1172,
+    "idle/three-quarter": 0.1191,
+    "walk/back": 0.1191,
+    "walk/front": 0.1309,
+    "walk/left": 0.1191,
+    "walk/right": 0.127,
+    "work/handoff": 0.1367,
+    "work/present": 0.127,
+    "work/read": 0.2734,
+    "work/review": 0.2793,
+    "work/sit": 0.2734,
+    "work/type": 0.2598,
+    "rest/chair": 0.2891,
+    "rest/drink": 0.2656,
+    "rest/sofa": 0.2754,
+    "rest/talk": 0.2598,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2656,
+    "portrait": 0.0859
+   }
   },
   "gpt": {
    "poses": {
@@ -275,7 +299,31 @@
     ]
    },
    "missing": [],
-   "applied": true
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.1328,
+    "idle/blink": 0.1191,
+    "idle/front": 0.123,
+    "idle/right": 0.1172,
+    "idle/three-quarter": 0.127,
+    "walk/back": 0.1211,
+    "walk/front": 0.1348,
+    "walk/left": 0.127,
+    "walk/right": 0.1191,
+    "work/handoff": 0.1191,
+    "work/present": 0.125,
+    "work/read": 0.2754,
+    "work/review": 0.2695,
+    "work/sit": 0.1523,
+    "work/type": 0.2598,
+    "rest/chair": 0.2656,
+    "rest/drink": 0.2598,
+    "rest/sofa": 0.2695,
+    "rest/talk": 0.2656,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2266,
+    "portrait": 0.043
+   }
   },
   "pickle1": {
    "poses": {
@@ -403,7 +451,31 @@
     ]
    },
    "missing": [],
-   "applied": true
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.123,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1172,
+    "idle/right": 0.1191,
+    "idle/three-quarter": 0.1211,
+    "walk/back": 0.1289,
+    "walk/front": 0.1191,
+    "walk/left": 0.1367,
+    "walk/right": 0.125,
+    "work/handoff": 0.1191,
+    "work/present": 0.1191,
+    "work/read": 0.2617,
+    "work/review": 0.2598,
+    "work/sit": 0.127,
+    "work/type": 0.2617,
+    "rest/chair": 0.2832,
+    "rest/drink": 0.2617,
+    "rest/sofa": 0.2695,
+    "rest/talk": 0.2754,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2168,
+    "portrait": 0.0312
+   }
   },
   "pickle2": {
    "poses": {
@@ -531,7 +603,31 @@
     ]
    },
    "missing": [],
-   "applied": true
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.125,
+    "idle/blink": 0.1191,
+    "idle/front": 0.123,
+    "idle/right": 0.1172,
+    "idle/three-quarter": 0.125,
+    "walk/back": 0.1309,
+    "walk/front": 0.1191,
+    "walk/left": 0.127,
+    "walk/right": 0.1211,
+    "work/handoff": 0.1289,
+    "work/present": 0.1309,
+    "work/read": 0.2676,
+    "work/review": 0.2852,
+    "work/sit": 0.1719,
+    "work/type": 0.2598,
+    "rest/chair": 0.2715,
+    "rest/drink": 0.2598,
+    "rest/sofa": 0.2773,
+    "rest/talk": 0.2812,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2441,
+    "portrait": 0.0547
+   }
   },
   "gemini": {
    "poses": {
@@ -655,7 +751,30 @@
    "missing": [
     "rest/talk"
    ],
-   "applied": true
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.1191,
+    "idle/blink": 0.1191,
+    "idle/front": 0.125,
+    "idle/right": 0.1309,
+    "idle/three-quarter": 0.123,
+    "walk/back": 0.1309,
+    "walk/front": 0.1211,
+    "walk/left": 0.125,
+    "walk/right": 0.1191,
+    "work/handoff": 0.1211,
+    "work/present": 0.1191,
+    "work/read": 0.2598,
+    "work/review": 0.2598,
+    "work/sit": 0.1934,
+    "work/type": 0.1758,
+    "rest/chair": 0.2598,
+    "rest/drink": 0.2598,
+    "rest/sofa": 0.2656,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2031,
+    "portrait": 0.0391
+   }
   },
   "notion": {
    "poses": {
@@ -779,7 +898,889 @@
    "missing": [
     "rest/sofa"
    ],
-   "applied": true
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.1191,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1348,
+    "idle/right": 0.123,
+    "idle/three-quarter": 0.1289,
+    "walk/back": 0.1309,
+    "walk/front": 0.1328,
+    "walk/left": 0.1211,
+    "walk/right": 0.1211,
+    "work/handoff": 0.1191,
+    "work/present": 0.1191,
+    "work/read": 0.2656,
+    "work/review": 0.2695,
+    "work/sit": 0.1855,
+    "work/type": 0.1738,
+    "rest/chair": 0.2598,
+    "rest/drink": 0.2598,
+    "rest/talk": 0.2598,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2012,
+    "portrait": 0.0391
+   }
+  },
+  "gemini-flash": {
+   "poses": {
+    "idle/back": [
+     "characters/gemini-flash/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/gemini-flash/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/gemini-flash/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/gemini-flash/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/gemini-flash/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/gemini-flash/walk/back/01.webp",
+     "characters/gemini-flash/walk/back/02.webp",
+     "characters/gemini-flash/walk/back/03.webp",
+     "characters/gemini-flash/walk/back/04.webp",
+     "characters/gemini-flash/walk/back/05.webp",
+     "characters/gemini-flash/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/gemini-flash/walk/front/01.webp",
+     "characters/gemini-flash/walk/front/02.webp",
+     "characters/gemini-flash/walk/front/03.webp",
+     "characters/gemini-flash/walk/front/04.webp",
+     "characters/gemini-flash/walk/front/05.webp",
+     "characters/gemini-flash/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/gemini-flash/walk/left/01.webp",
+     "characters/gemini-flash/walk/left/02.webp",
+     "characters/gemini-flash/walk/left/03.webp",
+     "characters/gemini-flash/walk/left/04.webp",
+     "characters/gemini-flash/walk/left/05.webp",
+     "characters/gemini-flash/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/gemini-flash/walk/right/01.webp",
+     "characters/gemini-flash/walk/right/02.webp",
+     "characters/gemini-flash/walk/right/03.webp",
+     "characters/gemini-flash/walk/right/04.webp",
+     "characters/gemini-flash/walk/right/05.webp",
+     "characters/gemini-flash/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/gemini-flash/work/handoff/01.webp",
+     "characters/gemini-flash/work/handoff/02.webp",
+     "characters/gemini-flash/work/handoff/03.webp",
+     "characters/gemini-flash/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/gemini-flash/work/present/01.webp",
+     "characters/gemini-flash/work/present/02.webp",
+     "characters/gemini-flash/work/present/03.webp",
+     "characters/gemini-flash/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/gemini-flash/work/read/01.webp",
+     "characters/gemini-flash/work/read/02.webp",
+     "characters/gemini-flash/work/read/03.webp",
+     "characters/gemini-flash/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/gemini-flash/work/review/01.webp",
+     "characters/gemini-flash/work/review/02.webp",
+     "characters/gemini-flash/work/review/03.webp",
+     "characters/gemini-flash/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/gemini-flash/work/sit/01.webp",
+     "characters/gemini-flash/work/sit/02.webp",
+     "characters/gemini-flash/work/sit/03.webp",
+     "characters/gemini-flash/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/gemini-flash/work/type/01.webp",
+     "characters/gemini-flash/work/type/02.webp",
+     "characters/gemini-flash/work/type/03.webp",
+     "characters/gemini-flash/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/gemini-flash/rest/chair/01.webp",
+     "characters/gemini-flash/rest/chair/02.webp",
+     "characters/gemini-flash/rest/chair/03.webp",
+     "characters/gemini-flash/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/gemini-flash/rest/drink/01.webp",
+     "characters/gemini-flash/rest/drink/02.webp",
+     "characters/gemini-flash/rest/drink/03.webp",
+     "characters/gemini-flash/rest/drink/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/gemini-flash/transition/sit-down/01.webp",
+     "characters/gemini-flash/transition/sit-down/02.webp",
+     "characters/gemini-flash/transition/sit-down/03.webp",
+     "characters/gemini-flash/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/gemini-flash/transition/stand-up/01.webp",
+     "characters/gemini-flash/transition/stand-up/02.webp",
+     "characters/gemini-flash/transition/stand-up/03.webp",
+     "characters/gemini-flash/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/gemini-flash/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa",
+    "rest/talk"
+   ],
+   "applied": false,
+   "content_top": {
+    "idle/back": 0.1211,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1191,
+    "idle/right": 0.125,
+    "idle/three-quarter": 0.1191,
+    "walk/back": 0.127,
+    "walk/front": 0.1387,
+    "walk/left": 0.125,
+    "walk/right": 0.123,
+    "work/handoff": 0.1211,
+    "work/present": 0.1191,
+    "work/read": 0.2676,
+    "work/review": 0.2617,
+    "work/sit": 0.1797,
+    "work/type": 0.2598,
+    "rest/chair": 0.2637,
+    "rest/drink": 0.2598,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2383,
+    "portrait": 0.1484
+   },
+   "candidate": true,
+   "portrait_reprojected": "characters/gemini-flash/profile/portrait/01.webp"
+  },
+  "gemini-lite": {
+   "poses": {
+    "idle/back": [
+     "characters/gemini-lite/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/gemini-lite/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/gemini-lite/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/gemini-lite/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/gemini-lite/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/gemini-lite/walk/back/01.webp",
+     "characters/gemini-lite/walk/back/02.webp",
+     "characters/gemini-lite/walk/back/03.webp",
+     "characters/gemini-lite/walk/back/04.webp",
+     "characters/gemini-lite/walk/back/05.webp",
+     "characters/gemini-lite/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/gemini-lite/walk/front/01.webp",
+     "characters/gemini-lite/walk/front/02.webp",
+     "characters/gemini-lite/walk/front/03.webp",
+     "characters/gemini-lite/walk/front/04.webp",
+     "characters/gemini-lite/walk/front/05.webp",
+     "characters/gemini-lite/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/gemini-lite/walk/left/01.webp",
+     "characters/gemini-lite/walk/left/02.webp",
+     "characters/gemini-lite/walk/left/03.webp",
+     "characters/gemini-lite/walk/left/04.webp",
+     "characters/gemini-lite/walk/left/05.webp",
+     "characters/gemini-lite/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/gemini-lite/walk/right/01.webp",
+     "characters/gemini-lite/walk/right/02.webp",
+     "characters/gemini-lite/walk/right/03.webp",
+     "characters/gemini-lite/walk/right/04.webp",
+     "characters/gemini-lite/walk/right/05.webp",
+     "characters/gemini-lite/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/gemini-lite/work/handoff/01.webp",
+     "characters/gemini-lite/work/handoff/02.webp",
+     "characters/gemini-lite/work/handoff/03.webp",
+     "characters/gemini-lite/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/gemini-lite/work/present/01.webp",
+     "characters/gemini-lite/work/present/02.webp",
+     "characters/gemini-lite/work/present/03.webp",
+     "characters/gemini-lite/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/gemini-lite/work/read/01.webp",
+     "characters/gemini-lite/work/read/02.webp",
+     "characters/gemini-lite/work/read/03.webp",
+     "characters/gemini-lite/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/gemini-lite/work/review/01.webp",
+     "characters/gemini-lite/work/review/02.webp",
+     "characters/gemini-lite/work/review/03.webp",
+     "characters/gemini-lite/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/gemini-lite/work/sit/01.webp",
+     "characters/gemini-lite/work/sit/02.webp",
+     "characters/gemini-lite/work/sit/03.webp",
+     "characters/gemini-lite/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/gemini-lite/work/type/01.webp",
+     "characters/gemini-lite/work/type/02.webp",
+     "characters/gemini-lite/work/type/03.webp",
+     "characters/gemini-lite/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/gemini-lite/rest/chair/01.webp",
+     "characters/gemini-lite/rest/chair/02.webp",
+     "characters/gemini-lite/rest/chair/03.webp",
+     "characters/gemini-lite/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/gemini-lite/rest/drink/01.webp",
+     "characters/gemini-lite/rest/drink/02.webp",
+     "characters/gemini-lite/rest/drink/03.webp",
+     "characters/gemini-lite/rest/drink/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/gemini-lite/transition/sit-down/01.webp",
+     "characters/gemini-lite/transition/sit-down/02.webp",
+     "characters/gemini-lite/transition/sit-down/03.webp",
+     "characters/gemini-lite/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/gemini-lite/transition/stand-up/01.webp",
+     "characters/gemini-lite/transition/stand-up/02.webp",
+     "characters/gemini-lite/transition/stand-up/03.webp",
+     "characters/gemini-lite/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/gemini-lite/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa",
+    "rest/talk"
+   ],
+   "applied": false,
+   "content_top": {
+    "idle/back": 0.1348,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1191,
+    "idle/right": 0.1211,
+    "idle/three-quarter": 0.123,
+    "walk/back": 0.1191,
+    "walk/front": 0.1387,
+    "walk/left": 0.1289,
+    "walk/right": 0.1211,
+    "work/handoff": 0.125,
+    "work/present": 0.1191,
+    "work/read": 0.2656,
+    "work/review": 0.2695,
+    "work/sit": 0.1328,
+    "work/type": 0.1406,
+    "rest/chair": 0.2676,
+    "rest/drink": 0.2656,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2227,
+    "portrait": 0.0391
+   },
+   "candidate": true
+  },
+  "gemini-pro": {
+   "poses": {
+    "idle/back": [
+     "characters/gemini-pro/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/gemini-pro/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/gemini-pro/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/gemini-pro/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/gemini-pro/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/gemini-pro/walk/back/01.webp",
+     "characters/gemini-pro/walk/back/02.webp",
+     "characters/gemini-pro/walk/back/03.webp",
+     "characters/gemini-pro/walk/back/04.webp",
+     "characters/gemini-pro/walk/back/05.webp",
+     "characters/gemini-pro/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/gemini-pro/walk/front/01.webp",
+     "characters/gemini-pro/walk/front/02.webp",
+     "characters/gemini-pro/walk/front/03.webp",
+     "characters/gemini-pro/walk/front/04.webp",
+     "characters/gemini-pro/walk/front/05.webp",
+     "characters/gemini-pro/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/gemini-pro/walk/left/01.webp",
+     "characters/gemini-pro/walk/left/02.webp",
+     "characters/gemini-pro/walk/left/03.webp",
+     "characters/gemini-pro/walk/left/04.webp",
+     "characters/gemini-pro/walk/left/05.webp",
+     "characters/gemini-pro/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/gemini-pro/walk/right/01.webp",
+     "characters/gemini-pro/walk/right/02.webp",
+     "characters/gemini-pro/walk/right/03.webp",
+     "characters/gemini-pro/walk/right/04.webp",
+     "characters/gemini-pro/walk/right/05.webp",
+     "characters/gemini-pro/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/gemini-pro/work/handoff/01.webp",
+     "characters/gemini-pro/work/handoff/02.webp",
+     "characters/gemini-pro/work/handoff/03.webp",
+     "characters/gemini-pro/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/gemini-pro/work/present/01.webp",
+     "characters/gemini-pro/work/present/02.webp",
+     "characters/gemini-pro/work/present/03.webp",
+     "characters/gemini-pro/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/gemini-pro/work/read/01.webp",
+     "characters/gemini-pro/work/read/02.webp",
+     "characters/gemini-pro/work/read/03.webp",
+     "characters/gemini-pro/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/gemini-pro/work/review/01.webp",
+     "characters/gemini-pro/work/review/02.webp",
+     "characters/gemini-pro/work/review/03.webp",
+     "characters/gemini-pro/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/gemini-pro/work/sit/01.webp",
+     "characters/gemini-pro/work/sit/02.webp",
+     "characters/gemini-pro/work/sit/03.webp",
+     "characters/gemini-pro/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/gemini-pro/work/type/01.webp",
+     "characters/gemini-pro/work/type/02.webp",
+     "characters/gemini-pro/work/type/03.webp",
+     "characters/gemini-pro/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/gemini-pro/rest/chair/01.webp",
+     "characters/gemini-pro/rest/chair/02.webp",
+     "characters/gemini-pro/rest/chair/03.webp",
+     "characters/gemini-pro/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/gemini-pro/rest/drink/01.webp",
+     "characters/gemini-pro/rest/drink/02.webp",
+     "characters/gemini-pro/rest/drink/03.webp",
+     "characters/gemini-pro/rest/drink/04.webp"
+    ],
+    "rest/talk": [
+     "characters/gemini-pro/rest/talk/01.webp",
+     "characters/gemini-pro/rest/talk/02.webp",
+     "characters/gemini-pro/rest/talk/03.webp",
+     "characters/gemini-pro/rest/talk/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/gemini-pro/transition/sit-down/01.webp",
+     "characters/gemini-pro/transition/sit-down/02.webp",
+     "characters/gemini-pro/transition/sit-down/03.webp",
+     "characters/gemini-pro/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/gemini-pro/transition/stand-up/01.webp",
+     "characters/gemini-pro/transition/stand-up/02.webp",
+     "characters/gemini-pro/transition/stand-up/03.webp",
+     "characters/gemini-pro/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/gemini-pro/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa"
+   ],
+   "applied": false,
+   "content_top": {
+    "idle/back": 0.1191,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1602,
+    "idle/right": 0.168,
+    "idle/three-quarter": 0.1191,
+    "walk/back": 0.125,
+    "walk/front": 0.1289,
+    "walk/left": 0.1406,
+    "walk/right": 0.1445,
+    "work/handoff": 0.1211,
+    "work/present": 0.127,
+    "work/read": 0.2676,
+    "work/review": 0.2598,
+    "work/sit": 0.2637,
+    "work/type": 0.2617,
+    "rest/chair": 0.2637,
+    "rest/drink": 0.2656,
+    "rest/talk": 0.2656,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2461,
+    "portrait": 0.0391
+   },
+   "candidate": true
+  },
+  "openai-astra": {
+   "poses": {
+    "idle/back": [
+     "characters/openai-astra/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/openai-astra/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/openai-astra/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/openai-astra/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/openai-astra/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/openai-astra/walk/back/01.webp",
+     "characters/openai-astra/walk/back/02.webp",
+     "characters/openai-astra/walk/back/03.webp",
+     "characters/openai-astra/walk/back/04.webp",
+     "characters/openai-astra/walk/back/05.webp",
+     "characters/openai-astra/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/openai-astra/walk/front/01.webp",
+     "characters/openai-astra/walk/front/02.webp",
+     "characters/openai-astra/walk/front/03.webp",
+     "characters/openai-astra/walk/front/04.webp",
+     "characters/openai-astra/walk/front/05.webp",
+     "characters/openai-astra/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/openai-astra/walk/left/01.webp",
+     "characters/openai-astra/walk/left/02.webp",
+     "characters/openai-astra/walk/left/03.webp",
+     "characters/openai-astra/walk/left/04.webp",
+     "characters/openai-astra/walk/left/05.webp",
+     "characters/openai-astra/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/openai-astra/walk/right/01.webp",
+     "characters/openai-astra/walk/right/02.webp",
+     "characters/openai-astra/walk/right/03.webp",
+     "characters/openai-astra/walk/right/04.webp",
+     "characters/openai-astra/walk/right/05.webp",
+     "characters/openai-astra/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/openai-astra/work/handoff/01.webp",
+     "characters/openai-astra/work/handoff/02.webp",
+     "characters/openai-astra/work/handoff/03.webp",
+     "characters/openai-astra/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/openai-astra/work/present/01.webp",
+     "characters/openai-astra/work/present/02.webp",
+     "characters/openai-astra/work/present/03.webp",
+     "characters/openai-astra/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/openai-astra/work/read/01.webp",
+     "characters/openai-astra/work/read/02.webp",
+     "characters/openai-astra/work/read/03.webp",
+     "characters/openai-astra/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/openai-astra/work/review/01.webp",
+     "characters/openai-astra/work/review/02.webp",
+     "characters/openai-astra/work/review/03.webp",
+     "characters/openai-astra/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/openai-astra/work/sit/01.webp",
+     "characters/openai-astra/work/sit/02.webp",
+     "characters/openai-astra/work/sit/03.webp",
+     "characters/openai-astra/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/openai-astra/work/type/01.webp",
+     "characters/openai-astra/work/type/02.webp",
+     "characters/openai-astra/work/type/03.webp",
+     "characters/openai-astra/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/openai-astra/rest/chair/01.webp",
+     "characters/openai-astra/rest/chair/02.webp",
+     "characters/openai-astra/rest/chair/03.webp",
+     "characters/openai-astra/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/openai-astra/rest/drink/01.webp",
+     "characters/openai-astra/rest/drink/02.webp",
+     "characters/openai-astra/rest/drink/03.webp",
+     "characters/openai-astra/rest/drink/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/openai-astra/transition/sit-down/01.webp",
+     "characters/openai-astra/transition/sit-down/02.webp",
+     "characters/openai-astra/transition/sit-down/03.webp",
+     "characters/openai-astra/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/openai-astra/transition/stand-up/01.webp",
+     "characters/openai-astra/transition/stand-up/02.webp",
+     "characters/openai-astra/transition/stand-up/03.webp",
+     "characters/openai-astra/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/openai-astra/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa",
+    "rest/talk"
+   ],
+   "applied": false,
+   "content_top": {
+    "idle/back": 0.125,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1211,
+    "idle/right": 0.1191,
+    "idle/three-quarter": 0.1191,
+    "walk/back": 0.1191,
+    "walk/front": 0.127,
+    "walk/left": 0.1348,
+    "walk/right": 0.127,
+    "work/handoff": 0.1211,
+    "work/present": 0.1211,
+    "work/read": 0.2598,
+    "work/review": 0.2695,
+    "work/sit": 0.25,
+    "work/type": 0.2637,
+    "rest/chair": 0.2656,
+    "rest/drink": 0.2598,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.293,
+    "portrait": 0.0391
+   },
+   "candidate": true
+  },
+  "openai-general": {
+   "poses": {
+    "idle/back": [
+     "characters/openai-general/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/openai-general/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/openai-general/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/openai-general/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/openai-general/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/openai-general/walk/back/01.webp",
+     "characters/openai-general/walk/back/02.webp",
+     "characters/openai-general/walk/back/03.webp",
+     "characters/openai-general/walk/back/04.webp",
+     "characters/openai-general/walk/back/05.webp",
+     "characters/openai-general/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/openai-general/walk/front/01.webp",
+     "characters/openai-general/walk/front/02.webp",
+     "characters/openai-general/walk/front/03.webp",
+     "characters/openai-general/walk/front/04.webp",
+     "characters/openai-general/walk/front/05.webp",
+     "characters/openai-general/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/openai-general/walk/left/01.webp",
+     "characters/openai-general/walk/left/02.webp",
+     "characters/openai-general/walk/left/03.webp",
+     "characters/openai-general/walk/left/04.webp",
+     "characters/openai-general/walk/left/05.webp",
+     "characters/openai-general/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/openai-general/walk/right/01.webp",
+     "characters/openai-general/walk/right/02.webp",
+     "characters/openai-general/walk/right/03.webp",
+     "characters/openai-general/walk/right/04.webp",
+     "characters/openai-general/walk/right/05.webp",
+     "characters/openai-general/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/openai-general/work/handoff/01.webp",
+     "characters/openai-general/work/handoff/02.webp",
+     "characters/openai-general/work/handoff/03.webp",
+     "characters/openai-general/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/openai-general/work/present/01.webp",
+     "characters/openai-general/work/present/02.webp",
+     "characters/openai-general/work/present/03.webp",
+     "characters/openai-general/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/openai-general/work/read/01.webp",
+     "characters/openai-general/work/read/02.webp",
+     "characters/openai-general/work/read/03.webp",
+     "characters/openai-general/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/openai-general/work/review/01.webp",
+     "characters/openai-general/work/review/02.webp",
+     "characters/openai-general/work/review/03.webp",
+     "characters/openai-general/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/openai-general/work/sit/01.webp",
+     "characters/openai-general/work/sit/02.webp",
+     "characters/openai-general/work/sit/03.webp",
+     "characters/openai-general/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/openai-general/work/type/01.webp",
+     "characters/openai-general/work/type/02.webp",
+     "characters/openai-general/work/type/03.webp",
+     "characters/openai-general/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/openai-general/rest/chair/01.webp",
+     "characters/openai-general/rest/chair/02.webp",
+     "characters/openai-general/rest/chair/03.webp",
+     "characters/openai-general/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/openai-general/rest/drink/01.webp",
+     "characters/openai-general/rest/drink/02.webp",
+     "characters/openai-general/rest/drink/03.webp",
+     "characters/openai-general/rest/drink/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/openai-general/transition/sit-down/01.webp",
+     "characters/openai-general/transition/sit-down/02.webp",
+     "characters/openai-general/transition/sit-down/03.webp",
+     "characters/openai-general/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/openai-general/transition/stand-up/01.webp",
+     "characters/openai-general/transition/stand-up/02.webp",
+     "characters/openai-general/transition/stand-up/03.webp",
+     "characters/openai-general/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/openai-general/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa",
+    "rest/talk"
+   ],
+   "applied": false,
+   "content_top": {
+    "idle/back": 0.1191,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1211,
+    "idle/right": 0.1191,
+    "idle/three-quarter": 0.1191,
+    "walk/back": 0.123,
+    "walk/front": 0.127,
+    "walk/left": 0.123,
+    "walk/right": 0.125,
+    "work/handoff": 0.123,
+    "work/present": 0.1191,
+    "work/read": 0.2617,
+    "work/review": 0.2656,
+    "work/sit": 0.1934,
+    "work/type": 0.2617,
+    "rest/chair": 0.2617,
+    "rest/drink": 0.2598,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2227,
+    "portrait": 0.0391
+   },
+   "candidate": true
+  },
+  "openai-mini": {
+   "poses": {
+    "idle/back": [
+     "characters/openai-mini/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/openai-mini/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/openai-mini/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/openai-mini/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/openai-mini/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/openai-mini/walk/back/01.webp",
+     "characters/openai-mini/walk/back/02.webp",
+     "characters/openai-mini/walk/back/03.webp",
+     "characters/openai-mini/walk/back/04.webp",
+     "characters/openai-mini/walk/back/05.webp",
+     "characters/openai-mini/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/openai-mini/walk/front/01.webp",
+     "characters/openai-mini/walk/front/02.webp",
+     "characters/openai-mini/walk/front/03.webp",
+     "characters/openai-mini/walk/front/04.webp",
+     "characters/openai-mini/walk/front/05.webp",
+     "characters/openai-mini/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/openai-mini/walk/left/01.webp",
+     "characters/openai-mini/walk/left/02.webp",
+     "characters/openai-mini/walk/left/03.webp",
+     "characters/openai-mini/walk/left/04.webp",
+     "characters/openai-mini/walk/left/05.webp",
+     "characters/openai-mini/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/openai-mini/walk/right/01.webp",
+     "characters/openai-mini/walk/right/02.webp",
+     "characters/openai-mini/walk/right/03.webp",
+     "characters/openai-mini/walk/right/04.webp",
+     "characters/openai-mini/walk/right/05.webp",
+     "characters/openai-mini/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/openai-mini/work/handoff/01.webp",
+     "characters/openai-mini/work/handoff/02.webp",
+     "characters/openai-mini/work/handoff/03.webp",
+     "characters/openai-mini/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/openai-mini/work/present/01.webp",
+     "characters/openai-mini/work/present/02.webp",
+     "characters/openai-mini/work/present/03.webp",
+     "characters/openai-mini/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/openai-mini/work/read/01.webp",
+     "characters/openai-mini/work/read/02.webp",
+     "characters/openai-mini/work/read/03.webp",
+     "characters/openai-mini/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/openai-mini/work/review/01.webp",
+     "characters/openai-mini/work/review/02.webp",
+     "characters/openai-mini/work/review/03.webp",
+     "characters/openai-mini/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/openai-mini/work/sit/01.webp",
+     "characters/openai-mini/work/sit/02.webp",
+     "characters/openai-mini/work/sit/03.webp",
+     "characters/openai-mini/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/openai-mini/work/type/01.webp",
+     "characters/openai-mini/work/type/02.webp",
+     "characters/openai-mini/work/type/03.webp",
+     "characters/openai-mini/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/openai-mini/rest/chair/01.webp",
+     "characters/openai-mini/rest/chair/02.webp",
+     "characters/openai-mini/rest/chair/03.webp",
+     "characters/openai-mini/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/openai-mini/rest/drink/01.webp",
+     "characters/openai-mini/rest/drink/02.webp",
+     "characters/openai-mini/rest/drink/03.webp",
+     "characters/openai-mini/rest/drink/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/openai-mini/transition/sit-down/01.webp",
+     "characters/openai-mini/transition/sit-down/02.webp",
+     "characters/openai-mini/transition/sit-down/03.webp",
+     "characters/openai-mini/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/openai-mini/transition/stand-up/01.webp",
+     "characters/openai-mini/transition/stand-up/02.webp",
+     "characters/openai-mini/transition/stand-up/03.webp",
+     "characters/openai-mini/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/openai-mini/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa",
+    "rest/talk"
+   ],
+   "applied": false,
+   "content_top": {
+    "idle/back": 0.127,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1191,
+    "idle/right": 0.127,
+    "idle/three-quarter": 0.1191,
+    "walk/back": 0.1211,
+    "walk/front": 0.127,
+    "walk/left": 0.123,
+    "walk/right": 0.125,
+    "work/handoff": 0.1191,
+    "work/present": 0.1211,
+    "work/read": 0.2676,
+    "work/review": 0.2812,
+    "work/sit": 0.2422,
+    "work/type": 0.2598,
+    "rest/chair": 0.2598,
+    "rest/drink": 0.2676,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2871,
+    "portrait": 0.0391
+   },
+   "candidate": true
   }
  },
  "legacy_agents": {
@@ -790,8 +1791,8 @@
    "variants": {
     "000": {
      "whole": "furniture/bar_stool/direction_000.webp",
-     "back": null,
-     "front": null,
+     "back": "occlusion/bar_stool/direction_000_back.webp",
+     "front": "occlusion/bar_stool/direction_000_front.webp",
      "bbox": [
       139,
       53,
@@ -801,12 +1802,23 @@
      "anchor": [
       256,
       480
-     ]
+     ],
+     "split": {
+      "from": [
+       139,
+       222
+      ],
+      "to": [
+       372,
+       192
+      ],
+      "mid_y": 240
+     }
     },
     "090": {
      "whole": "furniture/bar_stool/direction_090.webp",
-     "back": null,
-     "front": null,
+     "back": "occlusion/bar_stool/direction_090_back.webp",
+     "front": "occlusion/bar_stool/direction_090_front.webp",
      "bbox": [
       150,
       71,
@@ -816,7 +1828,18 @@
      "anchor": [
       256,
       480
-     ]
+     ],
+     "split": {
+      "from": [
+       150,
+       215
+      ],
+      "to": [
+       362,
+       196
+      ],
+      "mid_y": 228
+     }
     }
    },
    "missing": []
@@ -1140,8 +2163,8 @@
    "variants": {
     "000": {
      "whole": "furniture/meeting_chair/direction_000.webp",
-     "back": null,
-     "front": null,
+     "back": "occlusion/meeting_chair/direction_000_back.webp",
+     "front": "occlusion/meeting_chair/direction_000_front.webp",
      "bbox": [
       140,
       124,
@@ -1151,12 +2174,23 @@
      "anchor": [
       256,
       480
-     ]
+     ],
+     "split": {
+      "from": [
+       140,
+       318
+      ],
+      "to": [
+       371,
+       286
+      ],
+      "mid_y": 337
+     }
     },
     "090": {
      "whole": "furniture/meeting_chair/direction_090.webp",
-     "back": null,
-     "front": null,
+     "back": "occlusion/meeting_chair/direction_090_back.webp",
+     "front": "occlusion/meeting_chair/direction_090_front.webp",
      "bbox": [
       141,
       128,
@@ -1166,7 +2200,18 @@
      "anchor": [
       256,
       480
-     ]
+     ],
+     "split": {
+      "from": [
+       141,
+       330
+      ],
+      "to": [
+       371,
+       292
+      ],
+      "mid_y": 353
+     }
     }
    },
    "missing": []
@@ -1485,8 +2530,8 @@
    "variants": {
     "000": {
      "whole": "furniture/sofa_two/direction_000.webp",
-     "back": null,
-     "front": null,
+     "back": "occlusion/sofa_two/direction_000_back.webp",
+     "front": "occlusion/sofa_two/direction_000_front.webp",
      "bbox": [
       33,
       106,
@@ -1496,12 +2541,23 @@
      "anchor": [
       256,
       480
-     ]
+     ],
+     "split": {
+      "from": [
+       33,
+       330
+      ],
+      "to": [
+       478,
+       248
+      ],
+      "mid_y": 336
+     }
     },
     "090": {
      "whole": "furniture/sofa_two/direction_090.webp",
-     "back": null,
-     "front": null,
+     "back": "occlusion/sofa_two/direction_090_back.webp",
+     "front": "occlusion/sofa_two/direction_090_front.webp",
      "bbox": [
       129,
       112,
@@ -1511,7 +2567,18 @@
      "anchor": [
       256,
       480
-     ]
+     ],
+     "split": {
+      "from": [
+       129,
+       322
+      ],
+      "to": [
+       382,
+       298
+      ],
+      "mid_y": 334
+     }
     }
    },
    "missing": []
@@ -1692,6 +2759,60 @@
      ]
     ]
    ]
+  },
+  "meeting_chair": {
+   "000": [
+    [
+     [
+      256,
+      337
+     ]
+    ]
+   ],
+   "090": [
+    [
+     [
+      256,
+      353
+     ]
+    ]
+   ]
+  },
+  "bar_stool": {
+   "000": [
+    [
+     [
+      256,
+      240
+     ]
+    ]
+   ],
+   "090": [
+    [
+     [
+      256,
+      228
+     ]
+    ]
+   ]
+  },
+  "sofa_two": {
+   "000": [
+    [
+     [
+      256,
+      336
+     ]
+    ]
+   ],
+   "090": [
+    [
+     [
+      256,
+      334
+     ]
+    ]
+   ]
   }
  },
  "ui": {
@@ -1722,9 +2843,40 @@
   }
  },
  "applied": {
-  "files": 534,
-  "bytes": 14693016,
+  "files": 970,
+  "bytes": 26393402,
   "source_bytes": 89422017,
-  "ratio": 0.1643
+  "staged_this_pass": 431,
+  "ratio": 0.2952
+ },
+ "seated_contact": {
+  "office_chair": {
+   "scale": 0.84,
+   "lift": 0.0
+  },
+  "meeting_chair": {
+   "scale": 0.86,
+   "lift": 0.1
+  },
+  "lounge_chair": {
+   "scale": 0.8,
+   "lift": 0.06
+  },
+  "sofa_three": {
+   "scale": 0.7,
+   "lift": 0.05
+  },
+  "sofa_two": {
+   "scale": 0.72,
+   "lift": 0.05
+  },
+  "bar_stool": {
+   "scale": 0.92,
+   "lift": 0.9
+  },
+  "default": {
+   "scale": 0.88,
+   "lift": 0.0
+  }
  }
 }

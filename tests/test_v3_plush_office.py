@@ -69,18 +69,22 @@ class PlushAssetTests(unittest.TestCase):
                 missing.append(rel)
         self.assertEqual(missing, [])
 
-    def test_only_six_rendered_accounts_ship_plush_frames(self):
-        """12종 중 화면이 그리는 6계정만 넣는다. 신규 후보 6종은 미검증이라 제외(문서 참조)."""
+    def test_registered_characters_ship_plush_frames(self):
+        """계정 6종 + ZIP 03 에 함께 제작된 후보 6종 = 12종. Claude 는 기존 원화 폴백(legacy)."""
         self.assertEqual(sorted(self.cat["characters"].keys()),
-                         ["gemini", "gpt", "jihun", "notion", "pickle1", "pickle2"])
+                         ["gemini", "gemini-flash", "gemini-lite", "gemini-pro", "gpt", "jihun",
+                          "notion", "openai-astra", "openai-general", "openai-mini", "pickle1", "pickle2"])
         self.assertIn("claude", self.cat["legacy_agents"])
 
     def test_split_furniture_has_both_parts(self):
-        for asset in ("office_chair", "lounge_chair", "sofa_three"):
+        """좌석이 붙은 가구 6종은 전부 back/front 파츠를 가진다(미구현 split 0건)."""
+        for asset in ("office_chair", "lounge_chair", "sofa_three", "meeting_chair", "bar_stool", "sofa_two"):
             for direction in ("000", "090"):
                 v = self.cat["furniture"][asset]["variants"][direction]
                 self.assertTrue(v["back"], f"{asset} {direction} back 누락")
                 self.assertTrue(v["front"], f"{asset} {direction} front 누락")
+                self.assertTrue((PLUSH / v["back"]).exists(), f"{asset} {direction} back 파일 없음")
+                self.assertTrue((PLUSH / v["front"]).exists(), f"{asset} {direction} front 파일 없음")
 
     def test_missing_round_table_direction_is_recorded(self):
         v = self.cat["furniture"]["round_table"]["variants"]["090"]
@@ -188,12 +192,17 @@ class PlushLayoutTests(unittest.TestCase):
             for s in L["seats"]:
                 self.assertIn(s.get("facing"), ("front", "back"))
 
-    def test_seat_height_is_proportional_to_its_furniture(self):
+    def test_seat_height_follows_its_furniture_seated_contact(self):
+        """좌석 크기는 가구 높이 × 착석 접점 배율 — 소파에서 인물이 커지고 스툴에서 작아지던 문제."""
+        contact = self.cat["seated_contact"]
         for floor, L in self.layouts.items():
             objs = {o["id"]: o for o in L["objects"]}
             for s in L["seats"]:
                 o = objs[s["object"]]
-                self.assertAlmostEqual(s["height"], round(o["height"] * 0.88, 4), places=4)
+                scale = contact.get(o["asset"], contact["default"])["scale"]
+                self.assertAlmostEqual(s["height"], round(o["height"] * scale, 4), places=4,
+                                       msg=f"{floor}:{s['id']}")
+                self.assertIn("seatedDy", s, f"{floor}:{s['id']} 착석 오프셋 누락")
 
 
 JS_HARNESS = r"""
