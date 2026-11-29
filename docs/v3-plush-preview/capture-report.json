@@ -1,0 +1,110 @@
+[
+ {
+  "name": "pc-1f-day",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-1f-day.png",
+  "bytes": 681048,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "pc-2f-day",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-2f-day.png",
+  "bytes": 681528,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "pc-3f-day",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-day.png",
+  "bytes": 695778,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "pc-3f-night",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-night.png",
+  "bytes": 678043,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "pc-3f-meeting-walk",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-meeting-walk.png",
+  "bytes": 701727,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "pc-3f-motion-off",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-motion-off.png",
+  "bytes": 696656,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "pc-legacy-3f",
+  "path": "index.html",
+  "size": [
+   1536,
+   900
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-legacy-3f.png",
+  "bytes": 755422,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "mobile-1f-day",
+  "path": "index.html",
+  "size": [
+   390,
+   844
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/mobile-1f-day.png",
+  "bytes": 573974,
+  "console_errors": [],
+  "http_errors": []
+ },
+ {
+  "name": "mobile-3f-day",
+  "path": "index.html",
+  "size": [
+   390,
+   844
+  ],
+  "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/mobile-3f-day.png",
+  "bytes": 588454,
+  "console_errors": [],
+  "http_errors": []
+ }
+]
