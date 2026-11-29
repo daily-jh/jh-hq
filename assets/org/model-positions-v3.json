@@ -1,0 +1,175 @@
+{
+  "schema_version": "3.0-draft",
+  "as_of": "2026-11-29",
+  "scope": "Candidate positions, not actual provider entitlements or separate quota pools",
+  "policy": {
+    "default_enabled": false,
+    "allow_paid": false,
+    "unknown_quota_blocks_automatic_dispatch": true,
+    "max_parallel_initial": 1
+  },
+  "positions": [
+    {
+      "id": "openai-astra",
+      "provider": "OpenAI",
+      "model_family": "GPT-6.2 Astra",
+      "department": "전략·복합 설계",
+      "capabilities": [
+        "deep_reasoning",
+        "architecture",
+        "review"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "openai-general",
+      "provider": "OpenAI",
+      "model_family": "GPT 일반 실행 모델",
+      "department": "개발·문서",
+      "capabilities": [
+        "code",
+        "document",
+        "analysis"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "openai-mini",
+      "provider": "OpenAI",
+      "model_family": "GPT mini 계열",
+      "department": "자동화·정형 처리",
+      "capabilities": [
+        "extract",
+        "triage",
+        "monitor"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "claude-opus",
+      "provider": "Anthropic",
+      "model_family": "Claude Opus",
+      "department": "아키텍처·심층 검수",
+      "capabilities": [
+        "architecture",
+        "deep_reasoning",
+        "review"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "claude-sonnet",
+      "provider": "Anthropic",
+      "model_family": "Claude Sonnet",
+      "department": "개발·리팩터링",
+      "capabilities": [
+        "code",
+        "document",
+        "analysis"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "claude-haiku",
+      "provider": "Anthropic",
+      "model_family": "Claude Haiku",
+      "department": "분류·신속 처리",
+      "capabilities": [
+        "extract",
+        "triage",
+        "monitor"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "gemini-pro",
+      "provider": "Google",
+      "model_family": "Gemini Pro",
+      "department": "장문·복합 자료 연구",
+      "capabilities": [
+        "research",
+        "deep_reasoning",
+        "analysis"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "gemini-flash",
+      "provider": "Google",
+      "model_family": "Gemini Flash",
+      "department": "멀티모달·자료 조사",
+      "capabilities": [
+        "research",
+        "visual_qa",
+        "extract"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    },
+    {
+      "id": "gemini-lite",
+      "provider": "Google",
+      "model_family": "Gemini Flash-Lite",
+      "department": "정형 데이터·반복 점검",
+      "capabilities": [
+        "extract",
+        "triage",
+        "monitor"
+      ],
+      "model_id": null,
+      "actor_id": null,
+      "runtime_id": null,
+      "quota_pool_id": null,
+      "enabled": false,
+      "activation": "candidate",
+      "cost_policy": "unknown"
+    }
+  ]
+}
