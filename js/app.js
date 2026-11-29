@@ -893,6 +893,7 @@
             (ui.chatChannel==='review'&&msg.room!=='review'?'<span class="v3-message-kind">기존 전체 대화</span>':'') +
             '<time datetime="' + esc(msg.at) + '">' + (Number.isFinite(date.getTime())?esc(date.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'})):'시간 미확인') + '</time></div>' +
           '<div class="msg__bubble">' + renderText(msg.text) + '</div>' +
+          (window.HQNotionHandoff ? HQNotionHandoff.markup(msg,HQDB.getMode()) : '') +
           ((HQDB.getMode() === 'office_api' && /^\d+$/.test(String(msg.id))) ? '<div class="receipt-v3" data-receipt-id="' + esc(msg.id) + '"><button type="button" class="btn btn--sm btn--ghost" data-receipt-open>수신·확인 내역 #' + esc(msg.id) + '</button><div class="receipt-v3__detail" hidden></div></div>' : '') +
         '</div>' +
       '</div>';
