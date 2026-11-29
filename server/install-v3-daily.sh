@@ -155,23 +155,26 @@ cd "$REPO_DIR"
 git rev-parse --git-dir >/dev/null 2>&1 || die "저장소에서 실행해야 합니다: $REPO_DIR"
 
 REF_LABEL=""
+RESOLVED_SHA=""
 resolve_ref() {
+  # 함수 안에서 전역(REF_LABEL·RESOLVED_SHA)을 채운다 — `$(...)` 서브셸이면 라벨이 사라진다.
   if [ -n "$REF" ]; then
     REF_LABEL="$REF"
-    git rev-parse --verify --quiet "$REF^{commit}" || die "커밋을 찾을 수 없습니다: $REF"
+    RESOLVED_SHA="$(git rev-parse --verify --quiet "$REF^{commit}")" \
+      || die "커밋을 찾을 수 없습니다: $REF"
     return
   fi
   # 기본값 ①: 검수 태그 — 저장소에 박아 둔 '설치해도 되는 커밋'(main 최신 자동 추종 금지).
   if git rev-parse --verify --quiet "refs/tags/$DEFAULT_TAG^{commit}" >/dev/null 2>&1; then
     REF_LABEL="검수 태그 $DEFAULT_TAG"
-    git rev-parse "refs/tags/$DEFAULT_TAG^{commit}"
+    RESOLVED_SHA="$(git rev-parse "refs/tags/$DEFAULT_TAG^{commit}")"
     return
   fi
   # 얕은 클론 등에 태그가 없으면 한 번만 받아 본다(실패해도 다음 단계로).
   if git fetch --quiet --depth 1 origin \
       "refs/tags/$DEFAULT_TAG:refs/tags/$DEFAULT_TAG" >/dev/null 2>&1; then
     REF_LABEL="검수 태그 $DEFAULT_TAG(방금 받음)"
-    git rev-parse "refs/tags/$DEFAULT_TAG^{commit}"
+    RESOLVED_SHA="$(git rev-parse "refs/tags/$DEFAULT_TAG^{commit}")"
     return
   fi
   # 기본값 ②(태그가 없을 때): 이 스크립트를 마지막으로 바꾼 커밋.
@@ -179,14 +182,16 @@ resolve_ref() {
   pinned="$(git log -1 --format=%H -- server/install-v3-daily.sh 2>/dev/null || true)"
   if [ -n "$pinned" ]; then
     REF_LABEL="이 스크립트를 마지막으로 바꾼 커밋(검수 태그 없음)"
-    printf '%s' "$pinned"
+    RESOLVED_SHA="$pinned"
   else
     REF_LABEL="HEAD(검수 태그 없음)"
-    git rev-parse HEAD
+    RESOLVED_SHA="$(git rev-parse HEAD)"
   fi
 }
 
-SHA="$(resolve_ref)"
+resolve_ref
+SHA="$RESOLVED_SHA"
+[ -n "$SHA" ] || die "설치 커밋을 정하지 못했습니다"
 REF_INPUT="$REF_LABEL"
 SHORT_SHA="$(git rev-parse --short "$SHA")"
 HEAD_SHA="$(git rev-parse HEAD)"

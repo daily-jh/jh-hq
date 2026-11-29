@@ -84,6 +84,10 @@ class DryRunTests(unittest.TestCase):
             result = run(["--dry-run", "--ref", "HEAD"])
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("[계획]", result.stdout)
+            # 고정 커밋 줄에 라벨이 비어 있으면 안 된다(`()` 만 남는 회귀 방지)
+            pinned_line = [l for l in result.stdout.splitlines() if "고정 커밋" in l][0]
+            self.assertRegex(pinned_line, r"[0-9a-f]{40} \(")
+            self.assertNotIn("()", pinned_line)
             self.assertIn("bootstrap_accounts", result.stdout)
             self.assertEqual(list(Path(sandbox).iterdir()), [])
 
