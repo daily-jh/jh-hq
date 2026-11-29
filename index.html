@@ -48,6 +48,7 @@
 .v3-hierarchy{margin:12px 0 24px}.v3-rank-note{font-size:12px;line-height:1.6}.v3-rank-ladder{display:grid;gap:8px;margin:12px 0}.v3-rank-row{border:1px solid #a5a5a540;border-radius:12px;padding:12px;min-width:0}.v3-rank-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.v3-rank-heading strong{background:#c0a27630;border:1px solid #c0a27670;padding:4px 10px;border-radius:6px;font-size:14px;min-width:52px}.v3-rank-heading span{font-size:12px}.v3-rank-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:10px}.v3-rank-person{border:1px solid #a5a5a540;border-radius:8px;padding:8px;overflow-wrap:anywhere}.v3-rank-person strong,.v3-rank-person small{display:block;margin:4px 0}.v3-rank-person[data-state="candidate"],.v3-rank-person[data-state="pilot_only"]{border-style:dashed}.v3-rank-result li{margin:4px 0}.v3-hierarchy select{max-width:100%;min-height:40px}
 </style>
 <style>.notion-handoff{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}.notion-handoff button,.notion-handoff a{display:inline-flex;align-items:center;min-height:40px;padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.notion-handoff small,.notion-handoff-status{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.5}.mention--notion{color:#8764b3}.mention--gemini{color:#426fa5}@media(max-width:760px){.notion-handoff button,.notion-handoff a,#notionWorkspaceSet{min-height:44px}}</style>
+<link rel="stylesheet" href="css/work-motion-art-v3.css?v=1">
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -229,7 +230,7 @@
       </div>
       <section class="v3-hierarchy" aria-label="직급 및 보고 체계"><h2>직급 및 보고 체계</h2><div id="v3Hierarchy" aria-label="7단계 직급 구조">직급 편제 불러오는 중…</div></section>
       <div id="v3Workforce" aria-label="모델별 직원 목록"></div>
-      <details class="v3-appearance-studio"><summary>캐릭터 디자인 스튜디오 · 기존 자세 및 신규 모델 외형 설계</summary><div id="v3AppearanceStudio" aria-label="캐릭터 디자인 미리보기"></div></details>
+      <details class="v3-appearance-studio"><summary>캐릭터 디자인 스튜디오 · 기존 자세 및 신규 모델 외형 설계</summary><div id="v3AppearanceStudio" aria-label="캐릭터 디자인 미리보기"></div><h3>업무 동작 아이콘 미리보기</h3><p class="v3-look-note">키보드·검수·문서·자료 읽기·회의의 움직이는 보조 아이콘입니다. 캐릭터 자체의 손·고개 움직임은 모션 엔진에서 구현합니다.</p><div id="v3WorkMotionPreview" aria-label="움직이는 업무 아이콘 미리보기"></div></details>
       <details class="v3-legacy-org"><summary>기존 계정·직무 편제 참고 (실행 배정용 아님)</summary><div class="org-wrap">
         <div class="org-chart" id="orgChart" aria-live="polite">
           <p class="org-note">조직 편제를 불러오는 중입니다…</p>
@@ -669,7 +670,8 @@
 <script src="js/receipts-v3.js?v=1"></script>
 <script src="js/receipts-ui-v3.js?v=4-korean"></script>
 <script src="js/notion-handoff.js?v=1"></script>
-<script src="js/app.js?v=notion-handoff-2"></script>
+<script src="js/work-motion-art-v3.js?v=1"></script>
+<script src="js/app.js?v=notion-handoff-motion-3"></script>
 <script src="js/chat-reading-v3.js?v=1"></script>
 <script src="js/brief.js?v=2"></script>
 <script>
