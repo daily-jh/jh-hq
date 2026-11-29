@@ -22,8 +22,7 @@
   }
   function refresh(force) {
     resetIfChanged();
-    var view = document.getElementById('viewQuota');
-    if (!identity || !view || view.hidden || document.hidden || pending || (!force && Date.now() - lastTry < 15000)) return;
+    if (!identity || document.hidden || pending || (!force && Date.now() - lastTry < 15000)) return;
     pending = true; lastTry = Date.now(); var g = generation;
     window.HQDB.officeRequest('GET', '/api/state').then(function (d) {
       if (g !== generation) return;
@@ -33,9 +32,42 @@
         var t = Date.parse(m.created_at || m.createdAt || m.at);
         if (typeof m.sender === 'string' && Number.isFinite(t) && t <= Date.now() + 60000 && (!latest[m.sender] || latest[m.sender] < t)) latest[m.sender] = t;
       });
-      live = { at: Date.now(), agents: d.agents.map(function(a){return String(a.id);}), latest: latest, quotas: d.quotas || {} };
+      live = { at: Date.now(), agents: d.agents.map(function(a){return String(a.id);}), latest: latest, quotas: d.quotas || {}, presence: d.presence && typeof d.presence === 'object' ? d.presence : null };
       lastError = '';
     }).catch(function(e){ if (g === generation) lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패'; }).finally(function(){ pending = false; paint(document); });
+  }
+  var REAL_IDS = ['jihun','gpt','claude','pickle1','pickle2','notion','gemini'];
+  function connection(id, now) {
+    if (REAL_IDS.indexOf(id) < 0) return {k:'virtual', label:'가상 직무'};
+    if (ctx.mode !== 'office_api') return {k:'unknown', label:'데모 · 미확인'};
+    if (!live || now-live.at > MAX_AGE || lastError) return {k:'unknown', label:'접속 확인 대기'};
+    if (live.agents.indexOf(id) < 0) return {k:'unknown', label:'명부 미등록'};
+    var p = live.presence && live.presence[id];
+    if (p && p.source === 'role_key' && Number.isFinite(p.age_seconds) && p.age_seconds >= 0) {
+      var age = p.age_seconds + Math.max(0,(now-live.at)/1000);
+      if (age <= 420) return {k:'online', label:'접속중 · 최근 인증 활동'};
+      return {k:'away', label:'접속 대기 · 마지막 인증 ' + kStamp(p.last_seen)};
+    }
+    if (live.latest[id] && now-live.latest[id] <= 15*60000) return {k:'legacy', label:'최근 메시지 · 인증 미확인'};
+    return {k:'unknown', label: live.presence ? '접속 미확인' : '접속 추적 미연동'};
+  }
+  function paintConnections(now) {
+    var active = document.getElementById('qActive');
+    if (active) active.textContent = REAL_IDS.filter(function(id){return connection(id,now).k==='online';}).length + '/7';
+    document.querySelectorAll('.mcard[data-id], .ccard[data-id], .hq-actor[data-id], .qrow[data-agent-id]').forEach(function(card){
+      var id = card.dataset.id || card.dataset.agentId;
+      var c = connection(id,now);
+      card.dataset.hqPresence = c.k;
+      if (card.classList.contains('hq-actor')) return;
+      var tag = card.querySelector('.hq-presence-label');
+      if (!tag) {
+        tag = document.createElement('small'); tag.className = 'hq-presence-label';
+        var target = card.querySelector('.mcard__task, .ccard__rows, .qrow__state') || card;
+        target.appendChild(tag);
+      }
+      tag.textContent = c.label;
+      tag.dataset.hqPresence = c.k;
+    });
   }
   function evidence(id, now) {
     if (ctx.mode !== 'office_api') return '데모 · 실제 접속 미확인';
@@ -78,8 +110,9 @@
   function paint(root) {
     resetIfChanged();
     var now = Date.now();
+    paintConnections(now);
     var summary = document.getElementById('quotaEvidence');
-    if (summary) summary.textContent = ctx.mode !== 'office_api' ? '로컬 데모 · 실제 서버 미확인' : (live && now-live.at <= MAX_AGE && !lastError ? 'AWS 상태 조회 성공 · ' + kStamp(live.at) + ' · 명부/메시지 기록 기준, AI 세션 접속 여부와 별개' : 'AWS 상태 조회 ' + (lastError || (pending ? '중' : '대기')) + ' · 실시간 접속 미확인');
+    if (summary) summary.textContent = ctx.mode !== 'office_api' ? '로컬 데모 · 실제 서버 미확인' : (live && now-live.at <= MAX_AGE && !lastError ? 'AWS 상태 조회 성공 · ' + kStamp(live.at) + ' · 접속중=최근 7분 역할키 인증 요청 성공, 상시 세션 아님' : 'AWS 상태 조회 ' + (lastError || (pending ? '중' : '대기')) + ' · 실시간 접속 미확인');
     (root || document).querySelectorAll('[data-token-quota]').forEach(function (el) {
       var fresh = ctx.mode === 'office_api' && live && now-live.at <= MAX_AGE && !lastError;
       var q = fresh ? live.quotas[el.dataset.tokenQuota] : null;
@@ -116,7 +149,7 @@
     },
     setContext: function (next) { ctx = Object.assign({}, ctx, next || {}); },
     paint: paint,
-    judge: judge, refresh: refresh, evidence: evidence
+    judge: judge, refresh: refresh, evidence: evidence, connection: connection
   };
   setInterval(function () { if (!document.hidden) { refresh(false); paint(document); } }, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(false); });
