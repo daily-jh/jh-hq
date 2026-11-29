@@ -134,6 +134,7 @@
   document.addEventListener('hq:presence-change', function(){
     if (!state || !el) return;
     renderFloor(); renderRail(); renderCrew(); renderQuota();
+    if (window.HQOrg) HQOrg.render(state.members);
   });
 
   /* 현재 위치: 장면 엔진이 계산한 좌석 이름(예: 2F 시스템실 · 데스크)을 그대로 쓴다 */
