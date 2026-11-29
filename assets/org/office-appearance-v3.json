@@ -1,0 +1,233 @@
+{
+  "version": "3.0-design-draft",
+  "source": "Existing current main pose assets verified by blob lookup; prior master spec §5–8 and Notion JHK-5. Original source ZIP/video not retrieved.",
+  "current": [
+    {
+      "id": "jihun",
+      "name": "대표",
+      "identity": "골든 리트리버 · 네이비 정장",
+      "status": "owner",
+      "poses": {
+        "idle": {
+          "path": "assets/characters/jihun/idle/stand-front-01.webp",
+          "blob": "e6126d05135a42cf0167b7377ae65402b37f83af"
+        },
+        "working": {
+          "path": "assets/characters/jihun/working/desk-01.webp",
+          "blob": "700327f8a5314b60aaeb42b6245d09d3c3777e96"
+        },
+        "rest": {
+          "path": "assets/characters/jihun/rest/sofa-mug-01.webp",
+          "blob": "5da85c9ea08420e98303ee49ebfb1904db3e48f8"
+        }
+      }
+    },
+    {
+      "id": "gpt",
+      "name": "GPT",
+      "identity": "허스키 · 검은 후드 · 안경",
+      "status": "staff",
+      "poses": {
+        "idle": {
+          "path": "assets/characters/gpt/idle/stand-front-01.webp",
+          "blob": "fd5226979de68b554b3a29946022a92e70cdcf22"
+        },
+        "working": {
+          "path": "assets/characters/gpt/working/desk-01.webp",
+          "blob": "a7cad8e1f19d6cea5de622968eafa446ec0a2a3d"
+        },
+        "rest": {
+          "path": "assets/characters/gpt/rest/sofa-mug-01.webp",
+          "blob": "d7ce03c7c64c12bedca7d6fb09a296349fe45b73"
+        }
+      }
+    },
+    {
+      "id": "pickle1",
+      "name": "피클1",
+      "identity": "흰 토끼 · 민트 의상 · 헤드셋",
+      "status": "staff",
+      "poses": {
+        "idle": {
+          "path": "assets/characters/pickle1/idle/stand-front-01.webp",
+          "blob": "876bd8d861f2bc7f7a52ca066c47cd2ba17f8138"
+        },
+        "working": {
+          "path": "assets/characters/pickle1/working/desk-01.webp",
+          "blob": "0b6e7870ca38694346e1c89c98453e1213ae838b"
+        },
+        "rest": {
+          "path": "assets/characters/pickle1/rest/sofa-mug-01.webp",
+          "blob": "d7ebc7b462c95910792a67c3954cf8b05f8aa0cb"
+        }
+      }
+    },
+    {
+      "id": "pickle2",
+      "name": "피클2",
+      "identity": "갈색 곰 · 파란 조끼 · 안경",
+      "status": "staff",
+      "poses": {
+        "idle": {
+          "path": "assets/characters/pickle2/idle/stand-front-01.webp",
+          "blob": "bd96b74583fe087fcb4bcd2d835d18eddf4c7fca"
+        },
+        "working": {
+          "path": "assets/characters/pickle2/working/desk-01.webp",
+          "blob": "f0f36a5b4317bd46754680ef765ed829c867abda"
+        },
+        "rest": {
+          "path": "assets/characters/pickle2/rest/sofa-mug-01.webp",
+          "blob": "7913199070465d0c0293d11dfb0a84e7802a09b6"
+        }
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "identity": "은회색 여우 · 보라 니트",
+      "status": "staff",
+      "poses": {
+        "idle": {
+          "path": "assets/characters/gemini/idle/stand-front-01.webp",
+          "blob": "6556a3402c5f764bdcc4b76c6d5050e454d2fa8b"
+        },
+        "working": {
+          "path": "assets/characters/gemini/working/desk-01.webp",
+          "blob": "821de8d5077600687bdf2283048c2badd0d8b188"
+        },
+        "rest": {
+          "path": "assets/characters/gemini/rest/sofa-mug-01.webp",
+          "blob": "6f3fd6335c2806087c7a18380a85af5f013483e0"
+        }
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "identity": "주황 여우 · 청록 니트",
+      "status": "suspended",
+      "poses": {}
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "identity": "부엉이 · 베이지 재킷 · 안경",
+      "status": "tool",
+      "poses": {}
+    }
+  ],
+  "candidates": [
+    {
+      "id": "openai-astra",
+      "name": "GPT Astra",
+      "species": "차콜 늑대",
+      "silhouette": "긴 주둥이·삼각 귀",
+      "outfit": "검정 테일러드 재킷·은색 핀",
+      "prop": "전략판·서류철",
+      "art_state": "concept_only",
+      "runtime_state": "candidate",
+      "asset": null
+    },
+    {
+      "id": "openai-general",
+      "name": "GPT General",
+      "species": "회백색 시바견",
+      "silhouette": "둥근 귀·말린 꼬리",
+      "outfit": "올리브 니트 베스트·검정 안경",
+      "prop": "노트북·컬러 스와치",
+      "art_state": "concept_only",
+      "runtime_state": "candidate",
+      "asset": null
+    },
+    {
+      "id": "openai-mini",
+      "name": "GPT Mini",
+      "species": "검흰 페럿",
+      "silhouette": "길고 슬림한 몸·흰 마스크",
+      "outfit": "차콜 조끼·작은 벨트백",
+      "prop": "태블릿·체크리스트",
+      "art_state": "concept_only",
+      "runtime_state": "candidate",
+      "asset": null
+    },
+    {
+      "id": "gemini-pro",
+      "name": "Gemini Pro",
+      "species": "백색 북극여우",
+      "silhouette": "긴 털·풍성한 꼬리",
+      "outfit": "남보라 롱 카디건·은색 안경",
+      "prop": "자료 지도·연구 문서",
+      "art_state": "concept_only",
+      "runtime_state": "candidate",
+      "asset": null
+    },
+    {
+      "id": "gemini-flash",
+      "name": "Gemini Flash",
+      "species": "모래색 사막여우",
+      "silhouette": "큰 귀·좁은 얼굴",
+      "outfit": "연보라 점퍼·청록 단추",
+      "prop": "카메라·멀티모달 태블릿",
+      "art_state": "concept_only",
+      "runtime_state": "candidate",
+      "asset": null
+    },
+    {
+      "id": "gemini-lite",
+      "name": "Gemini Flash-Lite",
+      "species": "은회색 친칠라",
+      "silhouette": "둥근 큰 귀·복슬한 몸",
+      "outfit": "라벤더 멜빵·작은 헤드셋",
+      "prop": "체크 태블릿",
+      "art_state": "concept_only",
+      "runtime_state": "pilot_verified_only",
+      "asset": null
+    }
+  ],
+  "rules": {
+    "base_identity_preserved": true,
+    "scaled_parent_clone": false,
+    "unverified_candidate_in_live_scene": false,
+    "notion_as_tool": true,
+    "claude_suspended": true,
+    "ambient_visual_only": true
+  },
+  "pose_targets": {
+    "idle": [
+      "front",
+      "side",
+      "back",
+      "blink",
+      "tablet"
+    ],
+    "walk": [
+      "front",
+      "left",
+      "right",
+      "back"
+    ],
+    "work": [
+      "sit",
+      "type",
+      "read",
+      "review",
+      "present",
+      "handoff"
+    ],
+    "rest": [
+      "chair",
+      "sofa",
+      "drink",
+      "talk"
+    ],
+    "transition": [
+      "sit_down",
+      "stand_up"
+    ],
+    "walk_frames": 6,
+    "work_frames": 4,
+    "rest_frames": 4
+  },
+  "note": "Existing sprites may include furniture; inspect seat/foot anchors and alpha. New character directions not generated yet; do not render as actual workers."
+}
