@@ -49,10 +49,11 @@
   ];
 
   var MENTIONS = [
-    { key: '@피클1', cls: 'mention--p1', desc: '수석비서', member: 'pickle1' },
-    { key: '@피클2', cls: 'mention--p2', desc: '전략비서', member: 'pickle2' },
-    { key: '@클로드', cls: 'mention--cc', desc: 'R&D LAB', member: 'claude' },
-    { key: '@GPT',   cls: 'mention--gpt', desc: 'R&D LAB', member: 'gpt' },
+    { key: '@피클1', cls: 'mention--p1', desc: '기술혁신 과장', member: 'pickle1', aliases:['pickle1'] },
+    { key: '@피클2', cls: 'mention--p2', desc: '품질검수 과장', member: 'pickle2', aliases:['pickle2'] },
+    { key: '@GPT', cls: 'mention--gpt', desc: '운영총괄 부장', member: 'gpt', aliases:['지피티'] },
+    { key: '@노션', cls: 'mention--notion', desc: '노티 · 문서·자료관리·요청 전달 (호출형)', member: 'notion', aliases:['notion','노티'] },
+    { key: '@제미나이', cls: 'mention--gemini', desc: '전략연구 팀장', member: 'gemini', aliases:['gemini'] },
     { key: '@전체',  cls: 'mention--all', desc: '전원 호출', member: null }
   ];
 
@@ -157,13 +158,15 @@
 
   function renderText(text) {
     var out = esc(text);
-    return out.replace(/@(피클\s?1|피클\s?2|클로드|GPT|gpt|전체|김지훈)/g, function (m) {
+    return out.replace(/@(피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|GPT|지피티|노션|노티|notion|제미나이|gemini|전체|all|김지훈)(?![A-Za-z0-9_])/gi, function (m) {
       var k = m.replace(/\s/g, '');
       var cls = 'mention';
       if (k === '@피클1') cls += ' mention--p1';
       else if (k === '@피클2') cls += ' mention--p2';
       else if (k === '@클로드') cls += ' mention--cc';
-      else if (k.toLowerCase() === '@gpt') cls += ' mention--gpt';
+      else if (/^@(gpt|지피티)$/i.test(k)) cls += ' mention--gpt';
+      else if (/^@(노션|노티|notion)$/i.test(k)) cls += ' mention--notion';
+      else if (/^@(제미나이|gemini)$/i.test(k)) cls += ' mention--gemini';
       else if (k === '@전체') cls += ' mention--all';
       return '<span class="' + cls + '">' + m + '</span>';
     });
@@ -738,7 +741,9 @@
     if (!m) return;
     setTab('chat');
     if (el.chatInput) {
-      var tag = '@' + String(m.name || m.id).replace(/\s/g, '');
+      var mention=MENTIONS.find(function(x){return x.member===id;});
+      if(id==='claude'){toast('Claude는 현재 운영 제외 상태입니다.');return;}
+      var tag = mention ? mention.key : '@' + String(m.name || m.id).replace(/\s/g, '');
       el.chatInput.value = (el.chatInput.value ? el.chatInput.value + ' ' : '') + tag + ' ';
       el.chatInput.focus({ preventScroll: true });
     }
@@ -1428,7 +1433,7 @@
     if (!m) { hideMentionPop(); return; }
     var q = m[1].toLowerCase();
     var list = MENTIONS.filter(function (mn) {
-      return !q || mn.key.slice(1).toLowerCase().indexOf(q) === 0;
+      return !q || [mn.key.slice(1)].concat(mn.aliases||[]).some(function(k){return k.toLowerCase().indexOf(q)===0});
     });
     if (!list.length) { hideMentionPop(); return; }
     el.mentionPop.innerHTML = list.map(function (mn) {
