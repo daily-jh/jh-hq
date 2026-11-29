@@ -1140,6 +1140,15 @@
     if (a.node.parentNode !== want) want.appendChild(a.node);
   }
 
+  function clearSeatVisual(a) {
+    a.seated = false;
+    delete a.node.dataset.seatState;
+    delete a.node.dataset.seatKind;
+    delete a.node.dataset.seat;
+    slideLayer(a, false);
+    if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, a.pos.y));
+  }
+
   function nowMs() {
     try { return window.performance && performance.now ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
   }
@@ -1211,7 +1220,7 @@
       var entry = (L0 && L0.entry) ? L0.entry : (nearestNode(L0, { x: 0.12, y: 0.62 }) || { x: 0.12, y: 0.62 });
       setPos(a, entry.x, entry.y);
       a.cur = { floor: d.floor, seatId: null, state: 'idle' };
-      a.seated = false;
+      clearSeatVisual(a);
       a.path = null;
       a.node.classList.add('is-enter');
       setTimeout(function () { a.node.classList.remove('is-enter'); }, 600);
@@ -1236,7 +1245,7 @@
   function reconcile(a) {
     var d = a.desired;
     if (!d) return;
-    if (a.node.dataset.routeBlocked === 'true' && a.target && a.target.floor === d.floor && a.target.seatId === d.seatId && a.target.state === d.state) return;
+    if (a.node.dataset.routeBlocked === 'true' && a.blockedLayout === S.layouts[d.floor] && a.target && a.target.floor === d.floor && a.target.seatId === d.seatId && a.target.state === d.state) return;
     delete a.node.dataset.routeBlocked;
     var busy = a.queue.length > 0;
     if (busy && a.target &&
@@ -1252,8 +1261,7 @@
 
     if (job.type === 'settle') {
       a.cur = { floor: a.target.floor, seatId: null, state: a.target.state };
-      a.seated = false;
-      delete a.node.dataset.seatState;
+      clearSeatVisual(a);
       setPose(a, 'idle/stand-front-01');
       q.shift();
       return;
@@ -1262,7 +1270,7 @@
     if (job.type === 'pause') {
       job.left = (job.left == null ? job.ms : job.left) - dt * 1000;
       if (job.pose) setPose(a, job.pose);
-      if (job.left <= 0) { q.shift(); a.path = null; a.seated = false; a.cur.seatId = null; delete a.node.dataset.seatState; }
+      if (job.left <= 0) { q.shift(); a.path = null; a.cur.seatId = null; clearSeatVisual(a); }
       return;
     }
 
@@ -1270,7 +1278,7 @@
       var seat = job.seat;
       var L = S.layouts[a.cur.floor];
       if (!a.path) {
-        var pts = seat.walkNode && nodeMap(L)[seat.walkNode]
+        var pts = L && seat.walkNode && nodeMap(L)[seat.walkNode]
           ? shortestPath(L, a.pos, seat.walkNode) : null;
         if (!pts) {
           a.queue = [];
@@ -1279,6 +1287,8 @@
           a.cur = { floor: a.cur.floor, seatId: null, state: 'idle' };
           a.node.classList.remove('is-walking');
           a.node.dataset.routeBlocked = 'true';
+          a.blockedLayout = L;
+          clearSeatVisual(a);
           setPose(a, 'idle/stand-front-01');
           return;
         }
