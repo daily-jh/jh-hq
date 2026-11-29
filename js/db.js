@@ -443,7 +443,7 @@
       if (!serverIds[extra.id]) members.push(clone(extra));
     });
 
-    var msgs = messages.map(function (m) { return self._toMessage(m || {}); })
+    var msgs = messages.filter(function(m){return m&&m.room!=='review';}).map(function (m) { return self._toMessage(m || {}); })
       .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
 
     var tks = tasks.map(function (t, i) {
@@ -549,7 +549,7 @@
       if (!raw || raw.id == null) throw new Error('서버가 메시지 ID를 반환하지 않았습니다. 재전송 전 대화를 확인하세요.');
       if (room === 'review' && raw.room !== 'review') throw new Error('보고·검수방 저장 위치를 확인할 수 없습니다. 재전송 전 확인하세요.');
       var msg = self._toMessage(raw);
-      if (self._lastRemote && !self._lastRemote.messages.some(function(m){return String(m.id)===String(msg.id);}))
+      if (room!=='review' && self._lastRemote && !self._lastRemote.messages.some(function(m){return String(m.id)===String(msg.id);}))
         self._lastRemote.messages.push(msg);
       self._refreshSoon();
       return msg;
