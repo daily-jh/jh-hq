@@ -1809,7 +1809,7 @@
       var s = statusOf(m), c = counts[m.id] || 0;
       var mine = (state.tasks || []).filter(function (t) { return t.assigneeId === m.id; });
       var myDoing = mine.filter(function (t) { return t.status === 'doing'; }).length;
-      return '<div class="qrow" style="--c:' + colorOf(m) + '">' +
+      return '<div class="qrow" data-agent-id="' + esc(m.id) + '" style="--c:' + colorOf(m) + '">' +
         '<div class="qrow__who"><span class="qrow__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
           '<span class="qrow__name"><b>' + esc(m.name) + '</b><i>' + esc(m.role || '—') + '</i></span></div>' +
          '<div class="qrow__bar" data-token-quota="' + esc(m.id) + '"></div>' +
