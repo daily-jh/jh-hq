@@ -47,6 +47,7 @@
 <style>
 .v3-hierarchy{margin:12px 0 24px}.v3-rank-note{font-size:12px;line-height:1.6}.v3-rank-ladder{display:grid;gap:8px;margin:12px 0}.v3-rank-row{border:1px solid #a5a5a540;border-radius:12px;padding:12px;min-width:0}.v3-rank-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.v3-rank-heading strong{background:#c0a27630;border:1px solid #c0a27670;padding:4px 10px;border-radius:6px;font-size:14px;min-width:52px}.v3-rank-heading span{font-size:12px}.v3-rank-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:10px}.v3-rank-person{border:1px solid #a5a5a540;border-radius:8px;padding:8px;overflow-wrap:anywhere}.v3-rank-person strong,.v3-rank-person small{display:block;margin:4px 0}.v3-rank-person[data-state="candidate"],.v3-rank-person[data-state="pilot_only"]{border-style:dashed}.v3-rank-result li{margin:4px 0}.v3-hierarchy select{max-width:100%;min-height:40px}
 </style>
+<style>.notion-handoff{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}.notion-handoff button,.notion-handoff a{display:inline-flex;align-items:center;min-height:40px;padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.notion-handoff small,.notion-handoff-status{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.5}.mention--notion{color:#8764b3}.mention--gemini{color:#426fa5}@media(max-width:760px){.notion-handoff button,.notion-handoff a,#notionWorkspaceSet{min-height:44px}}</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -479,6 +480,7 @@
               <select id="senderSelect"></select>
             </label>
             <div class="quick" id="mentionBtns"></div>
+            <button type="button" class="btn btn--sm btn--ghost" id="notionWorkspaceSet">노션 작업실 설정</button>
           </div>
           <details class="v3-chat-template"><summary>업무 지시·보고 양식</summary>
             <div><label>양식 <select id="chatTemplate"><option value="instruction">업무 지시</option><option value="ack">업무 확인·협업 계획</option><option value="progress">진행 보고</option><option value="blocked">장애 보고</option><option value="review">검수 결과</option><option value="result">결과 보고</option></select></label>
@@ -666,7 +668,8 @@
 <script src="js/ledger.js?v=1"></script>
 <script src="js/receipts-v3.js?v=1"></script>
 <script src="js/receipts-ui-v3.js?v=4-korean"></script>
-<script src="js/app.js?v=notion-mention-1"></script>
+<script src="js/notion-handoff.js?v=1"></script>
+<script src="js/app.js?v=notion-handoff-2"></script>
 <script src="js/chat-reading-v3.js?v=1"></script>
 <script src="js/brief.js?v=2"></script>
 <script>
