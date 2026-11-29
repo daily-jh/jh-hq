@@ -28,21 +28,10 @@
   {
    "id": "1f.bookshelf.a",
    "asset": "bookshelf",
-   "direction": "090",
-   "x": 0.145,
-   "groundY": 0.255,
-   "height": 0.2,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "1f.bookshelf.b",
-   "asset": "bookshelf",
    "direction": "000",
-   "x": 0.196,
-   "groundY": 0.232,
-   "height": 0.2,
+   "x": 0.345,
+   "groundY": 0.25,
+   "height": 0.18,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -51,9 +40,20 @@
    "id": "1f.cabinet",
    "asset": "file_cabinet",
    "direction": "000",
-   "x": 0.372,
-   "groundY": 0.275,
-   "height": 0.185,
+   "x": 0.345,
+   "groundY": 0.32,
+   "height": 0.175,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.docs.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.212,
+   "groundY": 0.404,
+   "height": 0.175,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -62,38 +62,38 @@
    "id": "1f.docs.chair",
    "asset": "office_chair",
    "direction": "000",
-   "x": 0.258,
-   "groundY": 0.352,
+   "x": 0.212,
+   "groundY": 0.431,
    "height": 0.155,
    "mode": "split",
    "seats": [
     {
      "id": "1f.docs",
-     "anchorX": 0.2617,
-     "anchorY": 0.3566,
+     "anchorX": 0.212,
+     "anchorY": 0.4356,
      "kind": "desk"
     }
    ],
    "note": null
   },
   {
-   "id": "1f.docs.desk",
-   "asset": "work_desk",
+   "id": "1f.docs.monitor",
+   "asset": "monitor",
    "direction": "000",
-   "x": 0.258,
-   "groundY": 0.325,
-   "height": 0.185,
+   "x": 0.212,
+   "groundY": 0.382,
+   "height": 0.1,
    "mode": "whole",
    "seats": [],
    "note": null
   },
   {
-   "id": "1f.docs.monitor",
-   "asset": "monitor",
+   "id": "1f.archive.desk",
+   "asset": "work_desk",
    "direction": "000",
-   "x": 0.258,
-   "groundY": 0.3,
-   "height": 0.105,
+   "x": 0.302,
+   "groundY": 0.404,
+   "height": 0.175,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -102,27 +102,27 @@
    "id": "1f.archive.chair",
    "asset": "office_chair",
    "direction": "000",
-   "x": 0.345,
-   "groundY": 0.348,
+   "x": 0.302,
+   "groundY": 0.431,
    "height": 0.155,
    "mode": "split",
    "seats": [
     {
      "id": "1f.archive",
-     "anchorX": 0.3487,
-     "anchorY": 0.3526,
+     "anchorX": 0.302,
+     "anchorY": 0.4356,
      "kind": "desk"
     }
    ],
    "note": null
   },
   {
-   "id": "1f.archive.desk",
-   "asset": "work_desk",
+   "id": "1f.archive.monitor",
+   "asset": "monitor",
    "direction": "000",
-   "x": 0.345,
-   "groundY": 0.322,
-   "height": 0.185,
+   "x": 0.302,
+   "groundY": 0.382,
+   "height": 0.1,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -131,9 +131,20 @@
    "id": "1f.archive.laptop",
    "asset": "laptop",
    "direction": "000",
-   "x": 0.345,
-   "groundY": 0.3,
-   "height": 0.075,
+   "x": 0.302,
+   "groundY": 0.382,
+   "height": 0.07,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.docs.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.158,
+   "groundY": 0.43,
+   "height": 0.165,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -142,15 +153,15 @@
    "id": "1f.reception",
    "asset": "coffee_counter",
    "direction": "000",
-   "x": 0.505,
-   "groundY": 0.6,
-   "height": 0.24,
+   "x": 0.33,
+   "groundY": 0.658,
+   "height": 0.235,
    "mode": "whole",
    "seats": [
     {
      "id": "1f.reception",
-     "anchorX": 0.505,
-     "anchorY": 0.5298,
+     "anchorX": 0.33,
+     "anchorY": 0.59,
      "kind": "reception"
     }
    ],
@@ -160,9 +171,20 @@
    "id": "1f.reception.plant",
    "asset": "plant",
    "direction": "000",
-   "x": 0.4,
-   "groundY": 0.585,
-   "height": 0.19,
+   "x": 0.248,
+   "groundY": 0.664,
+   "height": 0.18,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "1f.hall.bench",
+   "asset": "sofa_two",
+   "direction": "000",
+   "x": 0.212,
+   "groundY": 0.588,
+   "height": 0.165,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -170,10 +192,10 @@
   {
    "id": "1f.cafe.counter",
    "asset": "coffee_counter",
-   "direction": "090",
-   "x": 0.762,
-   "groundY": 0.3,
-   "height": 0.225,
+   "direction": "000",
+   "x": 0.778,
+   "groundY": 0.284,
+   "height": 0.185,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -182,9 +204,9 @@
    "id": "1f.cafe.machine",
    "asset": "espresso_machine",
    "direction": "000",
-   "x": 0.712,
-   "groundY": 0.285,
-   "height": 0.115,
+   "x": 0.778,
+   "groundY": 0.25,
+   "height": 0.075,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -193,15 +215,15 @@
    "id": "1f.cafe.stool.1",
    "asset": "bar_stool",
    "direction": "000",
-   "x": 0.812,
+   "x": 0.74,
    "groundY": 0.33,
-   "height": 0.125,
+   "height": 0.12,
    "mode": "whole",
    "seats": [
     {
      "id": "1f.cafe.1",
-     "anchorX": 0.812,
-     "anchorY": 0.3325,
+     "anchorX": 0.74,
+     "anchorY": 0.3324,
      "kind": "rest"
     }
    ],
@@ -211,15 +233,15 @@
    "id": "1f.cafe.stool.2",
    "asset": "bar_stool",
    "direction": "000",
-   "x": 0.858,
-   "groundY": 0.335,
-   "height": 0.125,
+   "x": 0.812,
+   "groundY": 0.33,
+   "height": 0.12,
    "mode": "whole",
    "seats": [
     {
      "id": "1f.cafe.2",
-     "anchorX": 0.858,
-     "anchorY": 0.3375,
+     "anchorX": 0.812,
+     "anchorY": 0.3324,
      "kind": "rest"
     }
    ],
@@ -229,9 +251,9 @@
    "id": "1f.cafe.table",
    "asset": "round_table",
    "direction": "000",
-   "x": 0.743,
-   "groundY": 0.392,
-   "height": 0.155,
+   "x": 0.726,
+   "groundY": 0.408,
+   "height": 0.145,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -241,14 +263,14 @@
    "asset": "lounge_chair",
    "direction": "000",
    "x": 0.69,
-   "groundY": 0.402,
-   "height": 0.155,
+   "groundY": 0.424,
+   "height": 0.15,
    "mode": "split",
    "seats": [
     {
      "id": "1f.cafe.3",
-     "anchorX": 0.6934,
-     "anchorY": 0.4067,
+     "anchorX": 0.69,
+     "anchorY": 0.4283,
      "kind": "rest"
     }
    ],
@@ -258,15 +280,15 @@
    "id": "1f.cafe.chair.2",
    "asset": "lounge_chair",
    "direction": "090",
-   "x": 0.8,
-   "groundY": 0.4,
-   "height": 0.155,
+   "x": 0.77,
+   "groundY": 0.42,
+   "height": 0.15,
    "mode": "split",
    "seats": [
     {
      "id": "1f.cafe.4",
-     "anchorX": 0.7956,
-     "anchorY": 0.4047,
+     "anchorX": 0.766,
+     "anchorY": 0.4243,
      "kind": "rest"
     }
    ],
@@ -276,27 +298,27 @@
    "id": "1f.lounge.sofa",
    "asset": "sofa_three",
    "direction": "000",
-   "x": 0.7,
-   "groundY": 0.52,
-   "height": 0.2,
+   "x": 0.74,
+   "groundY": 0.61,
+   "height": 0.195,
    "mode": "split",
    "seats": [
     {
      "id": "1f.rest.1",
-     "anchorX": 0.6716,
-     "anchorY": 0.526,
+     "anchorX": 0.7125,
+     "anchorY": 0.616,
      "kind": "rest"
     },
     {
      "id": "1f.rest.2",
-     "anchorX": 0.6998,
-     "anchorY": 0.526,
+     "anchorX": 0.7405,
+     "anchorY": 0.616,
      "kind": "rest"
     },
     {
      "id": "1f.rest.3",
-     "anchorX": 0.7281,
-     "anchorY": 0.526,
+     "anchorX": 0.7685,
+     "anchorY": 0.616,
      "kind": "rest"
     }
    ],
@@ -306,9 +328,9 @@
    "id": "1f.lounge.table",
    "asset": "coffee_table",
    "direction": "000",
-   "x": 0.7,
-   "groundY": 0.565,
-   "height": 0.125,
+   "x": 0.74,
+   "groundY": 0.664,
+   "height": 0.115,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -317,15 +339,15 @@
    "id": "1f.lounge.chair",
    "asset": "lounge_chair",
    "direction": "090",
-   "x": 0.792,
-   "groundY": 0.545,
-   "height": 0.16,
+   "x": 0.818,
+   "groundY": 0.644,
+   "height": 0.155,
    "mode": "split",
    "seats": [
     {
      "id": "1f.rest.4",
-     "anchorX": 0.7874,
-     "anchorY": 0.5498,
+     "anchorX": 0.814,
+     "anchorY": 0.6486,
      "kind": "rest"
     }
    ],
@@ -335,9 +357,9 @@
    "id": "1f.lounge.plant",
    "asset": "plant",
    "direction": "000",
-   "x": 0.618,
-   "groundY": 0.52,
-   "height": 0.2,
+   "x": 0.664,
+   "groundY": 0.596,
+   "height": 0.18,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -346,31 +368,9 @@
    "id": "1f.lounge.lamp",
    "asset": "floor_lamp",
    "direction": "000",
-   "x": 0.836,
-   "groundY": 0.512,
-   "height": 0.24,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "1f.hall.plant",
-   "asset": "plant",
-   "direction": "000",
-   "x": 0.33,
-   "groundY": 0.665,
+   "x": 0.862,
+   "groundY": 0.634,
    "height": 0.2,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "1f.hall.bench",
-   "asset": "sofa_two",
-   "direction": "000",
-   "x": 0.61,
-   "groundY": 0.672,
-   "height": 0.175,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -381,10 +381,10 @@
    "id": "1f.docs",
    "zone": "docs",
    "kind": "desk",
-   "groundX": 0.2617,
-   "groundY": 0.3566,
-   "anchorX": 0.2617,
-   "anchorY": 0.3566,
+   "groundX": 0.212,
+   "groundY": 0.4356,
+   "anchorX": 0.212,
+   "anchorY": 0.4356,
    "height": 0.1364,
    "facing": "front",
    "label": "문서혁신실 · 데스크",
@@ -396,7 +396,7 @@
    },
    "owner": "notion",
    "walkNode": "docsSeat",
-   "front": true,
+   "front": false,
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.docs.chair",
@@ -406,13 +406,13 @@
    "id": "1f.archive",
    "zone": "archive",
    "kind": "desk",
-   "groundX": 0.3487,
-   "groundY": 0.3526,
-   "anchorX": 0.3487,
-   "anchorY": 0.3526,
+   "groundX": 0.302,
+   "groundY": 0.4356,
+   "anchorX": 0.302,
+   "anchorY": 0.4356,
    "height": 0.1364,
    "facing": "front",
-   "label": "전략연구·자료실 · 데스크",
+   "label": "전략·조사실 · 데스크",
    "poses": {
     "working": "work/type",
     "idle": "work/sit",
@@ -421,7 +421,7 @@
    },
    "owner": "gemini",
    "walkNode": "archiveSeat",
-   "front": true,
+   "front": false,
    "tagDx": 0,
    "tagDy": 0,
    "object": "1f.archive.chair",
@@ -431,11 +431,11 @@
    "id": "1f.reception",
    "zone": "reception",
    "kind": "reception",
-   "groundX": 0.505,
-   "groundY": 0.5298,
-   "anchorX": 0.505,
-   "anchorY": 0.5298,
-   "height": 0.2112,
+   "groundX": 0.33,
+   "groundY": 0.59,
+   "anchorX": 0.33,
+   "anchorY": 0.59,
+   "height": 0.2068,
    "facing": "front",
    "label": "리셉션 데스크",
    "poses": {
@@ -456,21 +456,21 @@
    "id": "1f.cafe.1",
    "zone": "cafe",
    "kind": "rest",
-   "groundX": 0.812,
-   "groundY": 0.3325,
-   "anchorX": 0.812,
-   "anchorY": 0.3325,
-   "height": 0.11,
+   "groundX": 0.74,
+   "groundY": 0.3324,
+   "anchorX": 0.74,
+   "anchorY": 0.3324,
+   "height": 0.1056,
    "facing": "front",
    "label": "카페 바 의자",
    "poses": {
-    "working": "rest/drink",
-    "idle": "rest/drink",
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/drink"
+    "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "cafe",
+   "walkNode": "cafeBar",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -481,21 +481,21 @@
    "id": "1f.cafe.2",
    "zone": "cafe",
    "kind": "rest",
-   "groundX": 0.858,
-   "groundY": 0.3375,
-   "anchorX": 0.858,
-   "anchorY": 0.3375,
-   "height": 0.11,
+   "groundX": 0.812,
+   "groundY": 0.3324,
+   "anchorX": 0.812,
+   "anchorY": 0.3324,
+   "height": 0.1056,
    "facing": "front",
    "label": "카페 바 의자",
    "poses": {
-    "working": "rest/drink",
-    "idle": "rest/drink",
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/drink"
+    "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "cafe",
+   "walkNode": "cafeBar",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -506,18 +506,18 @@
    "id": "1f.cafe.3",
    "zone": "cafe",
    "kind": "rest",
-   "groundX": 0.6934,
-   "groundY": 0.4067,
-   "anchorX": 0.6934,
-   "anchorY": 0.4067,
-   "height": 0.1364,
+   "groundX": 0.69,
+   "groundY": 0.4283,
+   "anchorX": 0.69,
+   "anchorY": 0.4283,
+   "height": 0.132,
    "facing": "front",
    "label": "카페 테이블 A",
    "poses": {
-    "working": "rest/drink",
-    "idle": "rest/drink",
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/drink"
+    "rest": "rest/sofa"
    },
    "owner": null,
    "walkNode": "cafe",
@@ -531,18 +531,18 @@
    "id": "1f.cafe.4",
    "zone": "cafe",
    "kind": "rest",
-   "groundX": 0.7956,
-   "groundY": 0.4047,
-   "anchorX": 0.7956,
-   "anchorY": 0.4047,
-   "height": 0.1364,
+   "groundX": 0.766,
+   "groundY": 0.4243,
+   "anchorX": 0.766,
+   "anchorY": 0.4243,
+   "height": 0.132,
    "facing": "front",
    "label": "카페 테이블 B",
    "poses": {
-    "working": "rest/drink",
-    "idle": "rest/drink",
+    "working": "rest/sofa",
+    "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/drink"
+    "rest": "rest/sofa"
    },
    "owner": null,
    "walkNode": "cafe",
@@ -556,13 +556,13 @@
    "id": "1f.rest.1",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.6716,
-   "groundY": 0.526,
-   "anchorX": 0.6716,
-   "anchorY": 0.526,
-   "height": 0.176,
+   "groundX": 0.7125,
+   "groundY": 0.616,
+   "anchorX": 0.7125,
+   "anchorY": 0.616,
+   "height": 0.1716,
    "facing": "front",
-   "label": "라운지 소파",
+   "label": "1F 라운지",
    "poses": {
     "working": "rest/sofa",
     "idle": "rest/sofa",
@@ -581,13 +581,13 @@
    "id": "1f.rest.2",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.6998,
-   "groundY": 0.526,
-   "anchorX": 0.6998,
-   "anchorY": 0.526,
-   "height": 0.176,
+   "groundX": 0.7405,
+   "groundY": 0.616,
+   "anchorX": 0.7405,
+   "anchorY": 0.616,
+   "height": 0.1716,
    "facing": "front",
-   "label": "라운지 소파",
+   "label": "1F 라운지",
    "poses": {
     "working": "rest/sofa",
     "idle": "rest/sofa",
@@ -606,13 +606,13 @@
    "id": "1f.rest.3",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.7281,
-   "groundY": 0.526,
-   "anchorX": 0.7281,
-   "anchorY": 0.526,
-   "height": 0.176,
+   "groundX": 0.7685,
+   "groundY": 0.616,
+   "anchorX": 0.7685,
+   "anchorY": 0.616,
+   "height": 0.1716,
    "facing": "front",
-   "label": "라운지 소파",
+   "label": "1F 라운지",
    "poses": {
     "working": "rest/sofa",
     "idle": "rest/sofa",
@@ -631,13 +631,13 @@
    "id": "1f.rest.4",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.7874,
-   "groundY": 0.5498,
-   "anchorX": 0.7874,
-   "anchorY": 0.5498,
-   "height": 0.1408,
+   "groundX": 0.814,
+   "groundY": 0.6486,
+   "anchorX": 0.814,
+   "anchorY": 0.6486,
+   "height": 0.1364,
    "facing": "front",
-   "label": "라운지 의자",
+   "label": "1F 라운지 의자",
    "poses": {
     "working": "rest/sofa",
     "idle": "rest/sofa",
@@ -661,141 +661,141 @@
     "y": 0.76
    },
    {
-    "id": "hallFront",
+    "id": "lobby",
     "x": 0.485,
-    "y": 0.66
+    "y": 0.7
    },
    {
-    "id": "hallC",
-    "x": 0.505,
-    "y": 0.585
+    "id": "lobbyC",
+    "x": 0.485,
+    "y": 0.62
    },
    {
-    "id": "hallW",
-    "x": 0.3,
-    "y": 0.56
-   },
-   {
-    "id": "hallE",
-    "x": 0.64,
-    "y": 0.56
+    "id": "westHall",
+    "x": 0.4,
+    "y": 0.6
    },
    {
     "id": "docsSeat",
-    "x": 0.258,
-    "y": 0.392
+    "x": 0.212,
+    "y": 0.4
    },
    {
     "id": "archiveSeat",
-    "x": 0.345,
-    "y": 0.39
+    "x": 0.302,
+    "y": 0.4
    },
    {
     "id": "reception",
-    "x": 0.505,
-    "y": 0.64
+    "x": 0.33,
+    "y": 0.7
    },
    {
-    "id": "lounge",
-    "x": 0.7,
-    "y": 0.61
+    "id": "eastHall",
+    "x": 0.62,
+    "y": 0.6
    },
    {
     "id": "cafe",
-    "x": 0.76,
-    "y": 0.44
+    "x": 0.73,
+    "y": 0.452
    },
    {
     "id": "cafeBar",
-    "x": 0.836,
-    "y": 0.37
+    "x": 0.776,
+    "y": 0.368
+   },
+   {
+    "id": "lounge",
+    "x": 0.74,
+    "y": 0.69
    }
   ],
   "edges": [
    [
     "door",
-    "hallFront"
+    "lobby"
    ],
    [
-    "hallFront",
-    "hallC"
+    "lobby",
+    "lobbyC"
    ],
    [
-    "hallC",
-    "hallW"
+    "lobbyC",
+    "westHall"
    ],
    [
-    "hallC",
-    "hallE"
+    "lobbyC",
+    "eastHall"
    ],
    [
-    "hallW",
-    "docsSeat"
-   ],
-   [
-    "hallW",
-    "archiveSeat"
-   ],
-   [
-    "hallC",
+    "lobbyC",
     "reception"
    ],
    [
-    "hallE",
-    "lounge"
+    "westHall",
+    "docsSeat"
    ],
    [
-    "lounge",
+    "westHall",
+    "archiveSeat"
+   ],
+   [
+    "eastHall",
     "cafe"
    ],
    [
     "cafe",
     "cafeBar"
+   ],
+   [
+    "eastHall",
+    "lounge"
    ]
   ]
  },
  "roleSeats": [
   {
-   "role": "notion.docs",
-   "parent": "notion",
-   "x": 0.205,
-   "y": 0.33,
-   "height": 0.13
-  },
-  {
    "role": "notion.db",
    "parent": "notion",
-   "x": 0.17,
-   "y": 0.3,
-   "height": 0.13
+   "x": 0.176,
+   "y": 0.248,
+   "height": 0.125
   },
   {
    "role": "notion.knowledge",
    "parent": "notion",
-   "x": 0.316,
-   "y": 0.29,
-   "height": 0.13
-  },
-  {
-   "role": "gemini.research",
-   "parent": "gemini",
-   "x": 0.392,
-   "y": 0.33,
-   "height": 0.13
+   "x": 0.238,
+   "y": 0.248,
+   "height": 0.125
   },
   {
    "role": "gemini.analysis",
    "parent": "gemini",
-   "x": 0.3,
-   "y": 0.36,
-   "height": 0.13
+   "x": 0.298,
+   "y": 0.248,
+   "height": 0.125
+  },
+  {
+   "role": "notion.docs",
+   "parent": "notion",
+   "x": 0.19,
+   "y": 0.33,
+   "height": 0.125
+  },
+  {
+   "role": "gemini.research",
+   "parent": "gemini",
+   "x": 0.252,
+   "y": 0.33,
+   "height": 0.125
   },
   {
    "role": "gemini.strategy",
    "parent": "gemini",
-   "x": 0.392,
-   "y": 0.29,
-   "height": 0.13
+   "x": 0.312,
+   "y": 0.33,
+   "height": 0.125
   }
  ],
  "pins": [

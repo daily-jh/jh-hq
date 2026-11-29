@@ -8,3 +8,6 @@ office/workspace/.sync_cache.json
 # 서버 업그레이드 서비스의 로컬 데이터(운영 서버에서는 /var/lib/jhq)
 server/data/
 *.corrupt-*.json
+
+# 플뤄시 레이아웃 반복 검수용 스크래치 캡처(커밋 제외)
+work/shots/

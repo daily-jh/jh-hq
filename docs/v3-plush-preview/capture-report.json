@@ -7,7 +7,7 @@
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-1f-day.png",
-  "bytes": 681777,
+  "bytes": 681048,
   "console_errors": [],
   "http_errors": []
  },
@@ -19,7 +19,7 @@
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-2f-day.png",
-  "bytes": 679579,
+  "bytes": 681528,
   "console_errors": [],
   "http_errors": []
  },
@@ -31,7 +31,7 @@
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-day.png",
-  "bytes": 696719,
+  "bytes": 695778,
   "console_errors": [],
   "http_errors": []
  },
@@ -43,7 +43,7 @@
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-night.png",
-  "bytes": 677091,
+  "bytes": 678043,
   "console_errors": [],
   "http_errors": []
  },
@@ -55,7 +55,7 @@
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-meeting-walk.png",
-  "bytes": 702213,
+  "bytes": 701727,
   "console_errors": [],
   "http_errors": []
  },
@@ -67,19 +67,19 @@
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-3f-motion-off.png",
-  "bytes": 697292,
+  "bytes": 696656,
   "console_errors": [],
   "http_errors": []
  },
  {
   "name": "pc-legacy-3f",
-  "path": "index.html?office=legacy",
+  "path": "index.html",
   "size": [
    1536,
    900
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/pc-legacy-3f.png",
-  "bytes": 754986,
+  "bytes": 755422,
   "console_errors": [],
   "http_errors": []
  },
@@ -91,7 +91,7 @@
    844
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/mobile-1f-day.png",
-  "bytes": 576881,
+  "bytes": 573974,
   "console_errors": [],
   "http_errors": []
  },
@@ -103,7 +103,7 @@
    844
   ],
   "shot": "/workspace/work/pickle-hq-v3-plush/docs/v3-plush-preview/mobile-3f-day.png",
-  "bytes": 592387,
+  "bytes": 588454,
   "console_errors": [],
   "http_errors": []
  }

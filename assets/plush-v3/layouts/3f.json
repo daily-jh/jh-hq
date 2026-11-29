@@ -29,10 +29,10 @@
   {
    "id": "3f.ceo.desk",
    "asset": "executive_desk",
-   "direction": "090",
-   "x": 0.212,
+   "direction": "000",
+   "x": 0.206,
    "groundY": 0.33,
-   "height": 0.2,
+   "height": 0.175,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -40,39 +40,50 @@
   {
    "id": "3f.ceo.chair",
    "asset": "office_chair",
-   "direction": "090",
-   "x": 0.255,
-   "groundY": 0.318,
+   "direction": "000",
+   "x": 0.206,
+   "groundY": 0.357,
    "height": 0.155,
    "mode": "split",
    "seats": [
     {
      "id": "3f.ceo",
-     "anchorX": 0.2535,
-     "anchorY": 0.3226,
+     "anchorX": 0.206,
+     "anchorY": 0.3616,
      "kind": "desk"
     }
    ],
    "note": null
   },
   {
-   "id": "3f.ceo.sofa",
-   "asset": "sofa_two",
+   "id": "3f.ceo.bookshelf",
+   "asset": "bookshelf",
    "direction": "000",
-   "x": 0.34,
-   "groundY": 0.285,
-   "height": 0.185,
+   "x": 0.288,
+   "groundY": 0.246,
+   "height": 0.175,
    "mode": "whole",
    "seats": [],
-   "note": " split 파츠 없음 → whole"
+   "note": null
+  },
+  {
+   "id": "3f.ceo.sofa",
+   "asset": "sofa_two",
+   "direction": "090",
+   "x": 0.328,
+   "groundY": 0.33,
+   "height": 0.165,
+   "mode": "whole",
+   "seats": [],
+   "note": null
   },
   {
    "id": "3f.ceo.table",
    "asset": "coffee_table",
    "direction": "000",
-   "x": 0.34,
-   "groundY": 0.325,
-   "height": 0.12,
+   "x": 0.284,
+   "groundY": 0.352,
+   "height": 0.115,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -81,9 +92,9 @@
    "id": "3f.ceo.plant",
    "asset": "plant",
    "direction": "000",
-   "x": 0.145,
-   "groundY": 0.3,
-   "height": 0.2,
+   "x": 0.156,
+   "groundY": 0.41,
+   "height": 0.175,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -92,20 +103,122 @@
    "id": "3f.ceo.lamp",
    "asset": "floor_lamp",
    "direction": "000",
-   "x": 0.3,
-   "groundY": 0.25,
-   "height": 0.24,
+   "x": 0.349,
+   "groundY": 0.286,
+   "height": 0.175,
    "mode": "whole",
    "seats": [],
    "note": null
   },
   {
-   "id": "3f.ceo.bookshelf",
-   "asset": "bookshelf",
+   "id": "3f.plan.desk",
+   "asset": "work_desk",
    "direction": "000",
-   "x": 0.165,
-   "groundY": 0.235,
-   "height": 0.2,
+   "x": 0.395,
+   "groundY": 0.642,
+   "height": 0.175,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.plan.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.395,
+   "groundY": 0.669,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.plan.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.395,
+   "groundY": 0.619,
+   "height": 0.1,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ops.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.5,
+   "groundY": 0.642,
+   "height": 0.175,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.ops.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.5,
+   "groundY": 0.669,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.ops",
+     "anchorX": 0.5,
+     "anchorY": 0.6736,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.ops.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.5,
+   "groundY": 0.619,
+   "height": 0.1,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.collab.desk",
+   "asset": "work_desk",
+   "direction": "000",
+   "x": 0.605,
+   "groundY": 0.642,
+   "height": 0.175,
+   "mode": "whole",
+   "seats": [],
+   "note": null
+  },
+  {
+   "id": "3f.collab.chair",
+   "asset": "office_chair",
+   "direction": "000",
+   "x": 0.605,
+   "groundY": 0.669,
+   "height": 0.155,
+   "mode": "split",
+   "seats": [
+    {
+     "id": "3f.collab.1",
+     "anchorX": 0.605,
+     "anchorY": 0.6736,
+     "kind": "desk"
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "3f.collab.monitor",
+   "asset": "monitor",
+   "direction": "000",
+   "x": 0.605,
+   "groundY": 0.619,
+   "height": 0.1,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -114,9 +227,9 @@
    "id": "3f.meet.table",
    "asset": "meeting_table",
    "direction": "000",
-   "x": 0.762,
-   "groundY": 0.318,
-   "height": 0.19,
+   "x": 0.786,
+   "groundY": 0.32,
+   "height": 0.195,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -125,15 +238,15 @@
    "id": "3f.meet.c1",
    "asset": "meeting_chair",
    "direction": "000",
-   "x": 0.7,
-   "groundY": 0.28,
+   "x": 0.7494,
+   "groundY": 0.2575,
    "height": 0.13,
    "mode": "whole",
    "seats": [
     {
      "id": "3f.meet.1",
-     "anchorX": 0.7,
-     "anchorY": 0.2826,
+     "anchorX": 0.7494,
+     "anchorY": 0.2601,
      "kind": "meeting"
     }
    ],
@@ -143,15 +256,15 @@
    "id": "3f.meet.c2",
    "asset": "meeting_chair",
    "direction": "000",
-   "x": 0.762,
-   "groundY": 0.266,
+   "x": 0.768,
+   "groundY": 0.234,
    "height": 0.13,
    "mode": "whole",
    "seats": [
     {
      "id": "3f.meet.2",
-     "anchorX": 0.762,
-     "anchorY": 0.2686,
+     "anchorX": 0.768,
+     "anchorY": 0.2366,
      "kind": "meeting"
     }
    ],
@@ -161,15 +274,15 @@
    "id": "3f.meet.c3",
    "asset": "meeting_chair",
    "direction": "000",
-   "x": 0.824,
-   "groundY": 0.28,
+   "x": 0.7867,
+   "groundY": 0.2106,
    "height": 0.13,
    "mode": "whole",
    "seats": [
     {
      "id": "3f.meet.3",
-     "anchorX": 0.824,
-     "anchorY": 0.2826,
+     "anchorX": 0.7867,
+     "anchorY": 0.2132,
      "kind": "meeting"
     }
    ],
@@ -179,15 +292,15 @@
    "id": "3f.meet.c4",
    "asset": "meeting_chair",
    "direction": "000",
-   "x": 0.73,
-   "groundY": 0.37,
+   "x": 0.8092,
+   "groundY": 0.3648,
    "height": 0.13,
    "mode": "whole",
    "seats": [
     {
      "id": "3f.meet.4",
-     "anchorX": 0.73,
-     "anchorY": 0.3726,
+     "anchorX": 0.8092,
+     "anchorY": 0.3674,
      "kind": "meeting"
     }
    ],
@@ -197,15 +310,15 @@
    "id": "3f.meet.c5",
    "asset": "meeting_chair",
    "direction": "000",
-   "x": 0.794,
-   "groundY": 0.37,
+   "x": 0.8276,
+   "groundY": 0.3416,
    "height": 0.13,
    "mode": "whole",
    "seats": [
     {
      "id": "3f.meet.5",
-     "anchorX": 0.794,
-     "anchorY": 0.3726,
+     "anchorX": 0.8276,
+     "anchorY": 0.3442,
      "kind": "meeting"
     }
    ],
@@ -215,129 +328,27 @@
    "id": "3f.meet.c6",
    "asset": "meeting_chair",
    "direction": "000",
-   "x": 0.856,
-   "groundY": 0.298,
+   "x": 0.8459,
+   "groundY": 0.3184,
    "height": 0.13,
    "mode": "whole",
    "seats": [
     {
      "id": "3f.meet.6",
-     "anchorX": 0.856,
-     "anchorY": 0.3006,
+     "anchorX": 0.8459,
+     "anchorY": 0.321,
      "kind": "meeting"
     }
    ],
    "note": null
   },
   {
-   "id": "3f.meet.whiteboard",
-   "asset": "whiteboard",
-   "direction": "090",
-   "x": 0.868,
-   "groundY": 0.245,
-   "height": 0.21,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
    "id": "3f.meet.plant",
    "asset": "plant",
    "direction": "000",
-   "x": 0.672,
-   "groundY": 0.255,
-   "height": 0.2,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "3f.ops.chair",
-   "asset": "office_chair",
-   "direction": "000",
-   "x": 0.4,
-   "groundY": 0.585,
-   "height": 0.155,
-   "mode": "split",
-   "seats": [
-    {
-     "id": "3f.ops",
-     "anchorX": 0.4037,
-     "anchorY": 0.5897,
-     "kind": "desk"
-    }
-   ],
-   "note": null
-  },
-  {
-   "id": "3f.ops.desk",
-   "asset": "work_desk",
-   "direction": "000",
-   "x": 0.4,
-   "groundY": 0.558,
-   "height": 0.185,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "3f.ops.monitor",
-   "asset": "monitor",
-   "direction": "000",
-   "x": 0.4,
-   "groundY": 0.533,
-   "height": 0.105,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "3f.collab.chair",
-   "asset": "office_chair",
-   "direction": "000",
-   "x": 0.52,
-   "groundY": 0.612,
-   "height": 0.155,
-   "mode": "split",
-   "seats": [
-    {
-     "id": "3f.collab.1",
-     "anchorX": 0.5237,
-     "anchorY": 0.6167,
-     "kind": "desk"
-    }
-   ],
-   "note": null
-  },
-  {
-   "id": "3f.collab.desk",
-   "asset": "work_desk",
-   "direction": "000",
-   "x": 0.52,
-   "groundY": 0.585,
-   "height": 0.185,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "3f.collab.monitor",
-   "asset": "monitor",
-   "direction": "000",
-   "x": 0.52,
-   "groundY": 0.557,
-   "height": 0.105,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "3f.collab.whiteboard",
-   "asset": "whiteboard",
-   "direction": "000",
-   "x": 0.612,
-   "groundY": 0.505,
-   "height": 0.22,
+   "x": 0.712,
+   "groundY": 0.392,
+   "height": 0.17,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -346,27 +357,27 @@
    "id": "3f.lounge.sofa",
    "asset": "sofa_three",
    "direction": "000",
-   "x": 0.69,
-   "groundY": 0.64,
-   "height": 0.2,
+   "x": 0.768,
+   "groundY": 0.652,
+   "height": 0.19,
    "mode": "split",
    "seats": [
     {
      "id": "3f.rest.1",
-     "anchorX": 0.6616,
-     "anchorY": 0.646,
+     "anchorX": 0.7404,
+     "anchorY": 0.658,
      "kind": "rest"
     },
     {
      "id": "3f.rest.2",
-     "anchorX": 0.6898,
-     "anchorY": 0.646,
+     "anchorX": 0.7676,
+     "anchorY": 0.658,
      "kind": "rest"
     },
     {
      "id": "3f.rest.3",
-     "anchorX": 0.7181,
-     "anchorY": 0.646,
+     "anchorX": 0.7949,
+     "anchorY": 0.658,
      "kind": "rest"
     }
    ],
@@ -376,20 +387,9 @@
    "id": "3f.lounge.table",
    "asset": "coffee_table",
    "direction": "000",
-   "x": 0.69,
-   "groundY": 0.678,
-   "height": 0.125,
-   "mode": "whole",
-   "seats": [],
-   "note": null
-  },
-  {
-   "id": "3f.lounge.plant",
-   "asset": "plant",
-   "direction": "000",
-   "x": 0.605,
-   "groundY": 0.64,
-   "height": 0.2,
+   "x": 0.768,
+   "groundY": 0.706,
+   "height": 0.115,
    "mode": "whole",
    "seats": [],
    "note": null
@@ -398,18 +398,29 @@
    "id": "3f.lounge.chair",
    "asset": "lounge_chair",
    "direction": "090",
-   "x": 0.78,
-   "groundY": 0.66,
-   "height": 0.16,
+   "x": 0.842,
+   "groundY": 0.676,
+   "height": 0.155,
    "mode": "split",
    "seats": [
     {
      "id": "3f.rest.4",
-     "anchorX": 0.7754,
-     "anchorY": 0.6648,
+     "anchorX": 0.838,
+     "anchorY": 0.6806,
      "kind": "rest"
     }
    ],
+   "note": null
+  },
+  {
+   "id": "3f.lounge.plant",
+   "asset": "plant",
+   "direction": "000",
+   "x": 0.678,
+   "groundY": 0.69,
+   "height": 0.175,
+   "mode": "whole",
+   "seats": [],
    "note": null
   }
  ],
@@ -418,13 +429,13 @@
    "id": "3f.ceo",
    "zone": "ceo",
    "kind": "desk",
-   "groundX": 0.2535,
-   "groundY": 0.3226,
-   "anchorX": 0.2535,
-   "anchorY": 0.3226,
+   "groundX": 0.206,
+   "groundY": 0.3616,
+   "anchorX": 0.206,
+   "anchorY": 0.3616,
    "height": 0.1364,
    "facing": "front",
-   "label": "대표실 · 대표 데스크",
+   "label": "대표실 · 대표 집무 데스크",
    "poses": {
     "working": "work/type",
     "idle": "work/sit",
@@ -443,13 +454,13 @@
    "id": "3f.ops",
    "zone": "ops",
    "kind": "desk",
-   "groundX": 0.4037,
-   "groundY": 0.5897,
-   "anchorX": 0.4037,
-   "anchorY": 0.5897,
+   "groundX": 0.5,
+   "groundY": 0.6736,
+   "anchorX": 0.5,
+   "anchorY": 0.6736,
    "height": 0.1364,
    "facing": "front",
-   "label": "운영총괄실 · 데스크",
+   "label": "운영총괄실 · 총괄 데스크",
    "poses": {
     "working": "work/type",
     "idle": "work/sit",
@@ -457,7 +468,7 @@
     "rest": "work/sit"
    },
    "owner": "gpt",
-   "walkNode": "midSeat",
+   "walkNode": "opsSeat",
    "front": true,
    "tagDx": 0,
    "tagDy": 0,
@@ -466,15 +477,15 @@
   },
   {
    "id": "3f.collab.1",
-   "zone": "collab",
+   "zone": "ops",
    "kind": "desk",
-   "groundX": 0.5237,
-   "groundY": 0.6167,
-   "anchorX": 0.5237,
-   "anchorY": 0.6167,
+   "groundX": 0.605,
+   "groundY": 0.6736,
+   "anchorX": 0.605,
+   "anchorY": 0.6736,
    "height": 0.1364,
    "facing": "front",
-   "label": "경영 협업석 A",
+   "label": "운영총괄실 · 협업석",
    "poses": {
     "working": "work/type",
     "idle": "work/sit",
@@ -482,7 +493,7 @@
     "rest": "work/sit"
    },
    "owner": null,
-   "walkNode": "collabA",
+   "walkNode": "collabSeat",
    "front": true,
    "tagDx": 0,
    "tagDy": 0,
@@ -493,13 +504,13 @@
    "id": "3f.meet.1",
    "zone": "meet",
    "kind": "meeting",
-   "groundX": 0.7,
-   "groundY": 0.2826,
-   "anchorX": 0.7,
-   "anchorY": 0.2826,
+   "groundX": 0.7494,
+   "groundY": 0.2601,
+   "anchorX": 0.7494,
+   "anchorY": 0.2601,
    "height": 0.1144,
    "facing": "front",
-   "label": "대회의실 A",
+   "label": "3F 회의 A",
    "poses": {
     "working": "rest/talk",
     "idle": "rest/talk",
@@ -507,7 +518,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetSeat",
+   "walkNode": "meetFar",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -518,13 +529,13 @@
    "id": "3f.meet.2",
    "zone": "meet",
    "kind": "meeting",
-   "groundX": 0.762,
-   "groundY": 0.2686,
-   "anchorX": 0.762,
-   "anchorY": 0.2686,
+   "groundX": 0.768,
+   "groundY": 0.2366,
+   "anchorX": 0.768,
+   "anchorY": 0.2366,
    "height": 0.1144,
    "facing": "front",
-   "label": "대회의실 B",
+   "label": "3F 회의 B",
    "poses": {
     "working": "rest/talk",
     "idle": "rest/talk",
@@ -532,7 +543,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetSeat",
+   "walkNode": "meetFar",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -543,13 +554,13 @@
    "id": "3f.meet.3",
    "zone": "meet",
    "kind": "meeting",
-   "groundX": 0.824,
-   "groundY": 0.2826,
-   "anchorX": 0.824,
-   "anchorY": 0.2826,
+   "groundX": 0.7867,
+   "groundY": 0.2132,
+   "anchorX": 0.7867,
+   "anchorY": 0.2132,
    "height": 0.1144,
    "facing": "front",
-   "label": "대회의실 C",
+   "label": "3F 회의 C",
    "poses": {
     "working": "rest/talk",
     "idle": "rest/talk",
@@ -557,7 +568,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetSeat",
+   "walkNode": "meetFar",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -568,13 +579,13 @@
    "id": "3f.meet.4",
    "zone": "meet",
    "kind": "meeting",
-   "groundX": 0.73,
-   "groundY": 0.3726,
-   "anchorX": 0.73,
-   "anchorY": 0.3726,
+   "groundX": 0.8092,
+   "groundY": 0.3674,
+   "anchorX": 0.8092,
+   "anchorY": 0.3674,
    "height": 0.1144,
    "facing": "front",
-   "label": "대회의실 D",
+   "label": "3F 회의 D",
    "poses": {
     "working": "rest/talk",
     "idle": "rest/talk",
@@ -582,7 +593,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetSeat",
+   "walkNode": "meetNear",
    "front": true,
    "tagDx": 0,
    "tagDy": 0,
@@ -593,13 +604,13 @@
    "id": "3f.meet.5",
    "zone": "meet",
    "kind": "meeting",
-   "groundX": 0.794,
-   "groundY": 0.3726,
-   "anchorX": 0.794,
-   "anchorY": 0.3726,
+   "groundX": 0.8276,
+   "groundY": 0.3442,
+   "anchorX": 0.8276,
+   "anchorY": 0.3442,
    "height": 0.1144,
    "facing": "front",
-   "label": "대회의실 E",
+   "label": "3F 회의 E",
    "poses": {
     "working": "rest/talk",
     "idle": "rest/talk",
@@ -607,7 +618,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetSeat",
+   "walkNode": "meetNear",
    "front": true,
    "tagDx": 0,
    "tagDy": 0,
@@ -618,13 +629,13 @@
    "id": "3f.meet.6",
    "zone": "meet",
    "kind": "meeting",
-   "groundX": 0.856,
-   "groundY": 0.3006,
-   "anchorX": 0.856,
-   "anchorY": 0.3006,
+   "groundX": 0.8459,
+   "groundY": 0.321,
+   "anchorX": 0.8459,
+   "anchorY": 0.321,
    "height": 0.1144,
    "facing": "front",
-   "label": "대회의실 F",
+   "label": "3F 회의 F",
    "poses": {
     "working": "rest/talk",
     "idle": "rest/talk",
@@ -632,8 +643,8 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "meetSeat",
-   "front": false,
+   "walkNode": "meetNear",
+   "front": true,
    "tagDx": 0,
    "tagDy": 0,
    "object": "3f.meet.c6",
@@ -643,11 +654,11 @@
    "id": "3f.rest.1",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.6616,
-   "groundY": 0.646,
-   "anchorX": 0.6616,
-   "anchorY": 0.646,
-   "height": 0.176,
+   "groundX": 0.7404,
+   "groundY": 0.658,
+   "anchorX": 0.7404,
+   "anchorY": 0.658,
+   "height": 0.1672,
    "facing": "front",
    "label": "3F 라운지",
    "poses": {
@@ -668,11 +679,11 @@
    "id": "3f.rest.2",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.6898,
-   "groundY": 0.646,
-   "anchorX": 0.6898,
-   "anchorY": 0.646,
-   "height": 0.176,
+   "groundX": 0.7676,
+   "groundY": 0.658,
+   "anchorX": 0.7676,
+   "anchorY": 0.658,
+   "height": 0.1672,
    "facing": "front",
    "label": "3F 라운지",
    "poses": {
@@ -693,11 +704,11 @@
    "id": "3f.rest.3",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.7181,
-   "groundY": 0.646,
-   "anchorX": 0.7181,
-   "anchorY": 0.646,
-   "height": 0.176,
+   "groundX": 0.7949,
+   "groundY": 0.658,
+   "anchorX": 0.7949,
+   "anchorY": 0.658,
+   "height": 0.1672,
    "facing": "front",
    "label": "3F 라운지",
    "poses": {
@@ -718,11 +729,11 @@
    "id": "3f.rest.4",
    "zone": "lounge",
    "kind": "rest",
-   "groundX": 0.7754,
-   "groundY": 0.6648,
-   "anchorX": 0.7754,
-   "anchorY": 0.6648,
-   "height": 0.1408,
+   "groundX": 0.838,
+   "groundY": 0.6806,
+   "anchorX": 0.838,
+   "anchorY": 0.6806,
+   "height": 0.1364,
    "facing": "front",
    "label": "3F 라운지 의자",
    "poses": {
@@ -732,7 +743,7 @@
     "rest": "rest/sofa"
    },
    "owner": null,
-   "walkNode": "lounge",
+   "walkNode": "rest4",
    "front": false,
    "tagDx": 0,
    "tagDy": 0,
@@ -745,117 +756,170 @@
    {
     "id": "door",
     "x": 0.485,
-    "y": 0.76
+    "y": 0.8
    },
    {
-    "id": "hall",
+    "id": "lobby",
     "x": 0.47,
-    "y": 0.64
+    "y": 0.74
    },
    {
-    "id": "ceoFront",
-    "x": 0.25,
-    "y": 0.43
+    "id": "westAisle",
+    "x": 0.315,
+    "y": 0.7
+   },
+   {
+    "id": "westHall",
+    "x": 0.32,
+    "y": 0.54
+   },
+   {
+    "id": "midHall",
+    "x": 0.49,
+    "y": 0.5
+   },
+   {
+    "id": "eastAisle",
+    "x": 0.69,
+    "y": 0.69
+   },
+   {
+    "id": "eastHall",
+    "x": 0.665,
+    "y": 0.52
+   },
+   {
+    "id": "planDesk",
+    "x": 0.395,
+    "y": 0.7
+   },
+   {
+    "id": "opsSeat",
+    "x": 0.5,
+    "y": 0.7
+   },
+   {
+    "id": "collabSeat",
+    "x": 0.605,
+    "y": 0.7
    },
    {
     "id": "ceoSeat",
-    "x": 0.255,
-    "y": 0.36
-   },
-   {
-    "id": "midFront",
-    "x": 0.4,
-    "y": 0.64
-   },
-   {
-    "id": "midSeat",
-    "x": 0.4,
-    "y": 0.612
-   },
-   {
-    "id": "ctrFront",
-    "x": 0.52,
-    "y": 0.64
-   },
-   {
-    "id": "ctrSeat",
-    "x": 0.52,
-    "y": 0.612
+    "x": 0.206,
+    "y": 0.308
    },
    {
     "id": "meetDoor",
-    "x": 0.66,
-    "y": 0.43
+    "x": 0.655,
+    "y": 0.408
+   },
+   {
+    "id": "meetEndW",
+    "x": 0.7,
+    "y": 0.345
+   },
+   {
+    "id": "meetFar",
+    "x": 0.79,
+    "y": 0.256
+   },
+   {
+    "id": "meetEndE",
+    "x": 0.878,
+    "y": 0.345
    },
    {
     "id": "meetNear",
-    "x": 0.762,
-    "y": 0.43
-   },
-   {
-    "id": "meetSeat",
-    "x": 0.762,
-    "y": 0.392
-   },
-   {
-    "id": "collabA",
-    "x": 0.4,
-    "y": 0.64
+    "x": 0.784,
+    "y": 0.4
    },
    {
     "id": "lounge",
-    "x": 0.69,
-    "y": 0.705
+    "x": 0.742,
+    "y": 0.712
+   },
+   {
+    "id": "rest4",
+    "x": 0.85,
+    "y": 0.7
    }
   ],
   "edges": [
    [
     "door",
-    "hall"
+    "lobby"
    ],
    [
-    "hall",
-    "ceoFront"
+    "lobby",
+    "westAisle"
    ],
    [
-    "ceoFront",
+    "lobby",
+    "eastAisle"
+   ],
+   [
+    "westAisle",
+    "westHall"
+   ],
+   [
+    "westAisle",
+    "planDesk"
+   ],
+   [
+    "westAisle",
+    "opsSeat"
+   ],
+   [
+    "westAisle",
+    "collabSeat"
+   ],
+   [
+    "westHall",
+    "midHall"
+   ],
+   [
+    "midHall",
+    "eastHall"
+   ],
+   [
+    "eastHall",
+    "eastAisle"
+   ],
+   [
+    "westHall",
     "ceoSeat"
    ],
    [
-    "hall",
-    "midFront"
-   ],
-   [
-    "midFront",
-    "midSeat"
-   ],
-   [
-    "hall",
-    "ctrFront"
-   ],
-   [
-    "ctrFront",
-    "ctrSeat"
-   ],
-   [
-    "hall",
+    "eastHall",
     "meetDoor"
+   ],
+   [
+    "meetDoor",
+    "meetEndW"
+   ],
+   [
+    "meetEndW",
+    "meetFar"
+   ],
+   [
+    "meetFar",
+    "meetEndE"
+   ],
+   [
+    "meetEndE",
+    "meetNear"
    ],
    [
     "meetDoor",
     "meetNear"
    ],
    [
-    "meetNear",
-    "meetSeat"
-   ],
-   [
-    "midFront",
-    "collabA"
-   ],
-   [
-    "hall",
+    "eastAisle",
     "lounge"
+   ],
+   [
+    "lounge",
+    "rest4"
    ]
   ]
  },
@@ -863,23 +927,23 @@
   {
    "role": "gpt.plan",
    "parent": "gpt",
-   "x": 0.33,
-   "y": 0.6,
-   "height": 0.13
+   "x": 0.395,
+   "y": 0.5162,
+   "height": 0.125
   },
   {
    "role": "gpt.ux",
    "parent": "gpt",
-   "x": 0.47,
-   "y": 0.61,
-   "height": 0.13
+   "x": 0.5,
+   "y": 0.5162,
+   "height": 0.125
   },
   {
    "role": "gpt.coord",
    "parent": "gpt",
-   "x": 0.6,
-   "y": 0.6,
-   "height": 0.13
+   "x": 0.605,
+   "y": 0.5162,
+   "height": 0.125
   }
  ],
  "pins": [
