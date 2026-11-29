@@ -50,8 +50,9 @@ python3 -m http.server 8000
 # 브라우저에서 http://localhost:8000
 ```
 
-`index.html` 을 파일로 직접 열어도 동작하지만, AWS 서버·Firebase CORS 확인은
-로컬 서버(또는 실제 배포 주소)에서 하는 편이 안전합니다.
+사옥 장면은 `assets/layouts/*.json` 을 `fetch` 로 읽으므로 **로컬 서버(또는 배포 주소)에서 열어야 합니다.**
+파일로 직접 열면 채팅·보드는 동작하지만 사옥 장면 자리에 안내 문구가 뜹니다.
+AWS 서버·Firebase CORS 확인도 로컬 서버에서 하는 편이 안전합니다.
 
 ### GitHub Pages 배포 (아직 저장소는 만들지 않았습니다)
 

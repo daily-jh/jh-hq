@@ -872,6 +872,13 @@
       D.debug.hidden = !S.debug;
       if (S.debug) drawDebug();
       return S;
+    }).catch(function (err) {
+      if (D.stage) {
+        D.stage.innerHTML = '<div class="hq-scene__error"><b>사옥 장면을 불러오지 못했습니다</b>' +
+          '<span>assets/layouts/*.json 을 읽을 수 없습니다. 파일을 직접 열었다면 <code>python3 -m http.server</code> ' +
+          '같은 로컬 서버로 열어 주세요.</span></div>';
+      }
+      throw err;
     });
   }
 

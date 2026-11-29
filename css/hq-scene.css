@@ -148,6 +148,9 @@
 .hq-detail__meta{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim)}
 .hq-detail__acts{display:flex;gap:6px;flex-wrap:wrap}
 
+.hq-scene__error{display:grid;gap:6px;place-items:center;text-align:center;padding:24px;color:var(--muted);font-size:13px}
+.hq-scene__error b{color:var(--text);font-size:14px}
+
 /* ── 디버그(좌석 좌표 확인용) ── */
 .hq-debug{position:absolute;inset:0;z-index:9;pointer-events:none}
 .hq-debug__dot{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#ff3b6b;box-shadow:0 0 0 1px #fff}
