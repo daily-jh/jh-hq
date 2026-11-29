@@ -278,7 +278,11 @@ def validate_conflicts(
     legacy: Optional[Tuple[str, str]],
     min_length: int = MIN_KEY_LENGTH,
 ) -> None:
-    """역할 키 중복·짧은 키·legacy 동일값을 기록 전에 검증한다."""
+    """역할 키 중복·짧은 키·legacy 동일값을 기록 전에 검증한다.
+
+    동일값 legacy 는 앞단계(`collect_legacy`)에서 이미 빠져 경고만 남기므로, 여기까지
+    오는 legacy 는 역할 키와 다른 값이다(같은 값이면 여기서 거절한다).
+    """
     evidence = {
         actor: KeyEvidence(actor=actor, source=source, value=value)
         for actor, (value, source) in roles.items()
