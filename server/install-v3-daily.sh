@@ -313,7 +313,7 @@ if [ -z "$SANDBOX" ]; then
   [ -f "$CADDY_SNIPPET" ] && chown root:root "$CADDY_SNIPPET" && chmod 644 "$CADDY_SNIPPET"
 else
   mkdir -p "$INSTALL_DIR" "$DB_DIR" "$ENV_DIR" "$BACKUP_DIR"
-  INSTALL_GROUP="$(id -gn)"
+  INSTALL_GROUP="$(id -gn 2>/dev/null || id -g)"
 fi
 
 # ── 3) env 병합(기존 값 보존) ─────────────────────────────
