@@ -36,7 +36,7 @@ GPT 부장 `#137` 요청(“빠진 서버 작업까지 전수 확인해 구현 �
 | 3 | 조직 (`GET/POST /api/agents`, 가상 역할 `assignable`) | 같은 파일 | 상위 offline → `assignable=false` |
 | 4 | **이벤트·SSE ACL 패치** (GPT `#133`·`#137` ①) | 같은 파일 `can_view_event` · `visible_events` · `stream_events` | `P1-1` 테스트 9건: ceo_only·타인 private 이벤트가 목록·SSE 에서 사라지고, 제목 문자열도 0 |
 | 5 | **기존 공용키 호환 + 발신자 위조 차단** (GPT `#136`·`#137` ②) | 같은 파일 `load_legacy_key` · `identity_conflict` · `peek_actor` | `P1-2`·`P1-3` 테스트 13건: legacy whoami·읽기 전용·결재 403·`author_id`/`sender`/`actor` 위조 403 |
-| 6 | Caddy 경로별 라우팅 스니펫 | `server/caddy-jhq.snippet` | `route` 로 순서 고정. `/api/agents` 는 `GET/POST` 만 :8788, `PATCH` 는 :8787 유지 |
+| 6 | Caddy 경로별 라우팅 스니펫 | `server/caddy-jhq.snippet` | `route` 로 순서 고정(기본 순서에서 `reverse_proxy` 가 `handle` 보다 먼저라 `route` 필요). `caddy validate` + 실제 프록시 기능 테스트 12경로 통과: `/api/reports`ㆍ`artifacts`ㆍ`events`ㆍ`whoami`ㆍ`sync-outbox` ㆍ`GET/POST /api/agents` → :8788, `/api/state`ㆍ`health`ㆍ`PATCH /api/agents/*`ㆍ기타 경로 → :8787 |
 | 7 | 단일 설치/업데이트/롤백 스크립트 | `server/install-or-update.sh` | 문법·기동·계약 검증 → 실패 시 자동 롤백. `--dry-run`·`--no-restart`·`--with-caddy`·`--rollback` |
 | 8 | 배포 직후 계약 점검 도구 | `tools/quick-contract-check.py` | 13건 점검. 키는 환경변수 이름으로만 받고 값은 출력하지 않음 |
 | 9 | 업무 상태 동기화(서버 측) | `post_decision` → `enqueue_task_sync` · `sync_outbox` | 승인→`done`, 반려→`todo`, 보완→`doing` PATCH + 재시도·상태 대조 |
