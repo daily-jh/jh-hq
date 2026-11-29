@@ -149,6 +149,25 @@ class SandboxInstallTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_check_failure_rolls_back_to_previous_install(self):
+        """검증이 실패하면 스크립트가 스스로 이전 코드로 되돌리고 non-zero 로 끝나야 한다."""
+        first = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], timeout=240)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        install_dir = self.sandbox / "opt/jhq-v3"
+        self.assertTrue((install_dir / "INSTALL.json").is_file())
+
+        env = {**os.environ, "JHQ_V3_PYTHON": sys.executable,
+               "JHQ_V3_INSTALL_SELFTEST_FAILURE": "1"}
+        second = subprocess.run(
+            ["bash", str(SCRIPT), "--sandbox", str(self.sandbox), "--ref", "HEAD"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=240, env=env,
+        )
+        output = second.stdout + second.stderr
+        self.assertNotEqual(second.returncode, 0, output)
+        self.assertIn("롤백", output)
+        self.assertIn("이전 코드 복원", output)
+        self.assertTrue((install_dir / "INSTALL.json").is_file(), "이전 설치본이 살아 있어야 한다")
+
     def test_second_run_keeps_existing_env_values(self):
         first = run(["--sandbox", str(self.sandbox), "--ref", "HEAD"], timeout=240)
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)

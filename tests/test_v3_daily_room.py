@@ -792,6 +792,18 @@ class DailyQaRegressionTests(DailyCase):
             self.assertEqual("sensitive_value_detected", payload["error"], text)
             self.assertNotIn("5678", json.dumps(payload, ensure_ascii=False))
 
+    def test_phone_with_parenthesised_area_code_is_rejected(self):
+        """#281 피클2 Minor — 괄호로 감싼 전화번호(`(010) 1234-5678`)도 차단해야 한다."""
+        for text in ("상담 번호는 (010) 1234-5678 입니다", "(02) 123-4567 로 연락",
+                     "(010)1234-5678", "010) 1234-5678"):
+            status, payload = self.post_message(P1_KEY, text, kind="comment")
+            self.assertEqual(422, status, text)
+            self.assertEqual("sensitive_value_detected", payload["error"], text)
+        # 괄호가 붙은 날짜·건수는 오탐하지 않는다.
+        status, payload = self.post_message(
+            P1_KEY, "(2026) 12월 3일 마감 · 체험단 225건", kind="comment")
+        self.assertEqual(201, status, payload)
+
     def test_metric_keys_and_values_are_scanned(self):
         status, payload = self.post_summary(P1_KEY, {"categories": [
             {"key": "experience", "headline": "체험단 현황",

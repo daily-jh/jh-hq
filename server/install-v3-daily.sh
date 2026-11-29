@@ -38,6 +38,8 @@
 #
 # 되돌리기
 #   · 자동: 위 검증 실패 시 스크립트가 스스로 되돌린다.
+#   · 테스트 전용: `JHQ_V3_INSTALL_SELFTEST_FAILURE=1` 이면 검증을 일부러 실패로 처리해
+#     자동 롤백 경로를 확인한다(운영에서는 설정하지 않는다).
 #   · 수동: `sudo bash server/install-v3-daily.sh --rollback`
 #   · 백업 위치: /var/backups/jhq-v3/ (code-<시각>/, caddy-<시각>.caddy, v3.env-<시각>, last-good)
 
@@ -523,6 +525,11 @@ for item in report.get("results", []):
         mark, item.get("check"), item.get("where"), item.get("status"), item.get("detail") or ""))
 print("  합계: %s개 중 실패 %s" % (report.get("total"), report.get("failed")))
 PY
+if [ -n "${JHQ_V3_INSTALL_SELFTEST_FAILURE:-}" ]; then
+  # 테스트 전용: 검증을 일부러 실패시켜 자동 롤백 경로를 실제로 확인한다(운영에서는 쓰지 않는다).
+  warn "SELFTEST: JHQ_V3_INSTALL_SELFTEST_FAILURE 가 설정되어 검증 실패로 처리합니다"
+  CHECK_RC=1
+fi
 if [ "$CHECK_RC" -ne 0 ]; then
   mask < "$WORK_DIR/checks.err" >&2 || true
   rollback "HTTP 검증 실패(rc=$CHECK_RC)"

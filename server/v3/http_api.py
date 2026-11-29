@@ -668,6 +668,9 @@ def make_request_handler(api: V3Api):
             except ValueError:
                 length = 0
             if length > api.max_body_bytes:
+                # 본문을 읽지 않고 응답하므로 keep-alive 연결을 재사용하면 다음 요청 파싱이 깨진다.
+                # (GPT #291 재확인: 413 뒤 연결 종료 처리) — 연결을 닫고 정상 응답을 보낸다.
+                self.close_connection = True
                 self._send(413, {"error": "body_too_large", "message": "본문이 너무 큽니다."})
                 return
             body = self.rfile.read(length) if length > 0 else b""

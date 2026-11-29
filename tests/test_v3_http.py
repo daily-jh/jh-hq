@@ -332,6 +332,28 @@ class HttpSocketTests(HttpCase):
         except urllib.error.HTTPError as exc:
             return exc.code, json.loads(exc.read().decode() or "{}"), dict(exc.headers)
 
+    def test_oversized_body_returns_413_and_closes_connection_cleanly(self):
+        """GPT #291 재확인 — 413 뒤 연결을 재사용하지 않고, 다음 요청은 정상 응답해야 한다."""
+        import http.client as http_client
+
+        connection = http_client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=10)
+        try:
+            connection.putrequest("POST", "/api/rooms/daily/messages")
+            connection.putheader("x-api-key", OWNER_KEY)
+            connection.putheader("Content-Type", "application/json")
+            connection.putheader("Content-Length", str(200 * 1024))
+            connection.endheaders()
+            response = connection.getresponse()
+            payload = json.loads(response.read().decode())
+            self.assertEqual(response.status, 413)
+            self.assertEqual(payload["error"], "body_too_large")
+        finally:
+            connection.close()
+
+        status, payload, _ = self.request("GET", "/api/health")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+
     def test_live_http_flow(self):
         status, payload, headers = self.request("GET", "/api/health")
         self.assertEqual(status, 200)
