@@ -401,6 +401,33 @@ class VerdictTests(ReviewCase):
         self.assertEqual(status, 409)
         self.assertEqual(payload["error"], "invalid_stage_transition")
 
+    def test_report_id_plus_author_is_judged_without_internal_error(self):
+        """Major 1 회귀: report 는 dict 다 — `report.author` 로 읽으면 500 AttributeError."""
+        report = self.make_report(key=P1_KEY, subject="보고·검수 ACL")
+        self.advance(report["report_id"], P2_KEY, "independent_qa")
+        status, payload = self.verdict(
+            P2_KEY, report_id=report["report_id"], author="pickle1", verdict="qa_passed"
+        )
+        self.assertEqual(status, 201, payload)
+        self.assertEqual(payload["verdict"]["author"], "pickle1")
+        self.assertEqual(payload["verdict"]["report_id"], report["report_id"])
+        self.assertEqual(payload["report"]["independent_qa"]["reviewer"], "pickle2")
+        # 같은 보고에 자기가 판정하면 여전히 403 (비교 기준은 보고의 author)
+        report2 = self.make_report(key=P1_KEY, subject="보고·검수 ACL 2")
+        self.advance(report2["report_id"], P2_KEY, "independent_qa")
+        status, payload = self.verdict(
+            P1_KEY, report_id=report2["report_id"], author="pickle1", verdict="qa_passed"
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(payload["error"], "self_review_forbidden")
+        # 보고의 작성자와 다른 author 를 보내면 위조로 막힌다
+        status, payload = self.verdict(
+            P2_KEY, report_id=report2["report_id"], author="gpt", verdict="qa_passed"
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(payload["error"], "identity_spoof_forbidden")
+        self.assertEqual(payload["report_author"], "pickle1")
+
 
 class ReportStageTests(ReviewCase):
     def test_stage_cannot_be_skipped(self):

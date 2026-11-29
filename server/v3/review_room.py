@@ -775,7 +775,7 @@ class ReviewRoomService:
         subject = _clean(body.get("subject"), MAX_SUBJECT_CHARS)
         if report_id:
             report = self.require_report(report_id)
-            if author and author != report.author:
+            if author and author != report.get("author"):
                 raise IdentitySpoofForbidden(
                     "report 의 작성자와 본문 author 가 다릅니다.",
                     field="author",

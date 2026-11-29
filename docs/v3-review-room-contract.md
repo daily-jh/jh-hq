@@ -267,7 +267,8 @@ POST /api/rooms/review/reports/rep_53fee3ee986815c5b75d/advance
 | 검수 없이 통과 | 409 `qa_required` (+`report_id`, `author`) |
 | 멱등키 충돌 | 409 `idempotency_key_conflict` |
 | 본문 오류(빈 text·긴 text·잘못된 kind/verdict·JSON 아님) | 422 `invalid_request` / `invalid_json` |
-| 메서드 불일치 | 405 `method_not_allowed` (+`allow`) |
+| 메서드 불일치 | 405 `method_not_allowed` (+`allow`) — `PUT`/`PATCH`/`DELETE` 도 501 HTML 이 아니라 이 JSON 으로 답한다 |
+| 본문 64KB 초과 | 413 `body_too_large` (+`max_body_bytes`) — `Connection: close` 로 닫고 남은 본문은 한도까지 버린다(같은 연결 재사용 금지) |
 
 ---
 

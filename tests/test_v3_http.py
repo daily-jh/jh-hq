@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -25,6 +26,7 @@ sys.path.insert(0, str(ROOT / "server"))
 
 from v3 import db  # noqa: E402
 from v3.http_api import (  # noqa: E402
+    MAX_BODY_BYTES,
     Authenticator,
     V3Api,
     make_request_handler,
@@ -291,6 +293,17 @@ class RoutingTests(HttpCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload["message_id"], "msg:1")
 
+    def test_unsupported_methods_answer_405_json(self):
+        """Minor 1: PUT/PATCH/DELETE 도 앱 표준 405 페이로드(allow 포함)를 준다."""
+        for method in ("PUT", "PATCH", "DELETE"):
+            status, payload = self.call(method, "/api/messages/msg-1/ack", P2_KEY, {})
+            self.assertEqual(status, 405, method)
+            self.assertEqual(payload["error"], "method_not_allowed")
+            self.assertEqual(payload["allow"], ["POST"])
+            status, payload = self.call(method, "/api/health", None, {})
+            self.assertEqual(status, 405, method)
+            self.assertEqual(payload["allow"], ["GET"])
+
 
 class HttpSocketTests(HttpCase):
     """실제 HTTP 핸들러(127.0.0.1 소켓)로 붙는지 — '바로 붙일 수 있다'의 실증."""
@@ -331,6 +344,130 @@ class HttpSocketTests(HttpCase):
                 return res.status, json.loads(res.read().decode()), dict(res.headers)
         except urllib.error.HTTPError as exc:
             return exc.code, json.loads(exc.read().decode() or "{}"), dict(exc.headers)
+
+    # ── 원시 소켓 헬퍼 (keep-alive·메서드 처리를 그대로 본다) ───────────────
+    def raw_connect(self):
+        return socket.create_connection(
+            ("127.0.0.1", self.server.server_address[1]), timeout=10
+        )
+
+    @staticmethod
+    def read_response(sock):
+        """응답 하나만 읽어 (status_line, headers, body) 로 돌려준다."""
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            chunk = sock.recv(65536)
+            if not chunk:
+                raise AssertionError("헤더가 오기 전에 연결이 닫혔습니다: %r" % buf)
+            buf += chunk
+        head, rest = buf.split(b"\r\n\r\n", 1)
+        lines = head.decode("iso-8859-1").split("\r\n")
+        headers = {}
+        for line in lines[1:]:
+            if ":" in line:
+                name, value = line.split(":", 1)
+                headers[name.strip().lower()] = value.strip()
+        length = int(headers.get("content-length") or 0)
+        body = rest
+        while len(body) < length:
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            body += chunk
+        return lines[0], headers, body[:length]
+
+    def test_unsupported_method_over_socket_is_json_405_not_501_html(self):
+        for method in ("PUT", "PATCH", "DELETE"):
+            sock = self.raw_connect()
+            try:
+                sock.sendall((
+                    "%s /api/messages/msg-1/ack HTTP/1.1\r\n"
+                    "Host: 127.0.0.1\r\n"
+                    "x-api-key: %s\r\n"
+                    "Content-Length: 0\r\n"
+                    "Connection: close\r\n\r\n" % (method, P2_KEY)
+                ).encode())
+                status_line, headers, body = self.read_response(sock)
+            finally:
+                sock.close()
+            self.assertIn("405", status_line, (method, status_line))
+            self.assertNotIn("501", status_line, (method, status_line))
+            self.assertIn("application/json", headers.get("content-type", ""), method)
+            self.assertNotIn("text/html", headers.get("content-type", ""), method)
+            payload = json.loads(body.decode())
+            self.assertEqual(payload["error"], "method_not_allowed", method)
+            self.assertEqual(payload["allow"], ["POST"], method)
+
+    def test_oversized_body_413_closes_connection_and_next_request_is_clean(self):
+        big = b"x" * (70 * 1024)  # MAX_BODY_BYTES(64KB) 초과
+        sock = self.raw_connect()
+        try:
+            sock.sendall((
+                "POST /api/messages/msg-1/ack HTTP/1.1\r\n"
+                "Host: 127.0.0.1\r\n"
+                "x-api-key: %s\r\n"
+                "Content-Type: application/json\r\n"
+                "Content-Length: %d\r\n"
+                "Connection: keep-alive\r\n\r\n" % (P2_KEY, len(big))
+            ).encode() + big)
+            status_line, headers, body = self.read_response(sock)
+            self.assertIn("413", status_line, status_line)
+            self.assertEqual(headers.get("connection", "").lower(), "close")
+            self.assertEqual(json.loads(body.decode())["error"], "body_too_large")
+            # 서버가 닫았으므로 같은 연결에 요청을 더 보내면 414/400 쓰레기가 아니라 EOF 다.
+            try:
+                sock.sendall(b"GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                leftover = b""
+                while True:
+                    chunk = sock.recv(65536)
+                    if not chunk:
+                        break
+                    leftover += chunk
+            except OSError:
+                leftover = b""
+            self.assertNotIn(b"414", leftover)
+            self.assertNotIn(b"Request-URI Too Long", leftover)
+        finally:
+            sock.close()
+        # 새 연결은 정상 동작하고, 초과 요청은 아무것도 쓰지 않았다.
+        status, payload, _ = self.request("GET", "/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.receipt_row().state, "pending")
+
+    def test_oversized_body_over_socket_is_413_json(self):
+        req = urllib.request.Request(
+            self.base + "/api/messages/msg-1/ack",
+            data=b"y" * (70 * 1024),
+            method="POST",
+        )
+        req.add_header("Content-Type", "application/json")
+        req.add_header("x-api-key", P2_KEY)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as res:  # pragma: no cover
+                self.fail("413 이어야 하는데 %s" % res.status)
+        except urllib.error.HTTPError as exc:
+            self.assertEqual(exc.code, 413)
+            self.assertEqual(json.loads(exc.read().decode())["error"], "body_too_large")
+            self.assertEqual(exc.headers.get("Connection", "").lower(), "close")
+
+    def test_body_of_exactly_max_size_is_not_413(self):
+        """경계값: 64KB 정확히는 앱까지 전달(413 아님), 1바이트 넘으면 413."""
+        exact = b'{"text":"' + b"a" * (MAX_BODY_BYTES - 11) + b'"}'
+        self.assertEqual(len(exact), MAX_BODY_BYTES)
+        sock = self.raw_connect()
+        try:
+            sock.sendall((
+                "POST /api/health HTTP/1.1\r\n"
+                "Host: 127.0.0.1\r\n"
+                "Content-Length: %d\r\n"
+                "Connection: close\r\n\r\n" % len(exact)
+            ).encode() + exact)
+            status_line, _, body = self.read_response(sock)
+        finally:
+            sock.close()
+        self.assertNotIn("413", status_line, status_line)
+        self.assertIn("405", status_line, status_line)  # health 는 GET/HEAD 만
+        self.assertEqual(json.loads(body.decode())["error"], "method_not_allowed")
 
     def test_live_http_flow(self):
         status, payload, headers = self.request("GET", "/api/health")

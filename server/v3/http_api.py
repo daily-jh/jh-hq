@@ -58,6 +58,8 @@ from .review_room import REPORT_ADVANCE_RE as REVIEW_ADVANCE_RE
 
 
 MAX_BODY_BYTES = 64 * 1024
+# 413 을 돌려줄 때 남은 본문을 어디까지 비우고 닫을지(그 이상은 그냥 닫는다 — RST 회피용).
+BODY_DRAIN_LIMIT_BYTES = 1024 * 1024
 DEFAULT_ALLOW_ORIGINS = ("https://daily-jh.github.io", "http://127.0.0.1", "http://localhost")
 
 _MESSAGE_PATH = re.compile(r"^/api/messages/(?P<message_id>[^/]+)/(?P<action>receipts|ack|seen)$")
@@ -552,16 +554,64 @@ def make_request_handler(api: V3Api):
         def do_POST(self) -> None:  # noqa: N802
             self._serve("POST")
 
+        # 쓰지 않는 메서드도 앱 표준 405 JSON 으로 답한다.
+        # (정의가 없으면 `BaseHTTPRequestHandler` 가 501 HTML 을 내보내 화면의 JSON 파서가 깨진다.)
+        def do_PUT(self) -> None:  # noqa: N802
+            self._serve("PUT")
+
+        def do_PATCH(self) -> None:  # noqa: N802
+            self._serve("PATCH")
+
+        def do_DELETE(self) -> None:  # noqa: N802
+            self._serve("DELETE")
+
         def _serve(self, method: str) -> None:
             headers = {k.lower(): v for k, v in self.headers.items()}
+            raw_length = headers.get("content-length")
+            if headers.get("transfer-encoding"):
+                # 길이를 알 수 없는 본문은 읽지 않고 닫는다(남은 바이트가 다음 요청을 오염시킨다).
+                self._send(
+                    400,
+                    {"error": "unsupported_transfer_encoding",
+                     "message": "Transfer-Encoding 은 지원하지 않습니다. Content-Length 로 보내세요."},
+                    close=True,
+                )
+                return
             try:
-                length = int(headers.get("content-length") or 0)
-            except ValueError:
-                length = 0
+                length = int(raw_length) if raw_length not in (None, "") else 0
+            except (TypeError, ValueError):
+                self._send(
+                    400,
+                    {"error": "invalid_content_length",
+                     "message": "Content-Length 가 올바르지 않습니다."},
+                    close=True,
+                )
+                return
+            if length < 0:
+                self._send(
+                    400,
+                    {"error": "invalid_content_length",
+                     "message": "Content-Length 가 올바르지 않습니다."},
+                    close=True,
+                )
+                return
             if length > api.max_body_bytes:
-                self._send(413, {"error": "body_too_large", "message": "본문이 너무 큽니다."})
+                # 본문을 읽지 않고 413 을 보내므로, keep-alive 로 남겨 두면 남은 본문이 다음
+                # 요청의 요청줄로 읽혀 414/400 이 난다(피클2 QA Minor 2). 연결을 닫고,
+                # 닫기 전에 남은 본문을 한도까지 비워 RST 로 응답이 사라지지 않게 한다.
+                self._send(
+                    413,
+                    {"error": "body_too_large", "message": "본문이 너무 큽니다.",
+                     "max_body_bytes": api.max_body_bytes},
+                    close=True,
+                )
+                self._drain_body(length)
                 return
             body = self.rfile.read(length) if length > 0 else b""
+            if length > 0 and len(body) < length:
+                # 본문이 짧게 끊긴 연결은 다음 요청 경계를 알 수 없다 → 닫는다.
+                self.close_connection = True
+                return
             # 쿼리(since·limit·room)를 버리지 않도록 전체 경로를 넘긴다(handle 이 path/query 로 나눈다).
             status, payload = api.handle(method, self.path, headers, body)
             self._send(status, payload)
@@ -572,12 +622,33 @@ def make_request_handler(api: V3Api):
                 self.send_header("Access-Control-Allow-Origin", origin)
                 self.send_header("Vary", "Origin")
 
-        def _send(self, status: int, payload: Dict[str, Any]) -> None:
+        def _drain_body(self, length: int, cap: int = BODY_DRAIN_LIMIT_BYTES) -> None:
+            """연결을 닫기 전에 남은 요청 본문을 최대 cap 까지 비운다(실패해도 무시)."""
+            remaining = min(int(length), int(cap))
+            if remaining <= 0:
+                return
+            try:
+                self.connection.settimeout(2.0)
+            except OSError:
+                return
+            try:
+                while remaining > 0:
+                    chunk = self.rfile.read(min(65536, remaining))
+                    if not chunk:
+                        return
+                    remaining -= len(chunk)
+            except (OSError, ValueError):
+                return
+
+        def _send(self, status: int, payload: Dict[str, Any], close: bool = False) -> None:
             raw = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
             self.send_response(int(status))
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
+            if close:
+                self.close_connection = True
+                self.send_header("Connection", "close")
             self._cors_headers()
             self.end_headers()
             self.wfile.write(raw)
