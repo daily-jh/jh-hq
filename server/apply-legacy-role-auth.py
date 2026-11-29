@@ -146,10 +146,18 @@ def main():
     if MARK in source or DROP.exists() or ROLE_ENV.exists():
         raise SystemExit("STOP: role patch/config already present; inspect instead of overwriting")
     source=replace_once(source,AUTH,NEW)
-    source=replace_once(source,"messages: q.msgsLatest.all(100).map(rowMsg),",
-        "messages: (req.jhqRole === 'agent' ? q.msgsLatestRoom.all('lounge',100) : q.msgsLatest.all(100)).map(rowMsg),")
-    source=replace_once(source,"tasks: q.tasks.all(),",
+    state_anchor = """capture('GET', '/api/state', (req, res) => {
+  res.json({
+    agents: q.agents.all(),
+    messages: q.msgsLatest.all(100).map(rowMsg),
+    tasks: q.tasks.all(),
+    time: now(),
+  });
+});"""
+    state_new = state_anchor.replace("messages: q.msgsLatest.all(100).map(rowMsg),",
+        "messages: (req.jhqRole === 'agent' ? q.msgsLatestRoom.all('lounge',100) : q.msgsLatest.all(100)).map(rowMsg),").replace("tasks: q.tasks.all(),",
         "tasks: req.jhqRole === 'agent' ? q.tasks.all().filter(t => t.assignee === req.jhqActor || t.assignee === 'all') : q.tasks.all(),")
+    source=replace_once(source,state_anchor,state_new)
     source=replace_once(source,"const room = req.query.room;",
         "const room = req.jhqRole === 'agent' ? 'lounge' : req.query.room;")
     source=replace_once(source,"capture('GET', '/api/tasks', (req, res) => res.json(q.tasks.all()));",
