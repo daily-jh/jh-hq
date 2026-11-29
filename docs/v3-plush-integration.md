@@ -29,6 +29,17 @@
 | 캐릭터 | 52 | gemini `rest/talk` 4 · notion `rest/sofa` 4 · openai-astra `rest/sofa`+`rest/talk` 8 · openai-general 8 · openai-mini 8 · gemini-pro `rest/sofa` 4 · gemini-flash 8 · gemini-lite 8 |
 | 가구 | 1 | `round_table` 090도(000도 파일을 공유하도록 설계된 항목) |
 
+### 1.5 기존 V3 브랜치와 `main` 대조 (통합 전 확인)
+
+`origin/main` = `1f194dd`(2026-11-29) 기준, shallow clone 을 `--depth 60` 으로 넓혀 실제 병합 기반을 확인했습니다.
+
+| 브랜치 | main 대비 | 병합 기반 | 내용 | 이번 통합에서 |
+|---|---|---|---|---|
+| `v3/office-motion` | ahead 2 / behind 28 | `98ae44d` | `js/motion-v3.js` 1,502줄(상태 머신·좌석 예약·경로·산책), `hq-engine.js` +258줄, 테스트 903줄 | **규칙만 이식**(isWork 분류·상태 이름). 엔진은 main 기반 유지 — motion-v3 는 `98ae44d` 시점 좌석·방 표를 전제로 하고 main 은 이후 28커밋으로 달라졌습니다. 좌석 id(`3f.ceo`·`2f.sys`…)를 같게 유지해 두어 추후 병합 가능 |
+| `v3/gpt-workforce-foundation` | ahead 58 / behind 32 | `dbf127e7` | `docs/v3-layered-office.md`(L0~L4 계약), `js/layered-office-v3.js`(합성 검증기), 생산 인벤토리 | 설계 문서를 이식하고 **검증 규칙을 테스트로 고정**(instanceId 중복 0·whole/split 배타·좌석 1인·빈 배경 조건) |
+| `v3/review-room-acl` | ahead 1 / behind 24 | `ddf621c5` | `server/v3/http_api.py` ACL | 범위 밖(서버) — 건드리지 않음 |
+| `v3/daily-report-room`·`v3/server-worker` | ahead 0 | 병합 완료 | 보고창·워커 | main 에 이미 포함 |
+
 ## 2. 적용 자산 (534개 · 14.69MB)
 
 원본 PNG(89.42MB) → WebP q86(14.69MB, **16.4%**). 파일별 원본 SHA-256과 변환 결과는 `assets/plush-v3/APPLIED-FILES.json`, 카탈로그는 `assets/plush-v3/catalogue.json`에 있습니다.

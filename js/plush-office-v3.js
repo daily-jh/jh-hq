@@ -146,7 +146,28 @@
     return (c.characters && c.characters[agent]) || null;
   }
 
-  /** 엔진 포즈 키 → { seq, key, fallback, group } */
+  /* ───────────────── 상태 분류 (업무 / 비업무) ─────────────────
+     v3/office-motion 의 규칙을 그대로 따른다: 근거가 있는 업무 상태만 isWork=true,
+     휴식·산책·대기·오프라인은 업무 통계에 넣지 않는다. */
+  var WORK_STATES = { working: 1, reviewing: 1, meeting: 1, handoff: 1 };
+  var STATE_LABEL = {
+    working: '업무 중', reviewing: '검수 중', meeting: '회의 중', handoff: '자료 인계',
+    resting: '휴식 중', walking: '산책 중', standby: '업무 대기', assigned: '배정 대기',
+    blocked: '차단됨', candidate: '모델 후보 · 미검증', offline: '오프라인'
+  };
+  /** 엔진 좌석 상태(working/meeting/rest/idle/offline) → v3 상태 이름 */
+  var ENGINE_TO_STATE = {
+    working: 'working', meeting: 'meeting', rest: 'resting', idle: 'standby', offline: 'offline'
+  };
+  function isWork(state) { return WORK_STATES[state] === 1; }
+  function stateLabel(state) { return STATE_LABEL[state] || ''; }
+  function stateFromSeat(seatState, moving) {
+    if (moving) return 'walking';
+    return ENGINE_TO_STATE[seatState] || 'standby';
+  }
+
+  /**
+   * 엔진 포즈 키 → { seq, key, fallback, group } */
   function resolve(agent, poseKey) {
     var ch = agentPoses(agent);
     if (!ch) return null;                       // Claude 등 카탈로그에 없는 계정 → 기존 원화
@@ -292,6 +313,10 @@
     catalogue: function () { return C.catalogue; },
     resolve: resolve,
     legacyPose: legacyPose,
+    isWork: isWork,
+    stateLabel: stateLabel,
+    stateFromSeat: stateFromSeat,
+    WORK_STATES: WORK_STATES,
     sprite: sprite,
     frameIndex: frameIndex,
     playConfig: playConfig,

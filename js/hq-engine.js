@@ -1416,6 +1416,13 @@
         a.node.dataset.seat = (a.cur.floor || '') + ':' + (a.cur.seatId || '');
         slideLayer(a, !!(seatNow && seatNow.front));
         a.node.dataset.state = a.cur.state;
+        /* 업무/비업무 구분을 DOM 에 남긴다 — 휴식·이동은 업무 통계에 넣지 않는다 */
+        if (PLUSH.on && window.HQPlushOffice) {
+          var moving = !!(a.queue && a.queue.length);
+          var sceneState = window.HQPlushOffice.stateFromSeat(a.cur.state, moving);
+          a.node.dataset.scene = sceneState;
+          a.node.dataset.work = window.HQPlushOffice.isWork(sceneState) ? '1' : '0';
+        }
       }
 
       var label = STATUS_LABEL[m.status] || '—';

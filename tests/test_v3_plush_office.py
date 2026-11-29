@@ -255,6 +255,18 @@ JS_HARNESS = r"""
       out.low = { level: H.motionLevel(), idx: H.frameIndex(walk, 400), fps: H.playConfig(walk).fps };
       H.setMode('off');
       out.off = { level: H.motionLevel(), idx: H.frameIndex(walk, 400), fps: H.playConfig(walk).fps };
+      out.work = out.work || {};
+      out.isWork = {
+        working: H.isWork('working'), meeting: H.isWork('meeting'), reviewing: H.isWork('reviewing'),
+        handoff: H.isWork('handoff'), resting: H.isWork('resting'), walking: H.isWork('walking'),
+        standby: H.isWork('standby'), offline: H.isWork('offline'), candidate: H.isWork('candidate')
+      };
+      out.scene = {
+        moving: H.stateFromSeat('rest', true),
+        restSeat: H.stateFromSeat('rest', false),
+        desk: H.stateFromSeat('working', false),
+        labelRest: H.stateLabel('resting')
+      };
       H.setMode('auto');
       globalThis.matchMedia = function () { return { matches: true }; };
       out.reduced = { level: H.motionLevel() };
@@ -350,6 +362,20 @@ class PlushModuleTests(unittest.TestCase):
         self.assertEqual(self.out["off"]["level"], "off")
         self.assertEqual(self.out["off"]["fps"], 0)
         self.assertEqual(self.out["reduced"]["level"], "low")   # OS 저모션 설정 존중
+
+    def test_work_states_follow_motion_v3_rules(self):
+        iw = self.out["isWork"]
+        for k in ("working", "meeting", "reviewing", "handoff"):
+            self.assertTrue(iw[k], k)
+        for k in ("resting", "walking", "standby", "offline", "candidate"):
+            self.assertFalse(iw[k], k)
+
+    def test_scene_state_marks_movement_as_walking(self):
+        sc = self.out["scene"]
+        self.assertEqual(sc["moving"], "walking")     # 이동 중은 업무가 아니다
+        self.assertEqual(sc["restSeat"], "resting")
+        self.assertEqual(sc["desk"], "working")
+        self.assertEqual(sc["labelRest"], "휴식 중")
 
     def test_sprite_returns_a_url(self):
         self.assertTrue(self.out["sprite"]["url"].startswith("assets/plush-v3/characters/jihun/"))
