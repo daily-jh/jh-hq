@@ -1,0 +1,3513 @@
+[
+ {
+  "src": "runtime/characters/gemini-flash/idle/back/01.png",
+  "dst": "characters/gemini-flash/idle/back/01.webp",
+  "src_sha256": "cb40da40e7022d0377d8bfc5b409cff1dff4def9c92dd80e6352e6e355f4f963",
+  "src_bytes": 193087,
+  "bytes": 38926,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/idle/blink/01.png",
+  "dst": "characters/gemini-flash/idle/blink/01.webp",
+  "src_sha256": "d356f93b2965b8e1813784b723a4485cab7761e977933aefccf788880409f567",
+  "src_bytes": 176734,
+  "bytes": 30708,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/idle/front/01.png",
+  "dst": "characters/gemini-flash/idle/front/01.webp",
+  "src_sha256": "829d3b91fbb28ef1f5ac2640d9fc3501db269dd33f47d33ac3c9d935dea4af4c",
+  "src_bytes": 187028,
+  "bytes": 37822,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/idle/right/01.png",
+  "dst": "characters/gemini-flash/idle/right/01.webp",
+  "src_sha256": "0baa7f4abeb2c40069795bc322f0be149bbaa788e2ee1701a1662f3fe61b62c3",
+  "src_bytes": 152786,
+  "bytes": 32236,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/idle/three-quarter/01.png",
+  "dst": "characters/gemini-flash/idle/three-quarter/01.webp",
+  "src_sha256": "b23ed383332e56164aa739db133ba981619ff125340d45268fc32927252eba8c",
+  "src_bytes": 167574,
+  "bytes": 33878,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/back/01.png",
+  "dst": "characters/gemini-flash/walk/back/01.webp",
+  "src_sha256": "eb893d22dd9fb14285f4d6a382bab5d07714650eb7840ac20fc83ab53aaa7246",
+  "src_bytes": 173061,
+  "bytes": 33070,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/back/02.png",
+  "dst": "characters/gemini-flash/walk/back/02.webp",
+  "src_sha256": "562180a11dc67830b9d3b4f344526e4349e2063ba990ddb7048d73f02babdfa0",
+  "src_bytes": 171515,
+  "bytes": 32916,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/back/03.png",
+  "dst": "characters/gemini-flash/walk/back/03.webp",
+  "src_sha256": "416b540654283ac875ffac0e0751741f90b00ecaed3b3134276b605e0e8e3cb7",
+  "src_bytes": 166637,
+  "bytes": 33194,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/back/04.png",
+  "dst": "characters/gemini-flash/walk/back/04.webp",
+  "src_sha256": "5948c9055f5321dee77b15270cd4a1018925c1b6994d6d0ef4239b5d9a7bdd40",
+  "src_bytes": 174606,
+  "bytes": 32808,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/back/05.png",
+  "dst": "characters/gemini-flash/walk/back/05.webp",
+  "src_sha256": "229f03e0027f27bc3d3619f1e8d0bee11c9b6c7a1c6b87178d7e81e666b8083b",
+  "src_bytes": 172289,
+  "bytes": 33460,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/back/06.png",
+  "dst": "characters/gemini-flash/walk/back/06.webp",
+  "src_sha256": "bc4b0cc1443763b59bd85c69a5ca1eb0a38ee0ca96209d88cc97f08fdb627125",
+  "src_bytes": 169711,
+  "bytes": 33348,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/front/01.png",
+  "dst": "characters/gemini-flash/walk/front/01.webp",
+  "src_sha256": "200653d1ee98ef139b0371f0376f0cbdf35b8eeb22569b38575c0178a08c9d9a",
+  "src_bytes": 161214,
+  "bytes": 29864,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/front/02.png",
+  "dst": "characters/gemini-flash/walk/front/02.webp",
+  "src_sha256": "195321ec0235979800c3756a71e6e60adb35dd11a58b47ba1e38cac1c0ecf81a",
+  "src_bytes": 160911,
+  "bytes": 28664,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/front/03.png",
+  "dst": "characters/gemini-flash/walk/front/03.webp",
+  "src_sha256": "ddb4ecbc4e9c15deade11f1497d60cf06438cb75b2c282c306e180f32f0cfebd",
+  "src_bytes": 160665,
+  "bytes": 31238,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/front/04.png",
+  "dst": "characters/gemini-flash/walk/front/04.webp",
+  "src_sha256": "6dbfd6daaf600836b12f85a6dd576a8fefa3e19a8f5827827265724c3096af12",
+  "src_bytes": 165029,
+  "bytes": 30416,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/front/05.png",
+  "dst": "characters/gemini-flash/walk/front/05.webp",
+  "src_sha256": "d48d7204a2f35b33fb6bff6406a4a748e13a7df3c4642f6db19c9c0b1ca19fa9",
+  "src_bytes": 164860,
+  "bytes": 30176,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/front/06.png",
+  "dst": "characters/gemini-flash/walk/front/06.webp",
+  "src_sha256": "d68b65d04b76f4f6866dc6cb5adfdc4aacea4ba54964bc940a7e76506fb452e4",
+  "src_bytes": 161766,
+  "bytes": 29934,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/left/01.png",
+  "dst": "characters/gemini-flash/walk/left/01.webp",
+  "src_sha256": "4d33261293163815df46b946ffca59fb4763ee6bea50eea6cba033442854c483",
+  "src_bytes": 160459,
+  "bytes": 32962,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/left/02.png",
+  "dst": "characters/gemini-flash/walk/left/02.webp",
+  "src_sha256": "e56948a3cbcd0d4c795886c28c61f29ea37d210342354c2bbb2c60e85f405727",
+  "src_bytes": 154609,
+  "bytes": 32524,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/left/03.png",
+  "dst": "characters/gemini-flash/walk/left/03.webp",
+  "src_sha256": "7fe1f9b5727363a933856f876b703e22f73f4752c9e5fdfc2149804b57b807d6",
+  "src_bytes": 162674,
+  "bytes": 34302,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/left/04.png",
+  "dst": "characters/gemini-flash/walk/left/04.webp",
+  "src_sha256": "95585e9649707cd776dd6f5f80d95b72c9ae84d22625f49d105de31d4ebd68f7",
+  "src_bytes": 163546,
+  "bytes": 33786,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/left/05.png",
+  "dst": "characters/gemini-flash/walk/left/05.webp",
+  "src_sha256": "a3f1cdea6d47165f3043cd9af03f33e958f31cb11634e0ff357d89c0e16aec90",
+  "src_bytes": 160066,
+  "bytes": 33552,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/left/06.png",
+  "dst": "characters/gemini-flash/walk/left/06.webp",
+  "src_sha256": "c6942a2648dcbfcf713d4086602588410d86b23cb62e673a09614b241956174b",
+  "src_bytes": 161391,
+  "bytes": 33454,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/right/01.png",
+  "dst": "characters/gemini-flash/walk/right/01.webp",
+  "src_sha256": "300d3fd85294c5e674d3991a6b77a518dfe7d6718b631fb4bbe285a6e2c69701",
+  "src_bytes": 169825,
+  "bytes": 33846,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/right/02.png",
+  "dst": "characters/gemini-flash/walk/right/02.webp",
+  "src_sha256": "4c2f06c146506170c88ede24b79cd3cdb16d1511959340b1eccd787a8cc6cbf8",
+  "src_bytes": 156608,
+  "bytes": 30192,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/right/03.png",
+  "dst": "characters/gemini-flash/walk/right/03.webp",
+  "src_sha256": "eaebcf7d6a9e2039f78b9809d3f2f68f8ca6f8e2fa8829d266fd052083509974",
+  "src_bytes": 164937,
+  "bytes": 33596,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/right/04.png",
+  "dst": "characters/gemini-flash/walk/right/04.webp",
+  "src_sha256": "ee73b754bed41f99999e4b674914f604183d65800bab1b055ccf6c6edacb5cbc",
+  "src_bytes": 165780,
+  "bytes": 32574,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/right/05.png",
+  "dst": "characters/gemini-flash/walk/right/05.webp",
+  "src_sha256": "8928a85e41a1fbc540df05decf4c6013254f270efa851f07689e90b4b7eee028",
+  "src_bytes": 155944,
+  "bytes": 30274,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/walk/right/06.png",
+  "dst": "characters/gemini-flash/walk/right/06.webp",
+  "src_sha256": "82c2fb315d34efe42ff5f4f674951988fe9494ca94d0e7c3f52a541f12a96f3a",
+  "src_bytes": 166443,
+  "bytes": 33762,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/handoff/01.png",
+  "dst": "characters/gemini-flash/work/handoff/01.webp",
+  "src_sha256": "65862ad8e022f5d6c4317609721daee536bd515907ed07d6871d7a4dee7c1d21",
+  "src_bytes": 176706,
+  "bytes": 31344,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/handoff/02.png",
+  "dst": "characters/gemini-flash/work/handoff/02.webp",
+  "src_sha256": "84e5edc8ff1416f3d0633143711b9a651da66f3e5039083b1d82cb073952a8e3",
+  "src_bytes": 176961,
+  "bytes": 31280,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/handoff/03.png",
+  "dst": "characters/gemini-flash/work/handoff/03.webp",
+  "src_sha256": "8a60d5fc71b93ef4a4bfc7028bd70d3062d92c58173b71dd400a34002681bbd2",
+  "src_bytes": 179727,
+  "bytes": 32460,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/handoff/04.png",
+  "dst": "characters/gemini-flash/work/handoff/04.webp",
+  "src_sha256": "aadf341c8ec1696983fb97bda927eb8fbdd2f8a3c2943f89e67ec5314ac5f30a",
+  "src_bytes": 175785,
+  "bytes": 31342,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/present/01.png",
+  "dst": "characters/gemini-flash/work/present/01.webp",
+  "src_sha256": "e966a6417c85048e8a190daf077464b0175cbe6d206455a026384922ba457c40",
+  "src_bytes": 171102,
+  "bytes": 31216,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/present/02.png",
+  "dst": "characters/gemini-flash/work/present/02.webp",
+  "src_sha256": "9736c734f9ca85e42eeede626cccc7ee764de501da030eb4e3b728f0b159c777",
+  "src_bytes": 177049,
+  "bytes": 32996,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/present/03.png",
+  "dst": "characters/gemini-flash/work/present/03.webp",
+  "src_sha256": "016d26515f6bc0bd3f52546ea1058a033d79319da9bcb8f6c3d4d12aee942232",
+  "src_bytes": 177996,
+  "bytes": 33460,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/present/04.png",
+  "dst": "characters/gemini-flash/work/present/04.webp",
+  "src_sha256": "8a395d9e880288e3c7d17b2e8e057c8d444f196d961449cf40fe02b1d7cfb373",
+  "src_bytes": 171773,
+  "bytes": 31076,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/read/01.png",
+  "dst": "characters/gemini-flash/work/read/01.webp",
+  "src_sha256": "9ffd59f4eb68a1550c0b5832cc055ad639321780c147b257a26c4a5c6da3277c",
+  "src_bytes": 148798,
+  "bytes": 28188,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/read/02.png",
+  "dst": "characters/gemini-flash/work/read/02.webp",
+  "src_sha256": "6a47ed7b3127033f6e0fede69f593798087516361f293824e5178c2b33011e8f",
+  "src_bytes": 150359,
+  "bytes": 28690,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/read/03.png",
+  "dst": "characters/gemini-flash/work/read/03.webp",
+  "src_sha256": "3513e63406688be412269f10dc90824514c55fbd64fcd571010ce1b9d9b90172",
+  "src_bytes": 151604,
+  "bytes": 28536,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/read/04.png",
+  "dst": "characters/gemini-flash/work/read/04.webp",
+  "src_sha256": "5dfca2daa425bacfad1fdbcbcc686c5b4027d9e20f223fa7a5f0132dfa9d92d0",
+  "src_bytes": 152555,
+  "bytes": 29202,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/review/01.png",
+  "dst": "characters/gemini-flash/work/review/01.webp",
+  "src_sha256": "41d78558c60b309c2ff036ad39a6b430f54345afa724e0651dc1c5722b776526",
+  "src_bytes": 144511,
+  "bytes": 27420,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/review/02.png",
+  "dst": "characters/gemini-flash/work/review/02.webp",
+  "src_sha256": "0300c7dc7ccd459b7af333054193e1d99d5f5c725462ef74dfe87e8052da1cb2",
+  "src_bytes": 143220,
+  "bytes": 26810,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/review/03.png",
+  "dst": "characters/gemini-flash/work/review/03.webp",
+  "src_sha256": "b09217b85ba06408fb8c802addfb323ff968f100b432cbdfba9023093d7fd41e",
+  "src_bytes": 145225,
+  "bytes": 27092,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/review/04.png",
+  "dst": "characters/gemini-flash/work/review/04.webp",
+  "src_sha256": "4555ea216cbb7bedde22a1d6869fa3e1e6e1f9da818e93202e094b2d3b507cc7",
+  "src_bytes": 141897,
+  "bytes": 26864,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/sit/01.png",
+  "dst": "characters/gemini-flash/work/sit/01.webp",
+  "src_sha256": "72c8b3428483b34f4fcb56cf39cc15218e42b517e657d8afdcf9dc864000c961",
+  "src_bytes": 209308,
+  "bytes": 42030,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/sit/02.png",
+  "dst": "characters/gemini-flash/work/sit/02.webp",
+  "src_sha256": "03e7642f11d59d376e0efc0df5e3de52dc87d7cc51762e1fb8805f512350c50e",
+  "src_bytes": 140755,
+  "bytes": 27834,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/sit/03.png",
+  "dst": "characters/gemini-flash/work/sit/03.webp",
+  "src_sha256": "3270f432b2e9258a8f58236eeb3e4eecd1c4ed42b00b79b9815dd663759b3b40",
+  "src_bytes": 144317,
+  "bytes": 27186,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/sit/04.png",
+  "dst": "characters/gemini-flash/work/sit/04.webp",
+  "src_sha256": "f7654c2bb8233375d933f27eb2a4c2e8c727e8b056c552c6bd0608a48b2d29d7",
+  "src_bytes": 144058,
+  "bytes": 27312,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/type/01.png",
+  "dst": "characters/gemini-flash/work/type/01.webp",
+  "src_sha256": "0553683c22691aa2786683d290eccbb08443923eff4e49a0c0cdb6a431dd2f50",
+  "src_bytes": 157043,
+  "bytes": 30516,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/type/02.png",
+  "dst": "characters/gemini-flash/work/type/02.webp",
+  "src_sha256": "15d649a813ffe3cfedfb0cea07f3c76e82a1249cebbedb53d0ebfbe3e93e33fb",
+  "src_bytes": 158466,
+  "bytes": 30914,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/type/03.png",
+  "dst": "characters/gemini-flash/work/type/03.webp",
+  "src_sha256": "975b5f0b2500d7222e1f928b464d5acdaf15f7ef7dd5fef37b5bda054c72dba6",
+  "src_bytes": 157336,
+  "bytes": 29958,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/work/type/04.png",
+  "dst": "characters/gemini-flash/work/type/04.webp",
+  "src_sha256": "45d345d62c73a5c6c129194533f380268efebf22f0e23ce768256aead36f527b",
+  "src_bytes": 155107,
+  "bytes": 29568,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/chair/01.png",
+  "dst": "characters/gemini-flash/rest/chair/01.webp",
+  "src_sha256": "d3043bcc602a7759fc421e0032a270ab8a0c6b4b9f744e1235fbd4e383387e32",
+  "src_bytes": 126686,
+  "bytes": 24340,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/chair/02.png",
+  "dst": "characters/gemini-flash/rest/chair/02.webp",
+  "src_sha256": "44ae55051eb92bc12a900873fe618d637bccc28ce6cf6946a0cdb700839362a8",
+  "src_bytes": 126249,
+  "bytes": 25116,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/chair/03.png",
+  "dst": "characters/gemini-flash/rest/chair/03.webp",
+  "src_sha256": "d8aa1229d382a1ddec565ed6844558277f7996465646aaf5e141527e79857dcd",
+  "src_bytes": 127199,
+  "bytes": 25014,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/chair/04.png",
+  "dst": "characters/gemini-flash/rest/chair/04.webp",
+  "src_sha256": "9ae3e7ffe11d0049ffb0a5fd095e84a11129f7706546c91fc560c2351b2e3bee",
+  "src_bytes": 124675,
+  "bytes": 24554,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/drink/01.png",
+  "dst": "characters/gemini-flash/rest/drink/01.webp",
+  "src_sha256": "d3f4a258b789612db4957dca166c4386e7357334e090acf3654682f5fc08b26e",
+  "src_bytes": 152884,
+  "bytes": 28266,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/drink/02.png",
+  "dst": "characters/gemini-flash/rest/drink/02.webp",
+  "src_sha256": "470175fbc485dc0062fdf0be7d91719efd02b91c802fb4c17095539e671a1f15",
+  "src_bytes": 152432,
+  "bytes": 28086,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/drink/03.png",
+  "dst": "characters/gemini-flash/rest/drink/03.webp",
+  "src_sha256": "3f0f8a9d20b37dd35c049ecb064a1ce06aab7541589e41930a57b9f92af83a0b",
+  "src_bytes": 152495,
+  "bytes": 28082,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/rest/drink/04.png",
+  "dst": "characters/gemini-flash/rest/drink/04.webp",
+  "src_sha256": "a23d4bdaab8af60c2ccd54cfe035a4f1852a59a23526871c9e7cf97e8c5739d0",
+  "src_bytes": 151787,
+  "bytes": 27624,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/sit-down/01.png",
+  "dst": "characters/gemini-flash/transition/sit-down/01.webp",
+  "src_sha256": "aa0f57b089973f7a21f7fa9b23e89cbc52ce64f913e0e624d10012ba798c5e2a",
+  "src_bytes": 180854,
+  "bytes": 31166,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/sit-down/02.png",
+  "dst": "characters/gemini-flash/transition/sit-down/02.webp",
+  "src_sha256": "02c382cb1e756fa1f46561f98ec9fbb3dd14f28fb36be79ec232a23f440f0b46",
+  "src_bytes": 180014,
+  "bytes": 30814,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/sit-down/03.png",
+  "dst": "characters/gemini-flash/transition/sit-down/03.webp",
+  "src_sha256": "ea321c735eea4c88f3eab2fa5248471db93391d34a3b15b0c4e46369223e5fe3",
+  "src_bytes": 185928,
+  "bytes": 31950,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/sit-down/04.png",
+  "dst": "characters/gemini-flash/transition/sit-down/04.webp",
+  "src_sha256": "fafa8769aca5e234528f5993f9f55b303b0bdf1337f94077cfb27d72e0195019",
+  "src_bytes": 199729,
+  "bytes": 33228,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/stand-up/01.png",
+  "dst": "characters/gemini-flash/transition/stand-up/01.webp",
+  "src_sha256": "b4300c496e181d1609373a22bac067a406e8d09cfeb7081d6d63df5131b5dddf",
+  "src_bytes": 173094,
+  "bytes": 32032,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/stand-up/02.png",
+  "dst": "characters/gemini-flash/transition/stand-up/02.webp",
+  "src_sha256": "2d0cfe3f973e4b16bcf4d3ea5476ec9b766a4e4fabe3307c1d0f9467839a98e0",
+  "src_bytes": 172602,
+  "bytes": 32278,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/stand-up/03.png",
+  "dst": "characters/gemini-flash/transition/stand-up/03.webp",
+  "src_sha256": "3b26f0054d5d5ff52092b1b245b80796cdf38c30ab71bcac4e58e129bd2e7161",
+  "src_bytes": 176819,
+  "bytes": 32480,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/transition/stand-up/04.png",
+  "dst": "characters/gemini-flash/transition/stand-up/04.webp",
+  "src_sha256": "6540db263f5c383835b3a8c55a0f27329d54bb91bc1622d4ddc2ba035ce593bd",
+  "src_bytes": 179948,
+  "bytes": 32910,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/profile/portrait/01.png",
+  "dst": "characters/gemini-flash/profile/portrait/01.webp",
+  "src_sha256": "d2720002db2558e35732200f66e89f0838ecb750a34ac0111419545191a30581",
+  "src_bytes": 77532,
+  "bytes": 17646,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/idle/back/01.png",
+  "dst": "characters/gemini-lite/idle/back/01.webp",
+  "src_sha256": "1fabed8f01609569b973feea80787b69bb3b50b93fb472ed143a4c16d6922e3d",
+  "src_bytes": 184823,
+  "bytes": 33310,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/idle/blink/01.png",
+  "dst": "characters/gemini-lite/idle/blink/01.webp",
+  "src_sha256": "077182cd455d6b1e532b6bc29b88aa591f1745960341cc1c5c6395c2b2ba40d8",
+  "src_bytes": 199194,
+  "bytes": 32766,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/idle/front/01.png",
+  "dst": "characters/gemini-lite/idle/front/01.webp",
+  "src_sha256": "4f422185a3b398fe5343eb6894120e63dfed0a043ce7f0dcc371c0e4ae9a7137",
+  "src_bytes": 175214,
+  "bytes": 31002,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/idle/right/01.png",
+  "dst": "characters/gemini-lite/idle/right/01.webp",
+  "src_sha256": "8c6838f68d7b366bc6a773a4dc42f5937da12c8ff5781d480c0119a635dcde20",
+  "src_bytes": 168382,
+  "bytes": 31012,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/idle/three-quarter/01.png",
+  "dst": "characters/gemini-lite/idle/three-quarter/01.webp",
+  "src_sha256": "5f32f0773c51b6254212b6fb11499e9a1386a192252f05858acb5efa1587ecba",
+  "src_bytes": 183288,
+  "bytes": 32716,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/back/01.png",
+  "dst": "characters/gemini-lite/walk/back/01.webp",
+  "src_sha256": "0393e5e88aa3e01208b5097391d54329f1793d8be8597f4165594745274d7884",
+  "src_bytes": 172375,
+  "bytes": 30704,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/back/02.png",
+  "dst": "characters/gemini-lite/walk/back/02.webp",
+  "src_sha256": "b3716cc8c80db7972b6b3202c2342d648ec3b5f134d5e96f8a4dadaab784257c",
+  "src_bytes": 169963,
+  "bytes": 30674,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/back/03.png",
+  "dst": "characters/gemini-lite/walk/back/03.webp",
+  "src_sha256": "07c0ba65b3d437f6fa5bad545052d2e5aef8555634f12ab3c52069cb26530533",
+  "src_bytes": 168393,
+  "bytes": 30370,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/back/04.png",
+  "dst": "characters/gemini-lite/walk/back/04.webp",
+  "src_sha256": "7ae11e96cda7d3041a8ebd30b453676d334507549a008a89c80243fc2d7d0f33",
+  "src_bytes": 171717,
+  "bytes": 30942,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/back/05.png",
+  "dst": "characters/gemini-lite/walk/back/05.webp",
+  "src_sha256": "cb598a6cfc04adee44359d18467a9cb9127c6f6068e392008a00bb6ec2d7f8cd",
+  "src_bytes": 167819,
+  "bytes": 30180,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/back/06.png",
+  "dst": "characters/gemini-lite/walk/back/06.webp",
+  "src_sha256": "44d1d8bd5b0e0222411348cd25c5f35f62e83221ee5375d916d0f9d91a4e460d",
+  "src_bytes": 165623,
+  "bytes": 30268,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/front/01.png",
+  "dst": "characters/gemini-lite/walk/front/01.webp",
+  "src_sha256": "d5fcdb06b0950fd78e3e4a6faad85d8e9343accabf4ad6ee0c294f6a4384bd7b",
+  "src_bytes": 160703,
+  "bytes": 26794,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/front/02.png",
+  "dst": "characters/gemini-lite/walk/front/02.webp",
+  "src_sha256": "7dcd5b090dcca17b833321b5015109a1b7fa63db702975c7da41dd247a88b1b0",
+  "src_bytes": 161406,
+  "bytes": 27020,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/front/03.png",
+  "dst": "characters/gemini-lite/walk/front/03.webp",
+  "src_sha256": "103051e0c0db907fed70c9ad829cebac43c07a67291621b436a5ae6d7c763d72",
+  "src_bytes": 158203,
+  "bytes": 25968,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/front/04.png",
+  "dst": "characters/gemini-lite/walk/front/04.webp",
+  "src_sha256": "64fb0fa939430be8e0714b9f8b24be817246c2691188d8448c0bc38b3379a5eb",
+  "src_bytes": 161254,
+  "bytes": 27320,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/front/05.png",
+  "dst": "characters/gemini-lite/walk/front/05.webp",
+  "src_sha256": "62a4db7c45cbe97deeaf0868e4ed0e77caa0ee169f433ebda17bdceb131c6fef",
+  "src_bytes": 162020,
+  "bytes": 26966,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/front/06.png",
+  "dst": "characters/gemini-lite/walk/front/06.webp",
+  "src_sha256": "e07b4e0d4c64a3fda03bdf15ec4957a69553153b9247538d9ed459a4e355f27b",
+  "src_bytes": 159521,
+  "bytes": 26458,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/left/01.png",
+  "dst": "characters/gemini-lite/walk/left/01.webp",
+  "src_sha256": "c40f6a778b463b622f4e4252675eec99b039eb3240ec3e19a2c5040014e773be",
+  "src_bytes": 166457,
+  "bytes": 31478,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/left/02.png",
+  "dst": "characters/gemini-lite/walk/left/02.webp",
+  "src_sha256": "2492ed540ff55b3d1e2ee7910d4d48e435f69c119f859f0c753bd5d2f984e3fb",
+  "src_bytes": 160107,
+  "bytes": 30430,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/left/03.png",
+  "dst": "characters/gemini-lite/walk/left/03.webp",
+  "src_sha256": "3a69e5836f5d6e5c79029b6febcf7ebaf76b750b85619fd82c7c752fcfd851d3",
+  "src_bytes": 160900,
+  "bytes": 31852,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/left/04.png",
+  "dst": "characters/gemini-lite/walk/left/04.webp",
+  "src_sha256": "ed8070381448d1aa274febd0106a1afb7bf50dc651675300e5f5e30eaed7a252",
+  "src_bytes": 167269,
+  "bytes": 32116,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/left/05.png",
+  "dst": "characters/gemini-lite/walk/left/05.webp",
+  "src_sha256": "0dbc44e5400a44f108c91e979d8f46a920621bed9847170714fc21188ca8049d",
+  "src_bytes": 152124,
+  "bytes": 29336,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/left/06.png",
+  "dst": "characters/gemini-lite/walk/left/06.webp",
+  "src_sha256": "f139679cb31359e314bf51aa7dd71cae66155c6508fe7b1ccc8cae6b253302ba",
+  "src_bytes": 162280,
+  "bytes": 31636,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/right/01.png",
+  "dst": "characters/gemini-lite/walk/right/01.webp",
+  "src_sha256": "b036d60ef29fe45b9dae50b612a2f8ea2c7e6f571d0b6f886d76ff74f33f65f8",
+  "src_bytes": 171908,
+  "bytes": 33716,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/right/02.png",
+  "dst": "characters/gemini-lite/walk/right/02.webp",
+  "src_sha256": "9070e14d9a11391a42eb603c979987dba017f31ec49a6c6915c74adabc0d1bdc",
+  "src_bytes": 161728,
+  "bytes": 31818,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/right/03.png",
+  "dst": "characters/gemini-lite/walk/right/03.webp",
+  "src_sha256": "a123a9be90850176f84fc24371e2f6fd53d5270c26c0824c958523b7b1dadca7",
+  "src_bytes": 164699,
+  "bytes": 33200,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/right/04.png",
+  "dst": "characters/gemini-lite/walk/right/04.webp",
+  "src_sha256": "01bfddeed5b02aef79b0a4e922f6b522b9abbdbcb00e5f3cd52185f25a01592d",
+  "src_bytes": 169132,
+  "bytes": 33376,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/right/05.png",
+  "dst": "characters/gemini-lite/walk/right/05.webp",
+  "src_sha256": "5ff4789acabcbbee78778d14a38434b76a0d94543648a1bd13cb2b9d7374b939",
+  "src_bytes": 160855,
+  "bytes": 31084,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/walk/right/06.png",
+  "dst": "characters/gemini-lite/walk/right/06.webp",
+  "src_sha256": "8825f49c7a0d4c5826223fa5c250031649c4023de4f35cb014f5f3715743167a",
+  "src_bytes": 163002,
+  "bytes": 32730,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/handoff/01.png",
+  "dst": "characters/gemini-lite/work/handoff/01.webp",
+  "src_sha256": "a35a72246162b5c5b63b9c7848039c0492154e63f3f27779739423bd7e51e09b",
+  "src_bytes": 176311,
+  "bytes": 29414,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/handoff/02.png",
+  "dst": "characters/gemini-lite/work/handoff/02.webp",
+  "src_sha256": "2bbab89d0f9e7976b7e80ecd1b92a377bee193caf190998dea0043a4b485983a",
+  "src_bytes": 172022,
+  "bytes": 29086,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/handoff/03.png",
+  "dst": "characters/gemini-lite/work/handoff/03.webp",
+  "src_sha256": "5d841c33960e8d3e639c88cdc025fef27580b8a2fc43d29ba9f89de57b1f679b",
+  "src_bytes": 180406,
+  "bytes": 31510,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/handoff/04.png",
+  "dst": "characters/gemini-lite/work/handoff/04.webp",
+  "src_sha256": "0ab7ffc8a6778e08de61d9e3f14d604e7e2ff243ffe37a4d261a687e29c7c3ec",
+  "src_bytes": 173695,
+  "bytes": 28822,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/present/01.png",
+  "dst": "characters/gemini-lite/work/present/01.webp",
+  "src_sha256": "ca32ff76757a755b836377a53c8a40929b48c5a785d2af3b3fccd8acf8125c2d",
+  "src_bytes": 192099,
+  "bytes": 33012,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/present/02.png",
+  "dst": "characters/gemini-lite/work/present/02.webp",
+  "src_sha256": "5ee9452c35c70f31cc356f554dd92dcaa611c23156fe6a188842e7eff7047c58",
+  "src_bytes": 197691,
+  "bytes": 34152,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/present/03.png",
+  "dst": "characters/gemini-lite/work/present/03.webp",
+  "src_sha256": "37c01a09c352b1e57d67e33530598a9100002fd9485f5f6ab2dd0a4d073665ae",
+  "src_bytes": 199561,
+  "bytes": 35458,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/present/04.png",
+  "dst": "characters/gemini-lite/work/present/04.webp",
+  "src_sha256": "c88c129c11d096f9af292432381563587b9fd3cf0c473710d8da9f4b717116cd",
+  "src_bytes": 193075,
+  "bytes": 33014,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/read/01.png",
+  "dst": "characters/gemini-lite/work/read/01.webp",
+  "src_sha256": "66c1be7917d21c46bac94d95175d0fd6e4c2c65f3c672b033f02367ef8520062",
+  "src_bytes": 140122,
+  "bytes": 24940,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/read/02.png",
+  "dst": "characters/gemini-lite/work/read/02.webp",
+  "src_sha256": "780c2048eac251b9505f78b9ba44059fb977f09179d23ee8d0fd253629ed6d8b",
+  "src_bytes": 140425,
+  "bytes": 25278,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/read/03.png",
+  "dst": "characters/gemini-lite/work/read/03.webp",
+  "src_sha256": "0f0a292890159a4186c55d2f5b7b029cc9a00d41db6c4800cf14d72772a131b3",
+  "src_bytes": 142718,
+  "bytes": 25012,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/read/04.png",
+  "dst": "characters/gemini-lite/work/read/04.webp",
+  "src_sha256": "e3defde42bb71e0ceb0d9e0f78ebb24b676b95e9916140dca371c1fc7af45a42",
+  "src_bytes": 143282,
+  "bytes": 25632,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/review/01.png",
+  "dst": "characters/gemini-lite/work/review/01.webp",
+  "src_sha256": "c7bed7b6a248b82b8d4b9874318fe73a9aaf67826adf5ad9bee434126c20ef8e",
+  "src_bytes": 142840,
+  "bytes": 25130,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/review/02.png",
+  "dst": "characters/gemini-lite/work/review/02.webp",
+  "src_sha256": "a11e7d7bd9c36f5672ff5591eb157f17340adc02e55198c8cc63896e1fc805ef",
+  "src_bytes": 142441,
+  "bytes": 25640,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/review/03.png",
+  "dst": "characters/gemini-lite/work/review/03.webp",
+  "src_sha256": "56872cfc692c3c3aaea65129225c333409984ab2521c66ec8b926c597f125958",
+  "src_bytes": 144622,
+  "bytes": 25850,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/review/04.png",
+  "dst": "characters/gemini-lite/work/review/04.webp",
+  "src_sha256": "b2675a68e839ea3fcfe8e7d35b2367e6f703c7e140fad53608f31806f3b977eb",
+  "src_bytes": 144948,
+  "bytes": 25916,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/sit/01.png",
+  "dst": "characters/gemini-lite/work/sit/01.webp",
+  "src_sha256": "5a1c6dc0f60ae80b1c833b1b6f40ab6ae0924d8dd3014bc377d7d8a69e372c17",
+  "src_bytes": 187947,
+  "bytes": 32548,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/sit/02.png",
+  "dst": "characters/gemini-lite/work/sit/02.webp",
+  "src_sha256": "3951dacf92166c80e68066560e9697aef80a6a10feed68aa4cc4bbe98e97089a",
+  "src_bytes": 131989,
+  "bytes": 23878,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/sit/03.png",
+  "dst": "characters/gemini-lite/work/sit/03.webp",
+  "src_sha256": "1efd050f07bcaf2e26bd222af4c13dedac63b5158cf0777af0d9806c07622445",
+  "src_bytes": 131622,
+  "bytes": 23290,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/sit/04.png",
+  "dst": "characters/gemini-lite/work/sit/04.webp",
+  "src_sha256": "d9e81edf0074fde4a293c5d6d28f351d979d336940eae72bcea71fe1375b2b8b",
+  "src_bytes": 127791,
+  "bytes": 22698,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/type/01.png",
+  "dst": "characters/gemini-lite/work/type/01.webp",
+  "src_sha256": "6267952d2a5a98e75dee32f37bce2a081a0b71ca05f98b4e1a4f21c7c0998212",
+  "src_bytes": 201009,
+  "bytes": 35724,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/type/02.png",
+  "dst": "characters/gemini-lite/work/type/02.webp",
+  "src_sha256": "47c5ac5b53e6f4d935d1d4ad51e02f8d94e9ae71f6388252eca004dcef213c87",
+  "src_bytes": 147330,
+  "bytes": 26196,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/type/03.png",
+  "dst": "characters/gemini-lite/work/type/03.webp",
+  "src_sha256": "6d66cc3ad59fbda37758e5949e4e80c43bae9ad8c6342f2a43ae004052019194",
+  "src_bytes": 148682,
+  "bytes": 26464,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/work/type/04.png",
+  "dst": "characters/gemini-lite/work/type/04.webp",
+  "src_sha256": "6ae192f9048bd3ceb96de34cd7833add1fb8d661e923c5ac40e682eb0535c5a5",
+  "src_bytes": 146079,
+  "bytes": 24942,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/chair/01.png",
+  "dst": "characters/gemini-lite/rest/chair/01.webp",
+  "src_sha256": "2165f62190bcfefc3ca97c4d67162e2ec535eeb8874932677785ce8c01f71a10",
+  "src_bytes": 115457,
+  "bytes": 21570,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/chair/02.png",
+  "dst": "characters/gemini-lite/rest/chair/02.webp",
+  "src_sha256": "03c5865638208090dadb254453327eee357c174f1267359961e0fdefd9065bbc",
+  "src_bytes": 111901,
+  "bytes": 21666,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/chair/03.png",
+  "dst": "characters/gemini-lite/rest/chair/03.webp",
+  "src_sha256": "3e8ea03ba92ce3f021f82a52c7bdeec796dd8dd569d37e70013ba5cb80df6755",
+  "src_bytes": 114324,
+  "bytes": 21624,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/chair/04.png",
+  "dst": "characters/gemini-lite/rest/chair/04.webp",
+  "src_sha256": "3cbb1b2170f89df90f188883269593e0fefb9e24227a0365afa3d33ba5f8778e",
+  "src_bytes": 115818,
+  "bytes": 21806,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/drink/01.png",
+  "dst": "characters/gemini-lite/rest/drink/01.webp",
+  "src_sha256": "329ef55dea4d9d577797a377f41df8f3d8817b1a53e2d1c60038ae5c7a6e5ee3",
+  "src_bytes": 148603,
+  "bytes": 25946,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/drink/02.png",
+  "dst": "characters/gemini-lite/rest/drink/02.webp",
+  "src_sha256": "d23d9fa235c028aaffa7079dc6d8c6db48e07af9f4fda298c5145fdedcf967b6",
+  "src_bytes": 150211,
+  "bytes": 26408,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/drink/03.png",
+  "dst": "characters/gemini-lite/rest/drink/03.webp",
+  "src_sha256": "3f008ecbfa6c113905a5cd1ac0bd818244f61eebaa8c1e0bc3d212f4b272bedf",
+  "src_bytes": 150584,
+  "bytes": 26408,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/rest/drink/04.png",
+  "dst": "characters/gemini-lite/rest/drink/04.webp",
+  "src_sha256": "344ea039d3f48f386cc27d19c9b3926fbbe8dbfff45e9eb10249e9d4755708f9",
+  "src_bytes": 148956,
+  "bytes": 25430,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/sit-down/01.png",
+  "dst": "characters/gemini-lite/transition/sit-down/01.webp",
+  "src_sha256": "93daf04cd8f43619a1e549d17f687e3c3c453d64bebdf0db0f1268f95f0b8ba0",
+  "src_bytes": 178154,
+  "bytes": 29694,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/sit-down/02.png",
+  "dst": "characters/gemini-lite/transition/sit-down/02.webp",
+  "src_sha256": "be641227e954dd00eb0b8be61841851bb538c7bd4bd5d66fe97204ed9d5dbd8d",
+  "src_bytes": 169168,
+  "bytes": 28496,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/sit-down/03.png",
+  "dst": "characters/gemini-lite/transition/sit-down/03.webp",
+  "src_sha256": "f089593327306ca234a15cb0dd7aa4933fce43fe156de22723688c100768e752",
+  "src_bytes": 178193,
+  "bytes": 31802,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/sit-down/04.png",
+  "dst": "characters/gemini-lite/transition/sit-down/04.webp",
+  "src_sha256": "d779786e3ce618786708c43b33cd0b7949de1ead8671f7c9c7343fec9acbf2a5",
+  "src_bytes": 166458,
+  "bytes": 27772,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/stand-up/01.png",
+  "dst": "characters/gemini-lite/transition/stand-up/01.webp",
+  "src_sha256": "a8bdf16eac68b198008babe639145502c34657b64c8420bd4963db6d5e28b310",
+  "src_bytes": 165428,
+  "bytes": 27820,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/stand-up/02.png",
+  "dst": "characters/gemini-lite/transition/stand-up/02.webp",
+  "src_sha256": "f9286dc5e7363235e2bd4ff0c70f4d136caadd7f47d6a28f6c0b9c3a3b19c2b1",
+  "src_bytes": 164992,
+  "bytes": 27632,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/stand-up/03.png",
+  "dst": "characters/gemini-lite/transition/stand-up/03.webp",
+  "src_sha256": "479c2cc617ab2e9b788a423612f7f5e7ee9475a60d1928887940507389266b5f",
+  "src_bytes": 177390,
+  "bytes": 29584,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/transition/stand-up/04.png",
+  "dst": "characters/gemini-lite/transition/stand-up/04.webp",
+  "src_sha256": "a683536db9a4f2ca8be649ed86cbf66e61a8558e915f414cb8e39c532abc5dfd",
+  "src_bytes": 180596,
+  "bytes": 30660,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-lite/profile/portrait/01.png",
+  "dst": "characters/gemini-lite/profile/portrait/01.webp",
+  "src_sha256": "af6c52f6dcea9ffa191c6d7c939eff8388b7b6f843da443619032d1c6a8f44f8",
+  "src_bytes": 99987,
+  "bytes": 20500,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/idle/back/01.png",
+  "dst": "characters/gemini-pro/idle/back/01.webp",
+  "src_sha256": "a140f651e55ef3931b737cc6fcb258948578f28354492736ac81a9119200fa7a",
+  "src_bytes": 135651,
+  "bytes": 25038,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/idle/blink/01.png",
+  "dst": "characters/gemini-pro/idle/blink/01.webp",
+  "src_sha256": "50ed6e856b72f524a2f7e821c889bc1ac8a391cbb82b41b8980968c600cbb2d6",
+  "src_bytes": 185424,
+  "bytes": 29182,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/idle/front/01.png",
+  "dst": "characters/gemini-pro/idle/front/01.webp",
+  "src_sha256": "2ae3b3e35129d2708f2db9065cc0ca8636b9b87570645164cec4848bbccca65d",
+  "src_bytes": 162293,
+  "bytes": 28986,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/idle/right/01.png",
+  "dst": "characters/gemini-pro/idle/right/01.webp",
+  "src_sha256": "aa5473dc0ad664842a4ddf6d81f3cc93f5f95625f01ff258a5bf2ce9e062556c",
+  "src_bytes": 147615,
+  "bytes": 27818,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/idle/three-quarter/01.png",
+  "dst": "characters/gemini-pro/idle/three-quarter/01.webp",
+  "src_sha256": "57948b6abf40a0c320f15c51048f35b19f4dc253318c08d08a7a88131a9f0e2f",
+  "src_bytes": 175119,
+  "bytes": 30478,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/back/01.png",
+  "dst": "characters/gemini-pro/walk/back/01.webp",
+  "src_sha256": "bf70e671e8d6370fbf54dc52c12336601e9fcac60814ec214312d500d3fe8b42",
+  "src_bytes": 144363,
+  "bytes": 26236,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/back/02.png",
+  "dst": "characters/gemini-pro/walk/back/02.webp",
+  "src_sha256": "4544d0ec897fdbb1ffe8849bbba415e0aece60d16394ea6824223c6c4c1a22e9",
+  "src_bytes": 140304,
+  "bytes": 25302,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/back/03.png",
+  "dst": "characters/gemini-pro/walk/back/03.webp",
+  "src_sha256": "fc1d068e97fb71c895551d830c8214f82a535553594bf534bcce7cfedfd2b750",
+  "src_bytes": 140546,
+  "bytes": 25994,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/back/04.png",
+  "dst": "characters/gemini-pro/walk/back/04.webp",
+  "src_sha256": "6ccd55a3fd595fecace67c827a2bc7ed167b7315eec618a5f44ba80fe87d2841",
+  "src_bytes": 145762,
+  "bytes": 26116,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/back/05.png",
+  "dst": "characters/gemini-pro/walk/back/05.webp",
+  "src_sha256": "5a42674e41a3422b66d48670342ec01e64c0d1d2d486a21ae1ceab833d447630",
+  "src_bytes": 142480,
+  "bytes": 25774,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/back/06.png",
+  "dst": "characters/gemini-pro/walk/back/06.webp",
+  "src_sha256": "c784d144aa76be800ca4309cec919ed8882ad38cf28e98ce40d2f7737398d3e9",
+  "src_bytes": 141926,
+  "bytes": 25768,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/front/01.png",
+  "dst": "characters/gemini-pro/walk/front/01.webp",
+  "src_sha256": "744649a875bf1717861cd5c9caf66635cdaebb2054cf6f3d052e2a2b57862703",
+  "src_bytes": 163258,
+  "bytes": 27412,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/front/02.png",
+  "dst": "characters/gemini-pro/walk/front/02.webp",
+  "src_sha256": "81585a1cafd8123b438bc1b9c592951a61490787d21cd948987802c8a1a21aac",
+  "src_bytes": 159146,
+  "bytes": 27444,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/front/03.png",
+  "dst": "characters/gemini-pro/walk/front/03.webp",
+  "src_sha256": "7976b19b092918a460b57b445fc5ae6b06d4e2ca0a880c925ae89761bb74de2c",
+  "src_bytes": 159668,
+  "bytes": 26776,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/front/04.png",
+  "dst": "characters/gemini-pro/walk/front/04.webp",
+  "src_sha256": "b9b0453521f2d1419d75acbb1e04c9835e023da3660061f1e0e0cfa2ea4577c6",
+  "src_bytes": 161428,
+  "bytes": 26938,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/front/05.png",
+  "dst": "characters/gemini-pro/walk/front/05.webp",
+  "src_sha256": "d062b768d32aac32a4bcb4bfa14bf35e582e2248dba7138625ddc2237536d4b4",
+  "src_bytes": 159348,
+  "bytes": 27182,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/front/06.png",
+  "dst": "characters/gemini-pro/walk/front/06.webp",
+  "src_sha256": "f727b1b3f7b77dacc4852ad986ba89b90ea82115f275548f0f380b9e4f1de9ae",
+  "src_bytes": 162113,
+  "bytes": 27584,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/left/01.png",
+  "dst": "characters/gemini-pro/walk/left/01.webp",
+  "src_sha256": "a0817562fc35b58b6adf42dc92a47a8fba86d35d0d1bff2270bf1f149519bb45",
+  "src_bytes": 170943,
+  "bytes": 32610,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/left/02.png",
+  "dst": "characters/gemini-pro/walk/left/02.webp",
+  "src_sha256": "9dce9e909d5aafeff2d40d3f56e20796c84db3870473821fe070210c4aec3580",
+  "src_bytes": 159191,
+  "bytes": 29574,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/left/03.png",
+  "dst": "characters/gemini-pro/walk/left/03.webp",
+  "src_sha256": "e87c989e0348cdec0644092c854c0bde8c9724352390c432155bd4ceb3b1aec7",
+  "src_bytes": 171536,
+  "bytes": 33926,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/left/04.png",
+  "dst": "characters/gemini-pro/walk/left/04.webp",
+  "src_sha256": "936b6cfb301beee680b0519221d873c7a9845db6a1c4e7f24c054ea95acd8de4",
+  "src_bytes": 179608,
+  "bytes": 34958,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/left/05.png",
+  "dst": "characters/gemini-pro/walk/left/05.webp",
+  "src_sha256": "d89d8a845ccde7458b314facfa9662cb9ab8b68ecfbcb1ae9dfba402e29bf841",
+  "src_bytes": 173152,
+  "bytes": 33612,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/left/06.png",
+  "dst": "characters/gemini-pro/walk/left/06.webp",
+  "src_sha256": "43619d14dc696813088131d43b70e483f20dc5ec6d913eb6361c12db4174bd12",
+  "src_bytes": 178233,
+  "bytes": 36212,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/right/01.png",
+  "dst": "characters/gemini-pro/walk/right/01.webp",
+  "src_sha256": "cfcaf961da4ffb7d81134540322f0cff70a8d84f2482a0c0d60702519a3a9964",
+  "src_bytes": 163623,
+  "bytes": 30406,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/right/02.png",
+  "dst": "characters/gemini-pro/walk/right/02.webp",
+  "src_sha256": "512cb4dcd181d5cbc11b3f39d9c10253adf108187f9fec371053a2a502f77df8",
+  "src_bytes": 146489,
+  "bytes": 27884,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/right/03.png",
+  "dst": "characters/gemini-pro/walk/right/03.webp",
+  "src_sha256": "565792f97584b25633e5234e4e56a3f757331b19925efe3a50bd492cbec4dd13",
+  "src_bytes": 168069,
+  "bytes": 32484,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/right/04.png",
+  "dst": "characters/gemini-pro/walk/right/04.webp",
+  "src_sha256": "0eafd2393236fea5f8eec60c83714cc33a9f1f00f5b465adff62275a1d4cd38d",
+  "src_bytes": 162257,
+  "bytes": 30362,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/right/05.png",
+  "dst": "characters/gemini-pro/walk/right/05.webp",
+  "src_sha256": "f39f5476a53099d73a3e4a976774172a24228b329b34d735897017d98e6292b1",
+  "src_bytes": 156594,
+  "bytes": 29974,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/walk/right/06.png",
+  "dst": "characters/gemini-pro/walk/right/06.webp",
+  "src_sha256": "413491bb13df45b5c398b8754517f54284391be1ed1e08c4651f5491dc7498fa",
+  "src_bytes": 169682,
+  "bytes": 32794,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/handoff/01.png",
+  "dst": "characters/gemini-pro/work/handoff/01.webp",
+  "src_sha256": "1991f70ddecf317018a1cf8a1a5b5611422a9d43b0512447a27be6d6c75354de",
+  "src_bytes": 163889,
+  "bytes": 27264,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/handoff/02.png",
+  "dst": "characters/gemini-pro/work/handoff/02.webp",
+  "src_sha256": "eced75ace4d1ed786301680db2b69cda06b730969504101a1a6d09938647321f",
+  "src_bytes": 159963,
+  "bytes": 27264,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/handoff/03.png",
+  "dst": "characters/gemini-pro/work/handoff/03.webp",
+  "src_sha256": "af3409a40055065ace1e9d1c5e2c3703f67c25f26d54f966565a635d62766382",
+  "src_bytes": 165122,
+  "bytes": 28652,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/handoff/04.png",
+  "dst": "characters/gemini-pro/work/handoff/04.webp",
+  "src_sha256": "7ebc6e89084f8d56b61f23859ec20209a4175b525a05d97b11d7c8e6f6b4fd62",
+  "src_bytes": 161778,
+  "bytes": 26760,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/present/01.png",
+  "dst": "characters/gemini-pro/work/present/01.webp",
+  "src_sha256": "0fb28c43afc463d456460e5aad7d432b61233428195e7b6d5b519aa11d49b988",
+  "src_bytes": 161120,
+  "bytes": 26550,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/present/02.png",
+  "dst": "characters/gemini-pro/work/present/02.webp",
+  "src_sha256": "8f902f09fa5436941b09c6ea53c31898482a5617703dec3c199755ba27169151",
+  "src_bytes": 165458,
+  "bytes": 28010,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/present/03.png",
+  "dst": "characters/gemini-pro/work/present/03.webp",
+  "src_sha256": "e447bf1ab0a0c75e382ff8650b810a3843ff74b536ffb2d4c2676a9735fdbecc",
+  "src_bytes": 169152,
+  "bytes": 29164,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/present/04.png",
+  "dst": "characters/gemini-pro/work/present/04.webp",
+  "src_sha256": "be098b184dbb490f090f364464bdd05ff36aedc3165aeb5f2637f492d2c40d07",
+  "src_bytes": 162080,
+  "bytes": 26782,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/read/01.png",
+  "dst": "characters/gemini-pro/work/read/01.webp",
+  "src_sha256": "f119002229740d37b3aa642a9bc0a5189310d2030905e3b5e97c8106f5046ae7",
+  "src_bytes": 134843,
+  "bytes": 24198,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/read/02.png",
+  "dst": "characters/gemini-pro/work/read/02.webp",
+  "src_sha256": "6788ef350e4d8c4c87c3697a2b019e011c866f58be77bf2798741516b166a593",
+  "src_bytes": 136632,
+  "bytes": 24548,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/read/03.png",
+  "dst": "characters/gemini-pro/work/read/03.webp",
+  "src_sha256": "5d78eec50860a6931f3f1e99b6effd3ac243708c77b43ea9ebac40c34d7b73e6",
+  "src_bytes": 138873,
+  "bytes": 24890,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/read/04.png",
+  "dst": "characters/gemini-pro/work/read/04.webp",
+  "src_sha256": "fd0a6280b24943f8cf9020b8577688ea22f41d8aa3e5f3ee42bdbb1bd76a5e2b",
+  "src_bytes": 137866,
+  "bytes": 24644,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/review/01.png",
+  "dst": "characters/gemini-pro/work/review/01.webp",
+  "src_sha256": "df0878582ec0970574e151ed2874386ec8e507a951e34ce8d84ab62c66e6ee7a",
+  "src_bytes": 145709,
+  "bytes": 24898,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/review/02.png",
+  "dst": "characters/gemini-pro/work/review/02.webp",
+  "src_sha256": "2fcb102387abd55559b445c560a92b3f0f77ca02876d489cc9e2cc00d6235a8f",
+  "src_bytes": 142994,
+  "bytes": 24512,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/review/03.png",
+  "dst": "characters/gemini-pro/work/review/03.webp",
+  "src_sha256": "9fe73e3d334d0ce4242881c5f8864a6199253e295544ef229e40db44f62b06ad",
+  "src_bytes": 147843,
+  "bytes": 24876,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/review/04.png",
+  "dst": "characters/gemini-pro/work/review/04.webp",
+  "src_sha256": "9d33dc470b8983903d25be85153f22e56c5f3525a67ab90e0bb2f22841ddf0af",
+  "src_bytes": 146502,
+  "bytes": 25278,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/sit/01.png",
+  "dst": "characters/gemini-pro/work/sit/01.webp",
+  "src_sha256": "d7411ed89e692ef430d55050b4f7daf4ecc0e437f51299235f5f061a8ef7a590",
+  "src_bytes": 161413,
+  "bytes": 27772,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/sit/02.png",
+  "dst": "characters/gemini-pro/work/sit/02.webp",
+  "src_sha256": "f363eaccac97628f5a789537b1ffacea12fe8c63cdd95d1bf544011b89a39768",
+  "src_bytes": 123599,
+  "bytes": 21250,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/sit/03.png",
+  "dst": "characters/gemini-pro/work/sit/03.webp",
+  "src_sha256": "d393c8112e631e5ce8f51d1eab32078b1f26195cb88537c9e0464d19b4760cea",
+  "src_bytes": 135164,
+  "bytes": 23546,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/sit/04.png",
+  "dst": "characters/gemini-pro/work/sit/04.webp",
+  "src_sha256": "02b01759c1685c13ee9eb60b90c788c65a9ec66618e64b4b904e347b075845a3",
+  "src_bytes": 130935,
+  "bytes": 22470,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/type/01.png",
+  "dst": "characters/gemini-pro/work/type/01.webp",
+  "src_sha256": "c903a54f090f1bab62647b01f94abc406cda9450df778cf9058a3165fdaf6378",
+  "src_bytes": 137743,
+  "bytes": 22324,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/type/02.png",
+  "dst": "characters/gemini-pro/work/type/02.webp",
+  "src_sha256": "37df521fb7f3f8895fbc303ff357fe15eb7943303e0f1292be6dcfcc9acc6baf",
+  "src_bytes": 138721,
+  "bytes": 23118,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/type/03.png",
+  "dst": "characters/gemini-pro/work/type/03.webp",
+  "src_sha256": "960b8ce4d1d640c276662e98114a3f1965662630fe27c0503387d83096fa479b",
+  "src_bytes": 138110,
+  "bytes": 22352,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/work/type/04.png",
+  "dst": "characters/gemini-pro/work/type/04.webp",
+  "src_sha256": "1c27e313c4913d74dbc821fb85695d4514d438aca20a3a22bdfb1cc452e977af",
+  "src_bytes": 136764,
+  "bytes": 22862,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/chair/01.png",
+  "dst": "characters/gemini-pro/rest/chair/01.webp",
+  "src_sha256": "5bcf620cb1adddbfd023923a269846444fd22b91af74580f1a454d93d2588f2b",
+  "src_bytes": 126761,
+  "bytes": 22670,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/chair/02.png",
+  "dst": "characters/gemini-pro/rest/chair/02.webp",
+  "src_sha256": "b7e0687b0d688175e7a7ce8340b1293863bbf29976d576b7bcd547e088cd03b9",
+  "src_bytes": 126867,
+  "bytes": 22632,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/chair/03.png",
+  "dst": "characters/gemini-pro/rest/chair/03.webp",
+  "src_sha256": "07a138af69c39f26fd316a1b30830612bf9751d05648d93e829c63808ce19447",
+  "src_bytes": 128137,
+  "bytes": 23144,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/chair/04.png",
+  "dst": "characters/gemini-pro/rest/chair/04.webp",
+  "src_sha256": "7cd3a763d6e25d32807653d1fbdce11580d01a635acdfbf2f325a13a39e2f350",
+  "src_bytes": 128854,
+  "bytes": 22886,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/drink/01.png",
+  "dst": "characters/gemini-pro/rest/drink/01.webp",
+  "src_sha256": "a59d5b7d68bad8f5bca201e72d6cfcf2a35591e8178e8303f173166e0f3cf4ba",
+  "src_bytes": 146202,
+  "bytes": 24126,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/drink/02.png",
+  "dst": "characters/gemini-pro/rest/drink/02.webp",
+  "src_sha256": "352af1d4eb36b96f2d864a27baaaddfd397e7f950340b0bf256e7c451f55eee9",
+  "src_bytes": 145101,
+  "bytes": 24238,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/drink/03.png",
+  "dst": "characters/gemini-pro/rest/drink/03.webp",
+  "src_sha256": "f12a39709776372531f1da2bd861991ef659289a9379b503770560caf96f467b",
+  "src_bytes": 146851,
+  "bytes": 23698,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/drink/04.png",
+  "dst": "characters/gemini-pro/rest/drink/04.webp",
+  "src_sha256": "c3bbeb155bf1b849b1a0ccffde69f78d7689d06def3bd27e84fb3f8a2374d2f2",
+  "src_bytes": 146273,
+  "bytes": 23816,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/talk/01.png",
+  "dst": "characters/gemini-pro/rest/talk/01.webp",
+  "src_sha256": "3a87bfde5833340c90664c34d7daafc8826fcb75b9f6d0cc9314a05643404141",
+  "src_bytes": 147271,
+  "bytes": 24602,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/talk/02.png",
+  "dst": "characters/gemini-pro/rest/talk/02.webp",
+  "src_sha256": "9f913fc4d8d34ab18f36e1078a929de8349ea6f2959c4ae320e5ca15e579367e",
+  "src_bytes": 146957,
+  "bytes": 24332,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/talk/03.png",
+  "dst": "characters/gemini-pro/rest/talk/03.webp",
+  "src_sha256": "a97a3c8a40d8411209c128740ac88813fc7b4c8e4d6b1be3b45d61502ff51759",
+  "src_bytes": 152388,
+  "bytes": 27078,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/rest/talk/04.png",
+  "dst": "characters/gemini-pro/rest/talk/04.webp",
+  "src_sha256": "639d7141de0cba4b93b8a17f2a149291486f1ab0f5c20c49f37aeffe180198aa",
+  "src_bytes": 148201,
+  "bytes": 24890,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/sit-down/01.png",
+  "dst": "characters/gemini-pro/transition/sit-down/01.webp",
+  "src_sha256": "27ed0233814e389c9826b5e431347dc150fc06898117e4e66c08f532a6009e51",
+  "src_bytes": 173226,
+  "bytes": 29922,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/sit-down/02.png",
+  "dst": "characters/gemini-pro/transition/sit-down/02.webp",
+  "src_sha256": "c86e4edcd8a0e83a3e47ee4fd13f01b149f7b8eb9c1218fcb7cf4c024b211d52",
+  "src_bytes": 165888,
+  "bytes": 28404,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/sit-down/03.png",
+  "dst": "characters/gemini-pro/transition/sit-down/03.webp",
+  "src_sha256": "a39ae740de680c0642a0ecdc3224282d1bc1c39a73ff913a76935112752e4234",
+  "src_bytes": 171117,
+  "bytes": 30570,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/sit-down/04.png",
+  "dst": "characters/gemini-pro/transition/sit-down/04.webp",
+  "src_sha256": "d2c0566fa85cb6e8034c3257c3d5d83b751c73f1ef7b7d396e869bef6bed87fb",
+  "src_bytes": 159415,
+  "bytes": 27952,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/stand-up/01.png",
+  "dst": "characters/gemini-pro/transition/stand-up/01.webp",
+  "src_sha256": "b8c5692d161f421f38d98a2136184938752514a0b61c31a2764a66c121edf1ea",
+  "src_bytes": 164813,
+  "bytes": 25986,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/stand-up/02.png",
+  "dst": "characters/gemini-pro/transition/stand-up/02.webp",
+  "src_sha256": "6908228d20351b27f567ae95cedb554083f7d2d9c926777fc0cbc521db8256d3",
+  "src_bytes": 161279,
+  "bytes": 26226,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/stand-up/03.png",
+  "dst": "characters/gemini-pro/transition/stand-up/03.webp",
+  "src_sha256": "92da727e3177dc9bf118f33aa9405eab5bb72cf1c6c1a9ff1f40f3c30b23e852",
+  "src_bytes": 178957,
+  "bytes": 29262,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/transition/stand-up/04.png",
+  "dst": "characters/gemini-pro/transition/stand-up/04.webp",
+  "src_sha256": "23428765cba52258af2f95f2ce7f6c99dbb79c835e46d29da8b2f735c1b2b66a",
+  "src_bytes": 173028,
+  "bytes": 27666,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-pro/profile/portrait/01.png",
+  "dst": "characters/gemini-pro/profile/portrait/01.webp",
+  "src_sha256": "6ab97fc0a7bf25a984f0c41eea3ba6e1373065a02b58d9fd640d72928b124812",
+  "src_bytes": 89464,
+  "bytes": 17268,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/idle/back/01.png",
+  "dst": "characters/openai-astra/idle/back/01.webp",
+  "src_sha256": "1e29f3cb861596e552940fdfef6fbd5981865a10a01444cc05104791a30c2494",
+  "src_bytes": 109583,
+  "bytes": 19492,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/idle/blink/01.png",
+  "dst": "characters/openai-astra/idle/blink/01.webp",
+  "src_sha256": "884851aec1c793fe3328adf2a8a776f98679f1305442743a0fd5229c3575d5b9",
+  "src_bytes": 119079,
+  "bytes": 20634,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/idle/front/01.png",
+  "dst": "characters/openai-astra/idle/front/01.webp",
+  "src_sha256": "29c116fed69213492fa673d8ab36c48f8df1a4ace3fe5ed84bfb80fd847a02c9",
+  "src_bytes": 116811,
+  "bytes": 20942,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/idle/right/01.png",
+  "dst": "characters/openai-astra/idle/right/01.webp",
+  "src_sha256": "d7d01f32f64736fd769c1ef15955a32bd663bd6d5976db2d68c2225d33a8e43c",
+  "src_bytes": 107588,
+  "bytes": 20750,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/idle/three-quarter/01.png",
+  "dst": "characters/openai-astra/idle/three-quarter/01.webp",
+  "src_sha256": "e5ffb1c5d1ea4b6f1f127690644c463bb6f2555724bf2a792a324d8fc7746537",
+  "src_bytes": 118072,
+  "bytes": 22482,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/back/01.png",
+  "dst": "characters/openai-astra/walk/back/01.webp",
+  "src_sha256": "04b0eda5f7ec0cc403db2d743499fe1842140a23f752bb91a5acdb824b1e293e",
+  "src_bytes": 117916,
+  "bytes": 21734,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/back/02.png",
+  "dst": "characters/openai-astra/walk/back/02.webp",
+  "src_sha256": "556239e7d1bb150c73c7307a38415fc30017efabf689d40761cf282801b234b1",
+  "src_bytes": 118365,
+  "bytes": 22550,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/back/03.png",
+  "dst": "characters/openai-astra/walk/back/03.webp",
+  "src_sha256": "7004f812d4c557c847d03b75e051bc537fdc345c97d2eafc765d2e8e107ab1ec",
+  "src_bytes": 116382,
+  "bytes": 23222,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/back/04.png",
+  "dst": "characters/openai-astra/walk/back/04.webp",
+  "src_sha256": "b1203d0c8f73226b83a622fd55ea46c63373b050a8845dd011d6c73d7681ddc8",
+  "src_bytes": 119084,
+  "bytes": 21992,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/back/05.png",
+  "dst": "characters/openai-astra/walk/back/05.webp",
+  "src_sha256": "af6aaf9b8d8399188c18463b542b4a8c2dbea8875a3c4cffbe16281f4709b20f",
+  "src_bytes": 119665,
+  "bytes": 23086,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/back/06.png",
+  "dst": "characters/openai-astra/walk/back/06.webp",
+  "src_sha256": "26f013a010e02936e674a5114563e81c30e3ee6eced554500f4eb67aaaf30d2c",
+  "src_bytes": 115917,
+  "bytes": 22362,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/front/01.png",
+  "dst": "characters/openai-astra/walk/front/01.webp",
+  "src_sha256": "947877db23fb80e527bc791f919e87afa1c084b36526c883d5b440708cbdd358",
+  "src_bytes": 122414,
+  "bytes": 22262,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/front/02.png",
+  "dst": "characters/openai-astra/walk/front/02.webp",
+  "src_sha256": "0a0f36bf6bd8022513f86b0a215eb76ee509645f9026205b02786163a9e08cf9",
+  "src_bytes": 124603,
+  "bytes": 23182,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/front/03.png",
+  "dst": "characters/openai-astra/walk/front/03.webp",
+  "src_sha256": "d24001a4149dfafb0542755f2a26cee07ea82131658500b34c6cbf17f23cfa06",
+  "src_bytes": 121611,
+  "bytes": 22762,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/front/04.png",
+  "dst": "characters/openai-astra/walk/front/04.webp",
+  "src_sha256": "9d00efc3815b5be7bb4b0c0de87f9779a2c15be8a01322a19975419cfb85f22c",
+  "src_bytes": 120874,
+  "bytes": 22522,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/front/05.png",
+  "dst": "characters/openai-astra/walk/front/05.webp",
+  "src_sha256": "cbbf8d797d8587b3b5a0638c5a57f688d15571d80fbdc7bb17462a5e01e90fc8",
+  "src_bytes": 123868,
+  "bytes": 22860,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/front/06.png",
+  "dst": "characters/openai-astra/walk/front/06.webp",
+  "src_sha256": "6090850414d363a4ca2c3bae2cf30c7b208c594a577d2981e3f16fd08d5f9e02",
+  "src_bytes": 121187,
+  "bytes": 22104,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/left/01.png",
+  "dst": "characters/openai-astra/walk/left/01.webp",
+  "src_sha256": "bb30faa989cd75be1bf99a103dea0d80746883712fa6b4f76af566bf8a9a4771",
+  "src_bytes": 127677,
+  "bytes": 25016,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/left/02.png",
+  "dst": "characters/openai-astra/walk/left/02.webp",
+  "src_sha256": "f8fcbcee4574d8b99476104aab4988a114c39650ec84d9d632244dc09c926e4a",
+  "src_bytes": 115417,
+  "bytes": 22812,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/left/03.png",
+  "dst": "characters/openai-astra/walk/left/03.webp",
+  "src_sha256": "98e5dd46abd42c45875c925509b20caae592bb331a866bd8bdbb60f4a433e712",
+  "src_bytes": 125850,
+  "bytes": 25580,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/left/04.png",
+  "dst": "characters/openai-astra/walk/left/04.webp",
+  "src_sha256": "7b020d0885b0a579158a8c82f82392663ad7f5ecdcc9e744b3dbfb189525035b",
+  "src_bytes": 132239,
+  "bytes": 25788,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/left/05.png",
+  "dst": "characters/openai-astra/walk/left/05.webp",
+  "src_sha256": "26e21e2d97ecd1932e848c607592d987ea5c86142255eec8367939b87fe9b658",
+  "src_bytes": 119812,
+  "bytes": 22952,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/left/06.png",
+  "dst": "characters/openai-astra/walk/left/06.webp",
+  "src_sha256": "5ba2910ae14cdb4b0a97c5f008de58fbe89848ce5774e39ce6fa6aaffa0c71ad",
+  "src_bytes": 129519,
+  "bytes": 26114,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/right/01.png",
+  "dst": "characters/openai-astra/walk/right/01.webp",
+  "src_sha256": "bb31ed75f123eea0f0fa745ba1afac15c951001b9174bff7028401a6559aa1a8",
+  "src_bytes": 125138,
+  "bytes": 25702,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/right/02.png",
+  "dst": "characters/openai-astra/walk/right/02.webp",
+  "src_sha256": "4af1f64aec520cf7e563d17295112c4e41e3abd4f8cb38b7f659419d34efb2f4",
+  "src_bytes": 111154,
+  "bytes": 22202,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/right/03.png",
+  "dst": "characters/openai-astra/walk/right/03.webp",
+  "src_sha256": "a83c3e560b4ecaf8532957cfffc17f6686ca60631a83b81ad133f35af0756292",
+  "src_bytes": 125238,
+  "bytes": 25966,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/right/04.png",
+  "dst": "characters/openai-astra/walk/right/04.webp",
+  "src_sha256": "cdc5ad51723dab0806870c0ec9d76e8471cf9e52625fe75fc75c55992ec7ee69",
+  "src_bytes": 122828,
+  "bytes": 24484,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/right/05.png",
+  "dst": "characters/openai-astra/walk/right/05.webp",
+  "src_sha256": "efdae87c779ad22907f5cee1b17f7b6d37f7fae2b4fdd61c7f2e1ddbadbcd0d5",
+  "src_bytes": 112009,
+  "bytes": 22486,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/walk/right/06.png",
+  "dst": "characters/openai-astra/walk/right/06.webp",
+  "src_sha256": "5d8b040ed6a797af6bc6a18175ebd2b93d75c6531bd2b6ce40941660f1e6e6ee",
+  "src_bytes": 126630,
+  "bytes": 26338,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/handoff/01.png",
+  "dst": "characters/openai-astra/work/handoff/01.webp",
+  "src_sha256": "42ff298d4ea5cadafc864562d074e6c02cc63b9962d269f5ac4af6cab5342a79",
+  "src_bytes": 128417,
+  "bytes": 23992,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/handoff/02.png",
+  "dst": "characters/openai-astra/work/handoff/02.webp",
+  "src_sha256": "5ffc1e6c5fa7c8316942d65532f2201620964379444f6d5cae63ed527204c860",
+  "src_bytes": 126759,
+  "bytes": 23764,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/handoff/03.png",
+  "dst": "characters/openai-astra/work/handoff/03.webp",
+  "src_sha256": "bce22d8eb0db05d5448f30bfdf9c08e7c2f1ea9c40b4a6afc7bf413e2a9316d0",
+  "src_bytes": 132716,
+  "bytes": 25518,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/handoff/04.png",
+  "dst": "characters/openai-astra/work/handoff/04.webp",
+  "src_sha256": "a8907714effbec752854f326177cc65177596f1e6cf927dbe4e12a707c6882e9",
+  "src_bytes": 127874,
+  "bytes": 23514,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/present/01.png",
+  "dst": "characters/openai-astra/work/present/01.webp",
+  "src_sha256": "c1fcf0ee4d3b9498a390ac499a2b532120995542f355c733803372c49b8b7dec",
+  "src_bytes": 123253,
+  "bytes": 22736,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/present/02.png",
+  "dst": "characters/openai-astra/work/present/02.webp",
+  "src_sha256": "884218089335256bf997f974c0f7a79216f0f800404e6bc9077c117d9eb343ae",
+  "src_bytes": 127475,
+  "bytes": 24234,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/present/03.png",
+  "dst": "characters/openai-astra/work/present/03.webp",
+  "src_sha256": "2fdf74ff0b3f7a2fa1037d6da735f06daec23fc678d9371c918fdaef208901f7",
+  "src_bytes": 130694,
+  "bytes": 25386,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/present/04.png",
+  "dst": "characters/openai-astra/work/present/04.webp",
+  "src_sha256": "b5f08dccc9db2221ec0b9d6234ea9e869943ab6019f1e5d6d1a8d510b3185aed",
+  "src_bytes": 122707,
+  "bytes": 22558,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/read/01.png",
+  "dst": "characters/openai-astra/work/read/01.webp",
+  "src_sha256": "3309d03ed9f50997c455ef304f402ba0d2ab2848d55bcdec142ed9641f381171",
+  "src_bytes": 112835,
+  "bytes": 20938,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/read/02.png",
+  "dst": "characters/openai-astra/work/read/02.webp",
+  "src_sha256": "80889f532e3f72d3209c3c024220a02cece9e894a2f87fb78f2c9dfa55b8ae58",
+  "src_bytes": 112883,
+  "bytes": 20878,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/read/03.png",
+  "dst": "characters/openai-astra/work/read/03.webp",
+  "src_sha256": "c20e456a0190a0cd5851530db4d4c8cfb16551e2a1a5c884a9f547a14eae2f43",
+  "src_bytes": 113249,
+  "bytes": 20734,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/read/04.png",
+  "dst": "characters/openai-astra/work/read/04.webp",
+  "src_sha256": "9b768c7f7a8c4ad7a80d74108be41861d39d322a7a571f9ee524bb5ab4989bbb",
+  "src_bytes": 112366,
+  "bytes": 20652,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/review/01.png",
+  "dst": "characters/openai-astra/work/review/01.webp",
+  "src_sha256": "848977e01b0652d27c0003593facd1b90519cac6f18ccb26c4205bc3ad6d55fd",
+  "src_bytes": 119983,
+  "bytes": 22096,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/review/02.png",
+  "dst": "characters/openai-astra/work/review/02.webp",
+  "src_sha256": "45c0a2491e8359ed0d1c282262861ba1cbac09124be762dd8db11b71d166d05b",
+  "src_bytes": 120657,
+  "bytes": 22292,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/review/03.png",
+  "dst": "characters/openai-astra/work/review/03.webp",
+  "src_sha256": "92e81e42c4b6c8d2b073911be2f98c7d4c7ee2aff0eb4dbd4ea357d8e032a1c3",
+  "src_bytes": 126702,
+  "bytes": 22640,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/review/04.png",
+  "dst": "characters/openai-astra/work/review/04.webp",
+  "src_sha256": "d40d070d37fe689e0b37087c5a3b6a329f8914d2aa9b9353b6e88592320f168f",
+  "src_bytes": 123374,
+  "bytes": 22850,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/sit/01.png",
+  "dst": "characters/openai-astra/work/sit/01.webp",
+  "src_sha256": "086d665d3134f1584eed601e529caf1ea931cf1b28eb85c8a56b1a89bc8d548e",
+  "src_bytes": 127752,
+  "bytes": 22426,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/sit/02.png",
+  "dst": "characters/openai-astra/work/sit/02.webp",
+  "src_sha256": "63248c0338d8dad5bfef2116be79af1fa540fb66861e86b5ac7c70f689ff6479",
+  "src_bytes": 95290,
+  "bytes": 18018,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/sit/03.png",
+  "dst": "characters/openai-astra/work/sit/03.webp",
+  "src_sha256": "bb75cac82e509dbe32e2d6d79fe1aa1d6244ee2dc540ac81ab16a9e6262356a4",
+  "src_bytes": 103555,
+  "bytes": 19626,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/sit/04.png",
+  "dst": "characters/openai-astra/work/sit/04.webp",
+  "src_sha256": "090acbe3b6349d868ee46cffe753e45f075be3c938a9bf32c1978d7df35200f9",
+  "src_bytes": 104154,
+  "bytes": 19552,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/type/01.png",
+  "dst": "characters/openai-astra/work/type/01.webp",
+  "src_sha256": "084796097e905a5e3e403ca6174420602e9b0bc54732c6fcbcc36c7dbd6fb041",
+  "src_bytes": 115831,
+  "bytes": 20784,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/type/02.png",
+  "dst": "characters/openai-astra/work/type/02.webp",
+  "src_sha256": "f94db983518f9c41537f92ab2e2ae9cad70fc58215777bf13f542ea7641ec64b",
+  "src_bytes": 115916,
+  "bytes": 20878,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/type/03.png",
+  "dst": "characters/openai-astra/work/type/03.webp",
+  "src_sha256": "bb67477b6dde0b34be636354b4aed4bd08e75c6442255f636d08e0ad1283b5b3",
+  "src_bytes": 117307,
+  "bytes": 21186,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/work/type/04.png",
+  "dst": "characters/openai-astra/work/type/04.webp",
+  "src_sha256": "9df872152d76def16977f2865573d5dd44d79bb04262bddbd1dd9b16fc5c9edd",
+  "src_bytes": 114263,
+  "bytes": 19472,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/chair/01.png",
+  "dst": "characters/openai-astra/rest/chair/01.webp",
+  "src_sha256": "0724fb5f3789ef1016ecc9d172b575f9a2fccb1be7904a1724e06e8647dd67fc",
+  "src_bytes": 91151,
+  "bytes": 17806,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/chair/02.png",
+  "dst": "characters/openai-astra/rest/chair/02.webp",
+  "src_sha256": "3641e261a4638c7f9fca3321c475cbd89a4cb8f8016b66fa8bd9ac3db84b8a24",
+  "src_bytes": 88929,
+  "bytes": 16894,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/chair/03.png",
+  "dst": "characters/openai-astra/rest/chair/03.webp",
+  "src_sha256": "7ff8e68e7a9e8f74ef0cf6d0afa2fef147ddc93d022f9e4a4b4b06ae9c56af9c",
+  "src_bytes": 88835,
+  "bytes": 16948,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/chair/04.png",
+  "dst": "characters/openai-astra/rest/chair/04.webp",
+  "src_sha256": "b88262e8f7c2afc774878d204ce629fedace6adf5523de498eb70f08e376cd1f",
+  "src_bytes": 91163,
+  "bytes": 17382,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/drink/01.png",
+  "dst": "characters/openai-astra/rest/drink/01.webp",
+  "src_sha256": "25198c92556c8606653fb83ad293f07a0a2aac3eaab78f02fbcb69a4265a7ad6",
+  "src_bytes": 113015,
+  "bytes": 20296,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/drink/02.png",
+  "dst": "characters/openai-astra/rest/drink/02.webp",
+  "src_sha256": "8b8d703d9e3c277ba01327281aa07edb1e4b6d855c3f5b9f3c90257162b2858b",
+  "src_bytes": 114635,
+  "bytes": 21254,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/drink/03.png",
+  "dst": "characters/openai-astra/rest/drink/03.webp",
+  "src_sha256": "524f59f2c330c1ea9a16bda1f6642acb700932eae1484336dc1327c0b5e0fac6",
+  "src_bytes": 113783,
+  "bytes": 20614,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/rest/drink/04.png",
+  "dst": "characters/openai-astra/rest/drink/04.webp",
+  "src_sha256": "dcfa6847193b7ac1a903a14ff9bfcbc2a8a32af0756d47d24e6bee6b77bc51db",
+  "src_bytes": 112886,
+  "bytes": 20320,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/sit-down/01.png",
+  "dst": "characters/openai-astra/transition/sit-down/01.webp",
+  "src_sha256": "94c27daacb321bad48bf115f9b12cff64fcaaa7cbd84ec60bd5e00792c262921",
+  "src_bytes": 126358,
+  "bytes": 22764,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/sit-down/02.png",
+  "dst": "characters/openai-astra/transition/sit-down/02.webp",
+  "src_sha256": "5ec2ba98b2f050f6d852cada66d1e4924d70a77c5af8ded69e66725a6ca27e5b",
+  "src_bytes": 127882,
+  "bytes": 22944,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/sit-down/03.png",
+  "dst": "characters/openai-astra/transition/sit-down/03.webp",
+  "src_sha256": "b99c9688478b9a7848325315b830a6c05cbc7d4bb54ab854456acd72c90acf0d",
+  "src_bytes": 137552,
+  "bytes": 25104,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/sit-down/04.png",
+  "dst": "characters/openai-astra/transition/sit-down/04.webp",
+  "src_sha256": "6a937d5d1b0399996adf5fef232cacb65c08ac0b56f03e7670a4ef39b893df6f",
+  "src_bytes": 127780,
+  "bytes": 23684,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/stand-up/01.png",
+  "dst": "characters/openai-astra/transition/stand-up/01.webp",
+  "src_sha256": "441df95ca80ffe3f0507db7047a54065db4e98da12cc69b5d959454556d59f17",
+  "src_bytes": 115931,
+  "bytes": 20342,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/stand-up/02.png",
+  "dst": "characters/openai-astra/transition/stand-up/02.webp",
+  "src_sha256": "48f2085bb9380d778af09b65440310fcb956a87c74f9bb5485084e39b240e691",
+  "src_bytes": 110789,
+  "bytes": 19596,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/stand-up/03.png",
+  "dst": "characters/openai-astra/transition/stand-up/03.webp",
+  "src_sha256": "2279c37723f6702adc4c5005114783ca18b4f29151714d6fd7ae6e4cf6524c49",
+  "src_bytes": 127470,
+  "bytes": 23118,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/transition/stand-up/04.png",
+  "dst": "characters/openai-astra/transition/stand-up/04.webp",
+  "src_sha256": "de362d91c6f031de6b5722bb455b29612f73dd5f6b404e6acc93a7c9942a08d6",
+  "src_bytes": 120563,
+  "bytes": 21062,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-astra/profile/portrait/01.png",
+  "dst": "characters/openai-astra/profile/portrait/01.webp",
+  "src_sha256": "323525a37e985e92697c5c48f08f86a4c434eca36de3da18c2e80fd39aa38af6",
+  "src_bytes": 73117,
+  "bytes": 14244,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/idle/back/01.png",
+  "dst": "characters/openai-general/idle/back/01.webp",
+  "src_sha256": "d96ab374322814211a319cd73fbb7d4ee07d5977fa1bd240a882b91513cc32f0",
+  "src_bytes": 189940,
+  "bytes": 33938,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/idle/blink/01.png",
+  "dst": "characters/openai-general/idle/blink/01.webp",
+  "src_sha256": "37781d0e76981fde6996f069b4aaa75a1881e1842f9ba7d352c684e69ededb81",
+  "src_bytes": 177096,
+  "bytes": 29070,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/idle/front/01.png",
+  "dst": "characters/openai-general/idle/front/01.webp",
+  "src_sha256": "8bba56d54ced3ab5ba17ae0b01bcbfac421df65397bbbff64c51821a47a72294",
+  "src_bytes": 182665,
+  "bytes": 31744,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/idle/right/01.png",
+  "dst": "characters/openai-general/idle/right/01.webp",
+  "src_sha256": "489399bd584b186d67c832598e46152cdc52ad3f6549472014011bc709ad88ff",
+  "src_bytes": 166923,
+  "bytes": 30626,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/idle/three-quarter/01.png",
+  "dst": "characters/openai-general/idle/three-quarter/01.webp",
+  "src_sha256": "4c0f048ed1b41c0a466ce2998847f24acfd6aa4e21757d7952cc18f7783e56f2",
+  "src_bytes": 163819,
+  "bytes": 29708,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/back/01.png",
+  "dst": "characters/openai-general/walk/back/01.webp",
+  "src_sha256": "2651270a054b2a983fe32381b8fcf71d8e51fc697a94b588f7a6ebb02173a78d",
+  "src_bytes": 177724,
+  "bytes": 33190,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/back/02.png",
+  "dst": "characters/openai-general/walk/back/02.webp",
+  "src_sha256": "2fcfd08f55333277c6e83958496948d18a68c24e342661dc977aec1df1ab78ea",
+  "src_bytes": 173549,
+  "bytes": 32378,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/back/03.png",
+  "dst": "characters/openai-general/walk/back/03.webp",
+  "src_sha256": "a753681c72b16a2e0b55f9415f79f22f0f8771a8c41601213e7b0eb8e4aa1243",
+  "src_bytes": 170765,
+  "bytes": 32346,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/back/04.png",
+  "dst": "characters/openai-general/walk/back/04.webp",
+  "src_sha256": "6c6faaa684d620a8046e576f5da0fe31a1d499249c5651ce3e07189948b5294c",
+  "src_bytes": 175584,
+  "bytes": 32896,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/back/05.png",
+  "dst": "characters/openai-general/walk/back/05.webp",
+  "src_sha256": "68fd0e4b2b43a4fa156c348aaf7cc7e0b2c2a8eec0c3a5abc65913cc5b699075",
+  "src_bytes": 172082,
+  "bytes": 31728,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/back/06.png",
+  "dst": "characters/openai-general/walk/back/06.webp",
+  "src_sha256": "6a979dac126d41a245c85a4cbd2e6dd314d42fd77e60168511c0fe426f2903b8",
+  "src_bytes": 171217,
+  "bytes": 32430,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/front/01.png",
+  "dst": "characters/openai-general/walk/front/01.webp",
+  "src_sha256": "34a5079c73e6ff50639e9bb5dae48310cb9bbec0b0719c64689d8d79f9f077e4",
+  "src_bytes": 168234,
+  "bytes": 29268,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/front/02.png",
+  "dst": "characters/openai-general/walk/front/02.webp",
+  "src_sha256": "b09b2f78ce0c806bddfff59c707a23ea8c8eb28cb7c36705cee611a7069cc1cc",
+  "src_bytes": 174082,
+  "bytes": 30120,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/front/03.png",
+  "dst": "characters/openai-general/walk/front/03.webp",
+  "src_sha256": "2c52ae417e6a6d9737838ff7b8d6f69bc954e523632486641bff2b557bb73450",
+  "src_bytes": 170402,
+  "bytes": 30074,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/front/04.png",
+  "dst": "characters/openai-general/walk/front/04.webp",
+  "src_sha256": "3b490fe1e0c81cc045119aeffc930e85ed8d3a439fef31445f27ed0cf4312bcd",
+  "src_bytes": 166338,
+  "bytes": 28690,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/front/05.png",
+  "dst": "characters/openai-general/walk/front/05.webp",
+  "src_sha256": "901f87c859d2353e966e1cd03e0902bd27cb70f8fa17db612937b02a907f68c4",
+  "src_bytes": 175052,
+  "bytes": 30516,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/front/06.png",
+  "dst": "characters/openai-general/walk/front/06.webp",
+  "src_sha256": "fa57225a6b1298672c2e38289de4471cd85de16f669e581b117a8440a41696ea",
+  "src_bytes": 168763,
+  "bytes": 29362,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/left/01.png",
+  "dst": "characters/openai-general/walk/left/01.webp",
+  "src_sha256": "5adf3053174c1dbbb036ba6f772236a1cbe8f29f300adfefc23ebf96da77d895",
+  "src_bytes": 170256,
+  "bytes": 32202,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/left/02.png",
+  "dst": "characters/openai-general/walk/left/02.webp",
+  "src_sha256": "c180e571c687f1596c25a16573da7b852abc5fafbcd3c29856b8184dc176eda1",
+  "src_bytes": 158370,
+  "bytes": 29946,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/left/03.png",
+  "dst": "characters/openai-general/walk/left/03.webp",
+  "src_sha256": "39cbbda34648d0cd9942a30571ccf84a56f310b06d7d5bd62cc945cfea4f3353",
+  "src_bytes": 157182,
+  "bytes": 30084,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/left/04.png",
+  "dst": "characters/openai-general/walk/left/04.webp",
+  "src_sha256": "596b78f5942031941d9d469e5eb9ebb9214ff7a9c1b9553670d43edae534e3ae",
+  "src_bytes": 171052,
+  "bytes": 32020,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/left/05.png",
+  "dst": "characters/openai-general/walk/left/05.webp",
+  "src_sha256": "6327cc4965e3b270034517129063ede2d43530d68f7e0871f346092c5a4c23fb",
+  "src_bytes": 161827,
+  "bytes": 30468,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/left/06.png",
+  "dst": "characters/openai-general/walk/left/06.webp",
+  "src_sha256": "65cbbca5de1056e5378e60cf51f17fbc643dd415386ec0e6f8c349d50b5a7763",
+  "src_bytes": 158210,
+  "bytes": 30246,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/right/01.png",
+  "dst": "characters/openai-general/walk/right/01.webp",
+  "src_sha256": "16ae65918a4cb2b4d9fdd49bdb87bfb589356165d620bd4d614ba2bbc3c0158b",
+  "src_bytes": 172375,
+  "bytes": 31716,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/right/02.png",
+  "dst": "characters/openai-general/walk/right/02.webp",
+  "src_sha256": "1dc0dff7bb6a748eaa9459e99244ec0e4b79188af806cd66d2469497d5df875a",
+  "src_bytes": 159984,
+  "bytes": 29834,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/right/03.png",
+  "dst": "characters/openai-general/walk/right/03.webp",
+  "src_sha256": "79de50d608d35b6c2ee43771a6b225f6db3097ce482cbe3a6584f83179544763",
+  "src_bytes": 169101,
+  "bytes": 31952,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/right/04.png",
+  "dst": "characters/openai-general/walk/right/04.webp",
+  "src_sha256": "d7c1c8ebb4ed1db24cfe3996530b6212dd17c397cd470dfdd624d2a7a8b05210",
+  "src_bytes": 174796,
+  "bytes": 32350,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/right/05.png",
+  "dst": "characters/openai-general/walk/right/05.webp",
+  "src_sha256": "13c4227d3fbc590d86e8161776c4a52215a45935195586d940eec5547b2ea877",
+  "src_bytes": 157861,
+  "bytes": 29204,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/walk/right/06.png",
+  "dst": "characters/openai-general/walk/right/06.webp",
+  "src_sha256": "38b1d7501baac7539e5de6b75ec28e64277912f2746608cf0b2ddcd0405583ce",
+  "src_bytes": 169005,
+  "bytes": 31700,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/handoff/01.png",
+  "dst": "characters/openai-general/work/handoff/01.webp",
+  "src_sha256": "4d73830efca2560e96378b30cd08f00137a580435ae5ae1b8d11650b56f6cc12",
+  "src_bytes": 177020,
+  "bytes": 30208,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/handoff/02.png",
+  "dst": "characters/openai-general/work/handoff/02.webp",
+  "src_sha256": "9f5825678900c504d263e2a7080d8199d1991a088b712f9bd468b4663cdb0999",
+  "src_bytes": 176874,
+  "bytes": 29982,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/handoff/03.png",
+  "dst": "characters/openai-general/work/handoff/03.webp",
+  "src_sha256": "94fb86049706b46ed5f10c96896cccf848b6e9f9e831bf53270e3a33c637abdb",
+  "src_bytes": 186318,
+  "bytes": 32046,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/handoff/04.png",
+  "dst": "characters/openai-general/work/handoff/04.webp",
+  "src_sha256": "502fc5c3dcb1502d82fc1ba9a525ef05662dad8842fdce6ad803919e1b4fc23b",
+  "src_bytes": 179346,
+  "bytes": 30284,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/present/01.png",
+  "dst": "characters/openai-general/work/present/01.webp",
+  "src_sha256": "8aaf081afe5e815767e69a6c91204454b6d5d79ff118b9c27f871045309fd357",
+  "src_bytes": 179341,
+  "bytes": 29930,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/present/02.png",
+  "dst": "characters/openai-general/work/present/02.webp",
+  "src_sha256": "7c2919e602a1c19395df0279ab0d22094dda55eb60741a6bf2604c18db8e945b",
+  "src_bytes": 186973,
+  "bytes": 32466,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/present/03.png",
+  "dst": "characters/openai-general/work/present/03.webp",
+  "src_sha256": "bce1f5fc9e1324a7432936257e731ea327f1dc615e9f941c26a93d186985aaf2",
+  "src_bytes": 184666,
+  "bytes": 32592,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/present/04.png",
+  "dst": "characters/openai-general/work/present/04.webp",
+  "src_sha256": "6068cfc08474abb876de38bdd5459247ca3a77a7f82cbf185706f60962b17bf4",
+  "src_bytes": 174810,
+  "bytes": 29572,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/read/01.png",
+  "dst": "characters/openai-general/work/read/01.webp",
+  "src_sha256": "c7c596e73207a6d04aa7b373857f653b69152036b15d024064ba4a95196c9ebd",
+  "src_bytes": 141183,
+  "bytes": 25240,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/read/02.png",
+  "dst": "characters/openai-general/work/read/02.webp",
+  "src_sha256": "874c0a3a20af5df989793c74f801184029f92ff377cf7c25278dbf574d1789a2",
+  "src_bytes": 141175,
+  "bytes": 25598,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/read/03.png",
+  "dst": "characters/openai-general/work/read/03.webp",
+  "src_sha256": "b63984044f9844ec053ec5b482f7673c6b113ae8b92cca64bbbb778639369e19",
+  "src_bytes": 142286,
+  "bytes": 25862,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/read/04.png",
+  "dst": "characters/openai-general/work/read/04.webp",
+  "src_sha256": "421b06f73f17bcf26f9434b2e7066aeea9b481c08796e3a8b86b7609735c10e7",
+  "src_bytes": 141344,
+  "bytes": 25280,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/review/01.png",
+  "dst": "characters/openai-general/work/review/01.webp",
+  "src_sha256": "02c3a11c171d980b3beb612dee8e2c195ee8592306f7b0dbf04be261a46ab5b7",
+  "src_bytes": 145476,
+  "bytes": 23872,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/review/02.png",
+  "dst": "characters/openai-general/work/review/02.webp",
+  "src_sha256": "0d3145c3542b74f90d4a31473e691adf506a515fe12e60f64dc230028348adde",
+  "src_bytes": 145005,
+  "bytes": 23884,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/review/03.png",
+  "dst": "characters/openai-general/work/review/03.webp",
+  "src_sha256": "d337b7579688c090f674d53a6c0574907df995989ef594e5533490918e6165a7",
+  "src_bytes": 144069,
+  "bytes": 23702,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/review/04.png",
+  "dst": "characters/openai-general/work/review/04.webp",
+  "src_sha256": "234ff58d19bc76f41d96d143aff736d3fc0e77006c9670ccd9e31f0cde63d136",
+  "src_bytes": 144481,
+  "bytes": 23550,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/sit/01.png",
+  "dst": "characters/openai-general/work/sit/01.webp",
+  "src_sha256": "fa90a5a7b823760ba66d3252533a9a3a0a54de52e8b2c474fbbfac54dc98db03",
+  "src_bytes": 184374,
+  "bytes": 32136,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/sit/02.png",
+  "dst": "characters/openai-general/work/sit/02.webp",
+  "src_sha256": "d03fee2b6c592736c751c782f8273146e966bb06bf42492ac4089d3198c12f59",
+  "src_bytes": 122604,
+  "bytes": 21396,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/sit/03.png",
+  "dst": "characters/openai-general/work/sit/03.webp",
+  "src_sha256": "cc9a88569c788a3b6a6736628a9685fc0e1509615378abacd11801fbefb3e659",
+  "src_bytes": 132944,
+  "bytes": 23698,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/sit/04.png",
+  "dst": "characters/openai-general/work/sit/04.webp",
+  "src_sha256": "0e87706baa9d6a8a4793675adb1f0bc39a03d3f5992b498c621304805610fdce",
+  "src_bytes": 125270,
+  "bytes": 21802,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/type/01.png",
+  "dst": "characters/openai-general/work/type/01.webp",
+  "src_sha256": "fed7474772449f838ae0a57c1c67e8d7eb5397bc9fc915781c1e7ca47b0bde5e",
+  "src_bytes": 151186,
+  "bytes": 27946,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/type/02.png",
+  "dst": "characters/openai-general/work/type/02.webp",
+  "src_sha256": "874679cd50f28f6c0062ee760347989f869673821b387598affa29e50f771e57",
+  "src_bytes": 150730,
+  "bytes": 27426,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/type/03.png",
+  "dst": "characters/openai-general/work/type/03.webp",
+  "src_sha256": "0c75bbce4e48495bbe3e4d14a22a8b66185dd7eb7ee3af49175d0227160eb471",
+  "src_bytes": 152146,
+  "bytes": 27620,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/work/type/04.png",
+  "dst": "characters/openai-general/work/type/04.webp",
+  "src_sha256": "519e45e1c34b0ef72d6f36599d3080662ce56a1fb4678c8fa6418f0a2a0036da",
+  "src_bytes": 149802,
+  "bytes": 26874,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/chair/01.png",
+  "dst": "characters/openai-general/rest/chair/01.webp",
+  "src_sha256": "e561e6062d22d95d5b3a9925fbbf2ccb16dfd7d4041a39a71963e7a510495984",
+  "src_bytes": 125734,
+  "bytes": 22694,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/chair/02.png",
+  "dst": "characters/openai-general/rest/chair/02.webp",
+  "src_sha256": "bc60ac0a4e616d6045991f35f88ed11e3a16414824891eb9d22d02b23ddb820a",
+  "src_bytes": 123339,
+  "bytes": 22026,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/chair/03.png",
+  "dst": "characters/openai-general/rest/chair/03.webp",
+  "src_sha256": "60e62ade62cb03008344028e0097d6853ad28a54144afdf1f4f55d9040839e1d",
+  "src_bytes": 123240,
+  "bytes": 22346,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/chair/04.png",
+  "dst": "characters/openai-general/rest/chair/04.webp",
+  "src_sha256": "3f177ae1e82e7accea2a136164f177d6d270dcaaf52354001a0d5c2edec32360",
+  "src_bytes": 125513,
+  "bytes": 22796,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/drink/01.png",
+  "dst": "characters/openai-general/rest/drink/01.webp",
+  "src_sha256": "866cf77866fb0e60ffba1f92b65de711941911091ea38411878674f5ef513e23",
+  "src_bytes": 145797,
+  "bytes": 25770,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/drink/02.png",
+  "dst": "characters/openai-general/rest/drink/02.webp",
+  "src_sha256": "0795cfc8b5cdd53efffef7f21711dfbd8d6d8c7dcf53e6b741d55cac004fb43f",
+  "src_bytes": 146613,
+  "bytes": 26290,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/drink/03.png",
+  "dst": "characters/openai-general/rest/drink/03.webp",
+  "src_sha256": "9b119e0780543c0d5bfe5cbf571455e52fd5f937ea7c373cf4e629ef00d25885",
+  "src_bytes": 147831,
+  "bytes": 25598,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/rest/drink/04.png",
+  "dst": "characters/openai-general/rest/drink/04.webp",
+  "src_sha256": "3e12b66644ff1cdd770648621a38c2653535c842ae08cf9d45a1306a90f82736",
+  "src_bytes": 145391,
+  "bytes": 25732,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/sit-down/01.png",
+  "dst": "characters/openai-general/transition/sit-down/01.webp",
+  "src_sha256": "719dc1ed00561d8567b2f393d3ca7522be7f43b5ca1e56e45331b6e2dc823e98",
+  "src_bytes": 177900,
+  "bytes": 29328,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/sit-down/02.png",
+  "dst": "characters/openai-general/transition/sit-down/02.webp",
+  "src_sha256": "4de6dc9763b6ed467e0f1c97707c77444f01c7e38d7c5b982b9800782b299830",
+  "src_bytes": 167044,
+  "bytes": 28054,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/sit-down/03.png",
+  "dst": "characters/openai-general/transition/sit-down/03.webp",
+  "src_sha256": "33cd9eb6bba5695a11c5125b090a845b5025a5f04aaec3f1ce32eea9189b7d59",
+  "src_bytes": 172313,
+  "bytes": 29410,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/sit-down/04.png",
+  "dst": "characters/openai-general/transition/sit-down/04.webp",
+  "src_sha256": "dc52d79aaaf67734f7fcceed0c258db24b86df6cee14cd1095ef57c9f07df025",
+  "src_bytes": 161346,
+  "bytes": 27334,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/stand-up/01.png",
+  "dst": "characters/openai-general/transition/stand-up/01.webp",
+  "src_sha256": "c7bdcd4f45c4263e2b5bade236b15da77b9676355bba5e59edc7c62b161cf1f9",
+  "src_bytes": 165431,
+  "bytes": 28166,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/stand-up/02.png",
+  "dst": "characters/openai-general/transition/stand-up/02.webp",
+  "src_sha256": "4b4b1856866d7fe1f2e3a65f7658f80de58bcc06ee65992ac32194cfd7d0a1bf",
+  "src_bytes": 159568,
+  "bytes": 27672,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/stand-up/03.png",
+  "dst": "characters/openai-general/transition/stand-up/03.webp",
+  "src_sha256": "793eb85c98b3638f78838622ed0af1221c44af69c8e9d1f84b4911b8cb2115d3",
+  "src_bytes": 176193,
+  "bytes": 30294,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/transition/stand-up/04.png",
+  "dst": "characters/openai-general/transition/stand-up/04.webp",
+  "src_sha256": "32383c0ddd80da5c5290c3d90d6043de24b46a9283860ef6c5c28606725ca89e",
+  "src_bytes": 173261,
+  "bytes": 29106,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-general/profile/portrait/01.png",
+  "dst": "characters/openai-general/profile/portrait/01.webp",
+  "src_sha256": "93c32cb528cea990337ccfb4c3d94498c17384d54b831ba8605c04b7b3ff14b1",
+  "src_bytes": 109382,
+  "bytes": 20506,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/idle/back/01.png",
+  "dst": "characters/openai-mini/idle/back/01.webp",
+  "src_sha256": "3fc17efc589c32e0b340de2944e6774bc6a88173ab97ccc944a2077c9ab1431e",
+  "src_bytes": 117017,
+  "bytes": 23526,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/idle/blink/01.png",
+  "dst": "characters/openai-mini/idle/blink/01.webp",
+  "src_sha256": "e72ee649303a878d6a29fe3ce0298a343cf1af054ef53592dc7b3b32d5aa610b",
+  "src_bytes": 122421,
+  "bytes": 24306,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/idle/front/01.png",
+  "dst": "characters/openai-mini/idle/front/01.webp",
+  "src_sha256": "3b099ad480222fb78734b0f320a9604c12acb82102091b1922e440ed41b51a68",
+  "src_bytes": 122362,
+  "bytes": 25572,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/idle/right/01.png",
+  "dst": "characters/openai-mini/idle/right/01.webp",
+  "src_sha256": "7e7df87f9e88fd6e117cc36b0a9d55558400657d787bc7b90b3b6198da13ba73",
+  "src_bytes": 110231,
+  "bytes": 23300,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/idle/three-quarter/01.png",
+  "dst": "characters/openai-mini/idle/three-quarter/01.webp",
+  "src_sha256": "f7584d11d6b93fb2e184aea9baf3caa35a277fdf7473b725c04402596a8169bf",
+  "src_bytes": 126108,
+  "bytes": 26864,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/back/01.png",
+  "dst": "characters/openai-mini/walk/back/01.webp",
+  "src_sha256": "1e3bcd1c2f31953e4bcf951958a2c1614caf2febf2a922113aa313b1d82ec131",
+  "src_bytes": 116786,
+  "bytes": 27218,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/back/02.png",
+  "dst": "characters/openai-mini/walk/back/02.webp",
+  "src_sha256": "ae910cb68a36f4a36f824fc0d7a9eacf47f059af4a6e929c14746cba9aee66b8",
+  "src_bytes": 116006,
+  "bytes": 26376,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/back/03.png",
+  "dst": "characters/openai-mini/walk/back/03.webp",
+  "src_sha256": "0225b45354f23b9d2f45bf9a6a4290182e23ebd9f8e45b25cb6d545f0c9aa733",
+  "src_bytes": 114392,
+  "bytes": 26368,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/back/04.png",
+  "dst": "characters/openai-mini/walk/back/04.webp",
+  "src_sha256": "3145d5d495d923ef7bac96774f78e71aff0590e4ed05f3f148502d7a3f211fc3",
+  "src_bytes": 113985,
+  "bytes": 26056,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/back/05.png",
+  "dst": "characters/openai-mini/walk/back/05.webp",
+  "src_sha256": "a02af65a09dc066f8b46bedcc1d86ba27887a15ce2a1820a3c1ff3023d6c9776",
+  "src_bytes": 112105,
+  "bytes": 24516,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/back/06.png",
+  "dst": "characters/openai-mini/walk/back/06.webp",
+  "src_sha256": "32d8b3ceb53a8bd23071b9d618a158ef1847554fc486dca0c23fce8f3c0cdf1c",
+  "src_bytes": 112092,
+  "bytes": 25698,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/front/01.png",
+  "dst": "characters/openai-mini/walk/front/01.webp",
+  "src_sha256": "f2ccaac3eac3e9393ca94c2c6efd161236bb3703c31f6e66eb7f847fd1ba42bf",
+  "src_bytes": 135363,
+  "bytes": 28004,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/front/02.png",
+  "dst": "characters/openai-mini/walk/front/02.webp",
+  "src_sha256": "7f4d7da3027699b9e770b9bf2e885326edcf8ed1efabb9a2072e922bf4bf7d0d",
+  "src_bytes": 134726,
+  "bytes": 28314,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/front/03.png",
+  "dst": "characters/openai-mini/walk/front/03.webp",
+  "src_sha256": "58b59c3dfce08a36107d46b5151cf9616b7ec653cb814438c163a2c088b0bcd7",
+  "src_bytes": 128833,
+  "bytes": 27204,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/front/04.png",
+  "dst": "characters/openai-mini/walk/front/04.webp",
+  "src_sha256": "c0c6cff6c5286c8d132821c9f299c39ba06fe2f078264ff40b41414c681a041e",
+  "src_bytes": 136478,
+  "bytes": 28486,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/front/05.png",
+  "dst": "characters/openai-mini/walk/front/05.webp",
+  "src_sha256": "0de202e01ec8fc68d5e22b987c8d401d03566bf001c5f9c00308e6cfaea3b1e4",
+  "src_bytes": 136277,
+  "bytes": 28268,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/front/06.png",
+  "dst": "characters/openai-mini/walk/front/06.webp",
+  "src_sha256": "66ee122efdad0e816f8946f0b49eceb05885b64c0b17759c7f7bac8057001183",
+  "src_bytes": 128667,
+  "bytes": 26858,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/left/01.png",
+  "dst": "characters/openai-mini/walk/left/01.webp",
+  "src_sha256": "5e062754d27b7c634c87cc00709b03fb3a198b1eaf5d59e5d6655c1087c2bb33",
+  "src_bytes": 145996,
+  "bytes": 30844,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/left/02.png",
+  "dst": "characters/openai-mini/walk/left/02.webp",
+  "src_sha256": "ef994a9f9e082590cb14716231346600b287410fb6ceb74011acd85302e6f2c6",
+  "src_bytes": 138591,
+  "bytes": 29304,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/left/03.png",
+  "dst": "characters/openai-mini/walk/left/03.webp",
+  "src_sha256": "843ab13e66d51946348ce84e9755d7a74d4b4cfc439270f03756b7b386c35603",
+  "src_bytes": 147552,
+  "bytes": 31376,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/left/04.png",
+  "dst": "characters/openai-mini/walk/left/04.webp",
+  "src_sha256": "85180e1b2909e9278c06fdcdbbf76b08ad8fb1be0d07dbabe77757eeda45bfb4",
+  "src_bytes": 149169,
+  "bytes": 31642,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/left/05.png",
+  "dst": "characters/openai-mini/walk/left/05.webp",
+  "src_sha256": "b5108a531614b1cb5fc377609763a5b506bdc98afc8bd42a24d8b2fd139f14a0",
+  "src_bytes": 140906,
+  "bytes": 29754,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/left/06.png",
+  "dst": "characters/openai-mini/walk/left/06.webp",
+  "src_sha256": "ad53a82a92bea270e5d450766e7081b7352ea60ccb1ccccdfb8c43c4abbcb605",
+  "src_bytes": 144325,
+  "bytes": 30748,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/right/01.png",
+  "dst": "characters/openai-mini/walk/right/01.webp",
+  "src_sha256": "f4c96cbd09625437c76f02ac481c41a0b4069a68d425a1abc83e98644b76baf8",
+  "src_bytes": 132148,
+  "bytes": 28154,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/right/02.png",
+  "dst": "characters/openai-mini/walk/right/02.webp",
+  "src_sha256": "28dc25ca8c59f3cda3d1ccb087b98a13f2ed12fc38261c8d238428adb9f4aa5f",
+  "src_bytes": 129545,
+  "bytes": 28204,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/right/03.png",
+  "dst": "characters/openai-mini/walk/right/03.webp",
+  "src_sha256": "aea6a6aff1165005e0ff27a601ad73690747cf1066fc8cdfde0efcf31565c848",
+  "src_bytes": 135270,
+  "bytes": 30026,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/right/04.png",
+  "dst": "characters/openai-mini/walk/right/04.webp",
+  "src_sha256": "77935d9733c79deb84dcd1ffdfa46c955f3f03ea04c262a2b290e1697e6a697c",
+  "src_bytes": 138362,
+  "bytes": 30212,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/right/05.png",
+  "dst": "characters/openai-mini/walk/right/05.webp",
+  "src_sha256": "f9930444c929f21630bc1aaea91bb61a03440dd86152192419a5cdba233a5af3",
+  "src_bytes": 131245,
+  "bytes": 28628,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/walk/right/06.png",
+  "dst": "characters/openai-mini/walk/right/06.webp",
+  "src_sha256": "2b70ce591ead4e4ce7eabc958188f95c58833f0188add58530b9eaa620372cc8",
+  "src_bytes": 133837,
+  "bytes": 29558,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/handoff/01.png",
+  "dst": "characters/openai-mini/work/handoff/01.webp",
+  "src_sha256": "3ee0715bae6c3fe4f78c00e80b5a4e286b6e04528fb84349f6234b883bd1b02c",
+  "src_bytes": 132495,
+  "bytes": 25778,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/handoff/02.png",
+  "dst": "characters/openai-mini/work/handoff/02.webp",
+  "src_sha256": "3ab66ba39a74259c3f064a6b71cd91754c3fb9cf3a9f9358d0f468de0065a2c7",
+  "src_bytes": 133216,
+  "bytes": 26360,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/handoff/03.png",
+  "dst": "characters/openai-mini/work/handoff/03.webp",
+  "src_sha256": "b559d4117e607568b692dc021ae9df91e09867e2f638c19bdeeb4540348152ab",
+  "src_bytes": 138509,
+  "bytes": 28396,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/handoff/04.png",
+  "dst": "characters/openai-mini/work/handoff/04.webp",
+  "src_sha256": "62222793a529ba3707ca14c9ab3e835cd189418f981be516a69724bcf93fbd15",
+  "src_bytes": 133073,
+  "bytes": 26370,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/present/01.png",
+  "dst": "characters/openai-mini/work/present/01.webp",
+  "src_sha256": "01983a4617ee1d384ada249b7a1a402f5a2fe6e6f21deb3758c14cb90736187a",
+  "src_bytes": 124433,
+  "bytes": 24844,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/present/02.png",
+  "dst": "characters/openai-mini/work/present/02.webp",
+  "src_sha256": "6e8048aba5dce1a1226f36f272cda0e8dfdef4a0bf1447c4fe047c5b766ce06e",
+  "src_bytes": 128706,
+  "bytes": 26386,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/present/03.png",
+  "dst": "characters/openai-mini/work/present/03.webp",
+  "src_sha256": "3bbdfc0924d16b826fbb50285dd366cf752cf76e387a29d9655112c48b0934cb",
+  "src_bytes": 132717,
+  "bytes": 27454,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/present/04.png",
+  "dst": "characters/openai-mini/work/present/04.webp",
+  "src_sha256": "f0607ca3d42e0d4818c0624156ebcfb3975b7267765d199a3b44f04a62886d0b",
+  "src_bytes": 125129,
+  "bytes": 24982,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/read/01.png",
+  "dst": "characters/openai-mini/work/read/01.webp",
+  "src_sha256": "1d9bf59b80008bdcd13ea0fea793104fdf246fe895f5d0564b7057f9bf467920",
+  "src_bytes": 129655,
+  "bytes": 26754,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/read/02.png",
+  "dst": "characters/openai-mini/work/read/02.webp",
+  "src_sha256": "1c8ef7799916df8f7157cf22484a108d0c868a4ce35d2391a9b3e8d957acbe1f",
+  "src_bytes": 131351,
+  "bytes": 27102,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/read/03.png",
+  "dst": "characters/openai-mini/work/read/03.webp",
+  "src_sha256": "660bad958cc5b82d99be93465033f33bc708c4ee0dfeb91940d4d5823a0514c2",
+  "src_bytes": 133274,
+  "bytes": 27640,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/read/04.png",
+  "dst": "characters/openai-mini/work/read/04.webp",
+  "src_sha256": "4a5907d85107a375e9965d8a82d83252933a46f142eb6c4b9a3483f9e5818ba6",
+  "src_bytes": 131511,
+  "bytes": 27416,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/review/01.png",
+  "dst": "characters/openai-mini/work/review/01.webp",
+  "src_sha256": "9aaadf60b2721a33ff0191dc78e18bde3794a05fd32cd99d341b3d52ada60391",
+  "src_bytes": 138910,
+  "bytes": 27852,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/review/02.png",
+  "dst": "characters/openai-mini/work/review/02.webp",
+  "src_sha256": "41cce3fbc8c9b6869ef7b4e2287162ba0dc53b6cf25e6016fafaec38e83813da",
+  "src_bytes": 136530,
+  "bytes": 27266,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/review/03.png",
+  "dst": "characters/openai-mini/work/review/03.webp",
+  "src_sha256": "456c83b493dd5be3128dc9315da4836f1599bd6a84f5a4f49a845f400c871652",
+  "src_bytes": 138120,
+  "bytes": 27456,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/review/04.png",
+  "dst": "characters/openai-mini/work/review/04.webp",
+  "src_sha256": "c697ee8b70ccb6d0be6d4b1436ea167bba4cbb8bd790273b85bbf488e7942ec1",
+  "src_bytes": 140944,
+  "bytes": 28990,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/sit/01.png",
+  "dst": "characters/openai-mini/work/sit/01.webp",
+  "src_sha256": "575eab911cfa7acc3727384078b590bfff2ad45324f64f65b8e8e1411a32d640",
+  "src_bytes": 127582,
+  "bytes": 26606,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/sit/02.png",
+  "dst": "characters/openai-mini/work/sit/02.webp",
+  "src_sha256": "e7862d0d803fd150d4da1426c43a13225d56c63b39017bb487678d107509c124",
+  "src_bytes": 116029,
+  "bytes": 23778,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/sit/03.png",
+  "dst": "characters/openai-mini/work/sit/03.webp",
+  "src_sha256": "4623c68e2187d7a784cb4d11b9504bfd670baa109a8559afb0289469702847d6",
+  "src_bytes": 121618,
+  "bytes": 24684,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/sit/04.png",
+  "dst": "characters/openai-mini/work/sit/04.webp",
+  "src_sha256": "027e341b5d6b54cdba34b5805567dd811a4a8283d82deff76a45bcabdf564ab8",
+  "src_bytes": 119563,
+  "bytes": 23780,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/type/01.png",
+  "dst": "characters/openai-mini/work/type/01.webp",
+  "src_sha256": "dba1eab3f67a210db2fd1fd7a8787963a2a5897f748d1edc369282e20c6f96b4",
+  "src_bytes": 132469,
+  "bytes": 26748,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/type/02.png",
+  "dst": "characters/openai-mini/work/type/02.webp",
+  "src_sha256": "124ce66e4873af4a0e6a74008de64b551394b931cda2892c132085e8cf72e1bb",
+  "src_bytes": 133810,
+  "bytes": 27066,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/type/03.png",
+  "dst": "characters/openai-mini/work/type/03.webp",
+  "src_sha256": "5c82042666990529e3f7157a88880d944e640591d2dbc71d95c3adca1d131c2b",
+  "src_bytes": 131986,
+  "bytes": 26472,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/work/type/04.png",
+  "dst": "characters/openai-mini/work/type/04.webp",
+  "src_sha256": "ddc9e51089f47f2fdf395c241b1d544a3b5abcec204d2764b04d9402b2983742",
+  "src_bytes": 130729,
+  "bytes": 26392,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/chair/01.png",
+  "dst": "characters/openai-mini/rest/chair/01.webp",
+  "src_sha256": "6af46d9f07c791561e45ec433f86d8a9e3d966cafd1b06d5fcf2d3d96ba6f9f2",
+  "src_bytes": 94663,
+  "bytes": 20562,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/chair/02.png",
+  "dst": "characters/openai-mini/rest/chair/02.webp",
+  "src_sha256": "294bba4d3a0e286f1086c35f7d987480a93d4ab73e7e67ae2f97435d98a8dc77",
+  "src_bytes": 97097,
+  "bytes": 21506,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/chair/03.png",
+  "dst": "characters/openai-mini/rest/chair/03.webp",
+  "src_sha256": "448a3f88c7a551d2458ea8c7f5d7c59a313108563b5b3a402b5c4855fdfc1254",
+  "src_bytes": 94328,
+  "bytes": 20110,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/chair/04.png",
+  "dst": "characters/openai-mini/rest/chair/04.webp",
+  "src_sha256": "faca06013ac1db34ad38395fdd137447350fa207c44ed67c5e013311b260c100",
+  "src_bytes": 95227,
+  "bytes": 20894,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/drink/01.png",
+  "dst": "characters/openai-mini/rest/drink/01.webp",
+  "src_sha256": "3571df0da43844a18569a89d5dbf45a12bcd47df93b0326a6727ed4632ccc0de",
+  "src_bytes": 127903,
+  "bytes": 25072,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/drink/02.png",
+  "dst": "characters/openai-mini/rest/drink/02.webp",
+  "src_sha256": "c75bad2d4b7169eaac90182b3004ca65c54a2fb9549a58e05d9b6713cb56a183",
+  "src_bytes": 132931,
+  "bytes": 25862,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/drink/03.png",
+  "dst": "characters/openai-mini/rest/drink/03.webp",
+  "src_sha256": "ba82d5b6b5b29f0911766e29bd536edde393e97f85e5d449447b2989ccc19a82",
+  "src_bytes": 134690,
+  "bytes": 26330,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/rest/drink/04.png",
+  "dst": "characters/openai-mini/rest/drink/04.webp",
+  "src_sha256": "9129984c2195808c9e82ed7e77687e327d2312237d31deee823982041adbb221",
+  "src_bytes": 128998,
+  "bytes": 24962,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/sit-down/01.png",
+  "dst": "characters/openai-mini/transition/sit-down/01.webp",
+  "src_sha256": "8ec4a611c333709421d6bc36105db76709883b38f7e7162c31020ce65acfa6c6",
+  "src_bytes": 125269,
+  "bytes": 26082,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/sit-down/02.png",
+  "dst": "characters/openai-mini/transition/sit-down/02.webp",
+  "src_sha256": "1ac19bae1364792eb7d23b141c7c3374fda515b079a7e84848c34a1f3f303d3a",
+  "src_bytes": 119215,
+  "bytes": 24862,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/sit-down/03.png",
+  "dst": "characters/openai-mini/transition/sit-down/03.webp",
+  "src_sha256": "bebea0ae8cef4f8bddfdbe59070bc6c097eb37f5af0bf44fab3bc7a1a785352a",
+  "src_bytes": 121555,
+  "bytes": 25852,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/sit-down/04.png",
+  "dst": "characters/openai-mini/transition/sit-down/04.webp",
+  "src_sha256": "48f7e7bcb791e649a6fd9af7f071c081ea6558330fd52c76e99f3f5c3d85e05c",
+  "src_bytes": 118506,
+  "bytes": 25430,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/stand-up/01.png",
+  "dst": "characters/openai-mini/transition/stand-up/01.webp",
+  "src_sha256": "361b5818c50397b2ce2212bb1e5028394eed6792829ffe3a7a9ad3f44eaa2f54",
+  "src_bytes": 124893,
+  "bytes": 25450,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/stand-up/02.png",
+  "dst": "characters/openai-mini/transition/stand-up/02.webp",
+  "src_sha256": "90ec32570eb8d9a42ab37f5eddde1b3aba4be7ba076a2f949f9aba823c6baa19",
+  "src_bytes": 115520,
+  "bytes": 23746,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/stand-up/03.png",
+  "dst": "characters/openai-mini/transition/stand-up/03.webp",
+  "src_sha256": "13847269e78d8b8b5a05dd20fa1f9e4c992e36cfbdeae596db152f8a022c5421",
+  "src_bytes": 131490,
+  "bytes": 26396,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/transition/stand-up/04.png",
+  "dst": "characters/openai-mini/transition/stand-up/04.webp",
+  "src_sha256": "f0d6c12214a787233c8f1105f869077e22c5f03b788aaae61fa2ecd640db3d0f",
+  "src_bytes": 135210,
+  "bytes": 26626,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/openai-mini/profile/portrait/01.png",
+  "dst": "characters/openai-mini/profile/portrait/01.webp",
+  "src_sha256": "c2596fc8dcc7ddbf015c65115dc9f9da94fa4c90d26caa830afc9f0a71107b96",
+  "src_bytes": 72956,
+  "bytes": 16064,
+  "role": "character"
+ },
+ {
+  "src": "runtime/characters/gemini-flash/idle/front/01.png#reproject",
+  "dst": "characters/gemini-flash/profile/portrait/01.webp",
+  "role": "portrait-reproject"
+ },
+ {
+  "src": "runtime/furniture/meeting_chair/direction_000.png#split",
+  "dst": [
+   "occlusion/meeting_chair/direction_000_back.webp",
+   "occlusion/meeting_chair/direction_000_front.webp"
+  ],
+  "role": "split",
+  "cut": {
+   "from": [
+    140,
+    318
+   ],
+   "to": [
+    371,
+    286
+   ],
+   "mid_y": 337
+  }
+ },
+ {
+  "src": "runtime/furniture/meeting_chair/direction_090.png#split",
+  "dst": [
+   "occlusion/meeting_chair/direction_090_back.webp",
+   "occlusion/meeting_chair/direction_090_front.webp"
+  ],
+  "role": "split",
+  "cut": {
+   "from": [
+    141,
+    330
+   ],
+   "to": [
+    371,
+    292
+   ],
+   "mid_y": 353
+  }
+ },
+ {
+  "src": "runtime/furniture/bar_stool/direction_000.png#split",
+  "dst": [
+   "occlusion/bar_stool/direction_000_back.webp",
+   "occlusion/bar_stool/direction_000_front.webp"
+  ],
+  "role": "split",
+  "cut": {
+   "from": [
+    139,
+    222
+   ],
+   "to": [
+    372,
+    192
+   ],
+   "mid_y": 240
+  }
+ },
+ {
+  "src": "runtime/furniture/bar_stool/direction_090.png#split",
+  "dst": [
+   "occlusion/bar_stool/direction_090_back.webp",
+   "occlusion/bar_stool/direction_090_front.webp"
+  ],
+  "role": "split",
+  "cut": {
+   "from": [
+    150,
+    215
+   ],
+   "to": [
+    362,
+    196
+   ],
+   "mid_y": 228
+  }
+ },
+ {
+  "src": "runtime/furniture/sofa_two/direction_000.png#split",
+  "dst": [
+   "occlusion/sofa_two/direction_000_back.webp",
+   "occlusion/sofa_two/direction_000_front.webp"
+  ],
+  "role": "split",
+  "cut": {
+   "from": [
+    33,
+    330
+   ],
+   "to": [
+    478,
+    248
+   ],
+   "mid_y": 336
+  }
+ },
+ {
+  "src": "runtime/furniture/sofa_two/direction_090.png#split",
+  "dst": [
+   "occlusion/sofa_two/direction_090_back.webp",
+   "occlusion/sofa_two/direction_090_front.webp"
+  ],
+  "role": "split",
+  "cut": {
+   "from": [
+    129,
+    322
+   ],
+   "to": [
+    382,
+    298
+   ],
+   "mid_y": 334
+  }
+ }
+]

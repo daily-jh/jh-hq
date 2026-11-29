@@ -683,7 +683,7 @@
     }
     var reset=$('#resetBtn'); if(reset)reset.disabled=st.mode!=='local';
     var m = String(st.mode);
-    $('[data-meeting-btn]').forEach(function (btn) {
+    $$('[data-meeting-btn]').forEach(function (btn) {
       btn.title = m === 'local' ? '로컬 데모 회의 소집' : '공동 채팅에 회의 요청을 작성합니다. 참석을 강제로 표시하지 않습니다.';
     });
   }
