@@ -699,6 +699,7 @@
   function renderFloor() {
     if (!state) return;
     if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember), state.tasks);
+    if(window.HQWorkMotionV3) HQWorkMotionV3.sync(state.members,state.tasks,HQDB.getMode(),function(id){return window.HQQuota&&HQQuota.connection?HQQuota.connection(id,Date.now()):null;});
   }
 
   function pingAvatar(id) {
