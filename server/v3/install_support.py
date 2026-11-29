@@ -36,6 +36,7 @@ from .bootstrap_accounts import (
     BootstrapError,
     KeyEvidence,
     parse_env_text,
+    role_key_from_json,
     validate,
 )
 
@@ -209,6 +210,11 @@ def collect_role_keys(
         upgrade_value = str(upgrade.get(up_name) or "").strip()
         if upgrade_value:
             roles[actor] = (upgrade_value, "%s 에서 복사" % up_name)
+            continue
+        # 기존 :8788 이 JHQ_KEYS JSON 한 덩어리로 키를 넣은 서버도 있다.
+        from_json = role_key_from_json(upgrade, actor)
+        if from_json is not None:
+            roles[actor] = (from_json[1], "%s 에서 복사" % from_json[0])
             continue
         if not generate_missing:
             continue

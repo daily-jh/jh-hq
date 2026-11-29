@@ -153,7 +153,7 @@ def parse_env_text(text: str) -> List[Tuple[str, str]]:
     return out
 
 
-def _role_key_from_json(values: Mapping[str, str], actor: str) -> Optional[Tuple[str, str]]:
+def role_key_from_json(values: Mapping[str, str], actor: str) -> Optional[Tuple[str, str]]:
     """`JHQ_KEYS` JSON 에서 actor 키를 찾는다(값은 돌려주되 출력하지 않는다)."""
     raw = str(values.get("JHQ_KEYS") or "").strip()
     if not raw:
@@ -207,7 +207,7 @@ def collect_evidence(
                                      origin="v3" if name.startswith("JHQ_V3_") else "upgrade")
                 break
         if picked is None:
-            from_json = _role_key_from_json(values, actor)
+            from_json = role_key_from_json(values, actor)
             if from_json is not None:
                 picked = KeyEvidence(actor=actor, source=from_json[0], value=from_json[1],
                                      origin="upgrade")

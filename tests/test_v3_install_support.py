@@ -103,6 +103,16 @@ class RoleKeyCollectionTests(unittest.TestCase):
         self.assertEqual(generated, ["pickle2"])
         self.assertGreaterEqual(len(new_values["pickle2"]), 16)
 
+    def test_upgrade_json_keys_are_reused(self):
+        """기존 :8788 이 `JHQ_KEYS` JSON 으로 키를 넣은 서버도 같은 키를 재사용한다."""
+        upgrade = {"JHQ_KEYS": '{"pickle1": {"key": "json-pickle1-key-0001-abcdef"}, '
+                              '"gpt": "json-gpt-key-0002-abcdefgh"}'}
+        roles, generated, _ = collect_role_keys({}, upgrade, accounts=("pickle1", "gpt", "notion"))
+        self.assertEqual(roles["pickle1"][0], "json-pickle1-key-0001-abcdef")
+        self.assertEqual(roles["pickle1"][1], "JHQ_KEYS[pickle1] 에서 복사")
+        self.assertEqual(roles["gpt"][0], "json-gpt-key-0002-abcdefgh")
+        self.assertEqual(generated, ["notion"])
+
     def test_generate_can_be_disabled(self):
         roles, generated, _ = collect_role_keys({}, {}, accounts=("pickle1",),
                                                 generate_missing=False)
