@@ -11,7 +11,7 @@
 - 저장소 없이 열자마자 시연되는 **로컬 데모 모드**
 - **층별 장면 엔진** — `🏢 전체 사옥 · 3F 경영전략 · 2F 기술혁신 · 1F 업무지원` 4개 뷰, 각 층 독립 배경·좌석 좌표,
   KST 18~06시 자동 야경 + ☀️낮/🌙야경 토글, 웨이포인트를 따라 걷고 책상·테이블에 가려 앉습니다
-- **6개 탭** — 오피스 맵 · 회의실 · 작업실 · 비서현황 · AI 한도 · 메모 (오른쪽 합동 비서실 채팅은 항상 유지)
+- **9개 탭** — 오피스 맵 · 조직도 · 결재함 · 보고함 · 회의실 · 작업실 · 비서현황 · AI 한도 · 메모 (오른쪽 합동 비서실 채팅은 항상 유지)
 - **AWS 비서실 서버(`/api/*`) 직접 연동** — `office_api` 모드 (5초 폴링 · 탭 숨김 시 일시정지, x-api-key)
 - 비교용 **Supabase / Firebase RTDB** 어댑터 유지
 - 외부 AI 연동용 **`openapi.json`** — AWS 서버 실경로 기준(ChatGPT Custom GPT Actions · Claude tool use)
@@ -24,13 +24,17 @@
 
 ```
 pickle-hq/
-├── index.html          # 화면 마크업 (헤더 · 6개 탭 · 사옥 장면 · 뷰 6종 · 채팅/보드 · 설정 모달)
+├── index.html          # 화면 마크업 (헤더 · 9개 탭 · 사옥 장면 · 뷰 9종 · 채팅/보드 · 설정 모달)
 ├── css/
-│   ├── styles.css      # 다크/라이트 테마, 6개 탭 뷰, 모달, 채팅/보드
-│   └── hq-scene.css    # 사옥 장면(탭·무대·배우·말풍선·가림·층 요약 카드·상세 패널)
+│   ├── styles.css      # 다크/라이트 테마, 공통 뷰, 모달, 채팅/보드
+│   ├── hq-scene.css    # 사옥 장면(탭·무대·배우·말풍선·가림·층 요약 카드·상세 패널)
+│   └── hq-p5p6.css     # P5~P6 조직도·결재함·보고함·자료실·모바일 패널·한도 상태
 ├── js/
 │   ├── db.js           # 저장소 어댑터 (LocalStorage · AWS 비서실 서버 · Supabase · Firebase)
-│   ├── hq-engine.js    # 장면 엔진 (레이아웃·카메라 fit·좌석·가림·상태머신·rAF 이동·diff·낮/야경)
+│   ├── hq-engine.js    # 장면 엔진 (레이아웃·카메라 fit·좌석·가림·상태머신·rAF 이동·diff·낮/야경·대회의실 확대)
+│   ├── org.js          # 조직도 (실제 계정 6 + 대표 / 가상 역할 18 / 연결대기 배지·자동 배정 차단)
+│   ├── ledger.js       # 결재함·보고함·자료실 (서버 /api/reports ↔ office/workspace 카탈로그 ↔ 로컬 기록)
+│   ├── quota.js        # /api/state.quotas 실측 표시 (실측·오래된 값·미수신·미지원 구분)
 │   └── app.js          # 상태·렌더링·상호작용 (회의실, 작업실, 비서현황, AI 한도, 메모)
 ├── assets/
 │   ├── layouts/        # building·3f·2f·1f.json — 좌석·웨이포인트·가림 사각형(정규화 좌표)
@@ -54,28 +58,29 @@ python3 -m http.server 8000
 파일로 직접 열면 채팅·보드는 동작하지만 사옥 장면 자리에 안내 문구가 뜹니다.
 AWS 서버·Firebase CORS 확인도 로컬 서버에서 하는 편이 안전합니다.
 
-### GitHub Pages 배포 (아직 저장소는 만들지 않았습니다)
+### GitHub Pages
 
-1. `daily-jh` 계정에 새 저장소(예: `pickle-hq`)를 만들고 이 폴더를 그대로 푸시
-2. Settings → Pages → Source: `Deploy from a branch` → `main` / `/ (root)`
-3. `https://daily-jh.github.io/pickle-hq/` 로 접속 → 연결 배지를 눌러 AWS 서버 정보 입력
-
-> 저장소 생성·푸시는 지훈 님 확인 후 진행하기로 되어 있어 이번 작업에서도 하지 않았습니다.
-> 페이지에는 `noindex` 를 걸어 두어 검색 노출을 막았습니다.
+- 저장소 `daily-jh/jh-hq` (public) · 운영 `https://daily-jh.github.io/jh-hq/`
+- 배포 소스는 현재 `main` 이며, v2 재구축은 `feat/jh-hq-v2-rebuild` 에서 검증 중입니다.
+- 운영 배포(브랜치 병합·Pages 소스 전환)는 대표 승인 대상입니다.
+- 페이지에는 `noindex` 를 걸어 두어 검색 노출을 막았습니다.
 
 ## 3. 화면 구조
 
-### 3-0. 6개 탭
+### 3-0. 9개 탭
 
 상단 탭 바(`modebar`)에서 화면을 바꿉니다. 오른쪽 **합동 비서실 채팅**은 어느 탭에서나 그대로 남아
 `@피클1` `@피클2` `@클로드` `@GPT` `@전체` 로 바로 지시할 수 있습니다(모바일에서는 화면 하단 + 떠 있는 채팅 버튼).
 
 | 탭 | 내용 |
 | --- | --- |
-| 🏙️ **오피스 맵** | 사옥·3F·2F·1F 층별 뷰 + 낮/야경, 캐릭터 착석·이동, 층 요약 카드, 활동 기록 |
+| 🏙️ **오피스 맵** | 사옥·3F·2F·1F 층별 뷰 + 낮/야경, 캐릭터 착석·이동, 층 요약 카드, 활동 기록, 대회의실 확대 |
+| 🌳 **조직도** | 실제 계정 6 + 대표, 계정별 가상 역할 18, `실제 계정`·`가상 역할`·`연결대기` 배지, 자동 배정 차단 표시 |
+| 🗳️ **결재함** | 결재 대기·검수 대기·처리 이력, 상신 → 독립 QA → 대표 승인/반려/보완, 권한 안내, 자료실 |
+| 📮 **보고함** | 일일·주간·진행·완료·장애·검수·개선 제안 분류, 검색·필터, 읽음 상태 |
 | 🗣️ **회의실** | 대회의실 포커스 사진 · 참석자 · 회의 안건(진행 중/할 일 업무) · `#strategy` 회의실 메시지 · 회의 소집/종료 |
 | 🗂️ **작업실** | 공동 업무 보드 3레인 전체 보기(넓은 칸반), 업무 추가·드래그·단계 이동 |
-| 👥 **비서현황** | 5인 상세 카드 — 현재 작업·위치·마지막 업데이트·오늘 메시지, 상태 4버튼으로 직접 변경, 업무 한 줄 저장, 프로필 편집 |
+| 👥 **비서현황** | 7인 상세 카드 — 현재 작업·위치·마지막 업데이트·오늘 메시지, 상태 4버튼으로 직접 변경, 업무 한 줄 저장, 프로필 편집 |
 | 📊 **AI 한도** | 멤버별 오늘 메시지 수(비중 막대) · 담당/진행 업무 수 · 가동 상태 요약 |
 | 📝 **메모** | 비서실 공유 메모장 — 추가/삭제, `localStorage`(`pickle-hq:memo:v1`)에 저장 |
 
@@ -214,6 +219,15 @@ https://daily-jh.github.io/pickle-hq/#api_url=https://15-165-23-228.sslip.io&api
 | `PATCH /api/agents/{id}` `{ room, status, task_summary }` | 구역·상태·업무 한 줄 변경 (바뀐 필드만) |
 | `POST /api/tasks` `{ title, assignee, status, priority }` | 업무 추가 |
 | `PATCH /api/tasks/{id}` `{ status }` | 업무 단계 이동(할 일/진행 중/완료) |
+| `GET /api/reports` · `POST /api/reports` | 결재함·보고함. 서버가 없으면 `office/workspace/index.json` 카탈로그로 폴백 (P5) |
+| `PATCH /api/reports/{id}/qa` · `POST /api/reports/{id}/decision` | 독립 QA(검수자만) · 대표 승인/반려/보완(사유 필수, 버전 409) |
+| `GET|POST /api/artifacts` · `GET /api/artifacts/{id}/download` | 자료실 원본 업로드/다운로드 (sha256 저장 키) — 업로드 UI 는 아직 비활성 |
+| `GET|POST /api/agents` · `GET /api/events` · `GET /api/events/stream` | 조직(가상 역할 assignable) · 이벤트 증분/SSE |
+| `GET /api/whoami` | 이 키의 행위자·권한(대표/에이전트) — 화면 행위자 잠금 |
+
+새 경로는 `server/jhq-upgrade-service.py` 를 서버에 붙이면 열립니다.
+절차는 [`docs/aws-server-upgrade-guide.md`](docs/aws-server-upgrade-guide.md), 복사용 프롬프트는
+[`docs/server-upgrade-prompt.md`](docs/server-upgrade-prompt.md) 에 있습니다.
 
 **변환 레이어** — 화면 값과 서버 값을 양방향으로 맞춥니다.
 
@@ -266,6 +280,20 @@ Tailscale 등 사설 주소로 접속할 때는 브라우저가 사설 DNS를 �
   `getHqState` · `postMessage` · `updateAgent` · `createTask` · `updateTask` 다섯 개면 충분합니다.
 - **Claude**: 같은 `operationId` 를 tool 이름으로, 입력 스키마는 `components.schemas` 를 그대로 사용.
 
+### 3-2. 조직도·결재함·보고함 (P5~P6)
+
+- **조직도** — `assets/org/roster.json` 의 실제 6계정 + 대표와 18개 가상 역할을 그립니다.
+  배지는 `실제 계정` / `가상 역할` / `연결대기` 세 가지이고, 상위 계정이 offline·waiting 이면
+  하위 역할에 `자동 배정 차단` 을 표시합니다(독립 계정·토큰인 것처럼 그리지 않음).
+- **결재함** — `GET /api/reports` 를 먼저 시도하고 401/404/미연결이면 `office/workspace/index.json`
+  카탈로그와 이 브라우저 기록으로 표시합니다. 출처를 카드마다 표시하고, 상신→QA→승인 흐름은
+  서버가 있으면 `POST /api/reports`·`PATCH …/qa`·`POST …/decision` 으로 실제 기록합니다.
+  승인은 대표만, QA 는 검수자만(작성자 자체 QA 차단), 반려·보완은 사유 필수.
+- **보고함** — 분류 칩·검색·읽음 상태. 일일 요약은 AI가 쓴 글이 아니라 화면 데이터 집계임을 명시합니다.
+- **자료실** — `office/workspace` 파일의 단계·해시·크기와 보안 규칙(공개 GitHub 제외, `3daily89@gmail.com` 만,
+  기관 계정 금지, 업로드 API 준비 전 버튼 비활성)을 함께 보여 줍니다.
+- 구현 기록·검증 수치: [`docs/p5-p6-implementation.md`](docs/p5-p6-implementation.md), 캡처: `docs/p5-p6/`.
+
 ## 7. 검증 결과 (2026-11-28, headless Chromium)
 
 **2차 업그레이드 — 로컬 모드 35/35 통과**
@@ -303,9 +331,9 @@ Tailscale 등 사설 주소로 접속할 때는 브라우저가 사설 DNS를 �
 
 ## 8. 다음 단계 후보
 
-1. GitHub 저장소 생성 + Pages 배포 (지훈 님 승인 후)
-2. AWS 비서실 서버에 CORS 허용 + 키 권한 분리(읽기/쓰기), 레코드 단위 테이블·감사 로그
-3. SSE(`text/event-stream`) 스트림으로 폴링 대체
+1. v2 브랜치 운영 배포(Pages 소스 전환) — 지훈 님 승인 후
+2. AWS 서버에 `server/jhq-upgrade-service.py` 적용 + 계정별 키 발급(대표/에이전트)
+3. 화면 자료실 업로드 버튼을 `/api/artifacts` 에 연결 (현재 API·문서만)
 4. 실제 비서 스케줄(아침 브리핑·체험단·항공권 감시)의 상태를 `agents[].task_summary` 로 자동 기록
 5. Claude·GPT 가 `POST /api/messages` 로 회의에 직접 참여하고, 회의 좌석 상태를 스스로 갱신
 

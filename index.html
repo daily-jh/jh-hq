@@ -11,8 +11,9 @@
 <meta property="og:description" content="3D 오피스 컨셉의 합동 AI 비서실 — 캐릭터가 자리·회의실·라운지를 오가며 실시간 상태·채팅·업무를 공유합니다">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/styles.css?v=39">
-<link rel="stylesheet" href="css/hq-scene.css?v=1">
+<link rel="stylesheet" href="css/styles.css?v=40">
+<link rel="stylesheet" href="css/hq-scene.css?v=2">
+<link rel="stylesheet" href="css/hq-p5p6.css?v=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -38,7 +39,11 @@
       </span>
     </div>
 
-    <div class="topbar__right"><button type="button" class="btn btn--sm theme-switch" id="themeSwitch" aria-label="화면 테마 전환">◐</button>
+    <div class="topbar__right">
+      <button type="button" class="btn btn--sm approval-jump" id="approvalJump" aria-label="결재함으로 이동 · 대기 0건" title="결재 대기 0건 · 누르면 결재함으로 이동">
+        <span aria-hidden="true">🗳️</span> 결재 대기 <b id="approvalJumpN">0</b>
+      </button>
+      <button type="button" class="btn btn--sm theme-switch" id="themeSwitch" aria-label="화면 테마 전환">◐</button>
       <div class="clock" aria-label="현재 시각">
         <span class="clock__time" id="clockTime">--:--</span>
         <span class="clock__date" id="clockDate">—</span>
@@ -62,6 +67,18 @@
       <span class="modebar__ico" aria-hidden="true">🏙️</span>
       <span class="modebar__tx"><b>오피스 맵</b><i>OFFICE MAP</i></span>
     </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="org">
+      <span class="modebar__ico" aria-hidden="true">🌳</span>
+      <span class="modebar__tx"><b>조직도</b><i>ORG · 18 JOBS</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="approval">
+      <span class="modebar__ico" aria-hidden="true">🗳️</span>
+      <span class="modebar__tx"><b>결재함 <span class="modebar__badge" id="approvalBadge" hidden>0</span></b><i>APPROVAL</i></span>
+    </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="reports">
+      <span class="modebar__ico" aria-hidden="true">📮</span>
+      <span class="modebar__tx"><b>보고함 <span class="modebar__badge modebar__badge--alt" id="reportBadge" hidden>0</span></b><i>REPORTS</i></span>
+    </button>
     <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="meeting">
       <span class="modebar__ico" aria-hidden="true">🗣️</span>
       <span class="modebar__tx"><b>회의실</b><i>MEETING</i></span>
@@ -83,7 +100,7 @@
       <span class="modebar__tx"><b>메모</b><i>MEMO</i></span>
     </button>
     <span class="modebar__sp"></span>
-    <span class="modebar__hint" aria-hidden="true">합동 비서실 <b>6계정·대표</b> · 실시간</span>
+    <span class="modebar__hint" aria-hidden="true">합동 비서실 <b>6계정·대표</b> · 가상역할 18 · 실시간</span>
   </nav>
 
   <!-- ───────────────────────── LAYOUT ───────────────────────── -->
@@ -150,6 +167,100 @@
           </div>
           <ul class="feed__list" id="activityList"></ul>
         </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ VIEW 1-B : 조직도 ═══════════ -->
+    <section class="stage view" id="viewOrg" data-view="org" aria-label="조직도" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>조직도 <span class="hpill">P5</span></h1>
+          <p>ORG CHART · 6 ACCOUNTS + 18 VIRTUAL JOBS</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">실제 계정</span><span class="stat__v" id="orgReal">–</span></div>
+          <div class="stat"><span class="stat__k">가상 역할</span><span class="stat__v" id="orgVirtual">–</span></div>
+          <div class="stat"><span class="stat__k">배정 가능</span><span class="stat__v" id="orgAssign">–</span></div>
+          <div class="stat"><span class="stat__k">배정 차단</span><span class="stat__v" id="orgBlocked">–</span></div>
+        </div>
+      </div>
+      <div class="org-wrap">
+        <div class="org-chart" id="orgChart" aria-live="polite">
+          <p class="org-note">조직 편제를 불러오는 중입니다…</p>
+        </div>
+        <aside class="org-detail" id="orgDetail" aria-label="조직 상세"></aside>
+      </div>
+    </section>
+
+    <!-- ═══════════ VIEW 1-C : 결재함 ═══════════ -->
+    <section class="stage view" id="viewApproval" data-view="approval" aria-label="결재함" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>결재함 <span class="hpill">P5</span></h1>
+          <p>APPROVAL · HUMAN-IN-THE-LOOP</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">결재 대기</span><span class="stat__v" id="apprPending">0</span></div>
+          <div class="stat"><span class="stat__k">검수 대기</span><span class="stat__v" id="apprQa">0</span></div>
+          <div class="stat"><span class="stat__k">처리 완료</span><span class="stat__v" id="apprDone">0</span></div>
+        </div>
+      </div>
+      <p class="ldg-src" id="apprSource"></p>
+      <div class="ldg-cols">
+        <div class="ldg-main">
+          <div class="ldg-actorbar">
+            <label class="ldg-actor"><span>행위자</span><select id="ledgerActor" aria-label="결재·검수 행위자"></select></label>
+            <p id="actorHint" class="ldg-actorbar__hint"></p>
+            <button type="button" class="btn btn--sm btn--ghost ldg-refresh" id="ledgerRefresh" title="서버 결재·보고 다시 불러오기">↻ 새로고침</button>
+          </div>
+          <div id="approvalList" class="appr-list" aria-live="polite"></div>
+
+          <details class="ldg-submit">
+            <summary>＋ 결재 상신 <i>· 서버 미연결 시 이 브라우저에만 기록됩니다</i></summary>
+            <form id="approvalForm" autocomplete="off">
+              <div class="ldg-form__row">
+                <label class="field"><span>제목 *</span><input type="text" id="apprTitle" maxlength="90" placeholder="예: 12월 온천 숙소 비교 보고" required></label>
+                <label class="field field--sm"><span>업무 ID</span><input type="text" id="apprTask" maxlength="24" placeholder="TASK-13"></label>
+              </div>
+              <div class="ldg-form__row">
+                <label class="field"><span>기안자</span><select id="apprAuthor"></select></label>
+                <label class="field"><span>검수자 (작성자와 달라야 함)</span><select id="apprReviewer"></select></label>
+                <label class="field"><span>부서</span><input type="text" id="apprDept" maxlength="30" placeholder="2F 시스템실"></label>
+              </div>
+              <label class="field"><span>첨부 (office/workspace 카탈로그)</span><select id="apprAttach"><option value="">첨부 없음</option></select></label>
+              <label class="field"><span>요지</span><input type="text" id="apprNote" maxlength="160" placeholder="한 줄 요약"></label>
+              <p class="ldg-form__note">상신하면 독립 QA 대기로 들어갑니다. QA 통과 뒤 대표만 승인·반려할 수 있고, 작성자는 자기 QA를 할 수 없습니다.</p>
+              <button class="btn btn--primary btn--sm" type="submit">상신 (로컬 기록)</button>
+            </form>
+          </details>
+        </div>
+
+        <aside class="ldg-side" aria-label="자료실">
+          <header class="ldg-side__head"><h2>자료실</h2><span>ARTIFACTS · office/workspace</span></header>
+          <div id="artifactList"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ═══════════ VIEW 1-D : 보고함 ═══════════ -->
+    <section class="stage view" id="viewReports" data-view="reports" aria-label="보고함" hidden>
+      <div class="stage__head">
+        <div class="stage__title">
+          <h1>보고함 <span class="hpill">P5</span></h1>
+          <p>REPORTS · DAILY / WEEKLY / INCIDENT</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">안 읽음</span><span class="stat__v" id="reportUnread">0</span></div>
+          <div class="stat"><span class="stat__k">전체</span><span class="stat__v" id="reportTotal">0</span></div>
+        </div>
+      </div>
+      <div class="ldg-cols">
+        <div class="ldg-main">
+          <div class="ldg-filters" id="reportFilters" role="group" aria-label="보고 분류 필터"></div>
+          <label class="ldg-search"><span>검색</span><input type="search" id="reportSearch" placeholder="제목 · 업무 ID · 작성자 · 본문" aria-label="보고 검색"></label>
+          <div id="reportList" class="rep-list" aria-live="polite"></div>
+        </div>
+        <aside class="ldg-side ldg-side--detail" id="reportDetail" aria-label="보고 본문"></aside>
       </div>
     </section>
 
@@ -451,13 +562,39 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ───────────────────────── 결재 결정 ───────────────────────── -->
+<dialog class="dlg dlg--narrow" id="decisionDialog" aria-labelledby="decisionTitle">
+  <div class="dlg__inner">
+    <header class="dlg__head">
+      <div>
+        <h2 id="decisionTitle">결재</h2>
+        <p>DECISION · REASON REQUIRED</p>
+      </div>
+      <button class="iconbtn" type="button" id="decisionCloseTop" aria-label="닫기">✕</button>
+    </header>
+    <div class="dlg__body">
+      <p class="dlg__hint" id="decisionHint"></p>
+      <label class="field"><span>사유 · 메모</span><textarea id="decisionReason" rows="4" maxlength="400"></textarea></label>
+      <p class="dlg__status err" id="decisionErr" hidden role="alert"></p>
+      <p class="note note--dim">결정은 이 브라우저에 먼저 기록되고, 서버가 연결되면 <code>/api/reports/…/decision</code> 으로 전송합니다. 파일 카탈로그 항목은 원본 파일을 바꾸지 않고 처리 기록만 남깁니다.</p>
+    </div>
+    <footer class="dlg__foot">
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="decisionCancel">취소</button>
+      <button class="btn btn--primary" type="button" id="decisionSubmit">확인</button>
+    </footer>
+  </div>
+</dialog>
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
-<script src="js/quota.js?v=1"></script>
-<script src="js/db.js?v=4"></script>
-<script src="js/app.js?v=quota1"></script>
+<script src="js/quota.js?v=2"></script>
+<script src="js/db.js?v=5"></script>
+<script src="js/org.js?v=1"></script>
+<script src="js/ledger.js?v=1"></script>
+<script src="js/app.js?v=p5p6"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
 </script>
-<script src="js/hq-engine.js?v=1"></script></body>
+<script src="js/hq-engine.js?v=2"></script></body>
 </html>

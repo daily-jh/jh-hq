@@ -383,7 +383,7 @@
       taskForm2: $('#taskForm2'), taskTitle2: $('#taskTitle2'), taskAssignee2: $('#taskAssignee2'), boardWide: $('#boardWide'),
       workTodo: $('#workTodo'), workDoing: $('#workDoing'), workDone: $('#workDone'),
       crewGrid: $('#crewGrid'), crewActive: $('#crewActive'), crewMeeting: $('#crewMeeting'), crewIdle: $('#crewIdle'),
-      quotaBody: $('#quotaBody'), qMsgTotal: $('#qMsgTotal'), qDoing: $('#qDoing'), qActive: $('#qActive'),
+      quotaBody: $('#quotaBody'), qMsgTotal: $('#qMsgTotal'), qDoing: $('#qDoing'), qActive: $('#qActive'), quotaNote: $('#quotaNote'),
       memoForm: $('#memoForm'), memoInput: $('#memoInput'), memoSender: $('#memoSender'), memoList: $('#memoList'), memoCount: $('#memoCount'),
       chatJump: $('#chatJump'), chatJumpN: $('#chatJumpN'), officeKeyToggle: $('#officeKeyToggle'),
       statOnline: $('#statOnline'), statDoing: $('#statDoing'), statApproval: $('#statApproval'), statMsg: $('#statMsg'),
@@ -397,7 +397,9 @@
       board: $('#board'),
       clockTime: $('#clockTime'), clockDate: $('#clockDate'),
       dbDialog: $('#dbDialog'), dbForm: $('#dbForm'), dbStatus: $('#dbStatus'),
-      memberDialog: $('#memberDialog'), toast: $('#toast')
+      memberDialog: $('#memberDialog'), toast: $('#toast'),
+      approvalJump: $('#approvalJump'), orgChart: $('#orgChart'), orgDetail: $('#orgDetail'),
+      approvalList: $('#approvalList'), reportList: $('#reportList')
     };
 
     HQDB.init();
@@ -430,14 +432,43 @@
         state = seedState();
         HQDB.save(state);
       }
+      bootOrgAndLedger();
       setView(ui.view);
       renderAll();
     }).catch(function () {
       state = seedState();
+      bootOrgAndLedger();
       setView(ui.view);
       renderAll();
       toast('저장소를 읽지 못해 데모 데이터로 시작했습니다');
     });
+  }
+
+  /* P5 조직도·결재함·보고함 — 앱 상태를 콜백으로 넘겨 한 방향으로만 읽게 한다 */
+  function bootOrgAndLedger() {
+    if (window.HQOrg && !bootOrgAndLedger._org) {
+      bootOrgAndLedger._org = true;
+      HQOrg.init({
+        chart: '#orgChart',
+        detail: '#orgDetail',
+        onMention: mentionTo,
+        onEdit: function (id) { openMemberDialog(id); }
+      }).then(function () { if (state) HQOrg.render(state.members); });
+    }
+    if (window.HQLedger && !bootOrgAndLedger._ledger) {
+      bootOrgAndLedger._ledger = true;
+      HQLedger.init({
+        getState: function () { return state; },
+        getMembers: function () { return (state && state.members) || []; },
+        getMember: function (id) { return findMember(id); },
+        ownerId: function () { return OWNER_ID; },
+        toast: toast,
+        onOpenFile: function (path) { window.open(encodeURI(path), '_blank', 'noopener'); }
+      }).then(function () {
+        if (state) HQLedger.render();
+        renderAll();
+      });
+    }
   }
 
   function normalize(doc) {
@@ -593,6 +624,8 @@
     renderQuota();
     renderMemo();
     renderStatus(HQDB.getStatus());
+    if (window.HQOrg) HQOrg.render(state.members);
+    if (window.HQLedger) HQLedger.render();
   }
 
   function renderStatus(st) {
@@ -808,6 +841,7 @@
       el.taskAssignee2.innerHTML = el.taskAssignee ? el.taskAssignee.innerHTML : '';
       if (findMember(ui.lastAssignee)) el.taskAssignee2.value = ui.lastAssignee;
     }
+    if (window.HQLedger && HQLedger.refreshActors) HQLedger.refreshActors(state.members, OWNER_ID);
     if (el.memoSender) {
       var keep = el.memoSender.value;
       el.memoSender.innerHTML = state.members.map(function (m) {
@@ -886,6 +920,13 @@
     renderMentionButtons();
 
     el.connBtn.addEventListener('click', openDbDialog);
+    if (el.approvalJump) {
+      el.approvalJump.addEventListener('click', function () {
+        setView('approval');
+        setTab('chat');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
     el.demoBtn.addEventListener('click', runDemo);
     el.addMemberBtn.addEventListener('click', function () { openMemberDialog(null); });
     $$('[data-meeting-btn]').forEach(function (b) {
@@ -1511,8 +1552,11 @@
 
   /* ── 탭 전환 ── */
   var VIEW_INFO = {
-    map:     { rail: true },
-    meeting: { rail: false },
+    map:      { rail: true },
+    org:      { rail: false },
+    approval: { rail: false },
+    reports:  { rail: false },
+    meeting:  { rail: false },
     work:    { rail: false },
     crew:    { rail: false },
     quota:   { rail: false },
@@ -1541,6 +1585,8 @@
         if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members);
       });
     }
+    if (name === 'org' && window.HQOrg) HQOrg.render(state.members);
+    if ((name === 'approval' || name === 'reports') && window.HQLedger) HQLedger.render();
     if (el.panel) el.panel.hidden = false;
   }
 
@@ -1739,11 +1785,10 @@
   function renderQuota() {
     if (!state || !el.quotaBody) return;
     var counts = todayMsgCounts();
-    var max = 1, totalMsg = 0, away = 0, active = 0;
+    var totalMsg = 0, away = 0, active = 0;
     state.members.forEach(function (m) {
       var c = counts[m.id] || 0;
       totalMsg += c;
-      if (c > max) max = c;
       if (m.status === 'busy' || m.status === 'online' || m.status === 'meeting') active++;
     });
     away = (state.tasks || []).filter(function (t) { return t.status === 'doing'; }).length;
@@ -1755,7 +1800,6 @@
       var s = statusOf(m), c = counts[m.id] || 0;
       var mine = (state.tasks || []).filter(function (t) { return t.assigneeId === m.id; });
       var myDoing = mine.filter(function (t) { return t.status === 'doing'; }).length;
-      var pct = c ? Math.max(6, Math.round(c / max * 100)) : 0;
       return '<div class="qrow" style="--c:' + colorOf(m) + '">' +
         '<div class="qrow__who"><span class="qrow__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
           '<span class="qrow__name"><b>' + esc(m.name) + '</b><i>' + esc(m.role || '—') + '</i></span></div>' +
@@ -1764,7 +1808,22 @@
         '<div class="qrow__state"><span class="badge badge--' + s.cls + '">' + s.icon + ' ' + s.label + '</span></div>' +
       '</div>';
     }).join('');
-    HQQuota.set(HQDB.getMode() === 'office_api' ? state.quotas : null);
+    var api = (window.HQLedger && HQLedger.apiState) ? HQLedger.apiState() : { state: 'idle', status: 0, detail: '' };
+    HQQuota.set(HQDB.getMode() === 'office_api' ? state.quotas : null, {
+      mode: HQDB.getMode(),
+      apiState: api.state,
+      detail: '서버에 연결하면 /api/state.quotas 의 계정별 잔여 토큰을 표시합니다.'
+    });
+    if (el.quotaNote) {
+      el.quotaNote.innerHTML =
+        '<b>읽는 법</b> — <span class="qlegend" data-quota-state="live">실측</span> 서버가 준 잔여 토큰 · ' +
+        '<span class="qlegend" data-quota-state="old">오래된 값</span> 10분 넘은 마지막 관측 · ' +
+        '<span class="qlegend" data-quota-state="stale">갱신 대기</span> 리셋 시각이 지남 · ' +
+        '<span class="qlegend" data-quota-state="missing">미수신</span> 응답에 없음 · ' +
+        '<span class="qlegend" data-quota-state="unsupported">미지원</span> 형식이 계약과 다름. ' +
+        '추정치를 실측처럼 섞지 않으며, API 호출 한도(RPM/TPM)와 구독 메시지 한도는 별개로 봅니다. ' +
+        '출처·관측 시각은 <code>quotas[agentId]</code>의 <code>source</code>·<code>observed_at</code> 값입니다.';
+    }
   }
 
   /* ── 메모 (localStorage) ── */

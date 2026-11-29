@@ -994,6 +994,21 @@
       return adapter.base || '';
     },
 
+    /**
+     * 현재 연결된 AWS 서버로 임의 경로를 호출한다(결재함·보고함·자료실용).
+     * 서버가 아닌 모드에서는 status 0 · code 'no_server' 로 거절해, 화면이 '서버 미연결'을
+     * 거짓 성공 없이 표시할 수 있게 한다.
+     */
+    officeRequest: function (method, path, body) {
+      if (!adapter || adapter.mode !== 'office_api' || typeof adapter._request !== 'function') {
+        var err = new Error('서버 미연결 · ' + (adapter ? adapter.mode : 'local') + ' 모드');
+        err.status = 0;
+        err.code = 'no_server';
+        return Promise.reject(err);
+      }
+      return adapter._request(method, path, body);
+    },
+
     onStatus: function (fn) { statusSubs.push(fn); fn(clone(status)); return function () {}; },
     onChange: function (fn) { dataSubs.push(fn); return function () {}; },
 

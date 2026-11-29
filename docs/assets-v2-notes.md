@@ -86,7 +86,7 @@ SHA-256 `5dfa13a2de611a118cbaeabaeff81f23a68c3f4749974fb25f51bd466ef3ead6`, 273 
 | walk | `walk-side-01` | s1 c2 | approved | 걷기 측면 |
 | walk | `walk-back-01` | s1 c3 | approved | 걷기 뒷면 |
 | working | `present-01` | s3 c8 | approved | 발표 보드 앞 |
-| working | `desk-01` | s3 c2 | **draft** | 책상 앞 착석 — 스프라이트 하단이 책상 절단선 |
+| working | `desk-01` | s3 c2 | approved | 책상 앞 착석 — P3에서 배경 책상 앞 모서리에 겹쳐 쓰는 방식으로 검수 후 승격 |
 | rest | `sofa-01` | s1 c4 | approved | 소파 착석 |
 | rest | `sofa-mug-01` | s1 c5 | approved | 소파 + 머그 |
 | rest | `sofa-stretch-01` | s1 c7 | approved | 소파에서 기지개 |
@@ -98,6 +98,7 @@ SHA-256 `5dfa13a2de611a118cbaeabaeff81f23a68c3f4749974fb25f51bd466ef3ead6`, 273 
   (예: jihun 1.32배, pickle1 1.21배 업스케일 — 2배 확대 검수에서 윤곽 유지 확인)
 - 좌표 규약: `pivotX=0.5`, `pivotY=1.0` = **정규화 하단 중앙**. 서기는 발바닥, 소파는 소파
   다리, `desk-01`은 책상 절단선이 기준점이다. `trimBox`는 원본 시트 픽셀 좌표.
+- 현재 `assets/office/asset-manifest.json` 캐릭터 91항목 전부 `approved` (2026-11-29 P3 검수 후 `desk-01` 승격).
 - 포맷: 런타임 WebP(q90) 91컷 1.1MB. PNG 마스터는 저장소 밖(`work/jh-hq-assets-v2/_out/masters`)에 보관.
 
 ### 2.4 제외한 컷과 이유 (정직 기록)

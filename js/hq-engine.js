@@ -18,6 +18,9 @@
   var WALK_SPEED = 0.185;      // 화면 높이 / 초 (방 하나를 6~8초에 횡단)
   var STAND_MS = 380;
   var SIT_MS = 420;
+  function prefersReduced() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
   var MOBILE_MQ = '(max-width: 760px)';
 
   var S = {
@@ -30,7 +33,10 @@
     members: [],
     debug: false,
     lastMoodHour: -1,
-    placeDirect: false
+    placeDirect: false,
+    meetFocusUser: null,     // null = 자동(회의 인원 3명 이상), true/false = 사용자가 고정
+    meetFocus: false,
+    stripSig: ''
   };
   var D = {};
   var A = new Map();          // memberId → actor runtime
@@ -50,6 +56,13 @@
     return n;
   }
   function pct(v) { return (v * 100).toFixed(3) + '%'; }
+  /** 좌석이 촘촘한 곳(대회의실)에서는 이름을 줄여 이름표 폭을 줄인다 */
+  var SHORT_NAME = { jihun: '지훈', gpt: 'GPT', pickle1: '피클1', pickle2: '피클2', claude: '클로드', notion: '노션', gemini: '제미니' };
+  function shortName(m) {
+    var id = m && m.id ? String(m.id) : '';
+    if (SHORT_NAME[id]) return SHORT_NAME[id];
+    return String(m && m.name || id || '').replace(/\s+/g, '').slice(0, 3);
+  }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function esc(s) {
@@ -121,6 +134,16 @@
       b.textContent = p[1];
       b.addEventListener('click', function () { setMood(p[0]); });
     });
+    D.meetBtn = el('button', 'hq-meetfocus', D.tools);
+    D.meetBtn.type = 'button';
+    D.meetBtn.setAttribute('aria-pressed', 'false');
+    D.meetBtn.title = '대회의실 확대 — 7명 태그가 겹치지 않게 방을 확대합니다';
+    D.meetBtn.textContent = '🔍 대회의실';
+    D.meetBtn.hidden = true;
+    D.meetBtn.addEventListener('click', function () {
+      S.meetFocusUser = !S.meetFocus;
+      updateMeetingFocus();
+    });
     D.clock = el('span', 'hq-tools__clock', D.tools);
 
     D.stage = el('div', 'hq-stage', D.root);
@@ -137,12 +160,27 @@
     D.actors = el('div', 'hq-actors', D.frame);
     D.actors.id = 'hqActors';
     D.fg = el('div', 'hq-fg-layer', D.frame);
+    /* 테이블 앞쪽(근경) 좌석은 가림 레이어 위에 그린다 — 회의실 앞자리 인물이 테이블에 가려지지 않게 */
+    D.actorsFront = el('div', 'hq-actors hq-actors--front', D.frame);
+
+    D.strip = el('div', 'hq-strip', D.root);
+    D.strip.setAttribute('role', 'list');
+    D.strip.setAttribute('aria-label', '직원 바로가기 — 누르면 상세가 열립니다');
 
     D.detail = el('section', 'hq-detail', D.root);
     D.detail.hidden = true;
 
     D.debug = el('div', 'hq-debug', D.frame);
     D.debug.hidden = true;
+
+    D.live = el('p', 'hq-live', D.root);
+    D.live.setAttribute('aria-live', 'polite');
+    D.live.setAttribute('aria-atomic', 'true');
+  }
+
+  /** 화면 낭독기용 상태 한 줄 (색상만으로 상태를 구분하지 않게 한다) */
+  function announce(text) {
+    if (D.live) D.live.textContent = text;
   }
 
   function applyLayout(floorId) {
@@ -174,7 +212,9 @@
     D.overlay.textContent = '';
     labelNodes = [];
     if (floorId === 'building') buildBuildingCards(L);
+    D.meetBtn.hidden = floorId !== '3f';
     fit();
+    updateMeetingFocus();
   }
 
   function buildBuildingCards(L) {
@@ -214,6 +254,7 @@
       e.night.style.cssText = s + 'background-image:url("' + L.backgrounds.night + '")';
     });
     if (S.debug) drawDebug();
+    updateMeetingFocus();
   }
 
   function drawDebug() {
@@ -230,6 +271,84 @@
     ((L.waypoints && L.waypoints.nodes) || []).forEach(function (n) {
       var dot = el('div', 'hq-debug__wp', D.debug);
       dot.style.left = pct(n.x); dot.style.top = pct(n.y);
+    });
+  }
+
+  /* ─────────────────── 대회의실 확대 · 모바일 스트립 ─────────────────── */
+  function meetingCount() {
+    return (S.members || []).filter(function (m) { return m.status === 'meeting'; }).length;
+  }
+
+  /**
+   * 3F 대회의실은 방이 화면에서 작아 7명 이름표가 겹친다.
+   * 회의 인원이 3명 이상이면 자동으로, 또는 사용자가 버튼으로 방을 확대한다.
+   * 확대는 프레임 자체를 transform 으로 키우고(좌표계는 % 그대로), 방 중심을 화면 중앙에 둔다.
+   */
+  function updateMeetingFocus() {
+    if (!D.frame || !D.stage) return;
+    var on = false;
+    if (S.floor === '3f') {
+      on = S.meetFocusUser === null ? meetingCount() >= 3 : !!S.meetFocusUser;
+    }
+    var was = S.meetFocus;
+    S.meetFocus = on;
+    if (D.root) D.root.classList.toggle('is-meetfocus', on);
+    if (D.meetBtn) {
+      D.meetBtn.hidden = S.floor !== '3f';
+      D.meetBtn.setAttribute('aria-pressed', String(on));
+      D.meetBtn.classList.toggle('is-on', on);
+      D.meetBtn.textContent = on ? '🔍 원래 보기' : '🔍 대회의실';
+    }
+    if (was !== on && S.floor === '3f') {
+      announce('대회의실 확대 ' + (on ? '켜짐 · ' + meetingCount() + '명' : '꺼짐'));
+    }
+    if (!on) {
+      D.frame.style.transform = '';
+      D.frame.style.transformOrigin = '';
+      return;
+    }
+    var L = S.layouts['3f'];
+    if (!L) return;
+    var seats = (L.seats || []).filter(function (s) { return s.kind === 'meeting'; });
+    if (!seats.length) return;
+    var cx = 0, cy = 0;
+    seats.forEach(function (s) { cx += s.anchorX; cy += s.anchorY; });
+    cx /= seats.length; cy /= seats.length;
+    var fw = parseFloat(D.frame.style.width) || D.frame.clientWidth || 0;
+    var fh = parseFloat(D.frame.style.height) || D.frame.clientHeight || 0;
+    var sw = D.stage.clientWidth, sh = D.stage.clientHeight;
+    if (!fw || !fh || !sw || !sh) return;
+    var scale = isMobile() ? 2.35 : 1.95;
+    var left = (sw - fw) / 2, top = (sh - fh) / 2;
+    var px = left + cx * fw, py = top + cy * fh;
+    var tx = sw / 2 - px, ty = sh / 2 - py;
+    D.frame.style.transformOrigin = (cx * 100).toFixed(2) + '% ' + (cy * 100).toFixed(2) + '%';
+    D.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + scale + ')';
+  }
+
+  var STRIP_ICON = {
+    online: '🟢', busy: '💻', approval: '⁉️', meeting: '🗣️',
+    idle: '☕', waiting: '🌙', away: '🚶', offline: '⏸️'
+  };
+  /** 모바일: 16px 캐릭터 위에 이름표를 겹치지 않고, 무대 아래 44px 버튼 목록으로 보여 준다. */
+  function updateStrip() {
+    if (!D.strip) return;
+    var sig = (S.members || []).map(function (m) { return m.id + ':' + m.name + ':' + m.status; }).join('|');
+    if (sig !== S.stripSig) {
+      S.stripSig = sig;
+      D.strip.innerHTML = (S.members || []).map(function (m) {
+        var img = AGENTS[m.id]
+          ? '<img class="hq-strip__img" src="assets/avatars/' + m.id + '.png?v=2" alt="" aria-hidden="true" decoding="async">'
+          : '<span class="hq-strip__ini" aria-hidden="true">' + esc(String(m.name || m.id).slice(0, 1)) + '</span>';
+        return '<button type="button" class="hq-strip__item" data-actor="' + esc(m.id) + '" aria-label="' + esc((m.name || m.id) + ' · ' + (STATUS_LABEL[m.status] || '') + ' · 상세 열기') + '">' +
+          img + '<b>' + esc(m.name || m.id) + '</b><i aria-hidden="true">' + (STRIP_ICON[m.status] || '') + '</i></button>';
+      }).join('');
+      Array.prototype.forEach.call(D.strip.querySelectorAll('[data-actor]'), function (b) {
+        b.addEventListener('click', function () { select(b.dataset.actor); });
+      });
+    }
+    Array.prototype.forEach.call(D.strip.querySelectorAll('[data-actor]'), function (b) {
+      b.classList.toggle('is-selected', b.dataset.actor === S.selected);
     });
   }
 
@@ -421,6 +540,13 @@
     return a;
   }
 
+  /** 가림 레이어 앞/뒤로 액터를 옮긴다(DOM 노드는 그대로라 애니메이션이 끊기지 않는다). */
+  function slideLayer(a, front) {
+    if (!a || !D.actorsFront) return;
+    var want = front ? D.actorsFront : D.actors;
+    if (a.node.parentNode !== want) want.appendChild(a.node);
+  }
+
   function setPose(a, pose) {
     if (a.curPose === pose) return;
     a.curPose = pose;
@@ -567,6 +693,14 @@
         a.cur = { floor: a.target.floor, seatId: st.id, state: job.state };
         a.seated = true;
         a.node.dataset.state = job.state;
+        /* 착석 즉시 좌석별 이름표 위치를 적용한다(폴링을 기다리지 않는다) */
+        if (st.height) a.node.style.setProperty('--h', st.height);
+        a.node.style.setProperty('--ldx', (st.tagDx || 0) + '%');
+        a.node.style.setProperty('--ldy', String(st.tagDy || 0));
+        a.node.dataset.seatKind = st.kind || '';
+        a.node.dataset.seat = a.cur.floor + ':' + st.id;
+        slideLayer(a, st.front);
+        a.tag.textContent = st.kind === 'meeting' ? shortName(a.member) : ((a.member && a.member.name) || a.id);
         a.node.classList.toggle('is-away', a.cur.floor !== S.floor && S.floor !== 'building');
         q.shift();
         if (!q.length) renderDetail();
@@ -613,6 +747,10 @@
       present[m.id] = true;
 
       if (building) {
+        a.node.style.setProperty('--ldx', '0%');
+        a.node.style.setProperty('--ldy', '0');
+        a.node.dataset.seatKind = '';
+        slideLayer(a, false);
         var spot = buildingSpot(m, d, poolUsed);
         a.node.classList.remove('is-away', 'is-walking');
         a.node.classList.add('is-glide');
@@ -658,13 +796,20 @@
         var hh = seatNow ? seatNow.height
           : (a.target && a.target.seatId ? (seatOf(a.target.floor, a.target.seatId) || {}).height : 0.14);
         if (hh) a.node.style.setProperty('--h', hh);
+        /* 좌석별 이름표 오프셋 — 대회의실처럼 좌석이 촘촘한 곳에서 겹침을 줄인다 */
+        a.node.style.setProperty('--ldx', ((seatNow && seatNow.tagDx) || 0) + '%');
+        a.node.style.setProperty('--ldy', String((seatNow && seatNow.tagDy) || 0));
+        a.node.dataset.seatKind = seatNow ? (seatNow.kind || '') : '';
+        a.node.dataset.seat = (a.cur.floor || '') + ':' + (a.cur.seatId || '');
+        slideLayer(a, !!(seatNow && seatNow.front));
         a.node.dataset.state = a.cur.state;
       }
 
       var label = STATUS_LABEL[m.status] || '—';
       var icon = STATUS_ICON[m.status] || '';
       a.node.dataset.status = m.status || 'offline';
-      a.tag.textContent = m.name || m.id;
+      var seatKindNow = a.cur.seatId ? (seatOf(a.cur.floor, a.cur.seatId) || {}).kind : '';
+      a.tag.textContent = seatKindNow === 'meeting' ? shortName(m) : (m.name || m.id);
       a.role.textContent = String(m.role || '').split('·')[0].trim();
       a.node.setAttribute('aria-label', (m.name || m.id) + ' · ' + label +
         (m.task ? ' · ' + m.task : '') + ' — 선택');
@@ -686,6 +831,8 @@
     });
 
     if (building) updateBuildingCards(alloc);
+    updateStrip();
+    updateMeetingFocus();
     S.placeDirect = false;
     renderDetail();
     if (opts.onSynced) { try { opts.onSynced(); } catch (e) {} }
@@ -737,7 +884,8 @@
   /* ─────────────────────── 상세 패널 ─────────────────────── */
   function renderDetail() {
     var m = S.members.filter(function (x) { return x.id === S.selected; })[0];
-    if (!m) { D.detail.hidden = true; return; }
+    if (!m) { D.detail.hidden = true; document.documentElement.classList.remove('hq-sheet-open'); return; }
+    document.documentElement.classList.add('hq-sheet-open');
     var a = A.get(m.id);
     var seat = a && a.cur.seatId && S.floor !== 'building' ? seatOf(a.cur.floor, a.cur.seatId) : null;
     var where = seat ? seat.label
@@ -764,6 +912,7 @@
       if (opts.onMention) opts.onMention(m.id);
     });
     D.detail.querySelector('[data-act="close"]').addEventListener('click', function () { select(null); });
+    document.documentElement.classList.toggle('hq-sheet-open', !D.detail.hidden);
   }
 
   /* ─────────────────────── 공개 API ─────────────────────── */
@@ -778,6 +927,8 @@
     if (S.members.length) syncActors();
     try { localStorage.setItem('hq-floor', id); } catch (e) {}
     if (S.debug) drawDebug();
+    var L = S.layouts[id];
+    announce((L ? L.title : id) + ' 보기');
     if (opts.onFloor) opts.onFloor(id);
   }
 
@@ -809,7 +960,19 @@
     S.selected = id || null;
     A.forEach(function (a) { a.node.classList.toggle('is-selected', a.id === S.selected); });
     syncActors();
+    var m = (S.members || []).filter(function (x) { return x.id === S.selected; })[0];
+    if (m) {
+      var seat = A.get(m.id) && A.get(m.id).cur.seatId ? seatOf(A.get(m.id).cur.floor, A.get(m.id).cur.seatId) : null;
+      announce((m.name || m.id) + ' 선택 · ' + (STATUS_LABEL[m.status] || '') + (seat ? ' · ' + seat.label : '') + (m.task ? ' · ' + m.task : ''));
+    } else {
+      announce('선택 해제');
+    }
     if (opts.onSelect) opts.onSelect(S.selected);
+    if (m && isMobile() && D.detail) {
+      setTimeout(function () {
+        try { D.detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      }, 40);
+    }
   }
 
   function sync(members) {
@@ -844,6 +1007,12 @@
     } catch (e) {}
     S.debug = /[?&]debug=1/.test(location.search);
     S.placeDirect = true;
+    if (prefersReduced()) {
+      /* 이동 전환을 짧게 — 위치 변경 자체는 유지하고 시간만 줄인다 */
+      WALK_SPEED *= 3.4;
+      SIT_MS = 90;
+      STAND_MS = 60;
+    }
 
     var loads = FLOORS.map(function (f) {
       return fetch('assets/layouts/' + f + '.json', { cache: 'no-cache' })
@@ -910,7 +1079,14 @@
     event: event,
     getFloor: function () { return S.floor; },
     getMood: function () { return S.effectiveMood; },
+    setMeetFocus: function (v) { S.meetFocusUser = v; updateMeetingFocus(); },
+    getMeetFocus: function () { return S.meetFocus; },
     seatsOf: function (floorId) { return (S.layouts[floorId] || {}).seats || []; },
+    _debug: function () {
+      var out = { floor: S.floor, alloc: allocate(S.members), actors: [] };
+      A.forEach(function (a) { out.actors.push({ id: a.id, cur: a.cur, target: a.target, queue: a.queue.map(function (q) { return q.type; }) }); });
+      return out;
+    },
     ready: function () { return S.ready; }
   };
 })();

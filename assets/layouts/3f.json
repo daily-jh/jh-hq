@@ -1,646 +1,670 @@
 {
- "id": "3f",
- "label": "3F 경영전략",
- "title": "3F 경영전략본부",
- "tabIcon": "",
- "imageSize": {
-  "w": 1752,
-  "h": 898
- },
- "backgrounds": {
-  "day": "assets/office/backgrounds/3f/day.webp",
-  "night": "assets/office/backgrounds/3f/night.webp"
- },
- "zones": [
-  {
-   "id": "ceo",
-   "label": "대표실",
-   "x": 0.195,
-   "y": 0.423
+  "id": "3f",
+  "label": "3F 경영전략",
+  "title": "3F 경영전략본부",
+  "tabIcon": "",
+  "imageSize": {
+    "w": 1752,
+    "h": 898
   },
-  {
-   "id": "ops",
-   "label": "운영총괄실",
-   "x": 0.405,
-   "y": 0.417
+  "backgrounds": {
+    "day": "assets/office/backgrounds/3f/day.webp",
+    "night": "assets/office/backgrounds/3f/night.webp"
   },
-  {
-   "id": "meeting",
-   "label": "대회의실",
-   "x": 0.848,
-   "y": 0.413
-  },
-  {
-   "id": "collab",
-   "label": "경영 협업석",
-   "x": 0.46,
-   "y": 0.73
-  },
-  {
-   "id": "lounge",
-   "label": "라운지",
-   "x": 0.822,
-   "y": 0.74
-  }
- ],
- "seats": [
-  {
-   "id": "3f.ceo",
-   "zone": "ceo",
-   "kind": "desk",
-   "groundX": 0.201,
-   "groundY": 0.5225,
-   "anchorX": 0.201,
-   "anchorY": 0.5225,
-   "height": 0.158,
-   "facing": "front",
-   "label": "대표실 · 대표 데스크",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "owner": "jihun",
-   "walkNode": "ceoSeat"
-  },
-  {
-   "id": "3f.ops",
-   "zone": "ops",
-   "kind": "desk",
-   "groundX": 0.408,
-   "groundY": 0.532,
-   "anchorX": 0.408,
-   "anchorY": 0.532,
-   "height": 0.15,
-   "facing": "front",
-   "label": "운영총괄실 · 데스크",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "owner": "gpt",
-   "walkNode": "midSeat"
-  },
-  {
-   "id": "3f.collab.1",
-   "zone": "collab",
-   "kind": "desk",
-   "groundX": 0.345,
-   "groundY": 0.858,
-   "anchorX": 0.345,
-   "anchorY": 0.858,
-   "height": 0.132,
-   "facing": "front",
-   "label": "경영 협업석 A",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "walkNode": "collabA"
-  },
-  {
-   "id": "3f.collab.2",
-   "zone": "collab",
-   "kind": "desk",
-   "groundX": 0.47,
-   "groundY": 0.864,
-   "anchorX": 0.47,
-   "anchorY": 0.864,
-   "height": 0.132,
-   "facing": "front",
-   "label": "경영 협업석 B",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "walkNode": "collabB"
-  },
-  {
-   "id": "3f.collab.3",
-   "zone": "collab",
-   "kind": "desk",
-   "groundX": 0.575,
-   "groundY": 0.86,
-   "anchorX": 0.575,
-   "anchorY": 0.86,
-   "height": 0.132,
-   "facing": "front",
-   "label": "경영 협업석 C",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "walkNode": "collabB"
-  },
-  {
-   "id": "3f.collab.4",
-   "zone": "collab",
-   "kind": "desk",
-   "groundX": 0.72,
-   "groundY": 0.86,
-   "anchorX": 0.72,
-   "anchorY": 0.86,
-   "height": 0.132,
-   "facing": "front",
-   "label": "경영 협업석 D",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "walkNode": "collabB"
-  },
-  {
-   "id": "3f.meet.1",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.798,
-   "groundY": 0.446,
-   "anchorX": 0.798,
-   "anchorY": 0.446,
-   "height": 0.072,
-   "facing": "front",
-   "label": "대회의실 1번석",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "occluder": {
-    "x": 0.78,
-    "y": 0.398,
-    "w": 0.142,
-    "h": 0.166
-   },
-   "deskClipBottom": 0.26,
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.meet.2",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.836,
-   "groundY": 0.447,
-   "anchorX": 0.836,
-   "anchorY": 0.447,
-   "height": 0.072,
-   "facing": "front",
-   "label": "대회의실 2번석",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "occluder": {
-    "x": 0.78,
-    "y": 0.398,
-    "w": 0.142,
-    "h": 0.166
-   },
-   "deskClipBottom": 0.26,
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.meet.3",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.874,
-   "groundY": 0.448,
-   "anchorX": 0.874,
-   "anchorY": 0.448,
-   "height": 0.072,
-   "facing": "front",
-   "label": "대회의실 3번석",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "occluder": {
-    "x": 0.78,
-    "y": 0.398,
-    "w": 0.142,
-    "h": 0.166
-   },
-   "deskClipBottom": 0.26,
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.meet.4",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.815,
-   "groundY": 0.588,
-   "anchorX": 0.815,
-   "anchorY": 0.588,
-   "height": 0.08,
-   "facing": "front",
-   "label": "대회의실 4번석",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.meet.5",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.88,
-   "groundY": 0.59,
-   "anchorX": 0.88,
-   "anchorY": 0.59,
-   "height": 0.08,
-   "facing": "front",
-   "label": "대회의실 5번석",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.meet.6",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.942,
-   "groundY": 0.482,
-   "anchorX": 0.942,
-   "anchorY": 0.482,
-   "height": 0.076,
-   "facing": "front",
-   "label": "대회의실 6번석(우측 끝)",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.meet.7",
-   "zone": "meeting",
-   "kind": "meeting",
-   "groundX": 0.79,
-   "groundY": 0.508,
-   "anchorX": 0.79,
-   "anchorY": 0.508,
-   "height": 0.076,
-   "facing": "front",
-   "label": "대회의실 7번석(좌측 끝)",
-   "poses": {
-    "working": "idle/stand-front-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "idle/stand-front-01",
-    "rest": "rest/stretch-01"
-   },
-   "walkNode": "meetSeat"
-  },
-  {
-   "id": "3f.rest.1",
-   "zone": "lounge",
-   "kind": "rest",
-   "groundX": 0.776,
-   "groundY": 0.808,
-   "anchorX": 0.776,
-   "anchorY": 0.808,
-   "height": 0.115,
-   "facing": "front",
-   "label": "라운지 휴식석 1",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "occluder": {
-    "x": 0.744,
-    "y": 0.794,
-    "w": 0.064,
-    "h": 0.04
-   },
-   "deskClipBottom": 0.24,
-   "walkNode": "lounge"
-  },
-  {
-   "id": "3f.rest.2",
-   "zone": "lounge",
-   "kind": "rest",
-   "groundX": 0.856,
-   "groundY": 0.795,
-   "anchorX": 0.856,
-   "anchorY": 0.795,
-   "height": 0.115,
-   "facing": "front",
-   "label": "라운지 휴식석 2",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "occluder": {
-    "x": 0.824,
-    "y": 0.781,
-    "w": 0.064,
-    "h": 0.04
-   },
-   "deskClipBottom": 0.24,
-   "walkNode": "lounge"
-  },
-  {
-   "id": "3f.rest.3",
-   "zone": "lounge",
-   "kind": "rest",
-   "groundX": 0.793,
-   "groundY": 0.888,
-   "anchorX": 0.793,
-   "anchorY": 0.888,
-   "height": 0.115,
-   "facing": "front",
-   "label": "라운지 휴식석 3",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "occluder": {
-    "x": 0.761,
-    "y": 0.874,
-    "w": 0.064,
-    "h": 0.04
-   },
-   "deskClipBottom": 0.24,
-   "walkNode": "lounge"
-  },
-  {
-   "id": "3f.rest.4",
-   "zone": "lounge",
-   "kind": "rest",
-   "groundX": 0.879,
-   "groundY": 0.888,
-   "anchorX": 0.879,
-   "anchorY": 0.888,
-   "height": 0.115,
-   "facing": "front",
-   "label": "라운지 휴식석 4",
-   "poses": {
-    "working": "working/desk-01",
-    "idle": "idle/stand-front-01",
-    "meeting": "rest/sofa-mug-01",
-    "rest": "rest/sofa-mug-01"
-   },
-   "occluder": {
-    "x": 0.847,
-    "y": 0.874,
-    "w": 0.064,
-    "h": 0.04
-   },
-   "deskClipBottom": 0.24,
-   "walkNode": "lounge"
-  }
- ],
- "waypoints": {
-  "nodes": [
-   {
-    "id": "door",
-    "x": 0.19,
-    "y": 0.656
-   },
-   {
-    "id": "hall",
-    "x": 0.244,
-    "y": 0.604
-   },
-   {
-    "id": "ceoFront",
-    "x": 0.23,
-    "y": 0.57
-   },
-   {
-    "id": "ceoRight",
-    "x": 0.292,
-    "y": 0.538
-   },
-   {
-    "id": "ceoSeat",
-    "x": 0.24,
-    "y": 0.47
-   },
-   {
-    "id": "midFront",
-    "x": 0.4,
-    "y": 0.588
-   },
-   {
-    "id": "midSeat",
-    "x": 0.432,
-    "y": 0.53
-   },
-   {
-    "id": "ctrFront",
-    "x": 0.56,
-    "y": 0.59
-   },
-   {
-    "id": "ctrSeat",
-    "x": 0.59,
-    "y": 0.53
-   },
-   {
-    "id": "meetDoor",
-    "x": 0.735,
-    "y": 0.59
-   },
-   {
-    "id": "meetNear",
-    "x": 0.845,
-    "y": 0.585
-   },
-   {
-    "id": "meetSeat",
-    "x": 0.845,
-    "y": 0.46
-   },
-   {
-    "id": "lowerMid",
-    "x": 0.42,
-    "y": 0.705
-   },
-   {
-    "id": "lowerEast",
-    "x": 0.7,
-    "y": 0.705
-   },
-   {
-    "id": "collabA",
-    "x": 0.352,
-    "y": 0.788
-   },
-   {
-    "id": "collabB",
-    "x": 0.56,
-    "y": 0.79
-   },
-   {
-    "id": "collabC",
-    "x": 0.665,
-    "y": 0.79
-   },
-   {
-    "id": "lounge",
-    "x": 0.82,
-    "y": 0.815
-   }
+  "zones": [
+    {
+      "id": "ceo",
+      "label": "대표실",
+      "x": 0.195,
+      "y": 0.423
+    },
+    {
+      "id": "ops",
+      "label": "운영총괄실",
+      "x": 0.405,
+      "y": 0.417
+    },
+    {
+      "id": "meeting",
+      "label": "대회의실",
+      "x": 0.848,
+      "y": 0.413
+    },
+    {
+      "id": "collab",
+      "label": "경영 협업석",
+      "x": 0.46,
+      "y": 0.73
+    },
+    {
+      "id": "lounge",
+      "label": "라운지",
+      "x": 0.822,
+      "y": 0.74
+    }
   ],
-  "edges": [
-   [
-    "door",
-    "hall"
-   ],
-   [
-    "hall",
-    "ceoFront"
-   ],
-   [
-    "ceoFront",
-    "ceoRight"
-   ],
-   [
-    "ceoRight",
-    "ceoSeat"
-   ],
-   [
-    "hall",
-    "midFront"
-   ],
-   [
-    "midFront",
-    "midSeat"
-   ],
-   [
-    "midFront",
-    "ctrFront"
-   ],
-   [
-    "ctrFront",
-    "ctrSeat"
-   ],
-   [
-    "ctrFront",
-    "meetDoor"
-   ],
-   [
-    "meetDoor",
-    "meetNear"
-   ],
-   [
-    "meetNear",
-    "meetSeat"
-   ],
-   [
-    "door",
-    "lowerMid"
-   ],
-   [
-    "lowerMid",
-    "collabA"
-   ],
-   [
-    "lowerMid",
-    "collabB"
-   ],
-   [
-    "lowerMid",
-    "lowerEast"
-   ],
-   [
-    "lowerEast",
-    "collabC"
-   ],
-   [
-    "lowerEast",
-    "lounge"
-   ],
-   [
-    "collabB",
-    "collabC"
-   ]
+  "seats": [
+    {
+      "id": "3f.ceo",
+      "zone": "ceo",
+      "kind": "desk",
+      "groundX": 0.201,
+      "groundY": 0.5225,
+      "anchorX": 0.201,
+      "anchorY": 0.5225,
+      "height": 0.158,
+      "facing": "front",
+      "label": "대표실 · 대표 데스크",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "owner": "jihun",
+      "walkNode": "ceoSeat"
+    },
+    {
+      "id": "3f.ops",
+      "zone": "ops",
+      "kind": "desk",
+      "groundX": 0.408,
+      "groundY": 0.532,
+      "anchorX": 0.408,
+      "anchorY": 0.532,
+      "height": 0.15,
+      "facing": "front",
+      "label": "운영총괄실 · 데스크",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "owner": "gpt",
+      "walkNode": "midSeat"
+    },
+    {
+      "id": "3f.collab.1",
+      "zone": "collab",
+      "kind": "desk",
+      "groundX": 0.345,
+      "groundY": 0.858,
+      "anchorX": 0.345,
+      "anchorY": 0.858,
+      "height": 0.132,
+      "facing": "front",
+      "label": "경영 협업석 A",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "walkNode": "collabA"
+    },
+    {
+      "id": "3f.collab.2",
+      "zone": "collab",
+      "kind": "desk",
+      "groundX": 0.47,
+      "groundY": 0.864,
+      "anchorX": 0.47,
+      "anchorY": 0.864,
+      "height": 0.132,
+      "facing": "front",
+      "label": "경영 협업석 B",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "walkNode": "collabB"
+    },
+    {
+      "id": "3f.collab.3",
+      "zone": "collab",
+      "kind": "desk",
+      "groundX": 0.575,
+      "groundY": 0.86,
+      "anchorX": 0.575,
+      "anchorY": 0.86,
+      "height": 0.132,
+      "facing": "front",
+      "label": "경영 협업석 C",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "walkNode": "collabB"
+    },
+    {
+      "id": "3f.collab.4",
+      "zone": "collab",
+      "kind": "desk",
+      "groundX": 0.72,
+      "groundY": 0.86,
+      "anchorX": 0.72,
+      "anchorY": 0.86,
+      "height": 0.132,
+      "facing": "front",
+      "label": "경영 협업석 D",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "walkNode": "collabB"
+    },
+    {
+      "id": "3f.meet.1",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.798,
+      "groundY": 0.446,
+      "anchorX": 0.798,
+      "anchorY": 0.446,
+      "height": 0.105,
+      "facing": "front",
+      "label": "대회의실 1번석",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "occluder": {
+        "x": 0.78,
+        "y": 0.398,
+        "w": 0.142,
+        "h": 0.166
+      },
+      "deskClipBottom": 0.26,
+      "walkNode": "meetSeat",
+      "tagDx": -0.2,
+      "tagDy": 0.004
+    },
+    {
+      "id": "3f.meet.2",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.836,
+      "groundY": 0.447,
+      "anchorX": 0.836,
+      "anchorY": 0.447,
+      "height": 0.105,
+      "facing": "front",
+      "label": "대회의실 2번석",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "occluder": {
+        "x": 0.78,
+        "y": 0.398,
+        "w": 0.142,
+        "h": 0.166
+      },
+      "deskClipBottom": 0.26,
+      "walkNode": "meetSeat",
+      "tagDx": 0.0,
+      "tagDy": 0.024
+    },
+    {
+      "id": "3f.meet.3",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.874,
+      "groundY": 0.448,
+      "anchorX": 0.874,
+      "anchorY": 0.448,
+      "height": 0.105,
+      "facing": "front",
+      "label": "대회의실 3번석",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "occluder": {
+        "x": 0.78,
+        "y": 0.398,
+        "w": 0.142,
+        "h": 0.166
+      },
+      "deskClipBottom": 0.26,
+      "walkNode": "meetSeat",
+      "tagDx": 0.5,
+      "tagDy": 0.044
+    },
+    {
+      "id": "3f.meet.4",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.815,
+      "groundY": 0.622,
+      "anchorX": 0.815,
+      "anchorY": 0.622,
+      "height": 0.115,
+      "facing": "front",
+      "label": "대회의실 4번석",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "walkNode": "meetSeat",
+      "tagDx": -0.5,
+      "tagDy": 0.004,
+      "front": true
+    },
+    {
+      "id": "3f.meet.5",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.88,
+      "groundY": 0.624,
+      "anchorX": 0.88,
+      "anchorY": 0.624,
+      "height": 0.115,
+      "facing": "front",
+      "label": "대회의실 5번석",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "walkNode": "meetSeat",
+      "tagDx": 0.5,
+      "tagDy": 0.028,
+      "front": true
+    },
+    {
+      "id": "3f.meet.6",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.942,
+      "groundY": 0.482,
+      "anchorX": 0.942,
+      "anchorY": 0.482,
+      "height": 0.1,
+      "facing": "front",
+      "label": "대회의실 6번석(우측 끝)",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "walkNode": "meetSeat",
+      "tagDx": -0.5,
+      "tagDy": 0.01
+    },
+    {
+      "id": "3f.meet.7",
+      "zone": "meeting",
+      "kind": "meeting",
+      "groundX": 0.79,
+      "groundY": 0.508,
+      "anchorX": 0.79,
+      "anchorY": 0.508,
+      "height": 0.1,
+      "facing": "front",
+      "label": "대회의실 7번석(좌측 끝)",
+      "poses": {
+        "working": "idle/stand-front-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "idle/stand-front-01",
+        "rest": "rest/stretch-01"
+      },
+      "walkNode": "meetSeat",
+      "tagDx": -1.0,
+      "tagDy": 0.03
+    },
+    {
+      "id": "3f.rest.1",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.776,
+      "groundY": 0.808,
+      "anchorX": 0.776,
+      "anchorY": 0.808,
+      "height": 0.115,
+      "facing": "front",
+      "label": "라운지 휴식석 1",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.744,
+        "y": 0.794,
+        "w": 0.064,
+        "h": 0.04
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": -0.2,
+      "tagDy": 0.0
+    },
+    {
+      "id": "3f.rest.2",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.856,
+      "groundY": 0.795,
+      "anchorX": 0.856,
+      "anchorY": 0.795,
+      "height": 0.115,
+      "facing": "front",
+      "label": "라운지 휴식석 2",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.824,
+        "y": 0.781,
+        "w": 0.064,
+        "h": 0.04
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": 0.2,
+      "tagDy": 0.0
+    },
+    {
+      "id": "3f.rest.3",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.793,
+      "groundY": 0.888,
+      "anchorX": 0.793,
+      "anchorY": 0.888,
+      "height": 0.115,
+      "facing": "front",
+      "label": "라운지 휴식석 3",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.761,
+        "y": 0.874,
+        "w": 0.064,
+        "h": 0.04
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": -0.2,
+      "tagDy": 0.0
+    },
+    {
+      "id": "3f.rest.4",
+      "zone": "lounge",
+      "kind": "rest",
+      "groundX": 0.879,
+      "groundY": 0.888,
+      "anchorX": 0.879,
+      "anchorY": 0.888,
+      "height": 0.115,
+      "facing": "front",
+      "label": "라운지 휴식석 4",
+      "poses": {
+        "working": "working/desk-01",
+        "idle": "idle/stand-front-01",
+        "meeting": "rest/sofa-mug-01",
+        "rest": "rest/sofa-mug-01"
+      },
+      "occluder": {
+        "x": 0.847,
+        "y": 0.874,
+        "w": 0.064,
+        "h": 0.04
+      },
+      "deskClipBottom": 0.24,
+      "walkNode": "lounge",
+      "tagDx": 0.2,
+      "tagDy": 0.0
+    }
+  ],
+  "waypoints": {
+    "nodes": [
+      {
+        "id": "door",
+        "x": 0.19,
+        "y": 0.656
+      },
+      {
+        "id": "hall",
+        "x": 0.244,
+        "y": 0.604
+      },
+      {
+        "id": "ceoFront",
+        "x": 0.23,
+        "y": 0.57
+      },
+      {
+        "id": "ceoRight",
+        "x": 0.292,
+        "y": 0.538
+      },
+      {
+        "id": "ceoSeat",
+        "x": 0.24,
+        "y": 0.47
+      },
+      {
+        "id": "midFront",
+        "x": 0.4,
+        "y": 0.588
+      },
+      {
+        "id": "midSeat",
+        "x": 0.432,
+        "y": 0.53
+      },
+      {
+        "id": "ctrFront",
+        "x": 0.56,
+        "y": 0.59
+      },
+      {
+        "id": "ctrSeat",
+        "x": 0.59,
+        "y": 0.53
+      },
+      {
+        "id": "meetDoor",
+        "x": 0.735,
+        "y": 0.59
+      },
+      {
+        "id": "meetNear",
+        "x": 0.845,
+        "y": 0.585
+      },
+      {
+        "id": "meetSeat",
+        "x": 0.845,
+        "y": 0.46
+      },
+      {
+        "id": "lowerMid",
+        "x": 0.42,
+        "y": 0.705
+      },
+      {
+        "id": "lowerEast",
+        "x": 0.7,
+        "y": 0.705
+      },
+      {
+        "id": "collabA",
+        "x": 0.352,
+        "y": 0.788
+      },
+      {
+        "id": "collabB",
+        "x": 0.56,
+        "y": 0.79
+      },
+      {
+        "id": "collabC",
+        "x": 0.665,
+        "y": 0.79
+      },
+      {
+        "id": "lounge",
+        "x": 0.82,
+        "y": 0.815
+      }
+    ],
+    "edges": [
+      [
+        "door",
+        "hall"
+      ],
+      [
+        "hall",
+        "ceoFront"
+      ],
+      [
+        "ceoFront",
+        "ceoRight"
+      ],
+      [
+        "ceoRight",
+        "ceoSeat"
+      ],
+      [
+        "hall",
+        "midFront"
+      ],
+      [
+        "midFront",
+        "midSeat"
+      ],
+      [
+        "midFront",
+        "ctrFront"
+      ],
+      [
+        "ctrFront",
+        "ctrSeat"
+      ],
+      [
+        "ctrFront",
+        "meetDoor"
+      ],
+      [
+        "meetDoor",
+        "meetNear"
+      ],
+      [
+        "meetNear",
+        "meetSeat"
+      ],
+      [
+        "door",
+        "lowerMid"
+      ],
+      [
+        "lowerMid",
+        "collabA"
+      ],
+      [
+        "lowerMid",
+        "collabB"
+      ],
+      [
+        "lowerMid",
+        "lowerEast"
+      ],
+      [
+        "lowerEast",
+        "collabC"
+      ],
+      [
+        "lowerEast",
+        "lounge"
+      ],
+      [
+        "collabB",
+        "collabC"
+      ]
+    ]
+  },
+  "obstacles": [
+    {
+      "x": 0.092,
+      "y": 0.452,
+      "w": 0.185,
+      "h": 0.105,
+      "id": "3f.ceo.desk",
+      "kind": "desk",
+      "note": "대표 데스크"
+    },
+    {
+      "x": 0.333,
+      "y": 0.472,
+      "w": 0.144,
+      "h": 0.095,
+      "id": "3f.ops.desk",
+      "kind": "desk",
+      "note": "운영총괄 데스크"
+    },
+    {
+      "x": 0.33,
+      "y": 0.8,
+      "w": 0.15,
+      "h": 0.07,
+      "id": "3f.collab.a",
+      "kind": "desk",
+      "note": "협업 데스크 A"
+    },
+    {
+      "x": 0.52,
+      "y": 0.802,
+      "w": 0.15,
+      "h": 0.07,
+      "id": "3f.collab.b",
+      "kind": "desk",
+      "note": "협업 데스크 B"
+    },
+    {
+      "x": 0.78,
+      "y": 0.398,
+      "w": 0.142,
+      "h": 0.166,
+      "id": "3f.meet.table",
+      "kind": "table",
+      "note": "대회의실 테이블"
+    },
+    {
+      "x": 0.77,
+      "y": 0.8,
+      "w": 0.135,
+      "h": 0.1,
+      "id": "3f.lounge",
+      "kind": "sofa",
+      "note": "라운지 소파·테이블"
+    }
   ]
- },
- "obstacles": [
-  {
-   "x": 0.092,
-   "y": 0.452,
-   "w": 0.185,
-   "h": 0.105,
-   "id": "3f.ceo.desk",
-   "kind": "desk",
-   "note": "대표 데스크"
-  },
-  {
-   "x": 0.333,
-   "y": 0.472,
-   "w": 0.144,
-   "h": 0.095,
-   "id": "3f.ops.desk",
-   "kind": "desk",
-   "note": "운영총괄 데스크"
-  },
-  {
-   "x": 0.33,
-   "y": 0.8,
-   "w": 0.15,
-   "h": 0.07,
-   "id": "3f.collab.a",
-   "kind": "desk",
-   "note": "협업 데스크 A"
-  },
-  {
-   "x": 0.52,
-   "y": 0.802,
-   "w": 0.15,
-   "h": 0.07,
-   "id": "3f.collab.b",
-   "kind": "desk",
-   "note": "협업 데스크 B"
-  },
-  {
-   "x": 0.78,
-   "y": 0.398,
-   "w": 0.142,
-   "h": 0.166,
-   "id": "3f.meet.table",
-   "kind": "table",
-   "note": "대회의실 테이블"
-  },
-  {
-   "x": 0.77,
-   "y": 0.8,
-   "w": 0.135,
-   "h": 0.1,
-   "id": "3f.lounge",
-   "kind": "sofa",
-   "note": "라운지 소파·테이블"
-  }
- ]
 }
