@@ -825,7 +825,7 @@
   }
 
   function renderMemberSelects() {
-    var assignable = state.members.filter(function(m){return ['jihun','gpt','pickle1','pickle2'].indexOf(m.id)>=0;});
+    var assignable = state.members.filter(function(m){return ['jihun','gpt','pickle1','pickle2','claude','notion','gemini'].indexOf(m.id)>=0;});
     var sig = state.members.map(function (m) { return m.id + ':' + m.name; }).join('|');
     if (sig === ui.senderSig) return;
     ui.senderSig = sig;
@@ -835,6 +835,7 @@
         return '<option value="' + esc(m.id) + '">' + esc(m.name) + (m.role ? ' · ' + esc(m.role) : '') + '</option>';
       }).join('');
       el.senderSelect.value = findMember(ui.lastSenderId) ? ui.lastSenderId : (state.members[0] && state.members[0].id);
+      syncOfficeSender();
     }
     if (el.taskAssignee) {
       el.taskAssignee.innerHTML = assignable.map(function (m) {
@@ -1146,8 +1147,46 @@
     t.style.height = Math.min(t.scrollHeight, 150) + 'px';
   }
 
+  function syncOfficeSender() {
+    if (!el.senderSelect) return;
+    el.senderSelect.disabled = false;
+    if (HQDB.getMode() !== 'office_api') return;
+    var cfg = JSON.stringify(HQDB.getConfig().office || {});
+    HQDB.officeIdentity().then(function(identity){
+      if (HQDB.getMode() !== 'office_api' || cfg !== JSON.stringify(HQDB.getConfig().office || {})) return;
+      if (identity && identity.actor && findMember(identity.actor)) {
+        el.senderSelect.value = identity.actor;
+        ui.lastSenderId = identity.actor;
+        el.senderSelect.disabled = true;
+      }
+    }).catch(function(){ /* send validates identity again and displays the exact error */ });
+  }
   function currentSender() {
     return findMember(el.senderSelect.value) || state.members[0];
+  }
+  var officeSending = false;
+  function submitOfficeChat(input, room, button) {
+    if (officeSending || !input.value.trim()) return;
+    var text = input.value.trim(), selected = currentSender();
+    if (!selected) return;
+    officeSending = true;
+    if (button) button.disabled = true;
+    HQDB.sendOfficeMessage(selected.id, text, room).then(function(msg){
+      if (!msg) return;
+      if (input.value.trim() === text) input.value = '';
+      if (input === el.chatInput) { autosize(); hideMentionPop(); }
+      if (!state.messages.some(function(m){return String(m.id)===String(msg.id);})) state.messages.push(msg);
+      state.messages.sort(function(a,b){return String(a.at).localeCompare(String(b.at));});
+      ui.lastSenderId = msg.authorId;
+      pushActivity(state,'message',(findMember(msg.authorId)||{name:msg.authorId}).name+'님 메시지 저장 완료');
+      renderAll();
+      toast('서버 저장 완료 · 메시지 #' + msg.id);
+    }).catch(function(e){
+      toast(String(e && e.message || e));
+    }).finally(function(){
+      officeSending = false;
+      if (button) button.disabled = false;
+    });
   }
 
   var lastSentSig = '';
@@ -1155,6 +1194,7 @@
 
   function sendMessage() {
     if (!state) return;
+    if (HQDB.getMode() === 'office_api') { submitOfficeChat(el.chatInput, 'lounge', el.sendBtn); return; }
     var text = el.chatInput.value.trim();
     if (!text) return;
     var author = currentSender();
@@ -1704,6 +1744,7 @@
 
   function sendMeetingMessage() {
     if (!state || !el.meetingInput) return;
+    if (HQDB.getMode() === 'office_api') { submitOfficeChat(el.meetingInput, 'strategy', null); return; }
     var text = el.meetingInput.value.trim();
     if (!text) return;
     var author = currentSender() || findMember(OWNER_ID);
