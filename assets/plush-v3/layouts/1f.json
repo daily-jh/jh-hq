@@ -391,7 +391,7 @@
    "poses": {
     "working": "work/type",
     "idle": "work/sit",
-    "meeting": "work/present",
+    "meeting": "work/read",
     "rest": "work/sit"
    },
    "owner": "notion",
@@ -416,7 +416,7 @@
    "poses": {
     "working": "work/type",
     "idle": "work/sit",
-    "meeting": "work/present",
+    "meeting": "work/read",
     "rest": "work/sit"
    },
    "owner": "gemini",
@@ -467,7 +467,7 @@
     "working": "rest/sofa",
     "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/sofa"
+    "rest": "rest/chair"
    },
    "owner": null,
    "walkNode": "cafeBar",
@@ -492,7 +492,7 @@
     "working": "rest/sofa",
     "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/sofa"
+    "rest": "rest/chair"
    },
    "owner": null,
    "walkNode": "cafeBar",
@@ -517,7 +517,7 @@
     "working": "rest/sofa",
     "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/sofa"
+    "rest": "rest/chair"
    },
    "owner": null,
    "walkNode": "cafe",
@@ -542,7 +542,7 @@
     "working": "rest/sofa",
     "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/sofa"
+    "rest": "rest/chair"
    },
    "owner": null,
    "walkNode": "cafe",
@@ -642,7 +642,7 @@
     "working": "rest/sofa",
     "idle": "rest/sofa",
     "meeting": "rest/talk",
-    "rest": "rest/sofa"
+    "rest": "rest/chair"
    },
    "owner": null,
    "walkNode": "rest4",

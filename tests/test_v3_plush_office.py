@@ -310,11 +310,11 @@ class PlushModuleTests(unittest.TestCase):
         self.assertEqual(self.out["idle"]["n"], 1)
 
     def test_missing_frames_fall_back_within_the_same_character(self):
-        # notion 은 rest/sofa 4장이 ZIP에 없다 → 같은 캐릭터의 rest/chair 로 폴백
-        self.assertEqual(self.out["notionSofa"]["key"], "rest/chair")
+        # V3.1 P0: 같은 자리·다른 자세를 먼저 쓴다 — notion 은 소파가 없어 rest/talk(팔 동작), 1인 의자 실루엣이 아니다
+        self.assertEqual(self.out["notionSofa"]["key"], "rest/talk")
         self.assertTrue(self.out["notionSofa"]["fallback"])
-        # gemini 는 rest/talk 4장이 없다 → rest/drink 로 폴백
-        self.assertEqual(self.out["geminiTalk"]["key"], "rest/drink")
+        # gemini 는 회의 대화가 없어 rest/sofa(소파 폭) 로 떨어진다 — 머그컵(rest/drink) 이 아니다
+        self.assertEqual(self.out["geminiTalk"]["key"], "rest/sofa")
         self.assertTrue(self.out["geminiTalk"]["fallback"])
 
     def test_claude_uses_legacy_originals(self):

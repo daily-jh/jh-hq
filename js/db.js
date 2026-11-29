@@ -509,15 +509,15 @@
     if (self._identity) return Promise.resolve(self._identity);
     if (self._identityPromise) return self._identityPromise;
     self._identityPromise = self._request('GET', '/api/whoami').then(function (d) {
-      if (!d || typeof d.actor !== 'string' || !['owner','agent'].includes(d.role))
+      if (!d || !['owner','agent','legacy'].includes(d.role) || (d.role !== 'legacy' && typeof d.actor !== 'string'))
         throw new Error('계정 인증 응답을 확인할 수 없습니다.');
-      self._identity = { actor: d.actor, role: d.role };
+      self._identity = { actor: typeof d.actor==='string'?d.actor:'', role: d.role, canWrite: d.role !== 'legacy' && d.can_write !== false };
       return self._identity;
     }).catch(function (e) {
       if (e.status !== 401) throw e;
       // Preserve old shared-key clients only when their legacy state read succeeds.
       return self._request('GET', '/api/state').then(function () {
-        self._identity = { actor: '', role: 'legacy' };
+        self._identity = { actor: '', role: 'legacy', canWrite: false };
         return self._identity;
       });
     }).finally(function () { self._identityPromise = null; });
@@ -527,7 +527,8 @@
   OfficeApiAdapter.prototype.sendMessage = function (selected, text, room) {
     var self = this;
     return self._resolveIdentity().then(function (identity) {
-      var sender = identity.role === 'legacy' ? selected : identity.actor;
+      if (!identity.canWrite) throw new Error('읽기 전용 계정입니다. 쓰기 권한이 있는 역할 키로 연결하세요.');
+      var sender = identity.actor;
       if (!sender || !self._serverAgents || !self._serverAgents[sender])
         throw new Error('서버 직원 명부에 등록된 발신자를 확인할 수 없습니다.');
       if (identity.role === 'agent' && room !== 'lounge')
@@ -542,6 +543,27 @@
         self._lastRemote.messages.push(msg);
       self._refreshSoon();
       return msg;
+    });
+  };
+
+  // Explicit task mutation: no optimistic IDs or whole-document diff.
+  OfficeApiAdapter.prototype.mutateTask = function (id, data) {
+    var self = this;
+    return self._resolveIdentity().then(function (identity) {
+      if (!identity.canWrite) throw new Error('읽기 전용 계정입니다.');
+      if (!id && (!data.assigneeId || !self._serverAgents || !self._serverAgents[data.assigneeId] || data.assigneeId === 'claude'))
+        throw new Error('현재 운영 명부의 배정 가능 담당자를 선택하세요.');
+      var path = id ? '/api/tasks/' + encodeURIComponent(id) : '/api/tasks';
+      return self._request(id ? 'PATCH' : 'POST', path, id ? {status:self._toRawTaskStatus(data.status)} : self._toBackendTask(data));
+    }).then(function(raw){
+      raw = raw && (raw.task || raw);
+      if (!raw || raw.id == null || (id && String(raw.id)!==String(id))) throw new Error('서버 업무 ID 확인 실패. 재시도 전 작업실을 새로 확인하세요.');
+      var task = {id:String(raw.id),title:String(raw.title || data.title || '업무'),status:self._taskStatusId(raw.status || data.status),assigneeId:String(raw.assignee || raw.assigneeId || data.assigneeId || ''),priority:String(raw.priority || ''),createdAt:raw.created_at || raw.createdAt || nowIso(),updatedAt:raw.updated_at || raw.updatedAt || nowIso()};
+      if (self._lastRemote) {
+        self._lastRemote.tasks = (self._lastRemote.tasks || []).filter(function(t){return String(t.id)!==task.id;}).concat([task]);
+      }
+      self._refreshSoon();
+      return task;
     });
   };
 
@@ -1064,6 +1086,11 @@
         if (adapter !== active) return null;
         return msg;
       });
+    },
+    mutateOfficeTask: function (id, data) {
+      if (!adapter || adapter.mode !== 'office_api') return Promise.reject(new Error('AWS 서버 미연결'));
+      var active = adapter;
+      return active.mutateTask(id,data).then(function(task){return adapter===active ? task : null;});
     },
     onStatus: function (fn) { statusSubs.push(fn); fn(clone(status)); return function () {}; },
     onChange: function (fn) { dataSubs.push(fn); return function () {}; },
