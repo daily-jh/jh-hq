@@ -497,8 +497,52 @@
     if (/@\s*(클로드|claude)/i.test(t)) out.push('claude');
     if (/@\s*(gpt|지피티)/i.test(t)) out.push('gpt');
     if (/@\s*(김지훈|지훈|대표|jihun)/i.test(t)) out.push('jihun');
+    if (/@\s*(노션|notion)/i.test(t)) out.push('notion');
+    if (/@\s*(제미나이|gemini)/i.test(t)) out.push('gemini');
     if (/@\s*(전체|all)/i.test(t)) out.push('all');
     return out;
+  };
+
+  // Role identity is verified by the server, never inferred from the selected avatar.
+  OfficeApiAdapter.prototype._resolveIdentity = function () {
+    var self = this;
+    if (self._identity) return Promise.resolve(self._identity);
+    if (self._identityPromise) return self._identityPromise;
+    self._identityPromise = self._request('GET', '/api/whoami').then(function (d) {
+      if (!d || typeof d.actor !== 'string' || !['owner','agent'].includes(d.role))
+        throw new Error('계정 인증 응답을 확인할 수 없습니다.');
+      self._identity = { actor: d.actor, role: d.role };
+      return self._identity;
+    }).catch(function (e) {
+      if (e.status !== 401) throw e;
+      // Preserve old shared-key clients only when their legacy state read succeeds.
+      return self._request('GET', '/api/state').then(function () {
+        self._identity = { actor: '', role: 'legacy' };
+        return self._identity;
+      });
+    }).finally(function () { self._identityPromise = null; });
+    return self._identityPromise;
+  };
+
+  OfficeApiAdapter.prototype.sendMessage = function (selected, text, room) {
+    var self = this;
+    return self._resolveIdentity().then(function (identity) {
+      var sender = identity.role === 'legacy' ? selected : identity.actor;
+      if (!sender || !self._serverAgents || !self._serverAgents[sender])
+        throw new Error('서버 직원 명부에 등록된 발신자를 확인할 수 없습니다.');
+      if (identity.role === 'agent' && room !== 'lounge')
+        throw new Error('AI 직원 계정은 공동 라운지에서만 채팅할 수 있습니다.');
+      return self._request('POST', '/api/messages', {
+        sender: sender, text: text, room: room, mentions: self._mentionIds(text)
+      });
+    }).then(function (raw) {
+      if (!raw || raw.id == null) throw new Error('서버가 메시지 ID를 반환하지 않았습니다. 재전송 전 대화를 확인하세요.');
+      var msg = self._toMessage(raw);
+      if (self._lastRemote && !self._lastRemote.messages.some(function(m){return String(m.id)===String(msg.id);}))
+        self._lastRemote.messages.push(msg);
+      self._refreshSoon();
+      return msg;
+    });
   };
 
   OfficeApiAdapter.prototype._toBackendMessage = function (m, doc) {
@@ -506,7 +550,7 @@
     return {
       sender: String(m.authorId || 'system'),
       text: String(m.text || ''),
-      room: member ? this._toRawRoom(member.room) : this._toRawRoom('ops'),
+      room: this._toRawRoom(m.room || 'lounge'),
       mentions: this._mentionIds(m.text)
     };
   };
@@ -1009,6 +1053,18 @@
       return adapter._request(method, path, body);
     },
 
+    officeIdentity: function () {
+      if (!adapter || adapter.mode !== 'office_api') return Promise.resolve(null);
+      return adapter._resolveIdentity();
+    },
+    sendOfficeMessage: function (sender, text, room) {
+      if (!adapter || adapter.mode !== 'office_api') return Promise.reject(new Error('AWS 서버 미연결'));
+      var active = adapter;
+      return active.sendMessage(sender, text, room).then(function (msg) {
+        if (adapter !== active) return null;
+        return msg;
+      });
+    },
     onStatus: function (fn) { statusSubs.push(fn); fn(clone(status)); return function () {}; },
     onChange: function (fn) { dataSubs.push(fn); return function () {}; },
 
