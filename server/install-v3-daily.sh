@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # JH-HQ V3 일상업무 보고창(`daily`) — 안전 설치·갱신 스크립트
 #
-#   sudo bash server/install-v3-daily.sh                  # 검수 커밋(이 파일을 마지막으로 바꾼 커밋) 설치
+#   sudo bash server/install-v3-daily.sh                  # 검수 태그(v3-daily-install-20261129) 커밋 설치
 #   sudo bash server/install-v3-daily.sh --ref <SHA>      # 특정 커밋으로 고정
 #   sudo bash server/install-v3-daily.sh --dry-run        # 계획만 보여 주고 아무것도 바꾸지 않는다
 #   sudo bash server/install-v3-daily.sh --no-caddy       # Caddy 라우팅은 건드리지 않는다(공개 검증도 생략)
@@ -74,6 +74,7 @@ OFFICE_BASE="${JHQ_V3_OFFICE_BASE:-http://127.0.0.1:8787}"
 PYTHON="${JHQ_V3_PYTHON:-}"
 
 REF=""
+DEFAULT_TAG="${JHQ_V3_DEFAULT_TAG:-v3-daily-install-20261129}"
 DRY=0
 DO_CADDY=1
 DO_TESTS=1
@@ -153,23 +154,40 @@ fi
 cd "$REPO_DIR"
 git rev-parse --git-dir >/dev/null 2>&1 || die "저장소에서 실행해야 합니다: $REPO_DIR"
 
+REF_LABEL=""
 resolve_ref() {
   if [ -n "$REF" ]; then
+    REF_LABEL="$REF"
     git rev-parse --verify --quiet "$REF^{commit}" || die "커밋을 찾을 수 없습니다: $REF"
     return
   fi
-  # 기본값: 이 스크립트를 마지막으로 바꾼 커밋 — '검수한 그 커밋'을 고정한다(main 최신 자동 추종 금지).
+  # 기본값 ①: 검수 태그 — 저장소에 박아 둔 '설치해도 되는 커밋'(main 최신 자동 추종 금지).
+  if git rev-parse --verify --quiet "refs/tags/$DEFAULT_TAG^{commit}" >/dev/null 2>&1; then
+    REF_LABEL="검수 태그 $DEFAULT_TAG"
+    git rev-parse "refs/tags/$DEFAULT_TAG^{commit}"
+    return
+  fi
+  # 얕은 클론 등에 태그가 없으면 한 번만 받아 본다(실패해도 다음 단계로).
+  if git fetch --quiet --depth 1 origin \
+      "refs/tags/$DEFAULT_TAG:refs/tags/$DEFAULT_TAG" >/dev/null 2>&1; then
+    REF_LABEL="검수 태그 $DEFAULT_TAG(방금 받음)"
+    git rev-parse "refs/tags/$DEFAULT_TAG^{commit}"
+    return
+  fi
+  # 기본값 ②(태그가 없을 때): 이 스크립트를 마지막으로 바꾼 커밋.
   local pinned
   pinned="$(git log -1 --format=%H -- server/install-v3-daily.sh 2>/dev/null || true)"
   if [ -n "$pinned" ]; then
+    REF_LABEL="이 스크립트를 마지막으로 바꾼 커밋(검수 태그 없음)"
     printf '%s' "$pinned"
   else
+    REF_LABEL="HEAD(검수 태그 없음)"
     git rev-parse HEAD
   fi
 }
 
-REF_INPUT="${REF:-<이 스크립트의 검수 커밋>}"
 SHA="$(resolve_ref)"
+REF_INPUT="$REF_LABEL"
 SHORT_SHA="$(git rev-parse --short "$SHA")"
 HEAD_SHA="$(git rev-parse HEAD)"
 

@@ -18,12 +18,13 @@ cd /tmp && rm -rf jh-hq && git clone --depth 1 https://github.com/daily-jh/jh-hq
 ```
 
 먼저 무엇을 할지 보려면 `--dry-run` 을 붙인다(아무것도 바꾸지 않는다).
+설치 커밋은 `v3-daily-install-20261129` 태그로 고정돼 있고, 스크립트가 시작할 때 그 SHA 를 출력한다.
 
 ## 하는 일
 
 | 단계 | 내용 |
 |---|---|
-| 코드 | 이 스크립트를 마지막으로 바꾼 **검수 커밋**을 `git archive` 로 임시 디렉터리에 풀고 문법·import(+pytest) 검사. `--ref <SHA>` 로 커밋 고정 가능 |
+| 코드 | 저장소에 박아 둔 **검수 태그**(`v3-daily-install-20261129`)가 가리키는 커밋을 `git archive` 로 임시 디렉터리에 풀고 문법·import(+pytest) 검사. `--ref <SHA>` 로 커밋 고정 가능. 태그가 없으면 이 스크립트를 마지막으로 바꾼 커밋을 쓴다(main 최신을 그대로 따라가지 않는다) |
 | 계정 | `python3 -m v3.bootstrap_accounts` — 실제 역할 키가 env 에 있는 계정만 `active`. 새 SQLite 가 `candidate` 라 피클1·피클2가 403 이 되던 문제 해소 |
 | env | `/etc/jhq/v3.env` 가 있으면 **덮어쓰지 않는다**. 없는 변수만 보충하고, 역할 키는 기존 v3.env → 기존 :8788 `/etc/jhq/upgrade.env`(`JHQ_KEY_*`) → 새로 생성 순 |
 | 서비스 | 비특권 사용자 `jhqv3`(홈 없음)로 `jhq-v3.service`. `/opt/jhq-v3` 750, `/var/lib/jhq/staging` 750, `/etc/jhq/v3.env` 600 · `systemctl enable` + `restart` |
