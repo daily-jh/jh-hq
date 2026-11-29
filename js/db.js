@@ -497,7 +497,7 @@
     if (/@\s*(클로드|claude)/i.test(t)) out.push('claude');
     if (/@\s*(gpt|지피티)/i.test(t)) out.push('gpt');
     if (/@\s*(김지훈|지훈|대표|jihun)/i.test(t)) out.push('jihun');
-    if (/@\s*(노션|notion)/i.test(t)) out.push('notion');
+    if (/@\s*(노션|노티|notion)(?![A-Za-z0-9_])/i.test(t)) out.push('notion');
     if (/@\s*(제미나이|gemini)/i.test(t)) out.push('gemini');
     if (/@\s*(전체|all)/i.test(t)) out.push('all');
     return out;
