@@ -39,6 +39,7 @@
 <style>
 .v3-work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0}.v3-work-card,.v3-work-plan{border:1px solid currentColor;border-radius:12px;padding:14px;overflow-wrap:anywhere}.v3-work-card[data-status="suspended"]{opacity:.75}.v3-work-card h3{margin:8px 0;font-size:17px}.v3-work-card p,.v3-work-plan p{margin:8px 0}.v3-work-note{font-size:12px}.v3-work-summary{font-weight:600;margin:12px 0}.v3-work-plan select{max-width:100%;margin:8px}.v3-legacy-org{margin-top:18px}.v3-legacy-org summary{cursor:pointer;padding:10px}.v3-work-card button,.v3-work-plan button{min-height:40px}.v3-work-plan:focus{outline:2px solid currentColor}
 </style>
+<style>.receipt-v3__actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.receipt-v3__actions input{max-width:100%;flex-basis:100%}.receipt-v3__actions p{flex-basis:100%}.receipt-v3__actions button{min-height:36px}</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -211,7 +212,7 @@
           <h1>모델별 전문 직원 <span class="hpill">V3 PREVIEW</span></h1>
           <p>MODEL WORKFORCE · 실모델 검증 기반 조직</p>
         </div>
-        <div class="stats">
+        <div class="stats" hidden aria-hidden="true" style="display:none">
           <div class="stat"><span class="stat__k">실제 계정</span><span class="stat__v" id="orgReal">–</span></div>
           <div class="stat"><span class="stat__k">가상 역할</span><span class="stat__v" id="orgVirtual">–</span></div>
           <div class="stat"><span class="stat__k">배정 가능</span><span class="stat__v" id="orgAssign">–</span></div>
@@ -635,7 +636,7 @@
 <script src="js/model-org-v3.js?v=1"></script>
 <script src="js/ledger.js?v=1"></script>
 <script src="js/receipts-v3.js?v=1"></script>
-<script src="js/receipts-ui-v3.js?v=1"></script>
+<script src="js/receipts-ui-v3.js?v=3-ack"></script>
 <script src="js/app.js?v=v3-receipt-preview"></script>
 <script src="js/brief.js?v=2"></script>
 <script>
