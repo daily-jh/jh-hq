@@ -1063,8 +1063,18 @@
 
     el.tabChat.addEventListener('click', function () { setTab('chat'); });
     el.tabBoard.addEventListener('click', function () { setTab('board'); });
-    /* 첫 화면은 채팅 탭이 열려 있다 — 모바일 '비서실 채팅' 버튼을 바로 숨긴다(P7 QA D2) */
-    document.documentElement.classList.toggle('is-chat-open', !el.viewChat.hidden);
+    /* V3 MA1: an active tab below the fold is not a visible composer. */
+    window.addEventListener('scroll', syncChatJump, {passive:true,capture:true});
+    window.addEventListener('resize', syncChatJump, {passive:true});
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncChatJump, {passive:true});
+      window.visualViewport.addEventListener('scroll', syncChatJump, {passive:true});
+    }
+    if (typeof IntersectionObserver === 'function' && el.composer) {
+      var composerObserver = new IntersectionObserver(syncChatJump, {threshold:[0,0.5,0.9,1]});
+      composerObserver.observe(el.composer);
+    }
+    requestAnimationFrame(syncChatJump);
 
     el.composer.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1145,6 +1155,15 @@
     });
   }
 
+  function isComposerVisible(rect,top,bottom,width) {
+    return rect.width>0 && rect.height>0 && rect.top>=top && rect.bottom<=bottom && rect.left>=0 && rect.right<=width;
+  }
+  function syncChatJump() {
+    var v=window.visualViewport;
+    var rect=el.composer && !el.viewChat.hidden ? el.composer.getBoundingClientRect() : null;
+    var visible=!!rect && isComposerVisible(rect,v?v.offsetTop:0,v?v.offsetTop+v.height:window.innerHeight,window.innerWidth);
+    document.documentElement.classList.toggle('is-chat-open',visible);
+  }
   function setTab(tab) {
     ui.tab = tab;
     var chat = tab === 'chat';
@@ -1154,8 +1173,7 @@
     el.tabBoard.setAttribute('aria-selected', String(!chat));
     el.viewChat.hidden = !chat;
     el.viewBoard.hidden = chat;
-    /* 채팅 패널이 열린 동안은 모바일 '비서실 채팅' 버튼을 숨긴다(P7 QA D2) */
-    document.documentElement.classList.toggle('is-chat-open', chat);
+    requestAnimationFrame(syncChatJump);
     if (chat) {
       el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
       el.chatInput.focus({ preventScroll: true });
