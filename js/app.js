@@ -114,7 +114,27 @@
     return ((doc && doc.members) || []).filter(function (m) { return m.id === id; })[0] || null;
   }
   function roomOf(m) { return ROOM_BY_ID[m && m.room] || ROOMS[2]; }
-  function statusOf(m) { return STATUS[m && m.status] || STATUS.offline; }
+  // Presence is a display projection only. Never write derived status back to the DB.
+  function displayMember(m) {
+    if (!m || HQDB.getMode() !== 'office_api' || !window.HQQuota || !HQQuota.connection) return m;
+    var c = HQQuota.connection(m.id, Date.now());
+    if (c.k === 'online' && (m.status === 'offline' || m.status === 'waiting'))
+      return Object.assign({}, m, {status:'online', task: m.task === '연결 대기' ? '' : m.task});
+    return m;
+  }
+  function statusOf(m) {
+    var d = displayMember(m);
+    var s = STATUS[d && d.status] || STATUS.offline;
+    if (d && HQDB.getMode() === 'office_api' && d.status === 'offline')
+      return Object.assign({}, s, {label:'업무 대기'});
+    if (d && m && d.status !== m.status && d.status === 'online')
+      return Object.assign({}, s, {label:'접속중'});
+    return s;
+  }
+  document.addEventListener('hq:presence-change', function(){
+    if (!state || !el) return;
+    renderFloor(); renderRail(); renderCrew(); renderQuota();
+  });
 
   /* 현재 위치: 장면 엔진이 계산한 좌석 이름(예: 2F 시스템실 · 데스크)을 그대로 쓴다 */
   function locOf(m) {
@@ -416,7 +436,7 @@
         onSelect: function (id) { ui.selected = id; renderRail(); },
         onSynced: function () { if (state && !renderRail._busy) { renderRail._busy = 1; renderRail(); renderRail._busy = 0; } }
       }).then(function () {
-        if (state) HQEngine.sync(state.members, state.tasks);
+        if (state) HQEngine.sync(state.members.map(displayMember), state.tasks);
       }).catch(function (e) {
         console.warn('[HQ] scene engine init failed', e);
       });
@@ -662,7 +682,7 @@
      (상태 머신과 rAF 이동이 위치를 소유하므로 폴링 때 좌표를 다시 쓰지 않는다.) */
   function renderFloor() {
     if (!state) return;
-    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members, state.tasks);
+    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember), state.tasks);
   }
 
   function pingAvatar(id) {
@@ -1631,7 +1651,7 @@
     try { localStorage.setItem('pickle-hq:view:v1', name); } catch (e) {}
     if (name === 'map') {
       requestAnimationFrame(function () {
-        if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members, state.tasks);
+        if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember), state.tasks);
       });
     }
     if (name === 'org' && window.HQOrg) HQOrg.render(state.members);
