@@ -343,8 +343,8 @@ x-api-key: <pickle1 역할 키>
 
 | 파일 | 건수 | 확인 내용 |
 |---|---|---|
-| `tests/test_v3_daily_room.py` | 34 | 권한 매트릭스(대표·피클1/2·GPT/Notion/Gemini·읽기전용 `claude`·비활성·익명·legacy), 신원 위조, kind/category/handoff 검증, 멱등·필터, 현황판 merge/replace·개정·미변경, 액션 id 안정성·집계, **보고 주체별 액션 ID 분리(같은 제목 2행)**, 개인정보 7패턴 거절(점·슬래시 구분 전화 포함)·`metrics` 키/값 검사·일정/건수 오탐 없음, **오늘 마감 `due_soon` 날짜 경계**, `review`/`lounge` 격리, 재기동 영속, 감사로그 비노출, 실소켓 HTTP·통합 경로 |
-| `tests/test_daily_room_js.py` | 9 | quickjs 로 실제 모듈 실행 — API 경로·`x-api-key` 헤더·403 해석, 카드/미보고/배지 렌더, 인계 메시지(kind·target·client_ref·멱등키·문구), 읽기전용 비활성, 미연결 안내(가짜 수치 없음), `mountTab` 계약, **전역 fetch 만으로 기본 마운트(Blocker 1 회귀)**, **마감 라벨 날짜 경계** |
+| `tests/test_v3_daily_room.py` | 36 | 권한 매트릭스(대표·피클1/2·GPT/Notion/Gemini·읽기전용 `claude`·비활성·익명·legacy 읽기 200/쓰기 403), 신원 위조, kind/category/handoff 검증, 멱등·필터, 현황판 merge/replace·개정·미변경, 액션 id 안정성·집계, **보고 주체별 액션 ID 분리(같은 제목 2행)**, 개인정보 7패턴 거절(점·슬래시 구분 전화 포함)·`metrics` 키/값 검사·일정/건수 오탐 없음, **오늘 마감 `due_soon` 날짜 경계**, `review`/`lounge` 격리, 재기동 영속, 감사로그 비노출, 실소켓 HTTP·통합 경로 |
+| `tests/test_daily_room_js.py` | 10 | quickjs 로 실제 모듈 실행 — API 경로·`x-api-key` 헤더·403 해석, 카드/미보고/배지 렌더, 인계 메시지(kind·target·client_ref·멱등키·문구), 읽기전용 비활성, 미연결 안내(가짜 수치 없음), `mountTab` 계약, **전역 fetch 만으로 기본 마운트(Blocker 1 회귀)**, **마감 라벨 날짜 경계** |
 | `tests/test_daily_room_browser.py` | 7 | **Playwright Chromium headless 실브라우저** — `mountTab(host,{apiBase,getKey})` 기본 호출(주입 없음)로 마운트·폴링·`x-api-key` 전송·콘솔 에러 0, 초안 입력 중 폴링/새로고침에도 입력값·포커스·커서·선택값·DOM 유지(그 사이 현황판·피드는 실제 갱신), 보고 버튼 1회 POST, 마감 라벨 오늘/내일, 읽기전용 계정 입력 폼 없음, 미연결 안내(가짜 수치 없음), localStorage 무기록 |
 
 전체: `python3 -m pytest tests/ -q` → **202 passed** (기존 187 + QA 회귀 15; 브라우저 7건은 Chromium 실행이 안 되는 환경에서는 skip).
