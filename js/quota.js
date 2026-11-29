@@ -47,9 +47,9 @@
     if (p && p.source === 'role_key' && Number.isFinite(p.age_seconds) && p.age_seconds >= 0) {
       var age = p.age_seconds + Math.max(0,(now-live.at)/1000);
       if (age <= 420) return {k:'online', label:'접속중 · 최근 인증 활동'};
-      return {k:'away', label:'접속 대기 · 마지막 인증 ' + kStamp(p.last_seen)};
+      return {k:'away', label:'연결 이력 확인 · 대기 · ' + kStamp(p.last_seen)};
     }
-    if (live.latest[id] && now-live.latest[id] <= 15*60000) return {k:'legacy', label:'최근 메시지 · 인증 미확인'};
+    if (live.latest[id]) return {k:'legacy', label:'메시지 활동 확인 · ' + kStamp(live.latest[id]) + ' · 현재 인증 미확인'};
     return {k:'unknown', label: live.presence ? '접속 미확인' : '접속 추적 미연동'};
   }
   function paintConnections(now) {
