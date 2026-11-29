@@ -1,0 +1,200 @@
+{
+  "version": "3.0-rank-draft",
+  "note": "직급 배치는 운영 가안. 기존 계정 식별과 실제 인증권한을 변경하지 않는다. 신규 모델 후보/파일럿은 일반 업무 배정 불가. 부서 중간 직급 공석은 가까운 실제 상위 담당자가 대행.",
+  "ranks": [
+    {
+      "id": "owner",
+      "level": 7,
+      "label": "대표",
+      "scope": "최종 의사결정·결재·예산·권한 승인",
+      "deliverable": "최종 승인/반려 및 방향 결정"
+    },
+    {
+      "id": "director",
+      "level": 6,
+      "label": "부장",
+      "scope": "부서 간 조정·우선순위·통합 검토",
+      "deliverable": "통합 진행보고·결재 상신"
+    },
+    {
+      "id": "manager",
+      "level": 5,
+      "label": "과장",
+      "scope": "부서 책임·업무 분해·기술/품질 관리",
+      "deliverable": "부서 성과·위험·검수 결과 보고"
+    },
+    {
+      "id": "lead",
+      "level": 4,
+      "label": "팀장",
+      "scope": "팀 단위 일정·분담·산출물 취합",
+      "deliverable": "팀 업무보고 및 교차검수 요청"
+    },
+    {
+      "id": "associate",
+      "level": 3,
+      "label": "대리",
+      "scope": "전문 업무 수행·초안 검토·실무 지원",
+      "deliverable": "작업 결과·근거·자체 점검"
+    },
+    {
+      "id": "staff",
+      "level": 2,
+      "label": "사원",
+      "scope": "배정된 실무·자료 수집·문서 작성",
+      "deliverable": "산출물·진행/장애 보고"
+    },
+    {
+      "id": "intern",
+      "level": 1,
+      "label": "인턴",
+      "scope": "정형 분류·반복 감시·자료 정리(제한)",
+      "deliverable": "확인 목록·예외 보고"
+    }
+  ],
+  "people": [
+    {
+      "id": "jihun",
+      "name": "대표",
+      "rank": "owner",
+      "department": "경영",
+      "reports_to": null,
+      "state": "existing_account",
+      "actor": "jihun"
+    },
+    {
+      "id": "gpt",
+      "name": "GPT",
+      "rank": "director",
+      "department": "운영총괄",
+      "reports_to": "jihun",
+      "state": "existing_account",
+      "actor": "gpt"
+    },
+    {
+      "id": "pickle1",
+      "name": "피클1",
+      "rank": "manager",
+      "department": "기술혁신",
+      "reports_to": "gpt",
+      "state": "existing_account",
+      "actor": "pickle1"
+    },
+    {
+      "id": "pickle2",
+      "name": "피클2",
+      "rank": "manager",
+      "department": "품질검수·운영지원",
+      "reports_to": "gpt",
+      "escalates_to": "jihun",
+      "state": "existing_account",
+      "actor": "pickle2",
+      "independent_qa": true
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "rank": "lead",
+      "department": "전략연구",
+      "reports_to": "gpt",
+      "state": "existing_account",
+      "actor": "gemini"
+    },
+    {
+      "id": "openai-astra",
+      "name": "GPT Astra",
+      "rank": "lead",
+      "department": "전략기획",
+      "reports_to": "gpt",
+      "state": "candidate",
+      "actor": null
+    },
+    {
+      "id": "openai-general",
+      "name": "GPT General",
+      "rank": "associate",
+      "department": "개발·UIUX",
+      "reports_to": "gpt",
+      "state": "candidate",
+      "actor": null
+    },
+    {
+      "id": "openai-mini",
+      "name": "GPT Mini",
+      "rank": "intern",
+      "department": "운영지원",
+      "reports_to": "gpt",
+      "state": "candidate",
+      "actor": null
+    },
+    {
+      "id": "gemini-pro",
+      "name": "Gemini Pro",
+      "rank": "associate",
+      "department": "심층연구",
+      "reports_to": "gemini",
+      "state": "candidate",
+      "actor": null
+    },
+    {
+      "id": "gemini-flash",
+      "name": "Gemini Flash",
+      "rank": "staff",
+      "department": "자료조사",
+      "reports_to": "gemini",
+      "state": "candidate",
+      "actor": null
+    },
+    {
+      "id": "gemini-lite",
+      "name": "Gemini Flash-Lite",
+      "rank": "intern",
+      "department": "자동화 지원",
+      "reports_to": "gemini",
+      "state": "pilot_only",
+      "actor": "gemini"
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "rank": null,
+      "department": "기존 개발 기록",
+      "reports_to": null,
+      "state": "suspended",
+      "actor": "claude"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "rank": null,
+      "department": "공동 지식자료실",
+      "reports_to": null,
+      "state": "tool",
+      "actor": "notion"
+    }
+  ],
+  "workflow": [
+    "assign",
+    "ack",
+    "accept",
+    "execute",
+    "self_check",
+    "submit",
+    "supervisor_review",
+    "independent_qa",
+    "return_or_integrate",
+    "owner_approval_if_required",
+    "archive"
+  ],
+  "policy": {
+    "rank_is_not_authentication": true,
+    "rank_is_not_model_entitlement": true,
+    "final_approval_actor": "jihun",
+    "independent_qa_actor": "pickle2",
+    "no_self_review": true,
+    "qa_escalation": "jihun",
+    "paid_or_permission_or_production_change_requires_owner": true,
+    "default_dispatch_enabled": false,
+    "rank_assignment_is_provisional": true
+  }
+}
