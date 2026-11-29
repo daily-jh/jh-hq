@@ -103,16 +103,28 @@
     paintLive();
   }
 
-  /** 실제 카운트로 채우는 배지(결재 대기 등) */
+  /** 실제 카운트로 채우는 배지(결재 대기 등) — 서버 결재 API가 없으면 '임시'임을 밝힌다. */
   function paintLive() {
     if (!S.built) return;
     var nodes = document.querySelectorAll('#briefChips [data-live]');
     Array.prototype.forEach.call(nodes, function (n) {
       var key = n.dataset.live;
       var v = S.counts[key];
-      n.textContent = (typeof v === 'number') ? (v > 99 ? '99+' : String(v)) : '—';
       var chip = n.closest('.brief__chip');
-      if (chip) chip.classList.toggle('is-alert', typeof v === 'number' && v > 0);
+      var api = (global.HQLedger && HQLedger.apiState) ? HQLedger.apiState() : null;
+      var provisional = !!(api && ['missing', 'unauthorized', 'forbidden', 'error'].indexOf(api.state) >= 0);
+      n.textContent = (typeof v === 'number') ? (v > 99 ? '99+' : String(v)) : '—';
+      if (chip) {
+        chip.classList.toggle('is-alert', typeof v === 'number' && v > 0);
+        chip.classList.toggle('is-provisional', provisional);
+        if (key === 'approval') {
+          chip.title = provisional
+            ? '결재 API 미응답(' + (api && api.status ? api.status : '—') + ') — 파일 카탈로그·이 브라우저 기록 기준 임시 숫자입니다'
+            : '결재함의 실제 대기 건수 — 데이터가 바뀌면 바로 반영됩니다';
+          var label = chip.querySelector('span');
+          if (label) label.textContent = provisional ? '결재 대기 · 임시' : '결재 대기';
+        }
+      }
     });
   }
 
