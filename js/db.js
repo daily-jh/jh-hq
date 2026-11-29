@@ -31,7 +31,7 @@
 
   var DEFAULT_CONFIG = {
     mode: 'local',
-    office: { baseUrl: '', key: '', pollMs: 5000 },
+    office: { baseUrl: '', key: '', roleKey: '', pollMs: 5000 },
     supabase: { url: '', key: '', table: 'hq_state', rowId: 'main' },
     firebase: { url: '', path: 'hq' }
   };
@@ -280,15 +280,30 @@
     this._ko = false;          // 서버가 한국어 어휘를 쓰는지(학습된 표기 기준)
   }
 
-  OfficeApiAdapter.prototype._headers = function (withBody) {
+  // Match the Caddy upgrade routes exactly; state/messages/tasks remain on the legacy API.
+  OfficeApiAdapter.prototype._isUpgradePath = function (method, path) {
+    var p = String(path).split('?')[0].replace(/\/+$/, '');
+    return /^\/api\/(reports|artifacts|events)(\/|$)/.test(p) ||
+      p === '/api/whoami' || p === '/api/sync-outbox' ||
+      (p === '/api/agents' && /^(GET|POST)$/.test(method));
+  };
+
+  OfficeApiAdapter.prototype._headers = function (withBody, method, path) {
     var h = { 'Accept': 'application/json' };
-    if (this.cfg.key) h['x-api-key'] = this.cfg.key;
+    var upgrade = this._isUpgradePath(method, path);
+    var key = upgrade ? (this.cfg.roleKey || (method === 'GET' ? this.cfg.key : '')) : this.cfg.key;
+    if (key) h['x-api-key'] = key;
     if (withBody) h['Content-Type'] = 'application/json';
     return h;
   };
 
   OfficeApiAdapter.prototype._request = function (method, path, body) {
-    var opt = { method: method, headers: this._headers(!!body) };
+    if (this._isUpgradePath(method, path) && method !== 'GET' && !this.cfg.roleKey) {
+      var err = new Error('신규 API 쓰기에는 계정 전용 역할키가 필요합니다.');
+      err.status = 403;
+      return Promise.reject(err);
+    }
+    var opt = { method: method, headers: this._headers(!!body, method, path) };
     if (body !== undefined && body !== null) opt.body = JSON.stringify(body);
     return fetch(this.base + path, opt).then(function (res) {
       return res.text().then(function (t) {
@@ -310,6 +325,7 @@
 
   OfficeApiAdapter.prototype.test = function () {
     if (!this.base) return Promise.resolve({ ok: false, detail: 'Base URL을 입력해 주세요.' });
+    var self = this;
     return this._request('GET', '/api/state').then(function (data) {
       if (!data || typeof data !== 'object') return { ok: false, detail: '응답이 JSON이 아닙니다 — Base URL을 확인하세요.' };
       var a = Array.isArray(data.agents) ? data.agents.length : 0;
@@ -318,7 +334,14 @@
       if (!Array.isArray(data.agents) && !Array.isArray(data.messages) && !Array.isArray(data.tasks)) {
         return { ok: false, detail: '응답에 agents·messages·tasks 가 없습니다 — 서버 버전/경로를 확인하세요.' };
       }
-      return { ok: true, detail: '비서실 서버 응답 확인 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t };
+      var detail = '기존 API 정상 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t;
+      if (!self.cfg.roleKey) return { ok: true, detail: detail + ' · 신규 역할키 미설정(신규 쓰기 제한)' };
+      return self._request('GET', '/api/whoami').then(function (who) {
+        if (!who || !who.actor || !/^(owner|agent)$/.test(who.role)) return { ok: false, detail: detail + ' · 신규 역할키 인증 응답 불일치' };
+        return { ok: true, detail: detail + ' · 신규 API 인증: ' + who.actor + ' (' + who.role + ')' };
+      }).catch(function (e) {
+        return { ok: false, detail: detail + ' · 신규 역할키 인증 실패 (' + (e.status || '연결 오류') + ') — 기존 설정은 유지됩니다.' };
+      });
     }).catch(function (e) {
       if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류를 구분해 보세요. 기존 공개 도메인(:8787)은 구 공용키만 받고, 새 역할키(JHQ_KEY_*)는 :8788 라우팅 전이면 401입니다. 서버 교체 전이면 구 공용키로, 신 서버(:8788)에 붙였다면 역할키로 다시 시도하세요(오타·앞뒤 공백도 확인).' };
       if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 레거시(읽기 전용) 키로 쓰기를 시도하면 403입니다.' };
