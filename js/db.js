@@ -530,13 +530,24 @@
       var sender = identity.role === 'legacy' ? selected : identity.actor;
       if (!sender || !self._serverAgents || !self._serverAgents[sender])
         throw new Error('서버 직원 명부에 등록된 발신자를 확인할 수 없습니다.');
-      if (identity.role === 'agent' && room !== 'lounge')
-        throw new Error('AI 직원 계정은 공동 라운지에서만 채팅할 수 있습니다.');
-      return self._request('POST', '/api/messages', {
+      function post() { return self._request('POST', '/api/messages', {
         sender: sender, text: text, room: room, mentions: self._mentionIds(text)
-      });
+      }); }
+      // Review channel is opt-in only after an authenticated server permission response.
+      if (room === 'review') {
+        if (!window.HQChatV3 || !['owner','agent'].includes(identity.role))
+          throw new Error('보고·검수방은 개별 인증 계정만 이용할 수 있습니다.');
+        return self._request('GET','/api/channels').then(function(data){
+          if (!HQChatV3.access(data,identity).write) throw new Error('보고·검수방 전송 권한이 없습니다.');
+          return post();
+        });
+      }
+      if (identity.role === 'agent' && room !== 'lounge')
+        throw new Error('AI 직원 계정은 허용된 대화방에서만 채팅할 수 있습니다.');
+      return post();
     }).then(function (raw) {
       if (!raw || raw.id == null) throw new Error('서버가 메시지 ID를 반환하지 않았습니다. 재전송 전 대화를 확인하세요.');
+      if (room === 'review' && raw.room !== 'review') throw new Error('보고·검수방 저장 위치를 확인할 수 없습니다. 재전송 전 확인하세요.');
       var msg = self._toMessage(raw);
       if (self._lastRemote && !self._lastRemote.messages.some(function(m){return String(m.id)===String(msg.id);}))
         self._lastRemote.messages.push(msg);
