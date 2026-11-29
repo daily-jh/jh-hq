@@ -6,7 +6,12 @@
     "default_enabled": false,
     "allow_paid": false,
     "unknown_quota_blocks_automatic_dispatch": true,
-    "max_parallel_initial": 1
+    "max_parallel_initial": 1,
+    "excluded_providers": [
+      "Anthropic"
+    ],
+    "knowledge_management": "notion_direct_updates_by_active_agents",
+    "general_dispatch_enabled": false
   },
   "positions": [
     {
@@ -78,8 +83,9 @@
       "runtime_id": null,
       "quota_pool_id": null,
       "enabled": false,
-      "activation": "candidate",
-      "cost_policy": "unknown"
+      "activation": "suspended",
+      "cost_policy": "unknown",
+      "note": "Temporarily excluded by owner, 2026-11-29; preserve candidate."
     },
     {
       "id": "claude-sonnet",
@@ -96,8 +102,9 @@
       "runtime_id": null,
       "quota_pool_id": null,
       "enabled": false,
-      "activation": "candidate",
-      "cost_policy": "unknown"
+      "activation": "suspended",
+      "cost_policy": "unknown",
+      "note": "Temporarily excluded by owner, 2026-11-29; preserve candidate."
     },
     {
       "id": "claude-haiku",
@@ -114,8 +121,9 @@
       "runtime_id": null,
       "quota_pool_id": null,
       "enabled": false,
-      "activation": "candidate",
-      "cost_policy": "unknown"
+      "activation": "suspended",
+      "cost_policy": "unknown",
+      "note": "Temporarily excluded by owner, 2026-11-29; preserve candidate."
     },
     {
       "id": "gemini-pro",
@@ -156,20 +164,21 @@
     {
       "id": "gemini-lite",
       "provider": "Google",
-      "model_family": "Gemini Flash-Lite",
+      "model_family": "Gemini 3.1 Flash-Lite",
       "department": "정형 데이터·반복 점검",
       "capabilities": [
         "extract",
         "triage",
         "monitor"
       ],
-      "model_id": null,
-      "actor_id": null,
-      "runtime_id": null,
+      "model_id": "gemini-3.1-flash-lite",
+      "actor_id": "gemini",
+      "runtime_id": "jhq-gemini-pilot",
       "quota_pool_id": null,
       "enabled": false,
-      "activation": "candidate",
-      "cost_policy": "unknown"
+      "activation": "pilot_verified",
+      "cost_policy": "unknown",
+      "note": "Real one-job model call HTTP 200, #197. No general dispatch pending independent QA and pool verification."
     }
   ]
 }
