@@ -368,7 +368,9 @@ class DailyRoomBrowserTests(unittest.TestCase):
         """페이지를 열고 **client·fetch 주입 없이** mountTab 기본 호출만 한다."""
         if reader is not None:
             self.api.reader = dict(reader)
-        ctx = self.browser.new_context(viewport={"width": 1280, "height": 900})
+        # 화면 시간대를 대표(Asia/Seoul)로 고정해 날짜 경계 검사가 실행 환경 TZ 에 흔들리지 않게 한다.
+        ctx = self.browser.new_context(viewport={"width": 1280, "height": 900},
+                                       timezone_id="Asia/Seoul", locale="ko-KR")
         page = ctx.new_page()
         errors = []
         page.on(
