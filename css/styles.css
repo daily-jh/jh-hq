@@ -1348,3 +1348,18 @@ html:not([data-theme="dark"]) .office-pipe .is-done{color:#1f6b4f}
 .campus-actor{transition:left 1.1s cubic-bezier(.22,.61,.36,1),top 1.1s cubic-bezier(.22,.61,.36,1)}
 .campus-actor--room .campus-actor__img{width:clamp(42px,6.5vw,76px)!important}
 .campus-canvas--room{aspect-ratio:1536/1280;height:auto!important;width:100%;margin:0 auto}
+
+/* ── 일상업무 보고 (V3 daily room · js/daily-room-v3.js) ─────────────────
+   stage 는 overflow:hidden 이므로 보고창이 길어지면 이 섹션 안에서 스크롤한다.
+   내부 카드 스타일은 모듈이 .hqd- 접두사로 직접 주입한다. */
+#viewDaily{overflow:auto;padding:12px 14px 14px}
+#viewDaily .stage__head{flex:0 0 auto;position:sticky;top:0;z-index:2;background:var(--bg-0,#fff);padding-top:2px;margin:-2px 0 4px}
+#viewDaily .daily-room{min-height:0;display:flex;flex-direction:column;gap:8px}
+#viewDaily .daily-room>.hqd{width:100%}
+/* 탭 머리말과 같은 문구가 한 번 더 나오지 않게 한다(배지·새로고침은 유지) */
+#viewDaily .hqd-head .hqd-title{display:none}
+@media(max-width:760px){
+  #viewDaily{padding:8px 6px 10px}
+  #viewDaily .stage__head{position:static}
+  #viewDaily .stage__tools .note{display:none}
+}

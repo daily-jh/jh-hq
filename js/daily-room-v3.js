@@ -31,7 +31,7 @@
     : (typeof self !== 'undefined' ? self : this)), function (globalObj) {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var DEFAULT_POLL_MS = 15000;
 
   // 로드 환경(브라우저·웹워커·Node·스텁 DOM)에서 전역 객체를 찾는다.
@@ -299,6 +299,7 @@
       reader: null,
       connection: 'unknown', // live | key | forbidden | offline | loading
       error: '',
+      reason: '',
       notice: '',
       loading: false,
       lastSync: 0,
@@ -316,7 +317,7 @@
         case 'live': return '서버 연결됨';
         case 'key': return '역할 키 필요';
         case 'forbidden': return '권한 없음';
-        case 'offline': return '서버 미연결';
+        case 'offline': return state.reason === 'not_deployed' ? '서버 미적용' : '서버 미연결';
         case 'loading': return '연결 확인 중';
         default: return '상태 미확인';
       }
@@ -328,12 +329,39 @@
       return 'is-off';
     }
 
+    // 404·405·501 은 '키가 틀렸다'가 아니라 '서버에 이 API 가 아직 없다'는 뜻이다.
+    // 구(舊) AWS 서버는 모르는 /api 경로에도 401 을 주므로 둘을 구분하지 않으면
+    // 키를 멀쩡히 넣은 사용자에게 '역할 키를 확인하세요'라고 잘못 안내한다.
+    function endpointMissing(err) {
+      return !!(err && (err.status === 404 || err.status === 405 || err.status === 501));
+    }
+
+    // HTML 오류 페이지(GitHub Pages 의 404 등)를 배너에 그대로 쏟지 않는다.
+    function readableMessage(err) {
+      var msg = err && err.message != null ? String(err.message) : String(err || '');
+      if (!msg) return '';
+      if (msg.length > 240 || /<\s*(!doctype|html|head|body|title|p|div)\b/i.test(msg)) {
+        return (err && err.status) ? ('요청 실패 (' + err.status + ')') : '';
+      }
+      return msg;
+    }
+
     function setError(err) {
-      state.error = err && err.message ? err.message : String(err || '');
+      if (endpointMissing(err)) {
+        state.connection = 'offline';
+        state.reason = 'not_deployed';
+        state.error = 'AWS 서버에 일상업무 보고창 API 가 아직 없습니다 (' + err.status + ').';
+        return;
+      }
+      // 이미 '보고창 미적용'으로 판정된 서버라면 401 하나로 키 문제로 뒤집지 않는다.
+      if (state.reason === 'not_deployed' && err && err.status === 401) return;
+      state.error = readableMessage(err);
       if (err && (err.status === 401 || err.code === 'legacy_shared_key_forbidden')) {
         state.connection = 'key';
+        state.reason = 'key';
       } else if (err && err.status === 403) {
         state.connection = 'forbidden';
+        state.reason = 'forbidden';
       }
     }
 
@@ -342,11 +370,20 @@
       return client.whoami().then(function (who) {
         state.reader = who;
         state.connection = 'live';
+        state.reason = '';
         return who;
       }).catch(function (err) {
         setError(err);
         // whoami 401 은 '키 없음/키 종류 오류'이지 서버 미연결이 아니다.
-        if (!(err && err.status)) state.connection = 'offline';
+        if (!(err && err.status)) { state.connection = 'offline'; state.reason = ''; }
+        // 구 서버는 모르는 경로에도 401 을 준다 — 보고창 전용 경로를 한 번 더 확인해
+        // '키 문제'와 '보고창 미적용'을 구분한다(있으면 200/401/403, 없으면 404).
+        if (err && err.status === 401 && typeof client.contract === 'function') {
+          return client.contract().then(function () { return null; }).catch(function (err2) {
+            if (endpointMissing(err2)) setError(err2);
+            return null;
+          });
+        }
         return null;
       });
     }
@@ -376,7 +413,7 @@
       return Promise.all(jobs).then(function () {
         state.loading = false;
         state.lastSync = Date.now();
-        if (state.connection === 'live') state.error = '';
+        if (state.connection === 'live') { state.error = ''; state.reason = ''; }
         render();
       });
     }
@@ -385,6 +422,8 @@
       if (destroyed) return Promise.resolve();
       injectStyles(doc);
       return probe().then(function () {
+        // 서버에 보고창 API 자체가 없으면(404) 더 두드리지 않고 안내 화면만 유지한다.
+        if (state.reason === 'not_deployed') { render(); return state; }
         return refresh();
       }).then(function () {
         if (!timer && state.connection === 'live' && opts().pollMs !== 0) {
@@ -595,6 +634,11 @@
     }
 
     function renderBanner() {
+      if (state.reason === 'not_deployed') {
+        return '<div class="hqd-banner">일상업무 보고창 화면은 준비되었지만 <b>AWS 서버에 V3 보고창 API 가 아직 올라가지 않았습니다</b>' +
+          '<br>서버에 <code>server/v3</code> 백엔드를 올리면 이 탭을 다시 열 때 피클1·피클2 현황이 바로 표시됩니다. ' +
+          '아래 카테고리는 <b>안내용 목록</b>이며 실제 현황이 아닙니다.</div>';
+      }
       if (state.connection === 'offline') {
         return '<div class="hqd-banner">V3 서버에 연결되지 않았습니다. 아래 카테고리는 <b>안내용 목록</b>이며 ' +
           '실제 현황이 아닙니다. 연결되면 피클1·피클2 보고가 여기에 표시됩니다.' +

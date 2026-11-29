@@ -400,3 +400,42 @@ x-api-key: <pickle1 역할 키>
   `kind=handoff` 댓글로 결과를 남기는 쪽. 이 저장소 범위 밖.
 - **독립 QA**(피클2): 권한 매트릭스·격리·개인정보 거절·merge 동작은 §1·§5·§10 이 입력이다.
 - **운영 반영**: 대표 승인 뒤 별도 PR. `v3/office-motion`·`v3/server-worker` 와 충돌 확인 후 병합.
+
+---
+
+## 14. 2026-11-29 운영(main) 탭 부착 · 배포
+
+대표 지시(`lounge #279` `"지금일단 올려"`)에 따라 **일상업무 보고창만** V3 이미지/모션 작업(`v3/office-motion`)과
+분리해 운영 `main` 에 올렸다. `v3/office-motion`·`v3/server-worker`·`v3/review-room-acl` 내용은 병합하지 않았다.
+
+| 항목 | 내용 |
+|---|---|
+| 병합 | `origin/main`(`5e278ec` Notion 핸드오프) ← `origin/v3/daily-report-room`(`da368a4`) — 충돌 0건 |
+| 탭 | `index.html` modebar `📋 일상업무 보고 / DAILY REPORT` (`data-view="daily"`, 보고함 다음) |
+| 뷰 | `#viewDaily` — `stage view` 섹션 + `#dailyRoomBody` |
+| 연결 | `js/app.js` `mountDailyRoom()` — 탭을 처음 열 때 `HQDailyRoom.mountTab(host, {apiBase, getKey, pollMs:30000})`, 다른 탭으로 나가면 `stop()` |
+| 서버·키 | `apiBase = HQDB.getEndpoint()`, `getKey = () => HQDB.getConfig().office.key` — 앱이 이미 쓰는 설정 그대로. 키는 저장·기록하지 않는다 |
+| 캐시 | `css/styles.css?v=daily-room-1`, `js/daily-room-v3.js?v=daily-room-1`, `js/app.js?v=daily-room-1` |
+| 스타일 | `css/styles.css` 끝에 `#viewDaily` 스크롤·모바일 규칙 추가. 카드 스타일은 모듈이 `.hqd-` 로 자체 주입 |
+
+### 14.1 모듈 1.2.0 — v3 미적용 서버(404)를 '키 오류'로 오인하지 않게
+
+운영 AWS 서버(`https://15-165-23-228.sslip.io`)는 아직 v3 백엔드가 없어
+`/api/daily/summary`·`/api/rooms/daily/messages`·`/api/rooms/daily/contract` 가 **404**,
+`/api/whoami` 는 **401**(모르는 경로에도 401)을 준다. 1.1.0 은 401 을 그대로 '역할 키 필요'로 표시해
+키를 멀쩡히 넣은 사용자를 헷갈리게 했다. 1.2.0 에서:
+
+- `404·405·501` → `connection='offline'`, `reason='not_deployed'`, 배지 `서버 미적용`,
+  배너 "일상업무 보고창 화면은 준비되었지만 **AWS 서버에 V3 보고창 API 가 아직 올라가지 않았습니다**".
+- `whoami` 401 이면 `/api/rooms/daily/contract` 를 한 번 더 확인해 **키 문제**와 **미적용**을 구분.
+- 404 로 판정되면 `refresh()` 를 더 호출하지 않는다(불필요한 요청·콘솔 404 감소).
+- HTML 오류 페이지(정적 호스팅 404)는 배너에 원문을 쏟지 않고 `요청 실패 (404)` 로만 표기.
+- `tests/test_daily_room_js.py::test_missing_v3_backend_is_not_a_key_problem`,
+  `::test_html_error_page_is_not_dumped_into_banner` 회귀 검사 추가.
+
+### 14.2 검증
+
+- `python3 -m pytest tests/ -q` → **204 passed** (실브라우저 7건 포함)
+- 운영 URL Playwright(1440×900 / 390×844): 탭 클릭 → 안내 배너·미보고 카드 9개 렌더, 콘솔 JS 예외 0건,
+  나머지 탭(오피스 맵·보고함·회의실·비서현황·메모, 채팅/보드) 회귀 없음.
+- 남은 것: AWS 서버에 `server/v3` 를 올리면(§11) 이 탭이 같은 주소에서 바로 현황을 읽는다.

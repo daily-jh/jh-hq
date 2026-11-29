@@ -286,6 +286,55 @@ HARNESS = r"""
       empty: HQDailyRoom.dueLabel('', fixedNow)
     };
 
+    // 9) 운영 AWS 서버가 아직 v3 를 모를 때 — whoami 401 + 보고창 경로 404.
+    //    키는 맞는데 '역할 키를 확인하세요'로 잘못 안내하지 않고 '서버 미적용'으로 보여 준다.
+    globalThis.fetch = function (url) {
+      var status = 401, body = { error: 'unauthorized' };
+      if (url.indexOf('/api/rooms/daily/contract') >= 0 || url.indexOf('/api/daily/summary') >= 0 ||
+          url.indexOf('/api/rooms/daily/messages') >= 0) {
+        status = 404;
+        body = { error: 'not found' };
+      }
+      return Promise.resolve({
+        ok: false, status: status,
+        text: function () { return Promise.resolve(JSON.stringify(body)); }
+      });
+    };
+    var legacyHost = makeContainer();
+    var legacyTab = HQDailyRoom.mountTab(legacyHost,
+      { apiBase: '', getKey: function () { return 'role-key-1'; }, document: makeDoc(), pollMs: 0 });
+    await legacyTab.start();
+    var legacyHtml = legacyHost.children[0] ? String(legacyHost.children[0].innerHTML) : '';
+    out.legacyServer = {
+      connection: legacyTab.room.state.connection,
+      reason: legacyTab.room.state.reason,
+      badge: legacyHtml.indexOf('서버 미적용') >= 0,
+      banner: legacyHtml.indexOf('아직 올라가지 않았습니다') >= 0,
+      noKeyHint: legacyHtml.indexOf('역할 키(x-api-key)를 확인') < 0,
+      unreported: legacyHtml.indexOf('미보고') >= 0,
+      noHtmlDump: legacyHtml.indexOf('<!DOCTYPE') < 0 && legacyHtml.indexOf('<html') < 0
+    };
+    legacyTab.stop();
+
+    // 10) HTML 오류 페이지(정적 호스팅 404) — 배너에 HTML 원문을 쏟지 않는다.
+    globalThis.fetch = function () {
+      return Promise.resolve({
+        ok: false, status: 404,
+        text: function () { return Promise.resolve('<!DOCTYPE html><html><head><title>404</title></head><body><h1>404</h1></body></html>'); }
+      });
+    };
+    var htmlHost = makeContainer();
+    var htmlTab = HQDailyRoom.mountTab(htmlHost,
+      { apiBase: '', getKey: function () { return ''; }, document: makeDoc(), pollMs: 0 });
+    await htmlTab.start();
+    var htmlHtml = htmlHost.children[0] ? String(htmlHost.children[0].innerHTML) : '';
+    out.htmlErrorPage = {
+      connection: htmlTab.room.state.connection,
+      noHtml: htmlHtml.indexOf('<title>') < 0 && htmlHtml.indexOf('<body>') < 0,
+      banner: htmlHtml.indexOf('아직 올라가지 않았습니다') >= 0
+    };
+    htmlTab.stop();
+
     room.stop();
     room2.stop();
     room3.stop();
@@ -322,7 +371,7 @@ class DailyRoomJsTests(unittest.TestCase):
         cls.out = _run_harness()
 
     def test_module_loads_with_public_api(self):
-        self.assertEqual(self.out["version"], "1.1.0")
+        self.assertEqual(self.out["version"], "1.2.0")
         for name in ("createClient", "createDailyRoom", "mountTab", "DailyApiError", "dueLabel"):
             self.assertIn(name, self.out["api"])
 
@@ -398,6 +447,23 @@ class DailyRoomJsTests(unittest.TestCase):
         self.assertEqual(tab["label"], "일상업무 보고")
         self.assertTrue(tab["hasRefresh"])
         self.assertTrue(tab["hasStop"])
+
+    def test_missing_v3_backend_is_not_a_key_problem(self):
+        """운영 AWS 서버에 v3 가 아직 없을 때(404)를 키 오류로 오인하지 않는다."""
+        legacy = self.out["legacyServer"]
+        self.assertEqual(legacy["connection"], "offline")
+        self.assertEqual(legacy["reason"], "not_deployed")
+        self.assertTrue(legacy["badge"])
+        self.assertTrue(legacy["banner"])
+        self.assertTrue(legacy["noKeyHint"])
+        self.assertTrue(legacy["unreported"])
+        self.assertTrue(legacy["noHtmlDump"])
+
+    def test_html_error_page_is_not_dumped_into_banner(self):
+        html = self.out["htmlErrorPage"]
+        self.assertEqual(html["connection"], "offline")
+        self.assertTrue(html["noHtml"])
+        self.assertTrue(html["banner"])
 
 
 if __name__ == "__main__":

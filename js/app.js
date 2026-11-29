@@ -1632,6 +1632,7 @@
     org:      { rail: false },
     approval: { rail: false },
     reports:  { rail: false },
+    daily:    { rail: false },
     meeting:  { rail: false },
     work:    { rail: false },
     crew:    { rail: false },
@@ -1663,7 +1664,65 @@
     }
     if (name === 'org' && window.HQOrg) HQOrg.render(state.members);
     if ((name === 'approval' || name === 'reports') && window.HQLedger) HQLedger.render();
+    if (name === 'daily') mountDailyRoom(); else stopDailyRoom();
     if (el.panel) el.panel.hidden = false;
+  }
+
+  /* ── 일상업무 보고 탭 (js/daily-room-v3.js · HQDailyRoom) ──────────────
+     · 탭을 처음 열 때만 붙이고, 다른 탭으로 나가면 폴링을 멈춘다.
+     · 서버 주소·역할 키는 앱이 이미 쓰는 설정(HQDB)에서 그대로 읽는다.
+       모듈은 키를 저장·기록하지 않고 getKey() 호출로만 읽는다.
+     · v3 API 가 없는 서버(404)·키 없음·권한 없음이어도 모듈이 안내 배너만
+       보여 주도록 되어 있다 — 여기서는 마운트만 담당한다. */
+  var dailyTab = null;
+  var dailySig = '';
+
+  function dailyApiBase() {
+    try {
+      return String((window.HQDB && HQDB.getEndpoint) ? (HQDB.getEndpoint() || '') : '').replace(/\/+$/, '');
+    } catch (e) { return ''; }
+  }
+
+  function dailyKey() {
+    try {
+      var cfg = (window.HQDB && HQDB.getConfig) ? HQDB.getConfig() : null;
+      return (cfg && cfg.office && cfg.office.key) || '';
+    } catch (e) { return ''; }
+  }
+
+  function mountDailyRoom() {
+    var host = $('#dailyRoomBody');
+    if (!host) return null;
+    if (!window.HQDailyRoom || typeof window.HQDailyRoom.mountTab !== 'function') {
+      if (!host.getAttribute('data-hqd-fallback')) {
+        host.setAttribute('data-hqd-fallback', '1');
+        host.innerHTML = '<p class="note note--dim">일상업무 보고 모듈(js/daily-room-v3.js)을 불러오지 못했습니다. 새로고침해 주세요.</p>';
+      }
+      return null;
+    }
+    var sig = dailyApiBase() + '|' + (dailyKey() ? 'key' : 'nokey');
+    if (dailyTab && sig !== dailySig) {
+      /* 설정에서 서버·키를 바꿨으면 새 설정으로 다시 붙인다 */
+      try { dailyTab.destroy(); } catch (e) {}
+      host.innerHTML = '';
+      dailyTab = null;
+    }
+    if (!dailyTab) {
+      dailyTab = window.HQDailyRoom.mountTab(host, {
+        apiBase: dailyApiBase(),
+        getKey: dailyKey,
+        pollMs: 30000
+      });
+      dailySig = sig;
+    } else {
+      try { dailyTab.start(); } catch (e) {}
+    }
+    return dailyTab;
+  }
+
+  function stopDailyRoom() {
+    if (!dailyTab) return;
+    try { dailyTab.stop(); } catch (e) {}
   }
 
   /* ── 공통 유틸 ── */
