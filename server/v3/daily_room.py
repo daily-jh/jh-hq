@@ -43,7 +43,7 @@ import re
 import secrets
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from . import db
@@ -119,17 +119,26 @@ _DUE_RE = re.compile(
 )
 
 # 개인정보·민감정보 패턴 — 발견하면 저장하지 않고 422 로 돌려보낸다(마스킹 요구).
+# 구분자는 하이픈뿐 아니라 점(`010.1234.5678`)·슬래시(`010/1234/5678`)·공백도 본다
+# (QA Minor: 전화번호 점·슬래시 표기가 빠져 있었다).
+_SEP = r"[-.\s/]"
+# 전화번호는 점·슬래시 뒤에 공백을 찍는 표기(`010. 1234. 5678`)도 있다.
+_SEPP = r"\s*[-.\s/]\s*"
 _SENSITIVE_PATTERNS: Tuple[Tuple[str, re.Pattern], ...] = (
-    ("mobile_phone", re.compile(r"(?<!\d)01[016789][-\s]?\d{3,4}[-\s]?\d{4}(?!\d)")),
-    ("landline_phone", re.compile(r"(?<!\d)0\d{1,3}[-\s]\d{3,4}[-\s]\d{4}(?!\d)")),
-    ("resident_id", re.compile(r"(?<!\d)\d{6}[-\s]?[1-4]\d{6}(?!\d)")),
-    ("card_number", re.compile(r"(?<!\d)\d{4}[-\s]\d{4}[-\s]\d{4}[-\s]\d{4}(?!\d)")),
-    ("account_number", re.compile(r"(?<!\d)\d{3}[-\s]\d{2,6}[-\s]\d{2,6}(?!\d)")),
+    ("mobile_phone", re.compile(r"(?<!\d)01[016789]%s?\d{3,4}%s?\d{4}(?!\d)" % (_SEPP, _SEPP))),
+    ("landline_phone", re.compile(r"(?<!\d)0\d{1,3}%s\d{3,4}%s\d{4}(?!\d)" % (_SEPP, _SEPP))),
+    ("resident_id", re.compile(r"(?<!\d)\d{6}%s?[1-4]\d{6}(?!\d)" % _SEP)),
+    ("card_number",
+     re.compile(r"(?<!\d)\d{4}%s\d{4}%s\d{4}%s\d{4}(?!\d)" % (_SEP, _SEP, _SEP))),
+    ("account_number",
+     re.compile(r"(?<!\d)\d{3}%s\d{2,6}%s\d{2,6}(?!\d)" % (_SEP, _SEP))),
     ("long_number", re.compile(r"(?<!\d)\d{10,}(?!\d)")),
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
 )
 
 DUE_SOON_HOURS = 72
+# 화면·일정 판단의 기준 시간대(대표 지훈 님 Asia/Seoul). 날짜만 있는 마감은 그 날 끝이다.
+LOCAL_TZ = timezone(timedelta(hours=9))
 
 SCHEMA_SQL = """
 -- 계정 활동 상태(활동 중인 계정만 보고창을 쓸 수 있다). review_room 과 같은 표를 공유하되,
@@ -362,11 +371,15 @@ def _idem_key(body: Mapping[str, Any]) -> Optional[str]:
 
 
 def _scan_sensitive(value: Any, field: str) -> None:
-    """문자열에서 전화·주민·카드·계좌·이메일·긴 숫자를 찾으면 거절한다(값은 응답에 싣지 않는다)."""
+    """문자열에서 전화·주민·카드·계좌·이메일·긴 숫자를 찾으면 거절한다(값은 응답에 싣지 않는다).
+
+    객체는 **키 이름도 검사한다**(QA Minor: metrics 키에 개인정보가 들어가도 통과했다).
+    """
     if value is None:
         return
     if isinstance(value, dict):
         for key, item in value.items():
+            _scan_sensitive(key, "%s.key" % field)
             _scan_sensitive(item, "%s.%s" % (field, key))
         return
     if isinstance(value, (list, tuple)):
@@ -396,17 +409,22 @@ def _parse_due(value: Any) -> Optional[str]:
 
 
 def _due_epoch(value: Optional[str]) -> Optional[float]:
+    """due_at → epoch. 날짜만 있으면 **그 날 끝(23:59:59, 화면 시간대)**, 시간대가 없는
+    ISO 표기도 화면 시간대(Asia/Seoul)로 해석한다 — UTC 자정으로 읽어 마감이 하루 밀리고
+    '마감 임박' 집계에서 빠지던 문제를 고쳤다."""
     if not value:
         return None
     text = str(value).strip()
     try:
         if len(text) == 10:
-            moment = datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            moment = datetime.strptime(text, "%Y-%m-%d").replace(
+                hour=23, minute=59, second=59, tzinfo=LOCAL_TZ
+            )
         else:
             normalised = text.replace("Z", "+00:00").replace(" ", "T")
             moment = datetime.fromisoformat(normalised)
             if moment.tzinfo is None:
-                moment = moment.replace(tzinfo=timezone.utc)
+                moment = moment.replace(tzinfo=LOCAL_TZ)
         return moment.timestamp()
     except (TypeError, ValueError):
         return None
@@ -890,7 +908,17 @@ class DailyRoomService:
             "note": note,
         }
 
-    def _parse_action(self, item: Any) -> Dict[str, Any]:
+    @staticmethod
+    def _auto_action_id(actor: str, owner: Optional[str], kind: str, title: str) -> str:
+        """자동 생성 액션 ID — **보고 주체**까지 넣어 서로 덮어쓰지 않게 한다.
+
+        피클1·피클2(또는 대표)가 같은 제목("예약 확인")의 액션을 각자 올려도
+        `sha1(actor|owner|kind|title)` 이 달라 별도 행으로 유지된다(QA Major 2).
+        """
+        seed = "%s|%s|%s|%s" % (actor, owner or "", kind, title)
+        return "act_" + hashlib.sha1(seed.encode("utf-8")).hexdigest()[:16]
+
+    def _parse_action(self, item: Any, actor: str = "") -> Dict[str, Any]:
         if not isinstance(item, Mapping):
             raise DailyValidation("actions 의 각 항목은 객체여야 합니다.")
         kind = str(item.get("kind") or "").strip().lower()
@@ -934,9 +962,7 @@ class DailyRoomService:
         note = _clean(item.get("note"), MAX_NOTE_CHARS)
         action_id = _clean(item.get("action_id"), 60)
         if action_id is None:
-            action_id = "act_" + hashlib.sha1(
-                ("%s|%s" % (kind, title)).encode("utf-8")
-            ).hexdigest()[:16]
+            action_id = self._auto_action_id(actor, owner, kind, title)
         elif not _ACTION_ID_RE.match(action_id):
             raise DailyValidation(
                 "action_id 는 act_ + 영숫자 6~40자여야 합니다: %r" % action_id,
@@ -979,7 +1005,7 @@ class DailyRoomService:
                 "replace 에는 categories 가 최소 1개 필요합니다.", field="categories"
             )
         categories = [self._parse_category(item) for item in raw_categories]
-        actions = [self._parse_action(item) for item in raw_actions]
+        actions = [self._parse_action(item, access.actor) for item in raw_actions]
         for item in categories:
             _scan_sensitive({"headline": item["headline"], "note": item["note"],
                              "metrics": item["metrics"]}, "categories")

@@ -4,8 +4,9 @@ date: 2026-11-29
 branch: v3/daily-report-room
 base: ddf621c (origin/v3/review-room-acl)
 owner: 피클1 (기술혁신 과장 · 시스템운영)
-scope: server/v3/daily_room.py · server/v3/http_api.py(연결) · js/daily-room-v3.js · tests/test_v3_daily_room.py · tests/test_daily_room_js.py
-status: 구현·단위/실소켓/화면모듈 테스트 완료 (스테이징 코드만, AWS 실서버·main 미적용)
+scope: server/v3/daily_room.py · server/v3/http_api.py(연결) · js/daily-room-v3.js · tests/test_v3_daily_room.py · tests/test_daily_room_js.py · tests/test_daily_room_browser.py
+status: 구현·단위/실소켓/화면모듈/실브라우저(Playwright) 테스트 완료 (스테이징 코드만, AWS 실서버·main 미적용)
+qa: 2026-11-29 피클2(@jihun9) 독립 QA Blocker 1·Major 2·Minor 보완 → §12
 ---
 
 # JH-HQ V3.0 일상업무 전용 보고창(`daily`) 계약
@@ -191,8 +192,13 @@ x-api-key: <pickle1 역할 키>
 ```
 
 - 같은 사람이 **완전히 같은 내용**을 다시 올리면 `200` + `unchanged: true` 로 개정 번호를 올리지 않는다.
-- `action_id` 를 주지 않으면 `kind|title` 해시로 안정적인 id 를 만든다(같은 항목을 다시 올려도 중복 카드가 생기지 않는다).
-- `due_at` 은 `YYYY-MM-DD` 또는 ISO-8601. `due_soon` 은 72시간 안에 마감인 `deadline` 항목 수다.
+- `action_id` 를 주지 않으면 `sha1(보고한 사람|담당|kind|title)` 해시로 안정적인 id 를 만든다.
+  - 보고 주체가 ID 에 들어가므로 **피클1·피클2가 같은 제목("예약 확인")의 액션을 각자 올려도 서로 덮어쓰지 않고 별도 행**으로 남는다(QA Major 2 회귀).
+  - 같은 사람이 같은 항목을 다시 올리면 같은 id 라 중복 카드가 생기지 않는다.
+  - `action_id` 를 직접 주면 그 값을 그대로 존중한다.
+- `due_at` 은 `YYYY-MM-DD` 또는 ISO-8601.
+  - 날짜만 있으면 **그 날 끝(23:59:59, Asia/Seoul)** 이 마감이다. 시간대 없는 ISO 표기도 Asia/Seoul 로 읽는다 — UTC 자정으로 읽어 마감 라벨·`due_soon` 이 하루씩 밀리던 문제를 고쳤다.
+  - `due_soon` 은 72시간 안에 마감인 `deadline` 항목 수다.
 - `status: "done"` 항목은 목록에는 남지만 `open_actions`·`decisions_open` 등 열린 집계에서 빠진다.
 
 ### 4.2 조회 (`GET /api/daily/summary`)
@@ -212,16 +218,18 @@ x-api-key: <pickle1 역할 키>
 
 | pattern | 대상 |
 |---|---|
-| `mobile_phone` | 010/011/016/017/018/019 휴대전화 |
-| `landline_phone` | 02·031 등 유선전화 |
+| `mobile_phone` | 010/011/016/017/018/019 휴대전화 (하이픈·점·슬래시·공백 구분: `010-1234-5678`, `010.1234.5678`, `010/1234/5678`, `010. 1234. 5678`) |
+| `landline_phone` | 02·031 등 유선전화 (같은 구분자) |
 | `resident_id` | 주민등록번호 형태 |
-| `card_number` | 4-4-4-4 카드번호 |
-| `account_number` | 3-2~6-2~6 계좌번호 형태 |
+| `card_number` | 4-4-4-4 카드번호 (하이픈·점·슬래시) |
+| `account_number` | 3-2~6-2~6 계좌번호 형태 (하이픈·점·슬래시) |
 | `long_number` | 10자리 이상 연속 숫자 |
 | `email` | 이메일 주소 |
 
-- `2026-11-30`, `12/18~20`, `체험단 225건`, `80건 중 34건` 같은 일정·건수는 걸리지 않는다(테스트로 고정).
-- 카테고리 `headline`·`note`·`metrics` 문자열, 액션 `title`·`note`, 보고 `text` 전부 같은 검사를 거친다.
+- `2026-11-30`, `2026.11.30`, `12/18~20`, `체험단 225건`, `225/300건`, `80건 중 34건` 같은 일정·건수는 걸리지 않는다(테스트로 고정).
+- 카테고리 `headline`·`note`·`metrics`, 액션 `title`·`note`, 보고 `text` 전부 같은 검사를 거친다.
+  - `metrics` 는 **값뿐 아니라 키 이름까지** 검사한다(`{"담당 010.1234.5678": 3}` → 422).
+  - 거절 응답의 `field` 는 `categories.metrics[0].key` 처럼 어디가 걸렸는지 가리킨다.
 - 이 검사는 **막는 장치이지 마스킹 도구가 아니다**. 걸리면 값을 지우고 비식별 표현으로 다시 쓴다.
 
 ---
@@ -265,7 +273,17 @@ x-api-key: <pickle1 역할 키>
 - 읽기 전용 계정·미연결 상태에서는 버튼 `disabled` + 사유 툴팁.
 - 폴링 기본 15초(`pollMs`), `document.hidden` 이면 건너뛴다. `refresh()` 는 현황판+증분 메시지를 함께 당긴다.
 
-### 6.3 키 취급
+### 6.3 갱신할 때 입력 중인 초안을 지우지 않는다 (QA Major 1)
+
+- 화면을 `#head`·`#banner`·`#stats`·`#boards`·`#actions`·`#feed-list`·`#compose` **parts 로 나눠** 필요한 영역만 다시 그린다.
+  폴링·새로고침이 일어나도 **보고 입력 폼(textarea·select·버튼)은 한 번 만든 DOM 을 그대로 쓴다** — 값·포커스·커서 위치·스크롤이 유지된다.
+- 입력값은 `state.draft`·`state.draftCategory` 에도 같이 남긴다. 연결이 끊겼다 돌아오거나 폼이 새로 그려져도 초안이 돌아온다.
+- 클릭·입력 이벤트는 root 에 **한 번만 위임**한다(재렌더로 리스너가 중복되지 않는다 → 보고가 두 번 POST 되지 않는다).
+- `parts` 를 만들 수 없는 스텁 DOM 에서만 예전처럼 전체 `innerHTML` 한 번 렌더로 폴백한다.
+- 마감 라벨: 날짜만 있는 `due_at` 은 그 날 끝, 시간 있는 값은 그 시각의 화면 시간대 날짜로 계산해
+  `오늘`·`내일`·`N일 뒤`·`N일 지남` 을 붙인다(하루 밀림 없음).
+
+### 6.4 키 취급
 
 `getKey()` 콜백으로만 읽고, 모듈은 키를 저장·로그·localStorage 어디에도 남기지 않는다.
 `apiBase` 도 호출자가 준 값만 쓴다(기본 `''` = 같은 출처).
@@ -323,10 +341,15 @@ x-api-key: <pickle1 역할 키>
 
 | 파일 | 건수 | 확인 내용 |
 |---|---|---|
-| `tests/test_v3_daily_room.py` | 28 | 권한 매트릭스(대표·피클1/2·GPT/Notion/Gemini·읽기전용 `claude`·비활성·익명·legacy), 신원 위조, kind/category/handoff 검증, 멱등·필터, 현황판 merge/replace·개정·미변경, 액션 id 안정성·집계, 개인정보 7패턴 거절·일정/건수 오탐 없음, `review`/`lounge` 격리, 재기동 영속, 감사로그 비노출, 실소켓 HTTP·통합 경로 |
-| `tests/test_daily_room_js.py` | 7 | quickjs 로 실제 모듈 실행 — API 경로·`x-api-key` 헤더·403 해석, 카드/미보고/배지 렌더, 인계 메시지(kind·target·client_ref·멱등키·문구), 읽기전용 비활성, 미연결 안내(가짜 수치 없음), `mountTab` 계약 |
+| `tests/test_v3_daily_room.py` | 34 | 권한 매트릭스(대표·피클1/2·GPT/Notion/Gemini·읽기전용 `claude`·비활성·익명·legacy), 신원 위조, kind/category/handoff 검증, 멱등·필터, 현황판 merge/replace·개정·미변경, 액션 id 안정성·집계, **보고 주체별 액션 ID 분리(같은 제목 2행)**, 개인정보 7패턴 거절(점·슬래시 구분 전화 포함)·`metrics` 키/값 검사·일정/건수 오탐 없음, **오늘 마감 `due_soon` 날짜 경계**, `review`/`lounge` 격리, 재기동 영속, 감사로그 비노출, 실소켓 HTTP·통합 경로 |
+| `tests/test_daily_room_js.py` | 9 | quickjs 로 실제 모듈 실행 — API 경로·`x-api-key` 헤더·403 해석, 카드/미보고/배지 렌더, 인계 메시지(kind·target·client_ref·멱등키·문구), 읽기전용 비활성, 미연결 안내(가짜 수치 없음), `mountTab` 계약, **전역 fetch 만으로 기본 마운트(Blocker 1 회귀)**, **마감 라벨 날짜 경계** |
+| `tests/test_daily_room_browser.py` | 7 | **Playwright Chromium headless 실브라우저** — `mountTab(host,{apiBase,getKey})` 기본 호출(주입 없음)로 마운트·폴링·`x-api-key` 전송·콘솔 에러 0, 초안 입력 중 폴링/새로고침에도 입력값·포커스·커서·선택값·DOM 유지(그 사이 현황판·피드는 실제 갱신), 보고 버튼 1회 POST, 마감 라벨 오늘/내일, 읽기전용 계정 입력 폼 없음, 미연결 안내(가짜 수치 없음), localStorage 무기록 |
 
-전체: `python3 -m pytest tests/ -q` → **187 passed** (기존 152 + 신규 35; JS 7건은 quickjs 가 없으면 skip).
+전체: `python3 -m pytest tests/ -q` → **202 passed** (기존 187 + QA 회귀 15; 브라우저 7건은 Chromium 실행이 안 되는 환경에서는 skip).
+
+- 실브라우저 테스트는 loopback HTTP 만 쓴다. root 권한이 없는 작업환경에서는 Chromium 이 필요로 하는
+  시스템 라이브러리를 `.deb` 으로 풀어 둔 디렉터리를 `JHQ_PW_LIBS`(또는 `../jhhq-libs/root/usr/lib/x86_64-linux-gnu`)로
+  자동 감지해 `LD_LIBRARY_PATH` 에 붙인다. 없으면 chromium 실행 실패 시 skip 사유를 남긴다.
 
 ---
 
@@ -357,7 +380,20 @@ x-api-key: <pickle1 역할 키>
 
 ---
 
-## 12. 남은 일 (다른 담당·다음 단계)
+## 12. 2026-11-29 피클2 독립 QA 반려 결함 처리
+
+| 구분 | 결함 | 처리 | 근거 |
+|---|---|---|---|
+| Blocker 1 | 브라우저 마운트 즉시 `ReferenceError: root is not defined` (`js/daily-room-v3.js` UMD 팩토리 안 `fetch.bind(root)`). 탭이 아예 뜨지 않았다. | 팩토리에 전역 객체를 넘기고 `hostGlobal()` 로 해결. `fetch` 는 호출 시점에 찾아 `globalThis` 기준으로 바인딩. | Chromium(159 headless)에서 수정 전 코드는 `ReferenceError: root is not defined`, 수정 후 같은 호출이 `서버 연결됨` 까지 감. `tests/test_daily_room_browser.py::test_01`, `tests/test_daily_room_js.py::test_default_mount_uses_global_fetch_without_injection` |
+| Major 1 | `render()` 가 `innerHTML` 전체를 덮어 초안·포커스·커서가 날아갔다. | 화면을 parts 로 나눠 필요한 영역만 갱신하고, 보고 폼 DOM 은 한 번 만든 것을 유지(`syncCompose`). 초안은 `state.draft` 에도 남기고, 이벤트는 root 위임 한 번만 붙임(중복 POST 방지). parts 를 못 만드는 스텁 DOM 만 전체 렌더 폴백. | `test_02` — 300ms 폴링 5회 + 명시적 `refresh()` 후에도 textarea 노드 동일·값·포커스·커서(6,9)·선택 카테고리 유지, 그 사이 피드·현황판 개정은 실제로 갱신 |
+| Major 2 | 현황판 자동 `action_id` 가 `kind|title` 해시라 피클1·피클2가 같은 제목을 올리면 한 행으로 덮어썼다. | `sha1(보고한 사람|담당|kind|title)`. 명시 `action_id` 는 그대로 존중. | `tests/test_v3_daily_room.py::DailyQaRegressionTests::test_same_action_title_from_two_pickles_stays_separate` ("예약 확인" 2행·작성자 별도), `…::test_auto_action_id_includes_report_subject` |
+| Minor | 개인정보 필터가 전화번호 점·슬래시 표기를 놓쳤고 `metrics` **키**를 검사하지 않았다. | 구분자를 `[-.\s/]`(전화는 점·슬래시 뒤 공백까지)로 확장, `_scan_sensitive` 가 객체 키 이름도 검사. `field` 에 `…metrics[0].key` 로 위치를 준다. | `…::test_phone_with_dot_and_slash_separators_is_rejected`, `…::test_metric_keys_and_values_are_scanned`, `…::test_benign_date_and_count_still_pass`(오탐 없음) |
+| Minor | 마감 라벨이 하루 밀림(UTC 자정 해석). 서버 `due_soon` 도 오늘 날짜 마감을 지난 것으로 봤다. | 클라이언트: 날짜만이면 그 날 23:59:59(화면 시간대)으로 해석하고 **날짜 차이**로 계산. 서버: 날짜만이면 `Asia/Seoul` 그 날 끝, 시간대 없는 ISO 도 `Asia/Seoul`. | `…::test_04_due_label_follows_local_calendar_day`, `…::test_today_deadline_counts_as_due_soon_in_local_day`, `test_daily_room_js.py::test_due_label_is_not_a_day_off` |
+| 검증 | — | `python3 -m pytest tests/ -q` → **202 passed** (실브라우저 7건 포함). | §10 |
+
+---
+
+## 13. 남은 일 (다른 담당·다음 단계)
 
 - **화면 탭 연결**(GPT 부장): `mountTab` 으로 탭 추가, `?v=N` 캐시 버스터. 읽기 전용/미연결 상태 문구 확인.
 - **노션·GPT 커넥터**: `handoffs` 의 `notion`/`gpt` 항목을 주기적으로 읽어 실제 일정·문서·자동화로 옮기고

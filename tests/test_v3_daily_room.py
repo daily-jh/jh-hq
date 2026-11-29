@@ -729,5 +729,117 @@ class DailyHttpSocketTests(DailyCase):
         self.assertEqual(payload["messages"], [])
 
 
+class DailyQaRegressionTests(DailyCase):
+    """피클2 독립 QA(2026-11-29) 반려 결함 회귀 — Blocker 1은 실브라우저 테스트에서,
+    여기서는 Major 2(현황판 액션 ID 충복)와 Minor(개인정보 필터·마감 날짜 경계)를 본다."""
+
+    # ── Major 2: 보고 주체가 다르면 같은 제목도 다른 행 ──────────
+    def test_same_action_title_from_two_pickles_stays_separate(self):
+        body_p1 = {"categories": [], "actions": [
+            {"kind": "decision", "title": "예약 확인", "owner": "jihun",
+             "note": "피클1 보고"}
+        ]}
+        body_p2 = {"categories": [], "actions": [
+            {"kind": "decision", "title": "예약 확인", "owner": "jihun",
+             "note": "피클2 보고"}
+        ]}
+        status, payload = self.post_summary(P1_KEY, body_p1)
+        self.assertEqual(status, 201, payload)
+        status, payload = self.post_summary(P2_KEY, body_p2)
+        self.assertEqual(status, 201, payload)
+
+        summary = self.summary()
+        actions = [a for a in summary["actions"] if a["title"] == "예약 확인"]
+        self.assertEqual(2, len(actions), "같은 제목의 액션이 덮어써졌습니다: %s" % actions)
+        self.assertEqual(2, len({a["action_id"] for a in actions}))
+        self.assertEqual(
+            {"피클1 보고": "pickle1", "피클2 보고": "pickle2"},
+            {a["note"]: a["created_by"] for a in actions},
+        )
+        self.assertEqual(summary["counts"]["decisions_open"], 2)
+
+        # 다시 올려도 같은 사람의 액션은 같은 ID로 유지된다(중복 행이 생기지 않는다).
+        status, payload = self.post_summary(P1_KEY, body_p1)
+        self.assertEqual(status, 201, payload)
+        again = [a for a in self.summary()["actions"] if a["title"] == "예약 확인"]
+        self.assertEqual(2, len(again))
+        self.assertIn(actions[0]["action_id"], {a["action_id"] for a in again})
+
+    def test_auto_action_id_includes_report_subject(self):
+        body = {"categories": [], "actions": [{"kind": "deadline", "title": "마감 점검"}]}
+        self.post_summary(P1_KEY, body)
+        summary = self.post_summary(P2_KEY, body)[1]["summary"]
+        by_author = {a["created_by"]: a["action_id"] for a in summary["actions"]
+                     if a["title"] == "마감 점검"}
+        self.assertEqual({"pickle1", "pickle2"}, set(by_author))
+        self.assertNotEqual(by_author["pickle1"], by_author["pickle2"])
+        for value in by_author.values():
+            self.assertRegex(value, r"^act_[A-Za-z0-9]{6,40}$")
+        # explicit action_id 는 그대로 존중된다.
+        explicit = {"categories": [], "actions": [
+            {"kind": "deadline", "title": "명시 ID", "action_id": "act_manual1234"}
+        ]}
+        ids = [a["action_id"] for a in self.post_summary(P2_KEY, explicit)[1]["summary"]["actions"]]
+        self.assertIn("act_manual1234", ids)
+
+    # ── Minor: 개인정보 필터 점·슬래시 표기 / metrics 키·값 ────────
+    def test_phone_with_dot_and_slash_separators_is_rejected(self):
+        for text in ("연락처 010.1234.5678", "연락처 010/1234/5678",
+                     "010. 1234. 5678", "문의 02.1234.5678",
+                     "카드 1234.5678.9012.3456"):
+            status, payload = self.post_message(P1_KEY, text, kind="comment")
+            self.assertEqual(422, status, text)
+            self.assertEqual("sensitive_value_detected", payload["error"], text)
+            self.assertNotIn("5678", json.dumps(payload, ensure_ascii=False))
+
+    def test_metric_keys_and_values_are_scanned(self):
+        status, payload = self.post_summary(P1_KEY, {"categories": [
+            {"key": "experience", "headline": "체험단 현황",
+             "metrics": {"담당 010.1234.5678": 3}}
+        ]})
+        self.assertEqual(422, status, payload)
+        self.assertEqual("sensitive_value_detected", payload["error"])
+        self.assertIn("key", payload["field"])
+
+        status, payload = self.post_summary(P1_KEY, {"categories": [
+            {"key": "experience", "headline": "체험단 현황",
+             "metrics": {"contact": "010/1234/5678"}}
+        ]})
+        self.assertEqual(422, status, payload)
+        self.assertEqual("sensitive_value_detected", payload["error"])
+
+        # 숫자 지표(건수)는 그대로 통과한다.
+        status, payload = self.post_summary(P1_KEY, {"categories": [
+            {"key": "experience", "headline": "체험단 225건 대기 / 12곳 당첨",
+             "metrics": {"waiting": 225, "won": 12, "rate": "80건 중 34건"}}
+        ]})
+        self.assertEqual(201, status, payload)
+
+    def test_benign_date_and_count_still_pass(self):
+        for text in ("2026-11-30 마감", "2026.11.30 마감", "12/18~20 온천",
+                     "체험단 225건", "225/300건 진행", "80건 중 34건"):
+            status, payload = self.post_message(P1_KEY, text, kind="comment")
+            self.assertEqual(201, status, (text, payload))
+        self.conn.execute("DELETE FROM daily_messages")
+
+    # ── Minor: 마감 날짜 경계(오늘 마감이 '지남'으로 밀리지 않는다) ──
+    def test_today_deadline_counts_as_due_soon_in_local_day(self):
+        from datetime import datetime, timedelta, timezone  # noqa: PLC0415
+
+        local = timezone(timedelta(hours=9))
+        today = datetime.now(local).date()
+        body = {"categories": [], "actions": [
+            {"kind": "deadline", "title": "오늘 마감", "due_at": today.isoformat()},
+            {"kind": "deadline", "title": "어제 마감",
+             "due_at": (today - timedelta(days=1)).isoformat()},
+            {"kind": "deadline", "title": "내일 마감",
+             "due_at": (today + timedelta(days=1)).isoformat()},
+        ]}
+        summary = self.post_summary(P1_KEY, body)[1]["summary"]
+        self.assertEqual(3, summary["counts"]["deadlines_open"])
+        # 오늘·내일(날짜만) 마감은 72시간 안 → 2건, 어제 마감은 지난 것 → 제외
+        self.assertEqual(2, summary["counts"]["due_soon"], summary["counts"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

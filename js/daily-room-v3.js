@@ -23,14 +23,27 @@
  */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
-  root.HQDailyRoom = api;
-})(typeof window !== 'undefined' ? window : this, function () {
+  if (root) root.HQDailyRoom = api;
+})(typeof globalThis !== 'undefined' ? globalThis
+  : (typeof window !== 'undefined' ? window
+    : (typeof self !== 'undefined' ? self : this)), function (globalObj) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var DEFAULT_POLL_MS = 15000;
+
+  // 로드 환경(브라우저·웹워커·Node·스텁 DOM)에서 전역 객체를 찾는다.
+  // 예전 코드는 팩토리 안에서 `fetch.bind(root)` 를 썼는데 팩토리 인자에 root 가 없어
+  // 실제 브라우저에서 마운트 즉시 `ReferenceError: root is not defined` 로 죽었다(Blocker 1).
+  function hostGlobal() {
+    if (globalObj) return globalObj;
+    if (typeof globalThis !== 'undefined') return globalThis;
+    if (typeof window !== 'undefined') return window;
+    if (typeof self !== 'undefined') return self;
+    return null;
+  }
 
   var STATUS_LABELS = {
     in_progress: '진행 중',
@@ -80,13 +93,37 @@
     return Math.floor(h / 24) + '일 전';
   }
 
-  function dueLabel(due) {
+  var DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+  // due_at 해석. 날짜만 있으면 **그 날 끝(23:59:59, 화면 시간대)** 이 마감이다.
+  // 예전에는 UTC 자정으로 읽어 오늘 마감이 `내일`, 내일 마감이 `2일 뒤` 로 하루씩 밀렸다.
+  function parseDue(due) {
+    var text = String(due);
+    var m = DATE_ONLY.exec(text);
+    if (m) {
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).getTime();
+    }
+    var t = Date.parse(text);
+    return isNaN(t) ? null : t;
+  }
+
+  // 화면 시간대 기준 '날짜(일)' 인덱스 — 시각 차이를 일 단위로 올림하지 않는다.
+  function localDayIndex(t) {
+    var d = new Date(t);
+    return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+
+  function dueLabel(due, nowMs) {
     if (!due) return '';
-    var t = Date.parse(due.length === 10 ? due + 'T23:59:59+09:00' : due);
-    if (isNaN(t)) return due;
-    var days = Math.ceil((t - Date.now()) / 86400000);
-    if (days < 0) return Math.abs(days) + '일 지남';
-    if (days === 0) return '오늘';
+    var t = parseDue(due);
+    if (t === null) return String(due);
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var days = localDayIndex(t) - localDayIndex(now);
+    if (t < now) {
+      if (days < 0) return Math.abs(days) + '일 지남';
+      return '오늘 지남';
+    }
+    if (days <= 0) return '오늘';
     if (days === 1) return '내일';
     return days + '일 뒤';
   }
@@ -105,7 +142,21 @@
     options = options || {};
     var apiBase = String(options.apiBase || '').replace(/\/$/, '');
     var getKey = typeof options.getKey === 'function' ? options.getKey : function () { return ''; };
-    var fetchImpl = options.fetch || (typeof fetch === 'function' ? fetch.bind(root) : null);
+    var fetchImpl = typeof options.fetch === 'function' ? options.fetch : null;
+
+    // fetch 는 호출 시점에 찾는다 — 폴리필이 나중에 붙어도 동작하게.
+    function resolveFetch() {
+      if (fetchImpl) return fetchImpl;
+      var host = hostGlobal();
+      var fn = host && typeof host.fetch === 'function' ? host.fetch : null;
+      if (!fn && typeof fetch === 'function') fn = fetch;
+      if (!fn) return null;
+      try {
+        return host ? fn.bind(host) : fn;
+      } catch (e) {
+        return fn;
+      }
+    }
 
     function headers(extra) {
       var h = { 'Content-Type': 'application/json' };
@@ -116,10 +167,11 @@
     }
 
     function call(method, path, body, extraHeaders) {
-      if (!fetchImpl) {
+      var impl = resolveFetch();
+      if (!impl) {
         return Promise.reject(new DailyApiError('이 화면에서는 fetch 를 쓸 수 없습니다.', 0, 'no_fetch'));
       }
-      return fetchImpl(apiBase + path, {
+      return impl(apiBase + path, {
         method: method,
         headers: headers(extraHeaders),
         body: body == null ? undefined : JSON.stringify(body),
@@ -250,9 +302,12 @@
       notice: '',
       loading: false,
       lastSync: 0,
+      draft: '',
+      draftCategory: '',
       pollMs: options.pollMs || DEFAULT_POLL_MS
     };
     var el = null;
+    var parts = null;
     var timer = null;
     var destroyed = false;
 
@@ -352,6 +407,7 @@
       stop();
       if (el && el.parentNode) el.parentNode.removeChild(el);
       el = null;
+      parts = null;
     }
 
     function opts() {
@@ -466,9 +522,9 @@
       return body;
     }
 
-    function renderFeed() {
+    function renderFeedList() {
       var list = state.messages.slice(-30);
-      var body = list.length ? '<ul class="hqd-feed">' + list.map(function (m) {
+      return list.length ? '<ul class="hqd-feed">' + list.map(function (m) {
         return '<li class="hqd-msg"><div class="hqd-msg-top"><span class="hqd-msg-sender">' +
           esc(OWNER_LABELS[m.sender] || m.sender) + '</span><span>' +
           esc(KIND_LABELS[m.kind] || m.kind) + '</span>' +
@@ -477,18 +533,65 @@
           '<span>' + esc(relTime(m.created_at)) + '</span></div>' +
           '<div class="hqd-msg-text">' + esc(m.text) + '</div></li>';
       }).join('') + '</ul>' : '<div class="hqd-empty">아직 일상업무 보고가 없습니다.</div>';
-      var compose = '';
-      if (state.connection === 'live' && canWrite()) {
-        var optionsHtml = categoryCatalog().map(function (c) {
-          return '<option value="' + esc(c.key) + '">' + esc(c.label) + '</option>';
-        }).join('');
-        compose = '<div class="hqd-compose">' +
-          '<select data-hqd="category"><option value="">카테고리</option>' + optionsHtml + '</select>' +
-          '<textarea data-hqd="text" placeholder="일상업무 보고 (건수·상태만, 개인정보 금지)"></textarea>' +
-          '<button class="hqd-btn is-primary" data-hqd="send">보고</button></div>';
-      }
+    }
+
+    function categorySignature() {
+      return categoryCatalog().map(function (c) { return c.key; }).join('|');
+    }
+
+    function categoryOptionsHtml() {
+      return categoryCatalog().map(function (c) {
+        return '<option value="' + esc(c.key) + '">' + esc(c.label) + '</option>';
+      }).join('');
+    }
+
+    // 보고 입력 폼. 한 번 만들면 폴링 갱신 때 다시 만들지 않는다(초안·포커스·커서 유지).
+    function composeHtml() {
+      return '<div class="hqd-compose">' +
+        '<select data-hqd="category" data-hqd-sig="' + esc(categorySignature()) + '">' +
+        '<option value="">카테고리</option>' + categoryOptionsHtml() + '</select>' +
+        '<textarea data-hqd="text" placeholder="일상업무 보고 (건수·상태만, 개인정보 금지)">' +
+        esc(state.draft || '') + '</textarea>' +
+        '<button class="hqd-btn is-primary" data-hqd="send">보고</button></div>';
+    }
+
+    function feedSectionHtml() {
+      var compose = state.connection === 'live' && canWrite() ? composeHtml() : '';
       return '<div class="hqd-section"><h4><span>최근 보고·협업 댓글</span><span class="hqd-sub">' +
-        state.messages.length + '건</span></h4>' + body + compose + '</div>';
+        esc(state.messages.length) + '건</span></h4>' + renderFeedList() + compose + '</div>';
+    }
+
+    function headHtml() {
+      var summary = state.summary;
+      return '<div class="hqd-head"><span class="hqd-title">일상업무 보고</span>' +
+        '<span class="hqd-badge ' + connectionClass() + '">' + esc(connectionLabel()) + '</span>' +
+        (summary && summary.revision ? '<span class="hqd-sub">현황판 rev.' + esc(summary.revision) +
+          (summary.updated_by ? ' · ' + esc(OWNER_LABELS[summary.updated_by] || summary.updated_by) +
+            ' ' + esc(relTime(summary.updated_at)) : '') + '</span>' : '') +
+        '<span style="flex:1"></span>' +
+        '<button class="hqd-btn" data-hqd="refresh"' + (state.loading ? ' disabled' : '') + '>새로고침</button>' +
+        '</div>';
+    }
+
+    function statsHtml() {
+      if (!(state.connection === 'live' || state.connection === 'key')) return '';
+      var summary = state.summary;
+      var counts = (summary && summary.counts) || {};
+      return '<div class="hqd-foot"><span>카테고리 ' + esc(counts.categories || 0) +
+        ' · 열린 항목 ' + esc(counts.open_actions || 0) + '</span><span>마감 임박 ' +
+        esc(counts.due_soon || 0) + ' · 결정 필요 ' + esc(counts.decisions_open || 0) +
+        ' · 인계 ' + esc(counts.handoffs_open || 0) + '</span></div>';
+    }
+
+    function boardsHtml() {
+      var body = !state.summary && state.connection === 'live'
+        ? '<div class="hqd-empty">현황판이 아직 비어 있습니다. 피클1·피클2 보고가 올라오면 카드가 채워집니다.</div>'
+        : '';
+      return renderOwnerGroup('pickle1') + renderOwnerGroup('pickle2') + body;
+    }
+
+    function noticeHtml() {
+      return state.notice ? '<div class="hqd-toast">' + esc(state.notice) + '</div>' : '';
     }
 
     function renderBanner() {
@@ -508,69 +611,176 @@
       return '';
     }
 
-    function render() {
+    // 현황판·피드 영역은 parts 단위로만 갱신하고, 보고 입력 폼(persistent compose)은
+    // 한 번 만든 DOM 을 그대로 쓴다 — 폴링이 초안·포커스·커서를 지우지 않는다(Major 1).
+    function buildSkeleton() {
       if (!el) return;
-      var summary = state.summary;
-      var counts = (summary && summary.counts) || {};
-      var head = '<div class="hqd-head"><span class="hqd-title">일상업무 보고</span>' +
-        '<span class="hqd-badge ' + connectionClass() + '">' + esc(connectionLabel()) + '</span>' +
-        (summary && summary.revision ? '<span class="hqd-sub">현황판 rev.' + esc(summary.revision) +
-          (summary.updated_by ? ' · ' + esc(OWNER_LABELS[summary.updated_by] || summary.updated_by) +
-            ' ' + esc(relTime(summary.updated_at)) : '') + '</span>' : '') +
-        '<span style="flex:1"></span>' +
-        '<button class="hqd-btn" data-hqd="refresh"' + (state.loading ? ' disabled' : '') + '>새로고침</button>' +
-        '</div>';
-      var stats = '<div class="hqd-foot"><span>카테고리 ' + esc(counts.categories || 0) +
-        ' · 열린 항목 ' + esc(counts.open_actions || 0) + '</span><span>마감 임박 ' +
-        esc(counts.due_soon || 0) + ' · 결정 필요 ' + esc(counts.decisions_open || 0) +
-        ' · 인계 ' + esc(counts.handoffs_open || 0) + '</span></div>';
-      var notice = state.notice ? '<div class="hqd-toast">' + esc(state.notice) + '</div>' : '';
-      var body = !summary && state.connection === 'live'
-        ? '<div class="hqd-empty">현황판이 아직 비어 있습니다. 피클1·피클2 보고가 올라오면 카드가 채워집니다.</div>'
-        : '';
-      el.innerHTML = head + renderBanner() + notice +
-        (state.connection === 'live' || state.connection === 'key' ? stats : '') +
-        renderOwnerGroup('pickle1') + renderOwnerGroup('pickle2') + body +
-        renderActions() + renderFeed();
-      bind();
+      el.innerHTML = [
+        '<div data-hqd-part="head"></div>',
+        '<div data-hqd-part="banner"></div>',
+        '<div data-hqd-part="notice"></div>',
+        '<div data-hqd-part="stats"></div>',
+        '<div data-hqd-part="boards"></div>',
+        '<div data-hqd-part="actions"></div>',
+        '<div class="hqd-section"><h4><span>최근 보고·협업 댓글</span>' +
+          '<span class="hqd-sub" data-hqd-part="feed-count"></span></h4>' +
+          '<div data-hqd-part="feed-list"></div>' +
+          '<div data-hqd-part="compose"></div></div>'
+      ].join('');
+      var found = {};
+      var nodes = el.querySelectorAll ? el.querySelectorAll('[data-hqd-part]') : [];
+      Array.prototype.forEach.call(nodes || [], function (node) {
+        var name = node.getAttribute ? node.getAttribute('data-hqd-part') : null;
+        if (name) found[name] = node;
+      });
+      // parts 를 못 만드는 스텁 DOM 에서만 아래 전체 innerHTML 폴백을 쓴다.
+      parts = (found.head && found.boards && found['feed-list'] && found.compose) ? found : null;
     }
 
-    function bind() {
-      if (!el) return;
-      var refreshBtn = el.querySelector('[data-hqd="refresh"]');
-      if (refreshBtn) refreshBtn.addEventListener('click', function () { refresh(); });
-      Array.prototype.forEach.call(el.querySelectorAll('[data-hqd-handoff]'), function (btn) {
-        btn.addEventListener('click', function () {
-          var actionId = btn.getAttribute('data-hqd-handoff');
-          var target = btn.getAttribute('data-hqd-target');
-          var action = ((state.summary && state.summary.actions) || []).filter(function (a) {
-            return a.action_id === actionId;
-          })[0];
-          if (action) requestHandoff(action, target);
-        });
-      });
-      var send = el.querySelector('[data-hqd="send"]');
-      if (send) {
-        send.addEventListener('click', function () {
-          var textEl = el.querySelector('[data-hqd="text"]');
-          var catEl = el.querySelector('[data-hqd="category"]');
-          var text = textEl ? textEl.value.trim() : '';
-          if (!text) return;
-          send.disabled = true;
-          client.postMessage({
-            text: text,
-            kind: state.reader && state.reader.can_write_summary ? 'report' : 'comment',
-            category: catEl && catEl.value ? catEl.value : null
-          }).then(function () {
-            if (textEl) textEl.value = '';
-            state.notice = '보고를 남겼습니다.';
-            return refresh();
-          }).catch(function (err) {
-            setError(err);
-            render();
-          }).then(function () { send.disabled = false; });
-        });
+    function updatePart(name, html) {
+      var node = parts && parts[name];
+      if (!node) return;
+      if (node.__hqdHtml === html) return;
+      node.__hqdHtml = html;
+      node.innerHTML = html;
+    }
+
+    function updateFeed(html) {
+      var node = parts && parts['feed-list'];
+      if (!node) return;
+      if (node.__hqdHtml === html) return;
+      var scroller = node.querySelector ? node.querySelector('.hqd-feed') : null;
+      var top = scroller ? scroller.scrollTop : 0;
+      node.__hqdHtml = html;
+      node.innerHTML = html;
+      var after = node.querySelector ? node.querySelector('.hqd-feed') : null;
+      if (after && top) after.scrollTop = top;
+    }
+
+    function syncCompose() {
+      var node = parts && parts.compose;
+      if (!node) return;
+      var wanted = state.connection === 'live' && canWrite();
+      var textEl = node.querySelector ? node.querySelector('[data-hqd="text"]') : null;
+      if (!wanted) {
+        // 연결이 끊겨도 초안은 state.draft 에 남아 있다가 다시 연결되면 돌아온다.
+        if (textEl) { node.__hqdHtml = ''; node.innerHTML = ''; }
+        return;
       }
+      if (!textEl) {
+        node.__hqdHtml = 'compose';
+        node.innerHTML = composeHtml();
+        textEl = node.querySelector('[data-hqd="text"]');
+        if (textEl) textEl.value = state.draft || '';
+        var sel0 = node.querySelector('[data-hqd="category"]');
+        if (sel0 && state.draftCategory) sel0.value = state.draftCategory;
+        return;
+      }
+      // 카테고리 목록(계약 도착 등)만 바뀌었으면 select 옵션만 갈아끼우고 입력값은 그대로 둔다.
+      var sel = node.querySelector('[data-hqd="category"]');
+      if (!sel || !sel.getAttribute) return;
+      var signature = categorySignature();
+      if (sel.getAttribute('data-hqd-sig') === signature) return;
+      var current = sel.value;
+      sel.innerHTML = '<option value="">카테고리</option>' + categoryOptionsHtml();
+      sel.setAttribute('data-hqd-sig', signature);
+      sel.value = current || '';
+      if (state.draftCategory) sel.value = state.draftCategory;
+    }
+
+    function render() {
+      if (!el) return;
+      if (!parts) buildSkeleton();
+      if (!parts) {
+        // 스텁 DOM·렌더 불가 환경 폴백 — 전체 문자열 한 번에.
+        el.innerHTML = headHtml() + renderBanner() + noticeHtml() + statsHtml() +
+          boardsHtml() + renderActions() + feedSectionHtml();
+        return;
+      }
+      updatePart('head', headHtml());
+      updatePart('banner', renderBanner());
+      updatePart('notice', noticeHtml());
+      updatePart('stats', statsHtml());
+      updatePart('boards', boardsHtml());
+      updatePart('actions', renderActions());
+      updatePart('feed-count', esc(state.messages.length) + '건');
+      updateFeed(renderFeedList());
+      syncCompose();
+    }
+
+    // 이벤트는 root(el) 에 한 번만 위임해 붙인다 — 재렌더로 리스너가 중복되지 않는다.
+    function upToHost(node, attr) {
+      while (node && node !== el) {
+        if (node.getAttribute && node.getAttribute(attr) != null) return node;
+        node = node.parentNode;
+      }
+      return null;
+    }
+
+    function onClick(ev) {
+      var target = ev.target;
+      var handoffBtn = upToHost(target, 'data-hqd-handoff');
+      if (handoffBtn) {
+        if (handoffBtn.disabled) return;
+        var actionId = handoffBtn.getAttribute('data-hqd-handoff');
+        var targetName = handoffBtn.getAttribute('data-hqd-target');
+        var action = ((state.summary && state.summary.actions) || []).filter(function (a) {
+          return a.action_id === actionId;
+        })[0];
+        if (action) requestHandoff(action, targetName);
+        return;
+      }
+      var own = upToHost(target, 'data-hqd');
+      if (!own) return;
+      var role = own.getAttribute('data-hqd');
+      if (role === 'refresh') { if (!own.disabled) refresh(); }
+      else if (role === 'send') submitReport();
+    }
+
+    function onInput(ev) {
+      var node = ev.target;
+      if (node && node.getAttribute && node.getAttribute('data-hqd') === 'text') {
+        state.draft = node.value;
+      }
+    }
+
+    function onChange(ev) {
+      var node = ev.target;
+      if (node && node.getAttribute && node.getAttribute('data-hqd') === 'category') {
+        state.draftCategory = node.value;
+      }
+    }
+
+    function bindOnce() {
+      if (!el || el.__hqdDelegated) return;
+      el.__hqdDelegated = true;
+      el.addEventListener('click', onClick);
+      el.addEventListener('input', onInput);
+      el.addEventListener('change', onChange);
+    }
+
+    function submitReport() {
+      var scope = (parts && parts.compose) || el;
+      var textEl = scope.querySelector ? scope.querySelector('[data-hqd="text"]') : null;
+      var catEl = scope.querySelector ? scope.querySelector('[data-hqd="category"]') : null;
+      var send = scope.querySelector ? scope.querySelector('[data-hqd="send"]') : null;
+      var text = textEl ? String(textEl.value || '').trim() : '';
+      if (!text) return Promise.resolve();
+      if (send && send.disabled) return Promise.resolve();
+      if (send) send.disabled = true;
+      return client.postMessage({
+        text: text,
+        kind: state.reader && state.reader.can_write_summary ? 'report' : 'comment',
+        category: catEl && catEl.value ? catEl.value : null
+      }).then(function () {
+        if (textEl) textEl.value = '';
+        state.draft = '';
+        state.notice = '보고를 남겼습니다.';
+        return refresh();
+      }).catch(function (err) {
+        setError(err);
+        render();
+      }).then(function () { if (send) send.disabled = false; });
     }
 
     // 인계는 '요청을 남기는 것'까지다. 실제 노션 일정 생성·GPT 호출은 각 커넥터가 처리한다.
@@ -606,6 +816,8 @@
         el.setAttribute('data-hqd-room', 'daily');
         el.setAttribute('role', 'region');
         el.setAttribute('aria-label', '일상업무 보고');
+        buildSkeleton();
+        bindOnce();
       }
       container.appendChild(el);
       render();
@@ -650,6 +862,7 @@
     createClient: createClient,
     createDailyRoom: createDailyRoom,
     mountTab: mountTab,
+    dueLabel: dueLabel,
     DailyApiError: DailyApiError,
     STATUS_LABELS: STATUS_LABELS,
     KIND_LABELS: KIND_LABELS,

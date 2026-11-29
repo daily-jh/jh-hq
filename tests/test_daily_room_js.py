@@ -241,6 +241,51 @@ HARNESS = r"""
                 hasStop: typeof tab.stop === 'function' };
     await tab.start();
     tab.stop();
+
+    // 7) fetch 주입 없이 기본 호출 — 전역 fetch 만 있는 환경에서 마운트·폴링·요청이 돈다.
+    //    (수정 전에는 팩토리 안 `fetch.bind(root)` 가 ReferenceError: root is not defined 로 죽었다)
+    var globalCalls = [];
+    globalThis.fetch = function (url, init) {
+      globalCalls.push({ url: url, init: init });
+      var body = {};
+      if (url.indexOf('/api/whoami') >= 0) body = summary.reader;
+      else if (url.indexOf('/contract') >= 0) body = contract;
+      else if (url.indexOf('/api/daily/summary') >= 0) body = { summary: summary.summary, reader: summary.reader };
+      else body = { room: 'daily', messages: [], next_since: 0, reader: summary.reader };
+      return Promise.resolve({
+        ok: true, status: 200,
+        text: function () { return Promise.resolve(JSON.stringify(body)); }
+      });
+    };
+    var threw = null;
+    var noInjectTab = null;
+    var noInjectHost = makeContainer();
+    try {
+      noInjectTab = HQDailyRoom.mountTab(noInjectHost,
+        { apiBase: '', getKey: function () { return 'global-key'; }, document: makeDoc(), pollMs: 0 });
+      await noInjectTab.start();
+    } catch (e) { threw = String(e && (e.stack || e.message) || e); }
+    out.defaultCall = {
+      threw: threw,
+      connection: noInjectTab ? noInjectTab.room.state.connection : null,
+      requests: globalCalls.length,
+      keyHeader: globalCalls[0] ? globalCalls[0].init.headers['x-api-key'] : null,
+      headline: noInjectHost.children[0]
+        ? String(noInjectHost.children[0].innerHTML).indexOf('체험단 225건') >= 0 : false
+    };
+    if (noInjectTab) noInjectTab.stop();
+
+    // 8) 마감 라벨 — 화면 날짜 기준(하루 밀리지 않음)
+    var fixedNow = new Date(2026, 10, 29, 20, 53, 0).getTime();
+    out.due = {
+      today: HQDailyRoom.dueLabel('2026-11-29', fixedNow),
+      tomorrow: HQDailyRoom.dueLabel('2026-11-30', fixedNow),
+      twoDays: HQDailyRoom.dueLabel('2026-12-01', fixedNow),
+      yesterday: HQDailyRoom.dueLabel('2026-11-28', fixedNow),
+      tonight: HQDailyRoom.dueLabel('2026-11-29T23:00:00+09:00', fixedNow),
+      empty: HQDailyRoom.dueLabel('', fixedNow)
+    };
+
     room.stop();
     room2.stop();
     room3.stop();
@@ -277,9 +322,27 @@ class DailyRoomJsTests(unittest.TestCase):
         cls.out = _run_harness()
 
     def test_module_loads_with_public_api(self):
-        self.assertEqual(self.out["version"], "1.0.0")
-        for name in ("createClient", "createDailyRoom", "mountTab", "DailyApiError"):
+        self.assertEqual(self.out["version"], "1.1.0")
+        for name in ("createClient", "createDailyRoom", "mountTab", "DailyApiError", "dueLabel"):
             self.assertIn(name, self.out["api"])
+
+    def test_default_mount_uses_global_fetch_without_injection(self):
+        """Blocker 1 회귀 — fetch·client 주입 없이 mountTab 기본 호출만으로 동작한다."""
+        default = self.out["defaultCall"]
+        self.assertIsNone(default["threw"], default["threw"])
+        self.assertEqual(default["connection"], "live")
+        self.assertGreaterEqual(default["requests"], 3)  # whoami + contract + summary + messages
+        self.assertEqual(default["keyHeader"], "global-key")
+        self.assertTrue(default["headline"])
+
+    def test_due_label_is_not_a_day_off(self):
+        due = self.out["due"]
+        self.assertEqual(due["today"], "오늘")
+        self.assertEqual(due["tomorrow"], "내일")
+        self.assertEqual(due["twoDays"], "2일 뒤")
+        self.assertEqual(due["yesterday"], "1일 지남")
+        self.assertEqual(due["tonight"], "오늘")
+        self.assertEqual(due["empty"], "")
 
     def test_client_uses_daily_paths_headers_and_reads_errors(self):
         client = self.out["client"]
