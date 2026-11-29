@@ -73,6 +73,14 @@
   var state = null;
   var ui = {
     tab: 'chat',
+    chatChannel: 'all',
+    chatDrafts: {all:'',review:''},
+    reviewAccess: {read:false,write:false},
+    reviewMessages: [],
+    reviewConfig: '',
+    reviewLoading: false,
+    reviewError: '',
+    reviewHistory: false,
     view: 'map',
     selected: null,
     editingId: null,
@@ -411,6 +419,9 @@
       tabChat: $('#tabChat'), tabBoard: $('#tabBoard'),
       viewChat: $('#viewChat'), viewBoard: $('#viewBoard'),
       chatScroll: $('#chatScroll'), chatCount: $('#chatCount'), boardCount: $('#boardCount'),
+      channelAll: $('#channelAll'), channelReview: $('#channelReview'), reviewStatus: $('#reviewStatus'),
+      reviewHistory: $('#reviewHistory'), reviewHistoryWrap: $('#reviewHistoryWrap'),
+      chatTemplate: $('#chatTemplate'), chatTemplateApply: $('#chatTemplateApply'),
       composer: $('#composer'), chatInput: $('#chatInput'), sendBtn: $('#sendBtn'),
       senderSelect: $('#senderSelect'), mentionBtns: $('#mentionBtns'), mentionPop: $('#mentionPop'),
       taskForm: $('#taskForm'), taskTitle: $('#taskTitle'), taskAssignee: $('#taskAssignee'),
@@ -764,22 +775,107 @@
     }
   }
 
-  /* 채팅 */
+  /* 채팅 — 실제 채널 권한은 서버에서만 결정한다. */
+  function reviewConfigKey() {
+    return HQDB.getMode()+'|'+JSON.stringify(HQDB.getConfig().office||{});
+  }
+  function clearReviewAccess() {
+    ui.reviewAccess={read:false,write:false};ui.reviewMessages=[];ui.reviewConfig='';
+  }
+  function reviewReadable() {
+    return ui.reviewConfig===reviewConfigKey()&&ui.reviewAccess.read===true;
+  }
+  function reviewWritable() {
+    return reviewReadable()&&ui.reviewAccess.write===true;
+  }
+  function syncChannelControls() {
+    if(!el.channelAll||!el.channelReview)return;
+    var review=ui.chatChannel==='review',write=!review||reviewWritable();
+    el.channelAll.setAttribute('aria-pressed',String(!review));
+    el.channelReview.setAttribute('aria-pressed',String(review));
+    el.reviewStatus.hidden=!review;
+    el.reviewHistoryWrap.hidden=!review;
+    el.reviewStatus.textContent=ui.reviewLoading?'보고·검수방 연결 확인 중…':
+      reviewReadable()?(reviewWritable()?'보고·검수 전용 대화방 · 개별 인증 확인':'보고·검수 전용 대화방 · 읽기 전용'):
+      (ui.reviewError||'보고·검수방 연결 대기 · 기존 기술 보고는 아래 옵션에서 확인할 수 있습니다.');
+    el.chatInput.disabled=!write;
+    el.sendBtn.disabled=!write||officeSending===true;
+    el.chatTemplate.disabled=!write;
+    el.chatTemplateApply.disabled=!write;
+    el.chatInput.placeholder=review?'검수 대상, 확인 결과, 보완사항을 적어 주세요.':'@직원을 지정해 요청 업무와 완료 기준을 적어 주세요.';
+  }
+  function reviewMessageRows(raw) {
+    var list=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.messages)?raw.messages:null);
+    if(!list)throw Error('invalid review message response');
+    var ids=new Set();
+    return list.filter(function(m){
+      return m&&m.room==='review'&&/^\d+$/.test(String(m.id))&&typeof m.sender==='string'&&typeof m.text==='string'&&typeof(m.created_at||m.createdAt||m.at)==='string'&&Number.isFinite(Date.parse(m.created_at||m.createdAt||m.at));
+    }).filter(function(m){var id=String(m.id);if(ids.has(id))return false;ids.add(id);return true;}).map(function(m){
+      return {id:String(m.id),authorId:m.sender,text:m.text,at:m.created_at||m.createdAt||m.at,room:'review',mentions:Array.isArray(m.mentions)?m.mentions:[]};
+    }).sort(function(a,b){return Date.parse(a.at)-Date.parse(b.at)||Number(a.id)-Number(b.id)});
+  }
+  function refreshReview() {
+    if(ui.chatChannel!=='review'||ui.reviewLoading||document.hidden)return;
+    if(!window.HQChatV3||HQDB.getMode()!=='office_api'){
+      clearReviewAccess();ui.reviewError='보고·검수방은 실제 AWS 연결에서만 이용할 수 있습니다.';renderChat();return;
+    }
+    var key=reviewConfigKey();
+    if(ui.reviewConfig!==key)clearReviewAccess();
+    ui.reviewLoading=true;ui.reviewError='';syncChannelControls();
+    var access;
+    HQDB.officeIdentity().then(function(identity){
+      if(!identity||!['owner','agent'].includes(identity.role)||!identity.actor)throw Error('identity');
+      return HQDB.officeRequest('GET','/api/channels').then(function(data){
+        access=HQChatV3.access(data,identity);if(!access.read)throw Error('channel');
+        return HQDB.officeRequest('GET','/api/messages?room=review&limit=100');
+      });
+    }).then(function(raw){
+      if(ui.chatChannel!=='review'||key!==reviewConfigKey())return;
+      ui.reviewMessages=reviewMessageRows(raw);ui.reviewAccess=access;ui.reviewConfig=key;
+    }).catch(function(){
+      if(key!==reviewConfigKey())return;
+      clearReviewAccess();ui.reviewError='보고·검수방 서버 연결 또는 권한 확인이 아직 완료되지 않았습니다. 기존 전체 대화는 유지됩니다.';
+    }).finally(function(){
+      ui.reviewLoading=false;
+      if(ui.chatChannel==='review'){renderChat();if(key!==reviewConfigKey())refreshReview();}
+    });
+  }
+  function switchChatChannel(channel) {
+    if(!state||!['all','review'].includes(channel)||channel===ui.chatChannel||officeSending)return;
+    ui.chatDrafts[ui.chatChannel]=el.chatInput.value;ui.chatChannel=channel;
+    el.chatInput.value=ui.chatDrafts[channel]||'';autosize();hideMentionPop();
+    if(channel!=='review'){clearReviewAccess();ui.reviewError='';}
+    renderChat();el.chatScroll.scrollTop=el.chatScroll.scrollHeight;
+    if(channel==='review')refreshReview();
+  }
+  function chatRows() {
+    if(!window.HQChatV3)return state.messages.filter(function(m){return m.room!=='review'});
+    if(ui.chatChannel!=='review')return HQChatV3.select(state.messages,'all',false,false);
+    var historical=HQChatV3.select(state.messages,'review',false,ui.reviewHistory);
+    var actual=reviewReadable()?ui.reviewMessages:[];
+    return historical.concat(actual).sort(function(a,b){return Date.parse(a.at)-Date.parse(b.at)||Number(a.id)-Number(b.id)});
+  }
   function renderChat() {
-    if (!el.chatScroll) return;
+    if (!el.chatScroll||!state) return;
+    syncChannelControls();
+    var visibleMessages=chatRows();
     var nearBottom = el.chatScroll.scrollHeight - el.chatScroll.scrollTop - el.chatScroll.clientHeight < 80;
     var html = '<div class="msg msg--sys"><span>' + esc(dayLabel()) + '</span></div>';
-    html += state.messages.map(function (msg) {
+    if(ui.chatChannel==='review'&&!visibleMessages.length)html+='<p class="v3-chat-empty">'+(reviewReadable()?'아직 보고·검수 메시지가 없습니다.':'실제 보고·검수방이 연결되면 이곳에 표시됩니다.')+'</p>';
+    html += visibleMessages.map(function (msg) {
       var m = msg.authorId === 'system' ? null : findMember(msg.authorId);
       if (!m) {
         return '<div class="msg msg--sys"><span>' + esc(msg.text) + '</span></div>';
       }
       var me = m.id === OWNER_ID;
+      var category=window.HQChatV3?HQChatV3.kind(msg.text):null;
+      var rank=window.HQChatV3?HQChatV3.ranks[m.id]:null;
       return '<div class="msg' + (me ? ' msg--me' : '') + '" data-sender="' + esc(m.id) + '">' +
         '<span class="msg__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
         '<div class="msg__body">' +
-          '<div class="msg__meta"><b><i class="msg__sdot" aria-hidden="true"></i>' + esc(m.name) + '</b>' +
-            (m.role ? '<span class="msg__role">' + esc(m.role) + '</span>' : '') +
+          '<div class="msg__meta"><b><i class="msg__sdot" aria-hidden="true"></i>' + esc(m.id===OWNER_ID?'대표':m.name) + (rank&&m.id!==OWNER_ID?' · '+esc(rank):'') + '</b>' +
+            (category?'<span class="v3-message-kind" data-kind="'+esc(category.type)+'">'+esc(category.label)+(category.ref?' #'+esc(category.ref):'')+'</span>':'') +
+            (ui.chatChannel==='review'&&msg.room!=='review'?'<span class="v3-message-kind">기존 전체 대화</span>':'') +
             '<time datetime="' + esc(msg.at) + '">' + fmtTime(msg.at) + '</time></div>' +
           '<div class="msg__bubble">' + renderText(msg.text) + '</div>' +
           ((HQDB.getMode() === 'office_api' && /^\d+$/.test(String(msg.id))) ? '<div class="receipt-v3" data-receipt-id="' + esc(msg.id) + '"><button type="button" class="btn btn--sm btn--ghost" data-receipt-open>수신·확인 내역 #' + esc(msg.id) + '</button><div class="receipt-v3__detail" hidden></div></div>' : '') +
@@ -787,7 +883,7 @@
       '</div>';
     }).join('');
     el.chatScroll.innerHTML = html;
-    if(window.HQReceiptUIV3) HQReceiptUIV3.bind(el.chatScroll,state.messages);
+    if(window.HQReceiptUIV3) HQReceiptUIV3.bind(el.chatScroll,visibleMessages);
     if (nearBottom) el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
   }
 
@@ -841,8 +937,9 @@
   }
 
   function renderCounts() {
-    if (el.chatCount) el.chatCount.textContent = String(state.messages.length);
-    if (el.chatJumpN) el.chatJumpN.textContent = String(state.messages.length);
+    var publicCount=state.messages.filter(function(m){return m.room!=='review'}).length;
+    if (el.chatCount) el.chatCount.textContent = String(publicCount);
+    if (el.chatJumpN) el.chatJumpN.textContent = String(publicCount);
     if (el.boardCount) el.boardCount.textContent = String(state.tasks.filter(function (t) { return t.status !== 'done'; }).length);
   }
 
@@ -1062,6 +1159,17 @@
     });
 
     el.tabChat.addEventListener('click', function () { setTab('chat'); });
+    if(el.channelAll)el.channelAll.addEventListener('click',function(){switchChatChannel('all')});
+    if(el.channelReview)el.channelReview.addEventListener('click',function(){switchChatChannel('review')});
+    if(el.reviewHistory)el.reviewHistory.addEventListener('change',function(){ui.reviewHistory=el.reviewHistory.checked;renderChat()});
+    if(el.chatTemplateApply)el.chatTemplateApply.addEventListener('click',function(){
+      if(el.chatInput.disabled||!window.HQChatV3)return;
+      var value=HQChatV3.templates[el.chatTemplate.value];if(!value)return;
+      if(el.chatInput.value.trim()){toast('작성 중인 문장을 보존합니다. 입력창을 비운 뒤 양식을 넣어 주세요.');return;}
+      el.chatInput.value=value;autosize();el.chatInput.focus({preventScroll:true});
+    });
+    setInterval(function(){if(ui.chatChannel==='review'&&ui.tab==='chat'&&!document.hidden)refreshReview()},15000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&ui.chatChannel==='review')refreshReview()});
     el.tabBoard.addEventListener('click', function () { setTab('board'); });
     /* V3 MA1: an active tab below the fold is not a visible composer. */
     window.addEventListener('scroll', syncChatJump, {passive:true,capture:true});
@@ -1215,8 +1323,12 @@
       if (!msg) return;
       if (input.value.trim() === text) input.value = '';
       if (input === el.chatInput) { autosize(); hideMentionPop(); }
-      if (!state.messages.some(function(m){return String(m.id)===String(msg.id);})) state.messages.push(msg);
-      state.messages.sort(function(a,b){return String(a.at).localeCompare(String(b.at));});
+      if(room==='review') {
+        if(!ui.reviewMessages.some(function(m){return String(m.id)===String(msg.id)}))ui.reviewMessages.push(msg);
+      } else {
+        if (!state.messages.some(function(m){return String(m.id)===String(msg.id);})) state.messages.push(msg);
+        state.messages.sort(function(a,b){return String(a.at).localeCompare(String(b.at));});
+      }
       ui.lastSenderId = msg.authorId;
       pushActivity(state,'message',(findMember(msg.authorId)||{name:msg.authorId}).name+'님 메시지 저장 완료');
       renderAll();
@@ -1226,6 +1338,8 @@
     }).finally(function(){
       officeSending = false;
       if (button) button.disabled = false;
+      syncChannelControls();
+      if(room==='review')refreshReview();
     });
   }
 
@@ -1234,6 +1348,10 @@
 
   function sendMessage() {
     if (!state) return;
+    if(ui.chatChannel==='review') {
+      if(HQDB.getMode()!=='office_api'||!reviewWritable()){toast('보고·검수방 서버 연결 및 전송 권한을 먼저 확인해야 합니다.');return;}
+      submitOfficeChat(el.chatInput,'review',el.sendBtn);return;
+    }
     if (HQDB.getMode() === 'office_api') { submitOfficeChat(el.chatInput, 'lounge', el.sendBtn); return; }
     var text = el.chatInput.value.trim();
     if (!text) return;
