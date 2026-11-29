@@ -352,6 +352,42 @@ def main():
         clip = page.evaluate("() => { const f=document.querySelector('.hq-frame').getBoundingClientRect(); return [...document.querySelectorAll('.hq-bandcard')].map(c=>{ const r=c.getBoundingClientRect(); return {bottom:Math.round(r.bottom), frameBottom:Math.round(f.bottom), clip:Math.round(r.bottom-(f.bottom-4))}; }); }")
         check("QA: 사옥 요약 카드 하단 잘림 0(PC)", all(x["clip"] <= 0 for x in clip), clip)
 
+        LABEL_OVERLAP_JS = """() => {
+          const tags=[...document.querySelectorAll('.hq-actor')]
+            .filter(a=>!a.classList.contains('is-away') && getComputedStyle(a).opacity!=='0')
+            .map(a=>({id:a.dataset.id,t:a.querySelector('.hq-actor__tag')}))
+            .filter(x=>x.t && getComputedStyle(x.t).display!=='none');
+          const r=tags.map(x=>({id:x.id,b:x.t.getBoundingClientRect()}));
+          const bad=[];
+          for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){
+            const a=r[i].b,b=r[j].b;
+            const w=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+            const h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+            if(w>1&&h>1) bad.push([r[i].id,r[j].id,Math.round(w),Math.round(h)]);
+          }
+          return {n:r.length,bad};
+        }"""
+        page.click('.modebar__btn[data-view="crew"]')
+        page.wait_for_timeout(300)
+        for mid in ['jihun', 'gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini']:
+            page.click('[data-set-status="idle"][data-member="%s"]' % mid)
+            page.wait_for_timeout(120)
+        page.click('.modebar__btn[data-view="map"]')
+        page.wait_for_timeout(300)
+        lounge_bad = {}
+        for fl in ['3f', '2f', '1f']:
+            page.click('.hq-tab[data-floor="%s"]' % fl)
+            page.wait_for_timeout(1600)
+            lounge_bad[fl] = page.evaluate(LABEL_OVERLAP_JS)
+        check("QA: 라운지·문서실 이름표 겹침 0", all(len(v['bad']) == 0 for v in lounge_bad.values()), lounge_bad)
+        page.click('.modebar__btn[data-view="crew"]')
+        page.wait_for_timeout(200)
+        for mid in ['jihun', 'gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini']:
+            page.click('[data-set-status="busy"][data-member="%s"]' % mid)
+            page.wait_for_timeout(120)
+        page.click('.modebar__btn[data-view="map"]')
+        page.wait_for_timeout(600)
+
         # 회귀: 채팅 · 업무 · 상태 · 메모 · 테마
         page.select_option("#senderSelect", "jihun")
         n0 = page.locator("#chatScroll .msg").count()

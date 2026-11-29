@@ -240,7 +240,7 @@
       },
       "deskClipBottom": 0.24,
       "walkNode": "lounge",
-      "tagDx": -0.3,
+      "tagDx": -0.6,
       "tagDy": 0.0
     },
     {
@@ -269,7 +269,7 @@
       "deskClipBottom": 0.24,
       "walkNode": "lounge",
       "tagDx": 0.0,
-      "tagDy": 0.03
+      "tagDy": 0.06
     },
     {
       "id": "2f.rest.3",
@@ -296,7 +296,7 @@
       },
       "deskClipBottom": 0.24,
       "walkNode": "lounge",
-      "tagDx": -0.3,
+      "tagDx": -0.6,
       "tagDy": 0.0
     },
     {
@@ -325,7 +325,7 @@
       "deskClipBottom": 0.24,
       "walkNode": "lounge",
       "tagDx": 0.0,
-      "tagDy": 0.03
+      "tagDy": 0.06
     }
   ],
   "waypoints": {
