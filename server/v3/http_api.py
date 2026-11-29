@@ -9,6 +9,8 @@
     · legacy **공용키** 는 읽기 전용이다. 개인별 수신 확인·열람·ACK 기록은 **403**
       (`legacy_shared_key_forbidden`). 공용키 하나로 다른 사람 이름의 확인 기록을 만들 수
       있으면 그 기록은 '누가 확인했다'는 증거가 될 수 없기 때문이다.
+    · 일상업무 보고창(`daily`)도 같은 원칙이다 — legacy 공용키는 **조회만 200**,
+      보고·현황 저장은 **403**(대표 승인 2026-11-29).
     · `X-JHQ-Actor` 같은 우회 헤더는 **인정하지 않는다**(actor 는 키에서만 나온다).
     · 키 값은 응답·로그·DB 어디에도 남기지 않는다.
 
@@ -28,6 +30,9 @@
     GET  /api/daily/summary             카테고리별 현황 + 마감/결정/인계 항목
     POST /api/daily/summary             현황 저장(merge 기본, replace 전체 교체)
     GET  /api/rooms/daily/contract      보고창 계약(카테고리·권한·금지 패턴) 메타
+
+    위 조회 경로는 legacy 공용키(`JHQ_V3_LEGACY_API_KEY`)로도 200 이다(읽기 전용).
+    쓰기(POST)는 legacy 공용키로 403 `legacy_shared_key_forbidden`.
 
 보고·검수 전용방(`review`) — `review_room.py` (lounge #223·#226·#230)
     GET  /api/rooms/review/messages      방 메시지 조회(대표 + 활동 중 직원 역할키만)
@@ -462,7 +467,7 @@ class V3Api:
             return 405, {"error": "method_not_allowed", "allow": ["GET"]}
         caller = self.authenticator.authenticate(headers)
         with self._daily_session() as service:
-            service.access_for(caller)  # legacy 403 · 비활성 계정 403 · 익명 401
+            service.access_for(caller)  # legacy 읽기 200 · 비활성 계정 403 · 익명 401
             return 200, service.contract_payload()
 
     # ── 보고·검수방 (review) ──────────────────────────────

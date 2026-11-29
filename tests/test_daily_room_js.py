@@ -335,6 +335,46 @@ HARNESS = r"""
     };
     htmlTab.stop();
 
+    // 11) legacy 공용키(읽기 전용) — whoami 는 401(사람 아님)이지만 보고창 조회는 200.
+    //     키를 다시 넣으라고 막지 않고 '서버 연결됨' + 읽기 전용으로 보여야 한다(2026-11-29 승인).
+    var legacyReader = {
+      actor: 'legacy_shared_key', role: 'reader', credential: 'legacy_shared_key',
+      state: 'legacy_read_only', can_write: false, can_write_summary: false
+    };
+    globalThis.fetch = function (url) {
+      if (url.indexOf('/api/whoami') >= 0) {
+        return Promise.resolve({
+          ok: false, status: 401,
+          text: function () {
+            return Promise.resolve(JSON.stringify({ error: 'legacy_shared_key', role: 'legacy' }));
+          }
+        });
+      }
+      var body;
+      if (url.indexOf('/contract') >= 0) body = contract;
+      else if (url.indexOf('/api/daily/summary') >= 0) body = { summary: summary.summary, reader: legacyReader };
+      else body = { room: 'daily', messages: summary.messages || [], next_since: 0, reader: legacyReader };
+      return Promise.resolve({
+        ok: true, status: 200,
+        text: function () { return Promise.resolve(JSON.stringify(body)); }
+      });
+    };
+    var sharedHost = makeContainer();
+    var sharedTab = HQDailyRoom.mountTab(sharedHost,
+      { apiBase: '', getKey: function () { return 'shared-key-1'; }, document: makeDoc(), pollMs: 0 });
+    await sharedTab.start();
+    var sharedHtml = sharedHost.children[0] ? String(sharedHost.children[0].innerHTML) : '';
+    out.sharedKey = {
+      connection: sharedTab.room.state.connection,
+      badge: sharedHtml.indexOf('서버 연결됨') >= 0,
+      headline: sharedHtml.indexOf('체험단 225건') >= 0,
+      noCompose: sharedHtml.indexOf('data-hqd="text"') < 0,
+      noKeyHint: sharedHtml.indexOf('역할 키(x-api-key)를 확인') < 0,
+      noOffline: sharedHtml.indexOf('V3 서버에 연결되지 않았습니다') < 0,
+      canWrite: !!(sharedTab.room.state.reader && sharedTab.room.state.reader.can_write)
+    };
+    sharedTab.stop();
+
     room.stop();
     room2.stop();
     room3.stop();
@@ -458,6 +498,17 @@ class DailyRoomJsTests(unittest.TestCase):
         self.assertTrue(legacy["noKeyHint"])
         self.assertTrue(legacy["unreported"])
         self.assertTrue(legacy["noHtmlDump"])
+
+    def test_legacy_shared_key_reads_without_reentering_a_key(self):
+        """공용키는 whoami 401 이지만 보고창 조회는 열린다 — 키 재입력 요구 없이 읽기 전용."""
+        shared = self.out["sharedKey"]
+        self.assertEqual(shared["connection"], "live")
+        self.assertTrue(shared["badge"])
+        self.assertTrue(shared["headline"])
+        self.assertTrue(shared["noCompose"])
+        self.assertTrue(shared["noKeyHint"])
+        self.assertTrue(shared["noOffline"])
+        self.assertFalse(shared["canWrite"])
 
     def test_html_error_page_is_not_dumped_into_banner(self):
         html = self.out["htmlErrorPage"]

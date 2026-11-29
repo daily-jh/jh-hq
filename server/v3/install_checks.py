@@ -10,7 +10,7 @@ GPT #291 지적처럼 코드만 `echo` 하면 401/403/502 도 '설치 성공'처
         · 대표·피클1·피클2 역할 키: /api/whoami 200(actor 일치) · /api/rooms/daily/contract 200
           · GET /api/rooms/daily/messages 200 · POST note 200/201(실제 쓰기 경로)
         · 협업(gpt) 키: `report` 종류 POST 는 403(보고 주체 아님) — 쓰지 않고 거부되는지
-        · 익명: 401 · legacy 공용키: 403 legacy_shared_key_forbidden
+        · 익명: 401 · legacy 공용키: 조회 200 · 쓰기 403 legacy_shared_key_forbidden
         · CORS: OPTIONS(Origin=https://daily-jh.github.io) 204 + Allow-Origin 반영
     public (Caddy)
         · /api/health 200 · /api/rooms/daily/contract 200(대표 키) — 라우팅이 실제로 열렸는지
@@ -213,10 +213,19 @@ def run_checks(
         _record(results, "anonymous_contract", "local", [401], status, detail=error)
 
         if legacy_key:
+            # legacy 공용키는 **읽기 전용** — 조회는 200, 쓰기는 403(대표 승인 2026-11-29).
             status, payload, _, error = _request(
                 local_base, "GET", "/api/rooms/daily/contract", key=legacy_key)
+            _record(results, "legacy_read_contract", "local", [200], status, detail=error)
+            status, _, _, error = _request(
+                local_base, "GET", "/api/rooms/daily/messages?limit=5", key=legacy_key)
+            _record(results, "legacy_read_messages", "local", [200], status, detail=error)
+            body = {"kind": "note", "text": "설치 점검 — 공용키 쓰기는 막혀야 합니다.",
+                    "idempotency_key": "install-check-legacy-write-forbidden-v1"}
+            status, payload, _, error = _request(
+                local_base, "POST", "/api/rooms/daily/messages", key=legacy_key, body=body)
             code = (payload or {}).get("error")
-            _record(results, "legacy_key_forbidden", "local", [403], status,
+            _record(results, "legacy_write_forbidden", "local", [403], status,
                     detail=error or code)
             if status == 403 and code != "legacy_shared_key_forbidden":
                 results[-1]["ok"] = False

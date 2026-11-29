@@ -4,7 +4,8 @@
     · 401/403/502 를 '설치 성공'으로 착각하지 않도록 **경로별 기대 코드**를 실제로 확인한다.
     · 대표·피클1·피클2: whoami·contract·messages GET 200, note POST 200/201(실제 쓰기 경로).
     · 협업(gpt)의 `report` POST 는 403 `daily_report_kind_forbidden`(쓰지 않고 거부).
-    · 익명 401 · legacy 공용키 403 `legacy_shared_key_forbidden` · CORS 프리플라이트 204.
+    · 익명 401 · legacy 공용키 조회 200 · 쓰기 403 `legacy_shared_key_forbidden` ·
+      CORS 프리플라이트 204.
     · active 가 아닌 계정이 섞이면 검증이 실패로 끝난다(설치 스크립트가 롤백하는 조건).
     · 키 값은 결과에 남지 않는다.
 
@@ -105,7 +106,8 @@ class PassingChecksTests(LiveServerCase):
         names = {item["check"] for item in summary["results"]}
         for expected in ("local_health", "whoami_jihun", "contract_pickle1", "read_messages_pickle2",
                          "write_note_jihun", "write_note_pickle1", "gpt_report_forbidden",
-                         "anonymous_contract", "legacy_key_forbidden", "cors_preflight"):
+                         "anonymous_contract", "legacy_read_contract", "legacy_read_messages",
+                         "legacy_write_forbidden", "cors_preflight"):
             self.assertIn(expected, names)
         self.assertTrue(summary["ok"])
 

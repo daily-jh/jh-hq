@@ -3,7 +3,8 @@
 검증 대상 (lounge #246 — 2026-11-29 대표 지시)
     · 방 권한: 대표 + 활동 중(`active`) 계정 읽기. 쓰기는 보고 주체(피클1·피클2·대표)와
       협업 계정(GPT·Notion·Gemini). 그 밖의 활동 계정은 읽기만.
-    · legacy 공용키 403, 익명 401, candidate/offline/suspended 403, 본문 신원 위조 403.
+    · legacy 공용키는 조회 200(읽기 전용) · 쓰기 403, 익명 401,
+      candidate/offline/suspended 403, 본문 신원 위조 403.
     · 현황판(`/api/daily/summary`): 카테고리별 현황 + 마감/결정/인계 항목 저장·조회,
       merge 기본(다른 사람 카테고리 보존) / replace 전체 교체 / 개정 번호·지문.
     · 개인정보 패턴(전화·주민·카드·계좌·이메일·긴 숫자)은 422 로 저장 거절.
@@ -243,19 +244,49 @@ class DailyAccessTests(DailyCase):
         self.assertEqual(self.messages(), [])
         self.assertEqual(self.summary()["categories"], [])
 
-    def test_legacy_shared_key_is_forbidden_everywhere(self):
+    def test_legacy_shared_key_can_read_but_is_read_only(self):
+        """대표 승인(2026-11-29 "봐도 돼") — 공용키로 조회는 된다. 쓰기는 안 된다."""
+        self.post_message(P1_KEY, "체험단 225건 대기 / 12곳 당첨", category="experience")
+        self.post_summary(P1_KEY)
+
+        for path in ("/api/rooms/daily/messages", "/api/daily/summary",
+                     "/api/rooms/daily/contract", "/api/messages?room=daily"):
+            status, payload = self.call("GET", path, LEGACY_KEY)
+            self.assertEqual(status, 200, (path, payload))
+
+        status, payload = self.call("GET", "/api/rooms/daily/messages", LEGACY_KEY)
+        self.assertEqual([m["text"] for m in payload["messages"]],
+                         ["체험단 225건 대기 / 12곳 당첨"])
+        reader = payload["reader"]
+        self.assertEqual(reader["role"], "reader")
+        self.assertEqual(reader["credential"], "legacy_shared_key")
+        self.assertFalse(reader["can_write"])
+        self.assertFalse(reader["can_write_summary"])
+
+        status, payload = self.call("GET", "/api/daily/summary", LEGACY_KEY)
+        self.assertEqual(payload["summary"]["counts"]["categories"], 2)
+        self.assertEqual(payload["reader"]["credential"], "legacy_shared_key")
+
+        status, payload = self.call("GET", "/api/rooms/daily/contract", LEGACY_KEY)
+        rules = payload["rules"]
+        self.assertTrue(rules["legacy_shared_key_read_only"])
+        self.assertTrue(rules["legacy_shared_key_write_forbidden"])
+        self.assertNotIn("legacy_shared_key_forbidden", rules)
+
+    def test_legacy_shared_key_still_cannot_write(self):
         for method, path in (
-            ("GET", "/api/rooms/daily/messages"),
             ("POST", "/api/rooms/daily/messages"),
-            ("GET", "/api/daily/summary"),
             ("POST", "/api/daily/summary"),
-            ("GET", "/api/rooms/daily/contract"),
+            ("POST", "/api/messages"),
         ):
-            body = sample_summary_pickle1() if path == "/api/daily/summary" and method == "POST" \
-                else ({"text": "공용키"} if method == "POST" else None)
+            body = sample_summary_pickle1() if path == "/api/daily/summary" else (
+                {"text": "공용키", "room": "daily"} if path == "/api/messages"
+                else {"text": "공용키"}
+            )
             status, payload = self.call(method, path, LEGACY_KEY, body)
             self.assertEqual(status, 403, path)
             self.assertEqual(payload["error"], "legacy_shared_key_forbidden", path)
+            self.assertTrue(payload.get("read_only", False), path)
         self.assertEqual(
             self.conn.execute("SELECT COUNT(*) AS n FROM daily_messages").fetchone()["n"], 0
         )
@@ -579,7 +610,9 @@ class DailySummaryTests(DailyCase):
         self.assertEqual(rules["collab_writers"], ["gpt", "notion", "gemini"])
         self.assertEqual(rules["summary_writers"], ["jihun", "pickle1", "pickle2"])
         self.assertTrue(rules["report_kind_requires_report_writer"])
-        self.assertTrue(rules["legacy_shared_key_forbidden"])
+        self.assertTrue(rules["legacy_shared_key_read_only"])
+        self.assertTrue(rules["legacy_shared_key_write_forbidden"])
+        self.assertIn("legacy_shared_key_read_only", rules["readers"])
         self.assertEqual(rules["summary_default_mode"], "merge")
         self.assertIn("mobile_phone", payload["privacy"]["sensitive_value_detected"])
         self.assertEqual(payload["source"], "lounge #246 (2026-11-29 대표 지시)")

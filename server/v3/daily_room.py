@@ -14,7 +14,9 @@
     · 쓰기(협업 댓글·인계): `gpt`·`notion`·`gemini` (`active` 한정). 이들은 `report` 종류의
       글은 쓸 수 없다 — 보고 주체는 피클1·피클2 이다.
     · 그 밖의 `active` 계정(예: `claude`)은 **읽기만** 된다. 쓰면 403 `daily_writer_not_allowed`.
-    · legacy 공용키 — 403 `legacy_shared_key_forbidden` (누가 썼는지의 증거가 될 수 없다).
+    · legacy 공용키(`JHQ_V3_LEGACY_API_KEY`) — **읽기 전용**. 조회(contract·messages·summary)는
+      200 으로 열고, 쓰기(보고·현황 저장·댓글)는 403 `legacy_shared_key_forbidden` 으로 막는다.
+      공용키 하나로는 '누가 썼는지'의 증거가 될 수 없기 때문이다(대표 승인 2026-11-29 "봐도 돼").
     · 익명(키 없음) — 401. `candidate`/`offline`/`suspended`/`retired` — 403 `account_not_active`.
     · 본문의 `sender`/`actor`/`from`/`user` 가 인증된 사람과 다르면 403 `identity_spoof_forbidden`.
       신원은 키에서만 나온다.
@@ -103,6 +105,9 @@ CATEGORIES: Tuple[Dict[str, str], ...] = (
 )
 CATEGORY_LABELS: Dict[str, str] = {item["key"]: item["label"] for item in CATEGORIES}
 CATEGORY_OWNERS: Dict[str, str] = {item["key"]: item["owner"] for item in CATEGORIES}
+
+# legacy 공용키 독자의 표시 이름 — 사람 계정이 아니다(역할 키로는 이 이름을 쓸 수 없다).
+LEGACY_ACTOR = "legacy_shared_key"
 
 REPORT_WRITERS = ("jihun", "pickle1", "pickle2")
 COLLAB_WRITERS = ("gpt", "notion", "gemini")
@@ -314,6 +319,11 @@ class DailyAccess:
     def can_write_summary(self) -> bool:
         return self.role in ("owner", "report_subject")
 
+    @property
+    def is_shared_key(self) -> bool:
+        """legacy 공용키로 인증한 '사람이 아닌' 읽기 전용 사용자인가."""
+        return self.credential == "legacy_shared_key"
+
     def as_dict(self) -> Dict[str, Any]:
         return {
             "actor": self.actor,
@@ -463,15 +473,26 @@ class DailyRoomService:
             return "active" if row["online"] else "offline"
         return "candidate"
 
-    def access_for(self, caller: Any) -> DailyAccess:
+    def access_for(self, caller: Any, write: bool = False) -> DailyAccess:
+        """요청 주체의 보고창 권한. `write=True` 면 쓰기 요청으로 보고 legacy 를 막는다."""
         actor = str(getattr(caller, "actor", "") or "").strip()
         role = str(getattr(caller, "role", "anonymous") or "anonymous")
         credential = str(getattr(caller, "credential", "none") or "none")
         if role == "legacy":
-            raise DailyLegacyKeyForbidden(
-                "legacy 공용키로는 일상업무 보고창을 읽거나 쓸 수 없습니다. "
-                "사람별 역할 키를 사용하세요.",
+            # 대표 승인(2026-11-29 "봐도 돼"): 공용키는 **조회만** 연다. 쓰기는 계속 403 —
+            # 공용키 하나로 쓴 글은 '누가 썼는지'의 증거가 될 수 없다.
+            if write:
+                raise DailyLegacyKeyForbidden(
+                    "legacy 공용키로는 일상업무 보고창에 쓸 수 없습니다(조회만 됩니다). "
+                    "쓰기에는 사람별 역할 키를 사용하세요.",
+                    credential="legacy_shared_key",
+                    read_only=True,
+                )
+            return DailyAccess(
+                actor=LEGACY_ACTOR,
+                role="reader",
                 credential="legacy_shared_key",
+                state="legacy_read_only",
             )
         if role == "anonymous" or not actor:
             raise DailyUnauthorized(
@@ -502,6 +523,13 @@ class DailyRoomService:
     def _require_writer(self, access: DailyAccess) -> None:
         if access.can_write:
             return
+        if access.is_shared_key:
+            raise DailyLegacyKeyForbidden(
+                "legacy 공용키로는 일상업무 보고창에 쓸 수 없습니다(조회만 됩니다). "
+                "쓰기에는 사람별 역할 키를 사용하세요.",
+                credential="legacy_shared_key",
+                read_only=True,
+            )
         raise DailyWriterNotAllowed(
             "일상업무 보고창 쓰기는 보고 주체(피클1·피클2)와 협업 계정(GPT·Notion·Gemini)만 "
             "가능합니다. 이 계정은 읽기만 됩니다.",
@@ -561,7 +589,7 @@ class DailyRoomService:
     def post_message(
         self, caller: Any, body: Mapping[str, Any], room: Optional[str] = None
     ) -> Tuple[int, Dict[str, Any]]:
-        access = self.access_for(caller)
+        access = self.access_for(caller, write=True)
         self._require_writer(access)
         room_name = self._require_daily_room(room if room is not None else (body or {}).get("room"))
         body = dict(body or {})
@@ -982,7 +1010,7 @@ class DailyRoomService:
         }
 
     def post_summary(self, caller: Any, body: Mapping[str, Any]) -> Tuple[int, Dict[str, Any]]:
-        access = self.access_for(caller)
+        access = self.access_for(caller, write=True)
         if not access.can_write_summary:
             raise DailySummaryWriteForbidden(
                 "일상업무 현황판 쓰기는 보고 주체(피클1·피클2·대표)만 가능합니다. "
@@ -1107,13 +1135,15 @@ class DailyRoomService:
                 "Notion·GPT가 일정·문서·자동화 협업을 이어간다."
             ),
             "rules": {
-                "readers": ["owner", "active_agent"],
+                "readers": ["owner", "active_agent", "legacy_shared_key_read_only"],
                 "report_writers": list(REPORT_WRITERS),
                 "collab_writers": list(COLLAB_WRITERS),
                 "summary_writers": list(SUMMARY_WRITERS),
                 "report_kind_requires_report_writer": True,
                 "other_active_accounts": "read_only",
-                "legacy_shared_key_forbidden": True,
+                "legacy_shared_key_read_only": True,
+                "legacy_shared_key_write_forbidden": True,
+                "legacy_shared_key_credential": "JHQ_V3_LEGACY_API_KEY",
                 "identity_from_key_only": True,
                 "message_kinds": list(MESSAGE_KINDS),
                 "max_text_chars": MAX_TEXT_CHARS,

@@ -47,7 +47,7 @@ qa: 2026-11-29 피클2(@jihun9) 독립 QA Blocker 1·Major 2·Minor 보완 → �
 | `gpt`·`notion`·`gemini` (`active`) | ✅ | ❌ | ✅ (`comment`/`handoff`/`note`) | ❌ | 협업 계정 |
 | 그 밖의 `active` 계정(예: `claude`) | ✅ | ❌ | ❌ | ❌ | 읽기 전용 |
 | `candidate`/`offline`/`suspended`/`retired` | ❌ | ❌ | ❌ | ❌ | 403 `account_not_active` (+`state`) |
-| legacy 공용키 | ❌ | ❌ | ❌ | ❌ | 403 `legacy_shared_key_forbidden` |
+| legacy 공용키(`JHQ_V3_LEGACY_API_KEY`) | ✅ (읽기 전용) | ❌ | ❌ | ❌ | 조회 200 · 쓰기 403 `legacy_shared_key_forbidden` |
 | 키 없음 / 모르는 키 | ❌ | ❌ | ❌ | ❌ | 401 `unauthorized` |
 | 본문 `sender`·`actor`·`from`·`user`·`author` 가 인증된 사람과 다름 | — | ❌ | ❌ | ❌ | 403 `identity_spoof_forbidden` |
 
@@ -254,11 +254,12 @@ x-api-key: <pickle1 역할 키>
 | 상태 | 배지 | 화면 |
 |---|---|---|
 | `live` | 서버 연결됨 | 현황 카드·액션·보고 입력 |
-| `key` | 역할 키 필요 | 401/legacy 안내, 입력 숨김 |
+| `key` | 역할 키 필요 | 401 안내, 입력 숨김 |
 | `forbidden` | 권한 없음 | 비활성 계정 안내 |
 | `offline` | 서버 미연결 | 카테고리 **안내 목록** + "실제 현황이 아님" 배너 |
 | `loading` | 연결 확인 중 | — |
 
+- legacy 공용키는 `/api/whoami` 가 401(사람 아님)이지만 보고창 조회가 200 이므로 화면은 **`live` 읽기 전용**으로 뜨고 입력 폼·인계 버튼만 숨긴다(키 재입력 요구 없음).
 - 보고가 없는 카테고리는 `미보고`(점선 카드)로 표시한다. 0건과 미보고를 구분한다.
 - 서버 미연결 상태에서 숫자·현황을 만들어 넣지 않는다(`FALLBACK_CATEGORIES` 는 이름·담당만).
 
@@ -323,7 +324,8 @@ x-api-key: <pickle1 역할 키>
 | 상황 | 코드 |
 |---|---|
 | 키 없음·모르는 키 | 401 `unauthorized` |
-| legacy 공용키 | 403 `legacy_shared_key_forbidden` |
+| legacy 공용키 조회(GET) | 200 (읽기 전용, `reader.credential=legacy_shared_key`) |
+| legacy 공용키 쓰기(POST) | 403 `legacy_shared_key_forbidden` (+`read_only`) |
 | 계정이 `active` 아님 | 403 `account_not_active` (+`state`, `actor`) |
 | 읽기 전용 계정의 쓰기 | 403 `daily_writer_not_allowed` (+`role`) |
 | 협업 계정의 `kind=report` | 403 `daily_report_kind_forbidden` |

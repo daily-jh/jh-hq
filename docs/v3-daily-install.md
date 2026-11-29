@@ -66,7 +66,7 @@ cd /tmp && rm -rf jh-hq && \
 | env | 기존 값 보존, 없는 변수만 보충 |
 | 서비스 | 비특권 `jhqv3`(홈 없음), `/opt/jhq-v3` 750 · staging 750 · v3.env 600 · `systemctl enable` + `restart` |
 | Caddy | 스니펫 백업 후 `/api/daily/*`·`/api/rooms/daily/*` 만 `127.0.0.1:8789` 로 보내는 블록 삽입(멱등, matcher 이름 기준). 시작 전 `caddy validate` 로 기존 설정도 확인 |
-| 검증 | local/public 에서 대표·피클1·피클2 whoami·contract·GET·POST, 협업 계정 보고 403, 익명 401, legacy 403, CORS 204, 기존 :8787/:8788 회귀. **하나라도 어긋나면 자동 롤백 후 non-zero** |
+| 검증 | local/public 에서 대표·피클1·피클2 whoami·contract·GET·POST, 협업 계정 보고 403, 익명 401, legacy 조회 200·쓰기 403, CORS 204, 기존 :8787/:8788 회귀. **하나라도 어긋나면 자동 롤백 후 non-zero** |
 
 ## 되돌리기 — 전체 복원
 
