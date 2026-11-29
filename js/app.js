@@ -788,6 +788,7 @@
             (m.role ? '<span class="msg__role">' + esc(m.role) + '</span>' : '') +
             '<time datetime="' + esc(msg.at) + '">' + fmtTime(msg.at) + '</time></div>' +
           '<div class="msg__bubble">' + renderText(msg.text) + '</div>' +
+          (window.HQNotionHandoff ? HQNotionHandoff.markup(msg,HQDB.getMode()) : '') +
         '</div>' +
       '</div>';
     }).join('');
