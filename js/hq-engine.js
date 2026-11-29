@@ -1005,20 +1005,20 @@
       }
       if (home) out[m.id] = { floor: home.floor, seatId: home.seatId, state: 'idle' };
     });
-    // 3-b) 1F 온라인 대기 인원 → 리셉션 근무
+    // 3-b) 1F 온라인 대기 인원 → 리셉션 대기
     list.filter(function (m) { return m.status === 'online'; }).forEach(function (m) {
       var home = homeOf[m.id];
       if (!home || home.floor !== '1f') return;
       var seat = freeSeats('1f', 'reception')[0];
       if (!seat) return;
       take('1f', seat);
-      out[m.id] = { floor: '1f', seatId: seat.id, state: 'working' };
+      out[m.id] = { floor: '1f', seatId: seat.id, state: 'idle' };
     });
     // 4) 나머지 → 전용석에서 업무 / 오프라인
     list.forEach(function (m) {
       if (out[m.id]) return;
       var home = homeOf[m.id];
-      var state = m.status === 'offline' ? 'offline' : 'working';
+      var state = chipStateOf(m);
       out[m.id] = home
         ? { floor: home.floor, seatId: home.seatId, state: state }
         : { floor: '2f', seatId: null, state: state };
@@ -1519,7 +1519,7 @@
         return d && (d.floor === l.floor);
       });
       var active = members.filter(function (m) {
-        return m.status === 'busy' || m.status === 'online' || m.status === 'meeting';
+        return m.status === 'busy' || m.status === 'meeting';
       });
       var appr = members.filter(function (m) { return m.status === 'approval'; });
       l.meta.textContent = members.length + '명 · 업무 ' + active.length +
