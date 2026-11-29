@@ -5,7 +5,7 @@
 
 ## 0. 한 줄 요약
 
-노션에서 받은 V3.0 봉제인형풍 아트 ZIP 2종을 해시 단위로 검수해 **977개 후보 중 런타임에 실제로 쓰는 534개**를 WebP(14.69MB)로 선별 반영하고, `docs/v3-layered-office.md`의 **L0~L4 레이어 합성 규칙**(빈 건축 배경 → 가구/캐릭터 깊이 정렬 → 좌석 가림 → UI)을 기존 장면 엔진에 연결했습니다. 3개 층 레이아웃(가구 83개 인스턴스·좌석 36개)을 새 빈 셸 배경에 맞춰 새로 작성했고, `pytest` **316건 전부 통과**, PC(1536×900)·모바일(390×844) 실화면 캡처에서 **콘솔 에러 0 · HTTP 404 0**을 확인했습니다.
+노션에서 받은 V3.0 봉제인형풍 아트 ZIP 2종을 해시 단위로 검수해 **977개 후보 중 런타임에 실제로 쓰는 534개**를 WebP(14.69MB)로 선별 반영하고, `docs/v3-layered-office.md`의 **L0~L4 레이어 합성 규칙**(빈 건축 배경 → 가구/캐릭터 깊이 정렬 → 좌석 가림 → UI)을 기존 장면 엔진에 연결했습니다. 3개 층 레이아웃(가구 83개 인스턴스·좌석 36개)을 새 빈 셸 배경에 맞춰 새로 작성했고, `pytest` **317건 통과 · 1건 환경 skip**, PC(1536×900)·모바일(390×844) 실화면 캡처에서 **콘솔 에러 0 · HTTP 404 0**을 확인했습니다.
 
 ## 1. 입력 ZIP 검수
 
@@ -89,8 +89,9 @@ L4  명찰·상태 칩·퀵 핀 — 기존 DOM UI 그대로
 
 ## 4. 테스트·시연 증거
 
-- `python3 -m pytest tests/ -q` → **316 passed** (기존 285 + 신규 31)
-  - 신규 `tests/test_v3_plush_office.py`: 자산·레이아웃 참조 무결성, JS 모듈 실제 실행(quickjs)으로 포즈 어댑터·폴백·L2 합성·좌석 z·모션 모드 검증, 엔진 배선 검사
+- `python3 -m pytest tests/ -q` → **317 passed, 1 skipped** (기존 285 + 신규 32)
+  - skip 1건은 `tests/test_install_v3_daily.py::test_shallow_clone_without_pinned_tag_aborts` 로, 이 작업 환경의 `/tmp` 가 128MB tmpfs 라 로컬 얕은 클론(저장소 218MB)을 만들 수 없어 **테스트 스스로 skip** 한 것입니다(코드 회귀 아님, 다른 환경에서는 실행됨).
+  - 신규 32건 `tests/test_v3_plush_office.py`: 자산·레이아웃 참조 무결성, JS 모듈 실제 실행(quickjs)으로 포즈 어댑터·폴백·L2 합성·좌석 z·모션 모드 검증, 엔진 배선 검사
 - PC 1536×900 / 모바일 390×844 실화면 캡처(`docs/v3-plush-preview/`, `capture-report.json`에 콘솔·HTTP 결과 기록)
   - `pc-1f-day.png` `pc-2f-day.png` `pc-3f-day.png` `pc-3f-night.png`
   - `pc-3f-meeting-walk.png` (회의 소집 → 이동 중) `pc-3f-motion-off.png` (모션 끔)
