@@ -960,12 +960,13 @@
    * meeting 은 3F 대회의실, rest 는 각 층 라운지, working 은 자기 층 전용석.
    */
   function allocate(members) {
-    var out = {};
-    var taken = {};
+    var out = Object.create(null);
+    var taken = Object.create(null);
+    var homeClaims = Object.create(null);
     var order = ['jihun', 'gpt', 'pickle1', 'pickle2', 'claude', 'notion', 'gemini'];
     function rank(m) { var i = order.indexOf(m.id); return i < 0 ? 99 : i; }
     function take(floorId, seat) {
-      (taken[floorId] = taken[floorId] || {})[seat.id] = true;
+      (taken[floorId] = taken[floorId] || Object.create(null))[seat.id] = true;
       return seat;
     }
     function freeSeats(floorId, kind) {
@@ -985,7 +986,10 @@
     list.forEach(function (m) {
       var home = homeOf[m.id];
       var seat = home && seatOf(home.floor, home.seatId);
-      if (seat) take(home.floor, seat);
+      if (seat && (!seat.owner || seat.owner === m.id) && !(taken[home.floor] && taken[home.floor][seat.id])) {
+        take(home.floor, seat);
+        homeClaims[m.id] = home;
+      }
     });
     // 2) 회의 참석자 → 3F 대회의실
     list.filter(function (m) { return m.status === 'meeting'; }).forEach(function (m) {
@@ -1003,7 +1007,7 @@
         var seat = freeSeats(tries[i], 'rest')[0];
         if (seat) { take(tries[i], seat); out[m.id] = { floor: tries[i], seatId: seat.id, state: 'rest' }; return; }
       }
-      if (home) out[m.id] = { floor: home.floor, seatId: home.seatId, state: 'idle' };
+      if (homeClaims[m.id]) out[m.id] = { floor: home.floor, seatId: home.seatId, state: 'idle' };
     });
     // 3-b) 1F 온라인 대기 인원 → 리셉션 대기
     list.filter(function (m) { return m.status === 'online'; }).forEach(function (m) {
@@ -1019,7 +1023,7 @@
       if (out[m.id]) return;
       var home = homeOf[m.id];
       var state = chipStateOf(m);
-      out[m.id] = home
+      out[m.id] = homeClaims[m.id]
         ? { floor: home.floor, seatId: home.seatId, state: state }
         : { floor: '2f', seatId: null, state: state };
     });
