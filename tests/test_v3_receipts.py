@@ -380,5 +380,132 @@ class RoomAclTests(ReceiptsCase):
             self.svc.poll_messages("claude", "dm:pickle2:claude:gemini")
 
 
+class Pr16ContractTests(ReceiptsCase):
+    """GPT PR #16(`f3b3f0b`) `js/receipts-ui-v3.js` 계약을 1:1 로 옮겨 검증한다.
+
+    프론트가 던지는 예외 조건(형식 불일치)을 그대로 재현해, 우리 응답이
+    `normalizeRows()` 를 통과하는지 확인한다. UI 파일은 건드리지 않는다.
+    """
+
+    PR16_LABELS = {
+        "pending": "미확인", "delivered": "수신", "seen": "열람",
+        "acked": "내용 확인", "accepted": "업무 수락", "rejected": "수행 불가",
+        "completed": "업무 완료 회신",
+    }
+
+    @staticmethod
+    def _stamp(value):
+        """`typeof x==='string' && Number.isFinite(Date.parse(x)) ? x : null`"""
+        if not isinstance(value, str):
+            return None
+        try:
+            db_utc = value.replace("Z", "+00:00")
+            from datetime import datetime
+            datetime.fromisoformat(db_utc)
+            return value
+        except ValueError:
+            return None
+
+    def normalize_rows(self, message_id, payload):
+        """PR #16 normalizeRows() 재현 — 조건이 다르면 Error 를 던진다."""
+        if not payload or str(payload.get("message_id")) != str(message_id):
+            raise ValueError("invalid receipt response")
+        if not isinstance(payload.get("recipients"), list) or not isinstance(
+            payload.get("receipts"), list
+        ):
+            raise ValueError("invalid receipt response")
+        recipients = payload["recipients"]
+        if len(set(recipients)) != len(recipients) or any(
+            not isinstance(x, str) or not x for x in recipients
+        ):
+            raise ValueError("invalid recipients")
+        allowed = set(recipients)
+        rows = {}
+        for row in payload["receipts"]:
+            if (not row or row.get("recipient") not in allowed
+                    or row.get("recipient") in rows):
+                raise ValueError("invalid receipt row")
+            rows[row["recipient"]] = row
+        out = []
+        for rid in recipients:
+            row = rows.get(rid)
+            if row is None:
+                out.append({"recipient": rid, "state": "unknown", "confirmed": False,
+                            "at": None, "note": ""})
+                continue
+            ack = self._stamp(row.get("acked_at"))
+            work = self._stamp(row.get("work_updated_at"))
+            seen = self._stamp(row.get("seen_at"))
+            delivered = self._stamp(row.get("delivered_at"))
+            valid_work = bool(work and ack and row.get("work_status") in
+                              ("accepted", "rejected", "completed"))
+            state = (row["work_status"] if valid_work else "acked" if ack
+                     else "seen" if seen else "delivered" if delivered else "pending")
+            out.append({"recipient": rid, "state": state,
+                        "label": self.PR16_LABELS[state], "confirmed": bool(ack),
+                        "at": work if valid_work else (ack or seen or delivered),
+                        "note": row.get("note") if isinstance(row.get("note"), str) else ""})
+        return out
+
+    def test_get_receipts_payload_passes_pr16_normalizer(self):
+        self.message(recipients=("pickle2", "claude"))
+        self.svc.poll_messages("pickle2", "lounge")
+        self.svc.mark_seen("msg-1", "pickle2", "screen_render", "evt-pr16")
+        self.svc.acknowledge("msg-1", "pickle2", action="accept")
+        status, payload = self.svc.handle_get_receipts("pickle1", "msg-1")
+        self.assertEqual(status, 200)
+        rows = self.normalize_rows("msg-1", payload)
+        state = {r["recipient"]: r["state"] for r in rows}
+        self.assertEqual(state["pickle2"], "accepted")
+        self.assertEqual(state["claude"], "pending")
+        self.assertEqual([r["confirmed"] for r in rows if r["recipient"] == "pickle2"], [True])
+        self.assertEqual([r["confirmed"] for r in rows if r["recipient"] == "claude"], [False])
+
+    def test_every_state_we_emit_has_a_pr16_label(self):
+        self.message(recipients=("pickle2", "claude", "gemini"))
+        self.svc.acknowledge("msg-1", "claude", action="reject", note="일정 충돌")
+        self.svc.poll_messages("gemini", "lounge")
+        status, payload = self.svc.handle_get_receipts("pickle1", "msg-1")
+        self.assertEqual(status, 200)
+        for row in self.normalize_rows("msg-1", payload):
+            self.assertIn(row["state"], self.PR16_LABELS)
+
+    def test_pr16_ack_bodies_are_accepted_verbatim(self):
+        self.message()
+        # receipts-ui-v3.js 가 보내는 본문 그대로(note 는 reject 일 때만 채운다)
+        for action in ("ack", "accept"):
+            body = {
+                "action": action,
+                "idempotency_key": "v3-msg-1-pickle2-%s" % action,
+                "note": None,
+            }
+            status, payload = self.svc.handle_post_ack("pickle2", "msg-1", body)
+            self.assertEqual(status, 200, action)
+            self.assertEqual(payload["receipt"]["acked_at"] is not None, True)
+        self.assertEqual(payload["receipt"]["state"], "accepted")
+        # UI 가 하는 재조회 검증(accept → state==='accepted')
+        _, fresh = self.svc.handle_get_receipts("pickle2", "msg-1")
+        own = [r for r in self.normalize_rows("msg-1", fresh) if r["recipient"] == "pickle2"][0]
+        self.assertTrue(own["confirmed"])
+        self.assertEqual(own["state"], "accepted")
+
+    def test_payload_has_no_extra_shape_the_ui_cannot_handle(self):
+        """UI 는 모듈 키만 읽는다 — 추가 키가 있어도 깨지지 않는다."""
+        self.message(recipients=("pickle2",))
+        status, payload = self.svc.handle_get_receipts("pickle1", "msg-1")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            set(payload) >= {"message_id", "room", "sender", "created_at",
+                             "recipients", "receipts", "non_respondents", "unseen"},
+            True,
+        )
+        self.assertIsInstance(payload["recipients"], list)
+        self.assertIsInstance(payload["receipts"], list)
+        for row in payload["receipts"]:
+            for key in ("acked_at", "seen_at", "delivered_at", "work_status",
+                        "work_updated_at", "note", "recipient"):
+                self.assertIn(key, row)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

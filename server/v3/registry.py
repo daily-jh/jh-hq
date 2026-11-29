@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from . import db
+from . import config, db
 
 SLOT_STATES = ("candidate", "active", "suspended", "retired")
 TIERS = ("frontier", "balanced", "fast")
@@ -41,6 +41,91 @@ _SECRET_FIELD_HINTS = (
 )
 
 DEFAULT_ROSTER_PATH = Path(__file__).resolve().parents[2] / "assets" / "org" / "roster.json"
+
+# ── 모델 카탈로그 (GPT #198 / 업무 #23 실측 근거) ─────────────────────
+# "검증된 모델 ID" 는 실제 호출 증적이 있는 것만 적는다. 나머지 후보는 배정하지 않는다.
+GEMINI_VERIFIED_MODEL = "gemini-3.1-flash-lite"
+
+
+@dataclass(frozen=True)
+class ModelCatalogEntry:
+    provider: str
+    model_label: str
+    tier: str
+    status: str  # verified | unavailable | unverified
+    evidence: Tuple[str, ...] = field(default_factory=tuple)
+    verified_at: Optional[str] = None
+
+    @property
+    def routable(self) -> bool:
+        return self.status == "verified"
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            "provider": self.provider,
+            "model_label": self.model_label,
+            "tier": self.tier,
+            "status": self.status,
+            "verified_at": self.verified_at,
+            "evidence": list(self.evidence),
+        }
+
+
+MODEL_CATALOG: Tuple[ModelCatalogEntry, ...] = (
+    ModelCatalogEntry(
+        provider="gemini",
+        model_label=GEMINI_VERIFIED_MODEL,
+        tier="fast",
+        status="verified",
+        verified_at="2026-11-29T19:24:32+09:00",
+        evidence=(
+            "AWS Gemini pilot 업무 #23: 실제 generateContent HTTP 200, totalTokenCount=166 (#197·#198)",
+            "대표 SSH GEMINI AUTO PILOT PASS — 기존 404 기록은 보존(#198)",
+            "서버 메시지 재조회로 모델 ID 확인 후 결과 제출(#198)",
+        ),
+    ),
+    ModelCatalogEntry(
+        provider="gemini",
+        model_label="gemini-2.5-flash-lite",
+        tier="fast",
+        status="unavailable",
+        evidence=(
+            "pilot 1차 호출(2.5 Flash-Lite 지정) HTTP 404 (#194·#195)",
+            "모델 ID/무료 조건 검증 전 다른 모델로 자동 전환·추가 호출 금지(#195)",
+        ),
+    ),
+)
+
+# 후보 슬롯 등록 예시 — `registry.register_slot(**example)` 로 쓰되 **여전히 candidate** 다.
+# 배정은 `verify_slot()` 이 실제 호출 증적으로 active 로 바꾼 뒤에만 일어난다.
+CANDIDATE_SLOT_EXAMPLES: Tuple[Dict[str, Any], ...] = (
+    {
+        "slot_id": "slot-gemini-flash-lite",
+        "provider": "gemini",
+        "model_label": GEMINI_VERIFIED_MODEL,
+        "tier": "fast",
+        "pool_id": "pool-gemini-pilot",
+        "roles": ["gemini.research", "gemini.analysis", "gemini.strategy"],
+        "unit_cost_micros_per_1k_tokens": 0,  # 무료 티어 — 대표 승인 전 바꾸지 않는다
+        "max_tokens_per_job": 8192,
+        "weight": 100,
+        "execution_env": "staging",
+    },
+)
+
+
+def catalog_entry(provider: str, model_label: str) -> Optional[ModelCatalogEntry]:
+    provider = str(provider or "").strip().lower()
+    model_label = str(model_label or "").strip()
+    for entry in MODEL_CATALOG:
+        if entry.provider == provider and entry.model_label == model_label:
+            return entry
+    return None
+
+
+def is_verified_model(provider: str, model_label: str) -> bool:
+    entry = catalog_entry(provider, model_label)
+    return bool(entry and entry.routable)
 
 
 class RegistryError(Exception):
@@ -157,10 +242,19 @@ def _row_to_slot(row: sqlite3.Row, roles: Iterable[str]) -> ModelSlot:
 
 
 class Registry:
-    """스테이징 SQLite 위의 슬롯·워커·직무 레지스트리."""
+    """스테이징 SQLite 위의 슬롯·워커·직무 레지스트리.
 
-    def __init__(self, conn: sqlite3.Connection):
+    `allow_clock_override` 는 **테스트 전용**이다(F-05). 기본값 False 에서는
+    `verify_slot(now=...)` 같은 시각 주입을 거부해, 만료된 검증을 '방금 검증됨'으로
+    위조하거나 검증 시각을 조작한 뒤 슬롯을 활성화하는 길을 막는다.
+    """
+
+    def __init__(self, conn: sqlite3.Connection, allow_clock_override: bool = False):
         self.conn = conn
+        self.allow_clock_override = bool(allow_clock_override)
+
+    def _now(self, now: Optional[float]) -> float:
+        return db.resolve_now(now, allow_override=self.allow_clock_override)
 
     # ── 편제(계정·직무) ────────────────────────────────────────
     def seed_roster(
@@ -284,6 +378,7 @@ class Registry:
         if not str(model_label or "").strip():
             raise RegistryError("model_label is required")
         _check_secret_fields(metadata or {})
+        execution_env = config.guard_execution_env(execution_env)
         role_list = sorted({str(r).strip() for r in roles if str(r).strip()})
         if not role_list:
             raise RegistryError("at least one role is required")
@@ -402,7 +497,7 @@ class Registry:
         if slot.state == "retired":
             raise StateTransitionError("retired slot cannot be verified", slot_id=slot_id)
         nonce = secrets.token_hex(16)
-        current = db.now_ts() if now is None else float(now)
+        current = self._now(now)
         error: Optional[str] = None
         evidence: Dict[str, Any] = {}
         ok = False
@@ -505,6 +600,7 @@ class Registry:
         if not _SLOT_ID_RE.match(worker_id):
             raise RegistryError("invalid worker_id: %r" % worker_id, worker_id=worker_id)
         self.require_slot(slot_id)
+        execution_env = config.guard_execution_env(execution_env)
         now = db.utc_iso()
         with db.transaction(self.conn):
             if self.conn.execute("SELECT 1 FROM workers WHERE worker_id=?", (worker_id,)).fetchone():
@@ -539,13 +635,15 @@ class Registry:
     def activate_worker(self, worker_id: str, now: Optional[float] = None) -> Worker:
         """슬롯이 검증·활성일 때만 워커를 활성화한다(후보 슬롯 워커는 실행 불가)."""
         worker = self.require_worker(worker_id)
+        # F-06: 워커의 실행 환경도 화이트리스트를 다시 확인한다(등록 후 값이 바뀌는 경우 대비).
+        config.guard_execution_env(worker.execution_env)
+        current = self._now(now)
         slot = self.require_slot(worker.slot_id)
-        if not self.verification_is_fresh(slot, now=now):
+        if not self.verification_is_fresh(slot, now=current):
             raise StateTransitionError(
                 "worker's slot is not active/verified: %s" % worker.slot_id,
                 worker_id=worker_id, slot_id=worker.slot_id, slot_state=slot.state,
             )
-        current = db.now_ts() if now is None else float(now)
         with db.transaction(self.conn):
             self.conn.execute(
                 "UPDATE workers SET state='active', last_seen=?, updated_at=? WHERE worker_id=?",
@@ -555,7 +653,7 @@ class Registry:
         return self.require_worker(worker_id)
 
     def touch_worker(self, worker_id: str, now: Optional[float] = None) -> Worker:
-        current = db.now_ts() if now is None else float(now)
+        current = self._now(now)
         with db.transaction(self.conn):
             self.conn.execute(
                 "UPDATE workers SET last_seen=?, updated_at=? WHERE worker_id=?",

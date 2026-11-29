@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 
-from v3 import db  # noqa: E402
+from v3 import adapters, config, db  # noqa: E402
 from v3.budget import BudgetExceeded, BudgetManager, PoolNotFound  # noqa: E402
 from v3.lease import (  # noqa: E402
     AttemptsExhausted,
@@ -27,12 +27,17 @@ from v3.lease import (  # noqa: E402
     LeaseManager,
 )
 from v3.registry import (  # noqa: E402
+    CANDIDATE_SLOT_EXAMPLES,
+    GEMINI_VERIFIED_MODEL,
+    MODEL_CATALOG,
     Registry,
     RegistryError,
     RoleNotFound,
     StateTransitionError,
     VERIFICATION_TTL_SECONDS,
     VerifyResult,
+    catalog_entry,
+    is_verified_model,
 )
 from v3.router import (  # noqa: E402
     DEFAULT_ROLE_POLICIES,
@@ -97,15 +102,21 @@ class ExplodingRouter:
 
 
 class BaseCase(unittest.TestCase):
+    # 테스트는 시각을 고정해야 하므로 **테스트 전용 스위치**를 명시적으로 켠다(F-05).
+    # 운영 경로(`open_staging_stack()` 기본값)는 이 스위치가 꺼져 있어 `now=` 주입을 거부한다.
+    ALLOW_CLOCK_OVERRIDE = True
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="jhq-v3-test-")
         self.db_path = str(Path(self.tmp.name) / "v3.sqlite3")
         self.conn = db.connect(self.db_path)
-        self.registry = Registry(self.conn)
+        self.registry = Registry(self.conn, allow_clock_override=self.ALLOW_CLOCK_OVERRIDE)
         self.registry.seed_roster()
         self.budget = BudgetManager(self.conn)
         self.leases = LeaseManager(self.conn)
-        self.router = Router(self.registry, self.budget)
+        self.router = Router(
+            self.registry, self.budget, allow_clock_override=self.ALLOW_CLOCK_OVERRIDE
+        )
         self.adapter = MockAdapter()
 
     def tearDown(self) -> None:
@@ -708,6 +719,412 @@ class SafetyTests(BaseCase):
         self.assertEqual(summary["adapter_dispatch_calls"], 1)
         self.assertEqual(summary["roster_roles"], 18)
         self.assertEqual(summary["pool_status"]["tokens_used"], 100)
+
+
+class FakeGeminiTransport:
+    """네트워크 없이 Gemini 응답을 흉내 낸다(유료 호출 0)."""
+
+    def __init__(self, status=200, text=None, usage=None):
+        self.status = status
+        self.text = text
+        self.usage = usage if usage is not None else {"totalTokenCount": 166}
+        self.requests = []
+
+    def __call__(self, request):
+        self.requests.append(request)
+        text = self.text
+        if text is None:
+            text = "echo:%s" % (request.get("nonce") or "job-%s" % request.get("job_id", "?"))
+        payload = {"status": self.status, "text": text, "usage": dict(self.usage)}
+        if self.status >= 400:
+            payload["error"] = "model not found"
+        return payload
+
+
+class ConfigLoaderTests(unittest.TestCase):
+    """F-09: staging.env.example 의 이름들이 config.py 로 실제 로딩된다."""
+
+    def setUp(self):
+        self.example = ROOT / "server" / "v3" / "staging.env.example"
+
+    def test_example_file_names_are_loaded(self):
+        values = config.read_env_file(self.example)
+        for name in (
+            "JHQ_V3_ENV", "JHQ_V3_DB", "JHQ_V3_API_HOST", "JHQ_V3_API_PORT",
+            "JHQ_V3_WORKER_HEALTH_PORT", "JHQ_V3_PROVIDER", "JHQ_V3_LEASE_TTL",
+            "JHQ_V3_HEARTBEAT",
+        ):
+            self.assertIn(name, values, name)
+        settings = config.load_settings(environ={}, env_file=self.example)
+        self.assertEqual(settings.env, "staging")
+        self.assertEqual(settings.db_path, "/var/lib/jhq/staging/v3.sqlite3")
+        self.assertEqual((settings.api_host, settings.api_port), ("127.0.0.1", 8789))
+        self.assertEqual(settings.worker_health_port, 8790)
+        self.assertEqual(settings.provider, "mock")
+        self.assertEqual((settings.lease_ttl, settings.heartbeat), (120.0, 30.0))
+        # 예시의 빈 pool 상한은 '미계량'(None) 이다
+        self.assertIsNone(settings.pool_caps["pool-openai-day"]["token_cap"])
+        self.assertIsNone(settings.pool_caps["pool-openai-day"]["cost_cap_micros"])
+        self.assertEqual(settings.source, "file:staging.env.example")
+
+    def test_defaults_are_safe_when_unset(self):
+        settings = config.load_settings(environ={})
+        self.assertEqual(settings.env, "staging")
+        self.assertEqual(settings.provider, "mock")
+        self.assertTrue(settings.db_path.endswith(".sqlite3"))
+        self.assertFalse(settings.db_path.startswith(db.PRODUCTION_PREFIX))
+        self.assertEqual(settings.role_keys, {})
+        self.assertIsNone(settings.legacy_api_key)
+
+    def test_production_boot_is_refused(self):
+        for env in ("production", "prod"):
+            with self.assertRaises(config.ConfigError) as ctx:
+                config.load_settings(environ={"JHQ_V3_ENV": env})
+            self.assertIn(env, str(ctx.exception))
+
+    def test_real_provider_and_bad_numbers_are_refused(self):
+        with self.assertRaises(config.ConfigError):
+            config.load_settings(environ={"JHQ_V3_PROVIDER": "gemini"})
+        with self.assertRaises(config.ConfigError):
+            config.load_settings(environ={"JHQ_V3_API_PORT": "nope"})
+        with self.assertRaises(config.ConfigError):
+            config.load_settings(environ={"JHQ_V3_API_PORT": "70000"})
+        # heartbeat 는 TTL/3 이하
+        with self.assertRaises(config.ConfigError):
+            config.load_settings(
+                environ={"JHQ_V3_LEASE_TTL": "60", "JHQ_V3_HEARTBEAT": "40"}
+            )
+
+    def test_pool_caps_and_role_keys_are_parsed_without_leaking_values(self):
+        settings = config.load_settings(environ={
+            "JHQ_V3_POOL_POOL_OPENAI_DAY_TOKENS": "200000",
+            "JHQ_V3_POOL_POOL_OPENAI_DAY_COST_MICROS": "5000000",
+            "JHQ_V3_POOL_POOL_GEMINI_PILOT_TOKENS": "",
+            "JHQ_V3_ROLE_KEY_PICKLE2": "secret-role-key-value",
+            "JHQ_V3_LEGACY_API_KEY": "legacy-shared-value",
+        })
+        self.assertEqual(settings.pool_caps["pool-openai-day"],
+                         {"token_cap": 200000, "cost_cap_micros": 5000000})
+        self.assertIsNone(settings.pool_caps["pool-gemini-pilot"]["token_cap"])
+        self.assertEqual(sorted(settings.role_keys), ["pickle2"])
+        self.assertTrue(settings.legacy_api_key)
+        public = json.dumps(settings.as_public_dict(), ensure_ascii=False)
+        self.assertNotIn("secret-role-key-value", public)
+        self.assertNotIn("legacy-shared-value", public)
+        self.assertIn("pickle2", public)  # 이름만 공개
+
+    def test_stack_uses_config_db_path_and_ttl(self):
+        tmp = tempfile.TemporaryDirectory(prefix="jhq-v3-config-")
+        try:
+            db_file = str(Path(tmp.name) / "cfg.sqlite3")
+            settings = config.load_settings(environ={
+                "JHQ_V3_DB": db_file, "JHQ_V3_LEASE_TTL": "90", "JHQ_V3_HEARTBEAT": "20",
+            })
+            stack = open_staging_stack(settings=settings)
+            try:
+                self.assertEqual(stack.settings.lease_ttl, 90.0)
+                self.assertEqual(stack.settings.db_path, db_file)
+                self.assertEqual(len(stack.registry.list_roles()), 18)
+            finally:
+                stack.conn.close()
+        finally:
+            tmp.cleanup()
+
+
+class ExecutionEnvironmentTests(BaseCase):
+    """F-06: execution_env 는 staging 만 허용하고 production 은 즉시 거부한다."""
+
+    def test_production_slot_registration_is_refused(self):
+        for env in ("production", "prod", ""):
+            with self.assertRaises(config.ExecutionEnvNotAllowed, msg=env):
+                self.registry.register_slot(
+                    "slot-%s" % (env or "blank"), "mock", "mock-fast", "fast", "pool-a",
+                    ["pickle1.infra"], execution_env=env,
+                )
+        self.assertIsNone(self.registry.get_slot("slot-production"))
+
+    def test_production_worker_registration_and_activation_are_refused(self):
+        self.slot()
+        with self.assertRaises(config.ExecutionEnvNotAllowed):
+            self.registry.register_worker("worker-prod", "slot-a", execution_env="production")
+        self.assertEqual(self.registry.list_workers(), [])
+
+        worker = self.registry.register_worker("worker-a", "slot-a")  # staging
+        self.assertEqual(worker.execution_env, "staging")
+        # 등록 뒤 DB 값이 운영으로 바뀐 경우에도 활성화 단계에서 다시 거부한다
+        self.conn.execute(
+            "UPDATE workers SET execution_env='production' WHERE worker_id='worker-a'"
+        )
+        self.activate("slot-a")
+        with self.assertRaises(config.ExecutionEnvNotAllowed):
+            self.registry.activate_worker("worker-a")
+
+
+class ClockGuardTests(unittest.TestCase):
+    """F-05: 시각 주입은 테스트 전용 스위치 없이는 거부된다."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="jhq-v3-clock-")
+        self.conn = db.connect(str(Path(self.tmp.name) / "v3.sqlite3"))
+        self.registry = Registry(self.conn)  # 기본값 = 운영 경로
+        self.registry.seed_roster()
+        self.budget = BudgetManager(self.conn)
+        self.router = Router(self.registry, self.budget)
+        self.adapter = MockAdapter()
+
+    def tearDown(self):
+        self.conn.close()
+        self.tmp.cleanup()
+
+    def test_default_registry_and_router_refuse_clock_override(self):
+        self.budget.register_pool("pool-a")
+        self.registry.register_slot("slot-a", "mock", "mock-fast", "fast", "pool-a",
+                                    ["pickle1.infra"])
+        with self.assertRaises(db.ClockOverrideNotAllowed):
+            self.registry.verify_slot("slot-a", self.adapter, now=1_000_000.0)
+        self.assertEqual(self.registry.require_slot("slot-a").state, "candidate")
+        self.assertEqual(self.adapter.verify_calls, 0)
+
+        # 검증은 실시간으로 통과시킨 뒤에 route(now=...) 만 거부되는지 본다
+        outcome = self.registry.verify_slot("slot-a", self.adapter)
+        self.assertTrue(outcome.ok)
+        self.registry.set_account_online("pickle1", True)
+        with self.assertRaises(db.ClockOverrideNotAllowed):
+            self.router.route("pickle1.infra", now=1_000_000.0)
+        self.assertEqual(self.router.route("pickle1.infra").primary.slot_id, "slot-a")
+
+    def test_activate_worker_refuses_clock_override(self):
+        self.budget.register_pool("pool-a")
+        self.registry.register_slot("slot-a", "mock", "mock-fast", "fast", "pool-a",
+                                    ["pickle1.infra"])
+        self.registry.verify_slot("slot-a", self.adapter)
+        self.registry.register_worker("worker-a", "slot-a")
+        with self.assertRaises(db.ClockOverrideNotAllowed):
+            self.registry.activate_worker("worker-a", now=1_000_000.0)
+
+    def test_nan_and_garbage_clock_values_are_refused(self):
+        registry = Registry(self.conn, allow_clock_override=True)
+        self.budget.register_pool("pool-a")
+        registry.register_slot("slot-a", "mock", "mock-fast", "fast", "pool-a",
+                               ["pickle1.infra"])
+        for bad in (float("nan"), float("inf"), "soon"):
+            with self.assertRaises(db.ClockOverrideNotAllowed, msg=bad):
+                registry.verify_slot("slot-a", self.adapter, now=bad)
+
+
+class CamelCaseMaskingTests(BaseCase):
+    """F-11: camelCase 토큰 키도 마스킹하고 계량 키는 남긴다."""
+
+    def test_camel_case_secret_keys_are_masked(self):
+        db.log_event(self.conn, "test.camel", "audit", {
+            "refreshToken": "rt-should-be-masked",
+            "accessToken": "at-should-be-masked",
+            "apiKey": "k-should-be-masked",
+            "APIKey": "k2-should-be-masked",
+            "secretKey": "s-should-be-masked",
+            "privateKey": "p-should-be-masked",
+            "sessionToken": "st-should-be-masked",
+            "clientSecret": "cs-should-be-masked",
+            "Authorization": "Bearer should-be-masked",
+        })
+        payload = db.events_since(self.conn)[-1]["payload"]
+        for key in ("refreshToken", "accessToken", "apiKey", "APIKey", "secretKey",
+                    "privateKey", "sessionToken", "clientSecret", "Authorization"):
+            self.assertEqual(payload[key], "***", key)
+
+    def test_camel_case_metric_keys_are_preserved(self):
+        db.log_event(self.conn, "test.camel_metrics", "audit", {
+            "totalTokenCount": 166,
+            "tokenCount": 7,
+            "maxTokens": 8192,
+            "tokens": 120,
+            "tokenQuota": 1000,
+        })
+        payload = db.events_since(self.conn)[-1]["payload"]
+        self.assertEqual(payload["totalTokenCount"], 166)
+        self.assertEqual(payload["tokenCount"], 7)
+        self.assertEqual(payload["maxTokens"], 8192)
+        self.assertEqual(payload["tokens"], 120)
+        self.assertEqual(payload["tokenQuota"], 1000)
+
+
+class ModelCatalogTests(BaseCase):
+    """GPT #198: 검증된 gemini-3.1-flash-lite 만 카탈로그에 'verified' 로 둔다."""
+
+    def test_gemini_flash_lite_is_the_verified_model(self):
+        self.assertEqual(GEMINI_VERIFIED_MODEL, "gemini-3.1-flash-lite")
+        self.assertTrue(is_verified_model("gemini", "gemini-3.1-flash-lite"))
+        entry = catalog_entry("gemini", "gemini-3.1-flash-lite")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.status, "verified")
+        self.assertTrue(any("HTTP 200" in e for e in entry.evidence))
+        self.assertFalse(is_verified_model("gemini", "gemini-2.5-flash-lite"))
+        self.assertFalse(is_verified_model("gemini", "gemini-made-up"))
+        self.assertTrue(all(e.status in ("verified", "unavailable", "unverified")
+                            for e in MODEL_CATALOG))
+
+    def test_candidate_example_stays_candidate_until_verified(self):
+        self.assertTrue(CANDIDATE_SLOT_EXAMPLES)
+        example = CANDIDATE_SLOT_EXAMPLES[0]
+        self.budget.register_pool(example["pool_id"])
+        slot = self.registry.register_slot(**example)
+        self.assertEqual(slot.state, "candidate")  # 등록만으로는 배정 제거
+        self.assertEqual(slot.model_label, GEMINI_VERIFIED_MODEL)
+        self.online("gemini")
+        with self.assertRaises(NoEligibleSlot) as ctx:
+            self.router.route("gemini.research")
+        self.assertIn("slot_state_candidate",
+                      [e["reason"] for e in ctx.exception.detail["excluded"]])
+
+    def test_unavailable_model_cannot_be_verified(self):
+        self.budget.register_pool("pool-g")
+        self.registry.register_slot("slot-g-24", "gemini", "gemini-2.5-flash-lite", "fast",
+                                    "pool-g", ["gemini.research"])
+        adapter = adapters.GeminiAdapter(transport=FakeGeminiTransport())
+        outcome = self.registry.verify_slot("slot-g-24", adapter)
+        self.assertFalse(outcome.ok)
+        self.assertIn("verified catalog", outcome.error)
+        self.assertEqual(adapter.verify_calls, 1)
+        self.assertEqual(adapter.transport.requests, [])  # 네트워크/모델 호출 0
+
+
+class ProviderHttpBlockingTests(BaseCase):
+    """4xx/404 는 재시도 없이 dispatch_failed, 완료 처리 금지(#195·#198)."""
+
+    def _runner(self, adapter, role="pickle1.infra", slot="slot-run", pool="pool-run"):
+        self.online()
+        self.pool(pool, tokens=1000)
+        self.slot(slot, roles=(role,), pool_id=pool)
+        self.activate(slot)
+        return WorkerRunner(self.registry, self.router, self.leases, self.budget,
+                            "worker-run", adapter)
+
+    def test_http_404_blocks_without_retry(self):
+        adapter = MockAdapter()
+        adapter.http_error_slots = {"slot-run": 404}
+        runner = self._runner(adapter)
+        job = Job.create("pickle1.infra", {"task": "model"}, est_tokens=10)
+        outcome = runner.run_once(job)
+        self.assertEqual(outcome.status, "failed")
+        self.assertEqual(outcome.code, "dispatch_failed")
+        self.assertFalse(outcome.retryable)
+        self.assertEqual(adapter.dispatch_calls, 1)  # 자동 재시도 없음
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "failed")
+        self.assertIsNone(self.leases.active(job.job_id))
+        self.assertEqual(self.budget.status("pool-run")["tokens_used"], 0)  # 예약 반납
+        blocked = [e for e in db.events_since(self.conn) if e["type"] == "dispatch.blocked"]
+        self.assertEqual(len(blocked), 1)
+        self.assertEqual(blocked[0]["payload"]["http_status"], 404)
+        self.assertIs(blocked[0]["payload"]["retryable"], False)
+
+    def test_http_4xx_does_not_fall_back_to_another_slot(self):
+        self.online("pickle2")
+        self.pool("pool-frontier")
+        self.pool("pool-balanced")
+        self.slot("slot-frontier", roles=("pickle2.qa",), tier="frontier",
+                  pool_id="pool-frontier")
+        self.slot("slot-balanced", roles=("pickle2.qa",), tier="balanced",
+                  pool_id="pool-balanced")
+        self.activate("slot-frontier")
+        self.activate("slot-balanced")
+        adapter = MockAdapter()
+        adapter.http_error_slots = {"slot-frontier": 403}
+        runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
+                              "worker-q", adapter)
+        outcome = runner.run_once(Job.create("pickle2.qa", {"q": 1}, est_tokens=10))
+        self.assertEqual(outcome.code, "dispatch_failed")
+        self.assertEqual(adapter.dispatch_calls, 1)  # 대체 슬롯 호출 금지
+
+    def test_http_5xx_is_retryable_and_switches_slot(self):
+        self.online("pickle2")
+        self.pool("pool-frontier")
+        self.pool("pool-balanced")
+        self.slot("slot-frontier", roles=("pickle2.qa",), tier="frontier",
+                  pool_id="pool-frontier")
+        self.slot("slot-balanced", roles=("pickle2.qa",), tier="balanced",
+                  pool_id="pool-balanced")
+        self.activate("slot-frontier")
+        self.activate("slot-balanced")
+        adapter = MockAdapter()
+        adapter.http_error_slots = {"slot-frontier": 503}
+        runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
+                              "worker-q", adapter)
+        outcome = runner.run_once(Job.create("pickle2.qa", {"q": 2}, est_tokens=10))
+        self.assertEqual(outcome.status, "completed")
+        self.assertEqual(outcome.target.slot_id, "slot-balanced")
+        self.assertEqual(adapter.dispatch_calls, 2)
+        retryable = [e for e in db.events_since(self.conn)
+                     if e["type"] == "dispatch.retryable_error"]
+        self.assertEqual(len(retryable), 1)
+        self.assertIs(retryable[0]["payload"]["retryable"], True)
+
+    def test_gemini_adapter_uses_verified_model_and_counts_tokens(self):
+        self.online("gemini")
+        self.pool("pool-g")
+        self.registry.register_slot(
+            "slot-g", provider="gemini", model_label=GEMINI_VERIFIED_MODEL, tier="fast",
+            pool_id="pool-g", roles=["gemini.research"], max_tokens_per_job=8192,
+        )
+        transport = FakeGeminiTransport()
+        adapter = adapters.GeminiAdapter(transport=transport)
+        outcome = self.registry.verify_slot("slot-g", adapter)
+        self.assertTrue(outcome.ok, outcome.error)
+        runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
+                              "worker-g", adapter)
+        job = Job.create("gemini.research", {"prompt": "요약"}, est_tokens=50)
+        result = runner.run_once(job)
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.tokens, 166)  # totalTokenCount 그대로 기록
+        self.assertEqual(result.output["model"], GEMINI_VERIFIED_MODEL)
+        self.assertEqual(transport.requests[-1]["model"], GEMINI_VERIFIED_MODEL)
+        stored = self.leases.idempotency_record(job.idem_key)["result"]
+        self.assertEqual(stored["model_label"], GEMINI_VERIFIED_MODEL)
+        self.assertIs(stored["evidence"]["model_switched"], False)
+
+    def test_gemini_404_blocks_and_never_completes(self):
+        self.online("gemini")
+        self.pool("pool-g")
+        self.registry.register_slot(
+            "slot-g", provider="gemini", model_label=GEMINI_VERIFIED_MODEL, tier="fast",
+            pool_id="pool-g", roles=["gemini.research"], max_tokens_per_job=8192,
+        )
+        adapter = adapters.GeminiAdapter(transport=FakeGeminiTransport())
+        self.assertTrue(self.registry.verify_slot("slot-g", adapter).ok)
+        broken = adapters.GeminiAdapter(transport=FakeGeminiTransport(status=404))
+        runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
+                              "worker-g", broken)
+        job = Job.create("gemini.research", {"prompt": "모델 확인"}, est_tokens=50)
+        outcome = runner.run_once(job)
+        self.assertEqual((outcome.status, outcome.code), ("failed", "dispatch_failed"))
+        self.assertFalse(outcome.retryable)
+        self.assertEqual(broken.dispatch_calls, 1)
+        self.assertEqual(len(broken.transport.requests), 1)
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "failed")
+        self.assertEqual(self.budget.status("pool-g")["tokens_used"], 0)
+
+    def test_gemini_empty_2xx_is_blocked(self):
+        self.assertEqual(adapters.IncompleteProviderResponse.retryable, False)
+        self.assertEqual(adapters.classify_status(404), (False, "http_404_model_or_path_not_found"))
+        self.assertEqual(adapters.classify_status(400)[0], False)
+        self.assertEqual(adapters.classify_status(429)[0], False)
+        self.assertEqual(adapters.classify_status(500)[0], True)
+        self.assertEqual(adapters.classify_status(503)[0], True)
+
+    def test_gemini_adapter_refuses_model_switch(self):
+        adapter = adapters.GeminiAdapter(transport=FakeGeminiTransport())
+        target = type("T", (), {"provider": "gemini", "model_label": "gemini-2.5-flash-lite"})()
+        job = Job.create("gemini.research", {"prompt": "x"}, est_tokens=10)
+        with self.assertRaises(adapters.ProviderModelMismatch) as ctx:
+            adapter.dispatch(target, job, "ls-1")
+        self.assertFalse(ctx.exception.retryable)
+        self.assertEqual(adapter.transport.requests, [])  # 자동 전환·호출 없음
+
+    def test_gemini_adapter_without_transport_makes_no_call(self):
+        adapter = adapters.GeminiAdapter()
+        target = type("T", (), {"provider": "gemini", "model_label": GEMINI_VERIFIED_MODEL})()
+        job = Job.create("gemini.research", {"prompt": "x"}, est_tokens=10)
+        with self.assertRaises(adapters.ProviderError):
+            adapter.dispatch(target, job, "ls-2")
 
 
 if __name__ == "__main__":

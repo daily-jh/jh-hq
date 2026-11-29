@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from . import db
 from .budget import BudgetManager, PoolNotFound
 from .registry import ModelSlot, Registry, RoleNotFound, VERIFICATION_TTL_SECONDS
 
@@ -120,14 +121,23 @@ def estimate_cost_micros(tokens: int, unit_cost_micros_per_1k_tokens: int) -> in
 
 
 class Router:
+    """직무 → 검증된 모델 슬롯 라우팅.
+
+    `allow_clock_override` 는 **테스트 전용**이다(F-05). 기본값에서는 `route(now=...)`
+    가 거부되므로, 외부 경로가 시계를 흔들어 만료된 검증을 통과시키거나
+    한도 창을 옮겨 비용을 숨기지 못한다.
+    """
+
     def __init__(
         self,
         registry: Registry,
         budget: Optional[BudgetManager] = None,
         policies: Optional[Dict[str, RolePolicy]] = None,
+        allow_clock_override: bool = False,
     ):
         self.registry = registry
         self.budget = budget
+        self.allow_clock_override = bool(allow_clock_override)
         self.policies = dict(DEFAULT_ROLE_POLICIES)
         if policies:
             self.policies.update(policies)
@@ -154,6 +164,7 @@ class Router:
         max_targets: int = 3,
         verification_ttl_seconds: int = VERIFICATION_TTL_SECONDS,
     ) -> RouteDecision:
+        now = db.resolve_now(now, allow_override=self.allow_clock_override)
         policy = self.policy_for(role_id)
         account_id = self.registry.role_account(role_id)
         if account_id is None:

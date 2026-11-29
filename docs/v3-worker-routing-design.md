@@ -1,11 +1,11 @@
 ---
 title: JH-HQ V3.0 서버·워커·라우팅 설계 — [V3-02] #17
-date: 2026-11-29
+ date: 2026-11-29
 branch: v3/server-worker
 base: dbf127e (main)
 owner: 피클1 (시스템운영 · 인프라·배포·보안)
-scope: docs/v3-worker-routing-design.md · server/v3/ · tests/test_v3_worker_routing.py
-status: 프로토타입·단위 테스트 완료 (V3-02 + V3-07, 운영 배포 없음)
+scope: docs/v3-worker-routing-design.md · server/v3/ · tests/test_v3_*.py
+status: 프로토타입·단위 테스트 완료 (V3-02 + V3-07 + HTTP 계층·개인 인증, 운영 배포 없음)
 ---
 
 # JH-HQ V3.0 서버·실행 계층 설계
@@ -30,7 +30,7 @@ V2.0의 `assets/org/roster.json`은 6개 실제 계정 아래 **18개 가상 역
 | GPT (#16 통합/UX·레지스트리) | 화면·통합·조직도 표시, 최종 레지스트리 UX | 이 문서는 **서버 내부 계약**만 정의하고 화면 스키마는 제안하지 않는다 |
 | Claude (#19 아키텍처, 한도 회복 후) | 모델 적합업무·모델 계약·장애복구 교차검수 | tier 선호·fallback 정책의 교차검토 대상 |
 | 피클2 (#18 독립 QA) | `v3/*` 브랜치 독립 검증 | 이 문서 §10 테스트 매핑이 QA 체크리스트 입력 |
-| 피클1 (#17, 이 작업) | `docs/v3-worker-routing-design.md`, `server/v3/*`, `tests/test_v3_worker_routing.py`, `tests/test_v3_receipts.py` | V3-02 서버·실행 + V3-07 수신/열람/ACK |
+| 피클1 (#17, 이 작업) | `docs/v3-worker-routing-design.md`, `server/v3/*`, `tests/test_v3_*.py` | V3-02 서버·실행 + V3-07 수신/열람/ACK + HTTP 계층 |
 | 대표 지시 V3-07 (#182) | 메시지별 수신·열람·ACK 영속 기록 | §13 (이번 브랜치에 함께 구현) |
 
 ---
@@ -305,7 +305,9 @@ reclaim_stale()   → 만료 active 회수, 회수 목록 반환
 | V3 API(제안) | — | `127.0.0.1:8789` (loopback) |
 | worker health | — | `127.0.0.1:8790` (loopback) |
 | 저장 | `/var/lib/jhq/jhq.json` + `artifacts/` | `/var/lib/jhq/staging/v3.sqlite3` |
-| 공급자 | 실제 역할 키(환경변수) | **mock 어댑터만** |
+| 공급자 | 실제 역할 키(환경변수) | **mock 어댑터만** (`JHQ_V3_PROVIDER=mock`) |
+| 실행 환경(`execution_env`) | — | **`staging` 만** (등록·실행·활성화 모두 거부: `production`) |
+| 설정 로딩 | — | `server/v3/config.py` 가 `staging.env.example` 의 이름을 실제로 읽는다(F-09) |
 | 프론트 | `https://daily-jh.github.io/jh-hq/` | 로컬/프리뷰, 운영 DB 쓰기 없음 |
 | 배포 | 대표 승인 후 | 브랜치 푸시 + 독립 QA |
 
@@ -318,14 +320,29 @@ reclaim_stale()   → 만료 active 회수, 회수 목록 반환
 # 저장소 루트에서
 cd work/pickle-hq/server
 python3 -m v3.worker_runner --self-check
-# → 18직무 적재, mock 슬롯 검증, 1회 실행 completed, 2회차 duplicate 확인
+# → 18직무 적재, mock 슬롯 검증, 1회 실행 completed, 2회차 duplicate,
+#   HTTP 404 시나리오는 failed/dispatch_failed(retryable=false, 재호출 0) 확인
 
 # 스테이징 DB 경로를 지정할 때 (staging/ 하위만 허용)
 python3 -m v3.worker_runner --self-check --db /var/lib/jhq/staging/v3.sqlite3
 
-# 단위 테스트
-cd .. && python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v
+# 단위 테스트(라우팅·워커 + 영수증 + HTTP)
+cd .. && python3 -m unittest discover -s tests -p 'test_v3_*.py'
 ```
+
+환경변수 계약(`v3/config.py`)
+
+| 변수 | 기본값 | 비고 |
+|---|---|---|
+| `JHQ_V3_ENV` | `staging` | `staging` 이 아니면 기동 거부(특히 `production`) |
+| `JHQ_V3_DB` | `~/.local/state/jhq/staging/v3.sqlite3` | `.sqlite3` 만, `/var/lib/jhq/` 아래는 `staging/` 하위만 |
+| `JHQ_V3_API_HOST` / `_PORT` | `127.0.0.1` / `8789` | loopback |
+| `JHQ_V3_WORKER_HEALTH_PORT` | `8790` | loopback |
+| `JHQ_V3_PROVIDER` | `mock` | `mock` 만 허용(실 공급자는 대표 승인 후) |
+| `JHQ_V3_LEASE_TTL` / `_HEARTBEAT` | `120` / `30` | heartbeat ≤ TTL/3 |
+| `JHQ_V3_POOL_<POOL>_TOKENS` / `_COST_MICROS` | 비어 있음 = 미계량 | pool id 는 소문자·하이픈 |
+| `JHQ_V3_ROLE_KEY_<ACTOR>` | 없음 | 값은 비밀관리에서 주입, 로그·DB에 남기지 않음 |
+| `JHQ_V3_LEGACY_API_KEY` | 없음 | 읽기 전용 공용키(개인 ACK 불가) |
 
 ### 7.3 승격 절차 (운영 반영은 아직 하지 않음)
 
@@ -361,8 +378,12 @@ cd .. && python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v
   `POST /api/v3/slots/{id}/verify`(검증 어댑터 실행), `GET /api/v3/budget` 정도가 필요하지만
   이번 PR에는 넣지 않았다. `openapi.json`도 수정하지 않았다.
 - **메시지 영수증 API(초안, §13)**: `GET /api/messages/{id}/receipts`,
-  `POST /api/messages/{id}/ack` 는 `server/v3/receipts.py` 의 `handle_*` 로 계약만
-  구현했다. 실제 라우팅·인증 연결은 후속 PR에서 기존 역할 키 인증에 붙인다.
+  `POST /api/messages/{id}/ack` 는 `server/v3/receipts.py` 의 `handle_*` 로 계약을 구현했고,
+  `server/v3/http_api.py`(§16)가 실제 HTTP 라우터·핸들러·개인 인증으로 감싼다.
+  GPT PR #16 화면과의 필드 단위 대조는 §15.
+- **메시지 영수증 화면(PR #16)**: `js/receipts-ui-v3.js` 는 `GET /api/whoami` 로 신원을 확인하고
+  (`role` 이 `owner`/`agent` 일 때만 회신 버튼), `POST .../ack` 뒤 `GET .../receipts` 로 재조회한다.
+  V3 는 이 세 경로를 §16 에서 그대로 제공하며, legacy 공용키는 `/api/whoami` 401·개인 증거 403.
 
 ---
 
@@ -399,6 +420,14 @@ cd .. && python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v
 | 이벤트 비밀값 마스킹 | `test_events_redact_secret_values` |
 | 동시 예약 상한 준수 | `test_reserve_is_atomic_under_concurrency` |
 | 공급자 장애 시 다음 검증 슬롯 | `test_runner_provider_unavailable_falls_back_to_second_verified_slot` |
+| **F-05** 시각 주입 거부(운영 경로) | `ClockGuardTests.test_default_registry_and_router_refuse_clock_override`, `test_activate_worker_refuses_clock_override`, `test_nan_and_garbage_clock_values_are_refused` |
+| **F-06** `execution_env` 화이트리스트 | `ExecutionEnvironmentTests.test_production_slot_registration_is_refused`, `test_production_worker_registration_and_activation_are_refused` |
+| **F-09** env 파일 실제 로딩·기동 거부 | `ConfigLoaderTests` (6건) |
+| **F-11** camelCase 마스킹 | `CamelCaseMaskingTests.test_camel_case_secret_keys_are_masked`, `test_camel_case_metric_keys_are_preserved` |
+| **#198** 검증 모델 ID·카탈로그 | `ModelCatalogTests` (3건) |
+| **#198** 4xx/404 즉시 차단(재시도·대체 금지) | `ProviderHttpBlockingTests.test_http_404_blocks_without_retry`, `test_http_4xx_does_not_fall_back_to_another_slot`, `test_gemini_404_blocks_and_never_completes`, `test_gemini_empty_2xx_is_blocked` |
+| 5xx 만 재시도·슬롯 전환 | `ProviderHttpBlockingTests.test_http_5xx_is_retryable_and_switches_slot` |
+| Gemini 어댑터 토큰·모델 고정 | `test_gemini_adapter_uses_verified_model_and_counts_tokens`, `test_gemini_adapter_refuses_model_switch`, `test_gemini_adapter_without_transport_makes_no_call` |
 
 파일: `tests/test_v3_receipts.py` (V3-07)
 
@@ -416,10 +445,22 @@ cd .. && python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v
 | HTTP 초안 상태 코드 | `test_http_ack_status_codes` |
 | 재시작 후 영속 | `test_receipts_survive_restart` |
 | 원문 미저장(digest만) | `test_message_text_is_not_stored` |
+| **PR #16 계약**(`normalizeRows` 1:1 이식) | `Pr16ContractTests` (4건) |
+
+파일: `tests/test_v3_http.py` (HTTP 계층·개인 인증)
+
+| 요구 | 테스트 |
+|---|---|
+| 역할 키 신원·legacy 401 | `WhoamiTests` (4건) |
+| 영수증 조회 형식·권한 | `ReceiptsReadTests` (4건) |
+| PR #16 ACK 본문·멱등·위조 차단 | `AckWriteTests` (7건) |
+| 열람 증적(폴링 거부) | `SeenEvidenceTests` |
+| 없는 경로·메서드·모델 카탈로그 | `RoutingTests` (5건) |
+| 실제 소켓 HTTP·CORS·키 미노출 | `HttpSocketTests` (3건) |
 
 **실행 결과:** 2026-11-29 KST,
-`python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v` → **33개 통과**,
-`python3 -m unittest discover -s tests -p 'test_v3_receipts.py' -v` → **17개 통과** (총 50개, 아래 §12).
+`python3 -m unittest discover -s tests -p 'test_v3_*.py'` → **118개 통과**
+(라우팅·워커 65 + 영수증 30 + HTTP 23).
 
 ---
 
@@ -429,16 +470,16 @@ cd .. && python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v
 |---|---|---|
 | 설계 문서·프로토타입·테스트 | 완료 | PR/브랜치 `v3/server-worker` |
 | 실제 공급자 어댑터 | 없음(의도) | 대표 승인 + 키 주입 후 1개 슬롯부터 |
-| V3 HTTP API | 없음(의도) | GPT #16 통합 스키마와 조정 후 |
+| V3 HTTP API | **모듈 완료**(`http_api.py`) | `:8789` 프로세스 기동은 대표 승인 후 |
 | worker 상시 프로세스(systemd/tmux) | 없음 | staging에서 먼저, 운영은 승인 후 |
 | pool 상한 숫자 | 비움 | 대표 승인(비용 결정) |
-| 실제 모델 검증 | mock만 | 승인 후 `verify_slot()` 실제 호출 |
-| V3-07 HTTP 라우팅 연결 | 초안(`handle_*`)만 | `:8788` 인증에 묶어 후속 PR |
+| 실제 모델 검증 | **Gemini 3.1 Flash-Lite 1건**(#198) | 다른 공급자는 승인 후 `verify_slot()` 실제 호출 |
+| V3-07 HTTP 라우팅 연결 | **완료**(`http_api.py`, 역할 키 인증) | 배포는 대표 승인 후 |
 | 메시지 원문 브리지 | 없음 | 메시지 생성 시 `sync_message()` 호출 |
-| 화면 열람·ACK 버튼 | 없음 | GPT #16: 실제 표시 시 `mark_seen`, ACK는 `POST .../ack` |
+| 화면 열람·ACK 버튼 | GPT PR #16(`f3b3f0b`)에 구현 | 계약 일치 확인 완료(§15) |
 | 열람 증적 서명 | `client_event_id`만 | 운영 전 세션·서명 토큰 검토 |
 | Claude 교차검토 | 대기 | #19 한도 회복 후 |
-| 독립 QA | 대기 | 피클2 #18 |
+| 독립 QA | 2차 통과(b62a472) | Minor 4건 보완 후 재검증 대기 |
 
 **대표 승인이 필요한 것:** 실제 공급자 슬롯 등록과 키 주입, pool별 상한 숫자, staging 포트 개방,
 그리고 운영 반영 여부. 그 전까지 V3 실행 계층은 스테이징·mock에서만 돈다.
@@ -450,23 +491,27 @@ cd .. && python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py' -v
 ```
 $ cd server && python3 -m v3.worker_runner --self-check
 {
+  "env": "staging",
+  "lease_ttl": 120.0,
   "roster_roles": 18,
   "verified": true,
   "first": "completed",
   "second": "duplicate",
-  "adapter_dispatch_calls": 1
+  "adapter_dispatch_calls": 1,
+  "http_404": {"status": "failed", "code": "dispatch_failed", "retryable": false,
+               "dispatch_calls": 1, "idempotency": "failed", "blocked_events": 1}
 }
 ```
 
 - mock 슬롯 1회 실행 시 어댑터 호출 1회, 같은 job 재전송 시 0회(중복 차단).
-- 테스트 50/50 통과(라우팅·워커 33 + 영수증 17). 테스트는 임시 디렉터리의 SQLite만 쓰고
-  운영·네트워크에 접근하지 않는다.
+- HTTP 404 시나리오: `failed`/`dispatch_failed`·`retryable=false`·재호출 0·idempotency `failed`
+  (= 완료로 기록되지 않음).
+- 테스트 118/118 통과(라우팅·워커 65 + 영수증 30 + HTTP 23). 외부 네트워크·유료 호출 없음
+  (HTTP 테스트는 127.0.0.1 loopback 만 사용).
 
 ```
-$ python3 -m unittest discover -s tests -p 'test_v3_worker_routing.py'
-Ran 33 tests ... OK
-$ python3 -m unittest discover -s tests -p 'test_v3_receipts.py'
-Ran 17 tests ... OK
+$ python3 -m unittest discover -s tests -p 'test_v3_*.py'
+Ran 118 tests ... OK
 ```
 
 ---
@@ -599,6 +644,142 @@ $ cd server && python3 -m v3.worker_runner --self-check   # exit 0
 
 회귀 테스트는 수정 전 코드(`f0deb8d`)에서 14건이 실패하고 수정 후 67건 전부 통과하는 것을 확인했다.
 F-04 는 12스레드 배리어 동시 ACK(`ReceiptConcurrencyTests`)로, F-02 는 lease 이력·idempotency 상태로 검증한다.
+(이후 §15~§17 에서 HTTP 계층·설정·어댑터 테스트가 더해져 118건이 되었다.)
+
+---
+
+## 15. GPT PR #16 정합 — `receipts` GET/POST 계약 (f3b3f0b · 2e8fe35)
+
+GPT PR #16(`origin/v3/gpt-workforce-foundation`)의 `js/receipts-ui-v3.js`·`js/receipts-v3.js`·
+`js/db.js` 를 읽어 우리 `server/v3/receipts.py` 응답과 필드 단위로 대조했다.
+**UI 파일은 건드리지 않았고, V3 쪽에서 맞췄다.** 두 파일은 `f3b3f0b` 와 `2e8fe35` 사이에
+변경이 없다(`git diff f3b3f0b..origin/v3/gpt-workforce-foundation -- js/receipts-ui-v3.js js/receipts-v3.js js/db.js` → 빈 출력).
+
+### 15.1 `GET /api/messages/{id}/receipts`
+
+| UI 가 읽는 것(`normalizeRows`) | 요구 조건 | V3 응답 |
+|---|---|---|
+| `d.message_id` | `String(d.message_id) === String(msg.id)` | `message_id` (예: `198`) ✔ |
+| `d.recipients` | 배열·비어 있지 않은 문자열·중복 없음 | 등록 수신자 정렬 목록 ✔ |
+| `d.receipts` | 배열 | 수신자별 1행 ✔ |
+| `r.recipient` | `recipients` 에 포함, 행 중복 금지 | `message_receipts` PK(message_id,recipient) ✔ |
+| `r.acked_at` | `Date.parse` 가능한 문자열 또는 null | ISO-8601 `...Z` 또는 null ✔ |
+| `r.seen_at` / `r.delivered_at` / `r.work_updated_at` | 동일 | 동일 ✔ |
+| `r.work_status` | `accepted`/`rejected`/`completed` 일 때만 업무 상태로 인정 | 그 세 값만 기록 ✔ |
+| `r.note` | 문자열이면 표시 | 거절 사유(최대 300자) 또는 null ✔ |
+
+UI 의 상태 이름(`labels`)과 우리 `Receipt.state` 가 같은 집합이다:
+`pending · delivered · seen · acked · accepted · rejected · completed`.
+(우리 응답에는 UI 가 쓰지 않는 `state`·`seen_source`·`updated_at`·`non_respondents`·`unseen`·`room`·`sender`·`created_at` 이 더 있지만, UI 는 필요한 키만 읽으므로 영향이 없다.)
+
+### 15.2 `POST /api/messages/{id}/ack`
+
+UI 가 보내는 본문: `{action, idempotency_key, note}` — `action` 은 `ack`/`accept`/`reject`,
+`note` 는 `reject` 일 때만 채우고 나머지는 `undefined`(JSON 에서 빠진다).
+
+- `idempotency_key` 형식 `v3-<msgId>-<actor>-<action>` → 길이 한도(200자) 안, 같은 키 재전송은 200 + `idempotent: true`.
+- `note` 없음 → 기존 값 유지(빈 문자열도 동일).
+- 응답은 UI 가 본문을 읽지 않지만 `{message_id, actor, action, receipt, recorded_at, idempotent}` 로 돌려준다.
+- UI 는 성공 후 **`GET .../receipts` 재조회**로 `acked_at` 과 `accepted`/`rejected` 상태를 확인한다 → §15.1 이 그대로 만족된다.
+- UI 가 보내지 않는 `complete` 도 API 는 지원한다(수락 뒤 완료). UI 확장 시 그대로 쓸 수 있다.
+
+### 15.3 신원 확인(`/api/whoami`)
+
+UI 의 `_resolveIdentity()` 는 `GET /api/whoami` 가 `{actor, role∈{owner,agent}}` 를 주면 그 사람으로,
+**401 이면** legacy 읽기 전용으로 떨어진다. V3 는 역할 키에 200을, legacy 공용키에는 **401**(`role: legacy`)을 준다.
+즉 공용키로는 회신 버튼이 뜨지 않고, 서버에서도 403 으로 막힌다(이중 방어).
+
+### 15.4 검증 방법
+
+- `tests/test_v3_receipts.py::Pr16ContractTests` 가 `normalizeRows()` 를 **1:1 로 옮겨** 우리 응답을 통과시킨다(형식이 어긋나면 예외).
+- `tests/test_v3_http.py` 가 실제 HTTP 로 `whoami → ack → receipts` 흐름과 본문 형식을 재현한다.
+
+---
+
+## 16. HTTP 라우터·핸들러와 개인 인증 (legacy 공용키 403)
+
+`server/v3/http_api.py` — 표준 라이브러리만 쓴다(`BaseHTTPRequestHandler`/`ThreadingHTTPServer`).
+서비스 계층(`ReceiptsService`)은 그대로 두고 **얇은 HTTP 계층**만 얹어 바로 배포할 수 있게 했다.
+
+| 메서드·경로 | 인증 | 설명 |
+|---|---|---|
+| `GET /api/health` | 없음 | 개인정보 없는 상태 |
+| `GET /api/whoami` | 역할 키 → 200, 공용키 → **401** | `{actor, role}` (owner/agent) |
+| `GET /api/v3/models` | 아무 키(공용키 허용) | 검증 모델 카탈로그(`verified`/`unavailable`) |
+| `GET /api/messages/{id}/receipts` | **역할 키만** | 수신·열람·ACK 조회 |
+| `POST /api/messages/{id}/ack` | **역할 키만** | ACK·수락·거절·완료 |
+| `POST /api/messages/{id}/seen` | **역할 키만** | 열람 증적(`screen_render`/`model_input` + `client_event_id`) |
+
+### 16.1 왜 legacy 공용키를 막는가
+
+현행 AWS 서버는 `x-api-key` 하나(공용키)로 모든 발신자를 대신할 수 있다. 그 키로 개인별 ACK 을
+기록할 수 있으면 "누가 확인했다"는 기록은 증거가 아니라 주장이 된다. 그래서 V3 는
+
+- 사람별 **역할 키**(`JHQ_V3_ROLE_KEY_<ACTOR>`)로만 개인 증거를 쓰고,
+- legacy 공용키는 `403 legacy_shared_key_forbidden`(조회·ACK·열람 모두),
+- `X-JHQ-Actor` 같은 우회 헤더는 **무시**(actor 는 키에서만 나온다),
+- 본문에 다른 사람 `actor`/`sender`/`recipient` 를 넣으면 403,
+- 키 값은 응답·접근로그·감사이벤트·DB 어디에도 남기지 않는다.
+
+상태 코드
+
+| 상황 | 코드 |
+|---|---|
+| 키 없음·모르는 키 | 401 `unauthorized` |
+| legacy 공용키로 개인 증거 | 403 `legacy_shared_key_forbidden` |
+| 수신자 아님·방 접근 불가 | 403 `forbidden` |
+| 메시지 없음 | 404 `message_not_found` |
+| 없는 경로 / 메서드 불일치 | 404 `not_found` / 405 `method_not_allowed` |
+| JSON 아님·잘못된 action·증적 없는 열람 | 422 `invalid_json`/`invalid_request` |
+| 본문 64KB 초과 | 413 `body_too_large` |
+
+### 16.2 붙이는 방법
+
+```python
+from v3 import db, config
+from v3.http_api import V3Api, Authenticator, serve
+
+settings = config.get_settings()          # JHQ_V3_ENV=production 이면 여기서 거부
+api = V3Api(db_path=settings.db_path,      # 요청마다 연결을 열고 닫는다(스레드 안전)
+            authenticator=Authenticator.from_settings(settings),
+            settings=settings)
+serve(api).serve_forever()                # 127.0.0.1:8789 (JHQ_V3_API_PORT)
+```
+
+- 운영 `:8787`(office state)·`:8788`(결재/보고)과 **다른 포트·다른 DB**다. 기존 서비스는 건드리지 않는다.
+- CORS: `https://daily-jh.github.io` 만 허용(Origin 일치 시 echo), `OPTIONS` 프리플라이트에 `x-api-key` 허용.
+- 접근 로그를 남기지 않는다(경로·키 노출 방지). 응답은 `Cache-Control: no-store`.
+- `V3Api.handle(method, path, headers, body)` 만 알면 되므로 WSGI/Lambda 로도 그대로 옮길 수 있다.
+- 주의: PR #16 화면의 legacy 폴백은 `/api/state`(:8787)를 부른다. V3 프로세스는 그 경로를 제공하지 않으므로,
+  V3 를 같은 오리진에 붙일 때는 `/api/messages/*`·`/api/whoami` 만 V3 로 라우팅하고 `/api/state` 는 기존 `:8787` 로 남긴다.
+
+---
+
+## 17. 2차 QA Minor 4건(F-05·F-06·F-09·F-11) + GPT #198 모델·4xx 차단
+
+| ID | 지적 | 수정 |
+|---|---|---|
+| **F-05** | `route()`/`verify_slot()` 이 `now` 를 받아 시계를 흔들 수 있다 | `db.resolve_now(now, allow_override=False)` 를 두고, `Registry`/`Router` 의 `allow_clock_override` 는 **기본 False**. 테스트만 명시적으로 켠다. 기본 상태에서 `now=` 를 넘기면 `ClockOverrideNotAllowed`(상태 변화 없음, 어댑터 호출 0). NaN/inf/문자열도 거부 |
+| **F-06** | `execution_env` 에 `production` 을 넣을 수 있다 | `config.ALLOWED_EXECUTION_ENVS=('staging',)`. 슬롯·워커 **등록**과 워커 **활성화**에서 재확인. `JHQ_V3_ENV=production`·`JHQ_V3_PROVIDER=gemini`·heartbeat>TTL/3 이면 **기동 거부** |
+| **F-09** | `staging.env.example` 이 문서로만 존재 | `server/v3/config.py` 가 그 이름을 실제로 읽는다(env 파일 + 프로세스 환경, 프로세스 환경 우선). `JHQ_V3_DB`·`LEASE_TTL`·`HEARTBEAT`·`API_PORT`·pool 상한·역할 키 이름을 파싱하고, `open_staging_stack()` 이 DB 경로·TTL·pool 을 그대로 쓴다. 미설정 시 안전한 기본값 |
+| **F-11** | camelCase 토큰 키(`refreshToken` 등)가 감사로그 마스킹을 빠져나간다 | `db._is_secret_key()` 가 키를 `snake_case` 로 정규화한 뒤 판정. `refreshToken`·`accessToken`·`apiKey`·`APIKey`·`secretKey`·`privateKey`·`sessionToken`·`clientSecret`·`Authorization` → `***`. `tokens`·`max_tokens`·`maxTokens`·`token_cap`·`tokenCount`·`totalTokenCount`·`tokenQuota` 는 계량값으로 **보존** |
+
+GPT #198(업무 #23 실측) 반영
+
+- **검증 모델 ID**: `registry.GEMINI_VERIFIED_MODEL = "gemini-3.1-flash-lite"`,
+  `MODEL_CATALOG` 에 `verified`(증적: HTTP 200 · totalTokenCount=166 · 대표 SSH AUTO PILOT PASS)로 등록.
+  `gemini-2.5-flash-lite` 는 pilot 1차 404 기록(#194·#195)에 따라 `unavailable`.
+  `CANDIDATE_SLOT_EXAMPLES` 는 여전히 **candidate** 로만 등록되며, `verify_slot()` 없이는 배정되지 않는다.
+- **HTTP 4xx/404 즉시 차단**: `adapters.classify_status()` — 4xx(404·429 포함)는 `retryable=False`,
+  5xx 는 `retryable=True`. `worker_runner` 는 재시도 불가 오류에서
+  `budgets.release → lease.fail → idempotency failed → dispatch.blocked` 를 남기고
+  `RunOutcome(status="failed", code="dispatch_failed", retryable=False)` 로 끝낸다.
+  **완료 처리 금지**, 다른 슬롯/모델로 대체 금지(슬롯 2개를 두고 4xx 시 어댑터 호출 1회임을 테스트로 확인).
+- **모델 자동 전환 금지**: `GeminiAdapter` 는 카탈로그의 다른 모델로 갈아타지 않고
+  `ProviderModelMismatch(retryable=False)` 로 멈춘다. 2xx 인데 쓸 수 있는 텍스트가 없으면
+  `IncompleteProviderResponse(retryable=False)` — 불명확한 결과도 완료 처리하지 않는다.
+- **네트워크 0**: 어댑터는 `transport` 를 주입해야만 호출한다. 주입이 없으면 호출 없이 실패하므로
+  스테이징·테스트에서 유료 호출이 발생하지 않는다.
 
 ---
 
@@ -631,6 +812,10 @@ F-04 는 12스레드 배리어 동시 ACK(`ReceiptConcurrencyTests`)로, F-02 �
 | `server/v3/budget.py` | pool 한도 예약·정산·차단 |
 | `server/v3/worker_runner.py` | 실행 루프·mock 어댑터·self-check CLI |
 | `server/v3/receipts.py` | V3-07 메시지 수신·열람·ACK 영속 기록·HTTP 초안 |
+| `server/v3/http_api.py` | 실제 HTTP 라우터·핸들러·개인 인증(legacy 공용키 403) |
+| `server/v3/config.py` | `staging.env.example` 로딩·기동 거부·`execution_env` 화이트리스트 |
+| `server/v3/adapters.py` | 공급자 어댑터 계약·HTTP 오류 분류·Gemini 검증 모델 |
 | `server/v3/staging.env.example` | 스테이징 환경 변수 이름(비밀값 없음) |
-| `tests/test_v3_worker_routing.py` | 라우팅·워커·한도·lease 테스트 41개 |
-| `tests/test_v3_receipts.py` | 수신·열람·ACK·권한·영속·동시성 테스트 26개 |
+| `tests/test_v3_worker_routing.py` | 라우팅·워커·한도·lease·설정·모델 테스트 65개 |
+| `tests/test_v3_receipts.py` | 수신·열람·ACK·권한·영속·동시성·PR #16 계약 테스트 30개 |
+| `tests/test_v3_http.py` | HTTP 핸들러·개인 인증·legacy 403·CORS 테스트 23개 |

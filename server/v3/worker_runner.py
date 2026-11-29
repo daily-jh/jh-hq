@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import db
+from . import adapters, config, db
 from .budget import MIN_EST_TOKENS, BudgetExceeded, BudgetError, BudgetManager
 from .lease import (
     AttemptsExhausted, IdempotencyConflict, JobAlreadyCompleted, LeaseError, LeaseHeld,
@@ -78,6 +78,7 @@ class MockAdapter:
 
     검증 계약(`verify`)과 실행 계약(`dispatch`)을 실제와 같은 모양으로 흉내 내
     라우팅·lease·한도·중복 차단을 유료 호출 없이 시험한다.
+    `http_error_slots` 로 실제와 같은 HTTP 오류를 주입한다(4xx 재시도 차단 검증용).
     """
 
     provider = "mock"
@@ -87,6 +88,7 @@ class MockAdapter:
         self.dispatch_calls: int = 0
         self.fail_slots: set = set()
         self.unavailable_slots: set = set()
+        self.http_error_slots: Dict[str, int] = {}
 
     def verify(self, slot: Any, nonce: str) -> VerifyResult:
         self.verify_calls += 1
@@ -103,6 +105,11 @@ class MockAdapter:
 
     def dispatch(self, target: RouteTarget, job: Job, lease_id: str) -> AdapterResult:
         self.dispatch_calls += 1
+        if target.slot_id in self.http_error_slots:
+            raise adapters.ProviderHttpError(
+                self.http_error_slots[target.slot_id],
+                provider=target.provider, model=target.model_label,
+            )
         if target.slot_id in self.unavailable_slots:
             raise ProviderUnavailable("mock provider unavailable: %s" % target.slot_id)
         if target.slot_id in self.fail_slots:
@@ -130,6 +137,8 @@ class RunOutcome:
     cost_micros: int = 0
     output: Optional[Dict[str, Any]] = None
     lease_id: Optional[str] = None
+    # 재시도 가능 여부. `False` 는 "자동 재시도 금지"(예: HTTP 4xx/404)를 뜻한다.
+    retryable: Optional[bool] = None
 
     @property
     def ok(self) -> bool:
@@ -263,6 +272,28 @@ class WorkerRunner:
 
             try:
                 result = self.adapter.dispatch(target, job, lease.lease_id)
+            except adapters.ProviderError as exc:
+                # 공급자 계약 오류 — 4xx/404·모델 불일치·불완전 응답은 **즉시 중지**한다.
+                # (#195: 모델 ID 검증 전 자동 전환·추가 호출 금지, 완료 처리 금지)
+                self.budgets.release(reservation.reservation_id)
+                if getattr(exc, "retryable", True):
+                    # 5xx·transport 오류만 '일시 장애'로 보고 다음 검증 슬롯으로 넘긴다.
+                    unavailable.append(target.slot_id)
+                    last_error = "%s: %s" % (exc.code, exc)
+                    db.log_event(
+                        self.leases.conn, "dispatch.retryable_error", job.job_id,
+                        {"slot_id": target.slot_id, **exc.as_evidence()}, actor="worker",
+                    )
+                    continue
+                message = "dispatch_failed: %s" % exc.code
+                self.leases.fail(lease.lease_id, message, now=now)
+                self.leases.fail_idempotent(job.idem_key, message)
+                self._record_blocked(job, target, exc)
+                return RunOutcome(
+                    job.job_id, "failed", "dispatch_failed",
+                    detail="%s · %s" % (message, exc),
+                    target=target, lease_id=lease.lease_id, retryable=False,
+                )
             except ProviderUnavailable as exc:
                 self.budgets.release(reservation.reservation_id)
                 unavailable.append(target.slot_id)
@@ -309,6 +340,21 @@ class WorkerRunner:
         return RunOutcome(job.job_id, "failed", "provider_unavailable",
                           detail=last_error or message, lease_id=lease.lease_id)
 
+    def _record_blocked(self, job: Job, target: RouteTarget, exc: Exception) -> None:
+        """재시도 금지 차단을 감사로그에 남긴다(키·원문은 남기지 않는다)."""
+        try:
+            detail = exc.as_evidence() if hasattr(exc, "as_evidence") else {
+                "code": getattr(exc, "code", exc.__class__.__name__),
+            }
+            db.log_event(
+                self.leases.conn, "dispatch.blocked", job.job_id,
+                {"slot_id": target.slot_id, "model": target.model_label,
+                 "retryable": False, **detail},
+                actor="worker",
+            )
+        except Exception:
+            pass
+
     def _stop(
         self, job: Job, lease_id: str, status: str, code: str, detail: str,
         now: Optional[float] = None,
@@ -347,22 +393,48 @@ class StagingStack:
     budgets: BudgetManager
     leases: LeaseManager
     router: Router
+    settings: Optional[config.Settings] = None
 
 
-def open_staging_stack(db_path: str, roster_path: Optional[str] = None,
-                       accounts_online: bool = False) -> StagingStack:
-    """스테이징 스택을 연다. DB 경로 가드(`staging/` 하위만)를 그대로 적용한다."""
-    conn = db.connect(db_path)
-    registry = Registry(conn)
+def open_staging_stack(
+    db_path: Optional[str] = None,
+    roster_path: Optional[str] = None,
+    accounts_online: bool = False,
+    settings: Optional[config.Settings] = None,
+    allow_clock_override: bool = False,
+) -> StagingStack:
+    """스테이징 스택을 연다.
+
+    · DB 경로는 `JHQ_V3_DB`(없으면 안전한 기본값)를 쓰고 `db.guard_db_path()` 가드를 적용한다.
+    · `JHQ_V3_ENV`·`JHQ_V3_PROVIDER`·`JHQ_V3_HEARTBEAT` 등은 `v3/config.py` 가 실제로 읽는다(F-09).
+    · `JHQ_V3_ENV=production` 이면 `assert_startable()` 이 기동을 거부한다(F-06).
+    · `allow_clock_override` 는 테스트 전용이다(F-05).
+    """
+    cfg = settings or config.get_settings()
+    cfg.assert_startable()
+    conn = db.connect(db_path or cfg.db_path)
+    registry = Registry(conn, allow_clock_override=allow_clock_override)
     registry.seed_roster(roster_path=roster_path, accounts_online=accounts_online)
     budgets = BudgetManager(conn)
     leases = LeaseManager(conn)
-    router = Router(registry, budgets)
-    return StagingStack(conn=conn, registry=registry, budgets=budgets, leases=leases, router=router)
+    router = Router(registry, budgets, allow_clock_override=allow_clock_override)
+    for pool_id, caps in cfg.pool_caps.items():
+        budgets.register_pool(
+            pool_id, window="day",
+            token_cap=caps.get("token_cap"), cost_cap_micros=caps.get("cost_cap_micros"),
+        )
+    return StagingStack(
+        conn=conn, registry=registry, budgets=budgets, leases=leases, router=router,
+        settings=cfg,
+    )
 
 
 def self_check(db_path: Optional[str] = None) -> Dict[str, Any]:
-    """유료 호출 없이 스테이징 계약을 한 번 돌려 보는 smoke test."""
+    """유료 호출 없이 스테이징 계약을 한 번 돌려 보는 smoke test.
+
+    두 번째 시나리오는 HTTP 404 차단이다 — 검증된 모델 ID 오류·경로 오류를 흥내 내
+    **재시도 없이** `dispatch_failed` 로 끝나고 완료 처리되지 않는지 확인한다(#195·#198).
+    """
     tmpdir = None
     if db_path is None:
         tmpdir = tempfile.mkdtemp(prefix="jhq-v3-selfcheck-")
@@ -370,6 +442,7 @@ def self_check(db_path: Optional[str] = None) -> Dict[str, Any]:
     stack = open_staging_stack(db_path, accounts_online=False)
     adapter = MockAdapter()
     try:
+        ttl = stack.settings.lease_ttl if stack.settings else 120.0
         stack.registry.set_account_online("pickle1", True)
         stack.budgets.register_pool("pool-mock", window="day")
         stack.registry.register_slot(
@@ -385,16 +458,39 @@ def self_check(db_path: Optional[str] = None) -> Dict[str, Any]:
             worker_id="worker-mock-1", adapter=adapter,
         )
         job = Job.create("pickle1.infra", {"check": "self"}, est_tokens=100)
-        first = runner.run_once(job)
-        second = runner.run_once(job)
+        first = runner.run_once(job, ttl_seconds=ttl)
+        second = runner.run_once(job, ttl_seconds=ttl)
+
+        # 4xx/404 → 재시도 금지·완료 금지
+        blocked_adapter = MockAdapter()
+        blocked_adapter.http_error_slots = {"slot-mock-infra": 404}
+        blocked_runner = WorkerRunner(
+            stack.registry, stack.router, stack.leases, stack.budgets,
+            worker_id="worker-mock-1", adapter=blocked_adapter,
+        )
+        blocked_job = Job.create("pickle1.infra", {"check": "http-404"}, est_tokens=100)
+        blocked = blocked_runner.run_once(blocked_job, ttl_seconds=ttl)
+        blocked_events = [
+            e for e in db.events_since(stack.conn) if e["type"] == "dispatch.blocked"
+        ]
         return {
             "db_path": db_path,
+            "env": stack.settings.env if stack.settings else "unknown",
+            "lease_ttl": ttl,
             "roster_roles": len(stack.registry.list_roles()),
             "verified": verify.ok,
             "first": first.status,
             "second": second.status,
             "adapter_dispatch_calls": adapter.dispatch_calls,
             "pool_status": stack.budgets.status("pool-mock"),
+            "http_404": {
+                "status": blocked.status,
+                "code": blocked.code,
+                "retryable": blocked.retryable,
+                "dispatch_calls": blocked_adapter.dispatch_calls,
+                "idempotency": (stack.leases.idempotency_record(blocked_job.idem_key) or {}).get("status"),
+                "blocked_events": len(blocked_events),
+            },
         }
     finally:
         stack.conn.close()
@@ -403,14 +499,24 @@ def self_check(db_path: Optional[str] = None) -> Dict[str, Any]:
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(description="JH-HQ V3 staging worker (dry-run)")
     parser.add_argument("--self-check", action="store_true", help="mock 슬롯으로 계약 점검")
-    parser.add_argument("--db", default=None, help="스테이징 SQLite 경로(선택)")
+    parser.add_argument("--db", default=None,
+                        help="스테이징 SQLite 경로(선택, 기본값은 JHQ_V3_DB)")
     args = parser.parse_args(argv)
     if not args.self_check:
         parser.print_help()
         return 2
     summary = self_check(args.db)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    ok = summary["verified"] and summary["first"] == "completed" and summary["second"] == "duplicate"
+    http404 = summary.get("http_404") or {}
+    ok = (
+        summary["verified"]
+        and summary["first"] == "completed"
+        and summary["second"] == "duplicate"
+        and http404.get("status") == "failed"
+        and http404.get("code") == "dispatch_failed"
+        and http404.get("retryable") is False
+        and http404.get("dispatch_calls") == 1
+    )
     return 0 if ok else 1
 
 

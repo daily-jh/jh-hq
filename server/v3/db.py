@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -37,6 +38,15 @@ _SECRET_TOKEN_NAMES = (
     "auth_token", "bearer_token", "api_token",
 )
 
+# camelCase 경계: `refreshToken` → `refresh_token`, `APIKey` → `API_Key`.
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+
+class ClockOverrideNotAllowed(RuntimeError):
+    """테스트 전용 시계 주입이 금지된 경로에서 `now` 를 넘겼을 때(F-05)."""
+
+    code = "clock_override_not_allowed"
+
 
 class DbPathError(ValueError):
     """운영 경로·비 SQLite 경로를 V3 DB로 쓰려 할 때."""
@@ -50,6 +60,30 @@ def utc_iso(ts: Optional[float] = None) -> str:
 
 def now_ts() -> float:
     return datetime.now(tz=timezone.utc).timestamp()
+
+
+def resolve_now(now: Optional[float] = None, allow_override: bool = False) -> float:
+    """라우팅·검증용 시계(F-05).
+
+    · `now` 를 주지 않으면 항상 **실시간**이다.
+    · 테스트가 시각을 고정하려면 `allow_override=True` 로 만든 객체에서만 넘길 수 있다.
+      운영·외부 경로에서 `now` 를 받아 시계를 흔들면, 만료된 검증을 '방금 검증됨'으로
+      만들거나 한도 창을 옮겨 실제 비용을 숨길 수 있으므로 기본값은 **거부**다.
+    """
+    if now is None:
+        return now_ts()
+    if not allow_override:
+        raise ClockOverrideNotAllowed(
+            "now 는 테스트 전용입니다. 운영 경로는 실시간 시계를 쓰고, "
+            "테스트는 allow_clock_override=True 로 만든 객체에서만 시각을 고정하세요."
+        )
+    try:
+        value = float(now)
+    except (TypeError, ValueError):
+        raise ClockOverrideNotAllowed("now 는 숫자(epoch seconds)여야 합니다: %r" % (now,))
+    if not math.isfinite(value):
+        raise ClockOverrideNotAllowed("now 는 유한한 숫자여야 합니다: %r" % (now,))
+    return value
 
 
 def guard_db_path(db_path: str) -> str:
@@ -302,15 +336,35 @@ def _mask(value: Any) -> Any:
     return value
 
 
+def _normalise_key(key: Any) -> str:
+    """키 이름을 snake_case 소문자로 정규화한다(F-11).
+
+    `refreshToken`·`apiKey`·`secretKey`·`APIKey` 같은 camelCase 표기가
+    감사로그 마스킹을 그냥 지나가던 문제를 막는다.
+    """
+    raw = str(key).strip()
+    spaced = _CAMEL_BOUNDARY.sub("_", raw)
+    return re.sub(r"[-\s.]+|__+", "_", spaced).strip("_").lower()
+
+
 def _is_secret_key(key: Any) -> bool:
-    low = str(key).lower().strip()
+    low = _normalise_key(key)
+    if not low:
+        return False
     if any(hint in low for hint in _SECRET_KEY_HINTS):
         return True
     if low in _SECRET_TOKEN_NAMES:
         return True
     # provider_token, telegram_token 처럼 토큰 보유를 뜻하는 접미사만 잡는다.
-    # tokens / max_tokens / token_cap / token_count 는 계량값이므로 지우지 않는다.
-    return low.endswith("_token")
+    # tokens / max_tokens / token_cap / token_count / total_token_count 는 계량값이므로 지우지 않는다.
+    if low.endswith("_token"):
+        return True
+    # access_token_value 처럼 토큰 이름이 앞에 붙은 복합 키도 비밀로 본다.
+    # (`token` 한 단어짜리 이름은 제외 — token_count/token_cap 같은 계량 키를 지키기 위해)
+    return any(
+        name.count("_") >= 1 and low.startswith(name + "_")
+        for name in _SECRET_TOKEN_NAMES
+    )
 
 
 def redact(value: Any) -> Any:
