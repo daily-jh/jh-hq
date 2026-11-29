@@ -1,6 +1,6 @@
 {
  "manifestVersion": "1.0",
- "generatedAt": "2026-11-29T11:06:47+09:00",
+ "generatedAt": "2026-11-29T11:14:13+09:00",
  "branch": "feat/jh-hq-v2-rebuild",
  "sourcePackage": {
   "file": "JH-HQ-assets-v2.zip",
@@ -221,7 +221,7 @@
     133
    ],
    "scale": 1.4194,
-   "fileHash": "ff92fd8899cb20722c58ba05ddc7cde33ac8306710cd3758ab248c1559f96cf2",
+   "fileHash": "0556c8c1a701d0604829ab3df3fb53953c134217e2b9c0b4df014a7e74675d6a",
    "status": "approved",
    "note": "standing, hands clasped"
   },
@@ -520,7 +520,7 @@
     141
    ],
    "scale": 1.2308,
-   "fileHash": "d5b78c903faa3b42b7823bc019e1e98b64392ff778c8dba5ad73e65993e2843f",
+   "fileHash": "a390ad4b58b048c913c91042f1f3c256f5bff795d4437f919d7633da959ff52b",
    "status": "approved",
    "note": "standing, hands clasped"
   },
@@ -819,7 +819,7 @@
     148
    ],
    "scale": 1.2138,
-   "fileHash": "2872c1134acfb3251a9047d4bede73b898da56f20c028cc7af86b21a6c97fcc9",
+   "fileHash": "a1a2d5df7e2bba145928e73ba48a86251a28d30ce098b6c00a5717d5787c1ffc",
    "status": "approved",
    "note": "standing, hands clasped"
   },
@@ -1118,7 +1118,7 @@
     128
    ],
    "scale": 1.3333,
-   "fileHash": "64073058b9c53bcc738ee4cbbc9c9198712ceb104f67d1b5cedf6bc8bc8eeccc",
+   "fileHash": "43452a1e4d269cfdacac3361a875153a9a9adc9251de0e1dda7152bc8d9bbb9c",
    "status": "approved",
    "note": "standing, hands clasped"
   },
@@ -1417,7 +1417,7 @@
     132
    ],
    "scale": 1.375,
-   "fileHash": "d134a98cb6f1e890a269aa24493bf36c1d02c3e9125fea44f91d8d77309bb965",
+   "fileHash": "b8c3b9e395f2d0158fa08caae2d8056965e363356b882641e537e04f2ac56666",
    "status": "approved",
    "note": "standing, hands clasped"
   },
@@ -1716,7 +1716,7 @@
     107
    ],
    "scale": 1.7426,
-   "fileHash": "23ca567e9699cd56227758a272188ebe3672aad7a595197601c162b0a7b4bb8a",
+   "fileHash": "faeda787a079581af1118211bec21bce20ac4afad89fac47758b30842f695b24",
    "status": "approved",
    "note": "standing, hands clasped"
   },
@@ -2015,7 +2015,7 @@
     107
    ],
    "scale": 1.6,
-   "fileHash": "7fb62671832fcd6863a1668436cfcb79f5b6bd4e23ccfd8ecd93b0f3e6db8575",
+   "fileHash": "755c1b2b03678ae7f002daf68d7106ef3148b60e02888a8cb17e0e1bb0c18cf5",
    "status": "approved",
    "note": "standing, hands clasped"
   },
