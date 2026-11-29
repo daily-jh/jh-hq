@@ -8,6 +8,7 @@
     budget.py        pool별 토큰·비용 상한의 원자적 예약/정산/차단
     worker_runner.py 독립 worker 실행 루프 + 스테이징 mock 어댑터
     receipts.py      V3-07 메시지 수신·열람·ACK 영속 기록(폴링은 열람이 아님)
+    review_room.py   보고·검수 전용방(review) ACL·영속 저장·직급/검수 계약(#223·#226·#230)
 
 이 패키지는 `main`/운영 서버(:8787, :8788)에 연결되지 않는다. 운영 데이터 경로
 (`/var/lib/jhq/` 직하)는 `db.guard_db_path()`가 거부하며, 스테이징 DB는
@@ -15,4 +16,6 @@
 """
 
 __version__ = "0.1.0-staging"
-__all__ = ["db", "registry", "router", "lease", "budget", "worker_runner", "receipts"]
+__all__ = [
+    "db", "registry", "router", "lease", "budget", "worker_runner", "receipts", "review_room",
+]

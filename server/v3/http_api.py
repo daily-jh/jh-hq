@@ -19,6 +19,21 @@
     GET  /api/messages/{id}/receipts     수신·열람·ACK 조회
     POST /api/messages/{id}/ack          명시 ACK·수락·거절·완료
     POST /api/messages/{id}/seen         열람 증적(증적 있는 경우만)
+
+보고·검수 전용방(`review`) — `review_room.py` (lounge #223·#226·#230)
+    GET  /api/rooms/review/messages      방 메시지 조회(대표 + 활동 중 직원 역할키만)
+    POST /api/rooms/review/messages      방 메시지 작성(본문 sender/actor 위조 403)
+    GET  /api/messages?room=review       위와 같은 조회(통합 경로)
+    POST /api/messages (room=review)     위와 같은 작성(통합 경로)
+    GET  /api/rooms/review/contract      보고·검수 계약(단계·규칙) 메타
+    POST /api/rooms/review/reviews       검수 판정(qa_passed/qa_failed, 자체 검수 403)
+    GET  /api/rooms/review/reviews       검수 판정 목록
+    POST /api/rooms/review/reports       보고 등록(light/standard/high_risk)
+    GET  /api/rooms/review/reports       보고 목록
+    POST /api/rooms/review/reports/{id}/advance  단계 진행(건너뛰기·자체 검수 차단)
+    GET  /api/org/ranks                  직급 메타 + 계정 상태(직급≠권한)
+    GET  /api/v3/agents                  계정 활동 상태·직급 목록
+    POST /api/v3/agents/{id}/access      계정 활동 상태 변경(대표 전용)
 """
 from __future__ import annotations
 
@@ -29,17 +44,24 @@ import re
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import config
 from .receipts import ReceiptError, ReceiptsService
 from .registry import MODEL_CATALOG, Registry
+from .review_room import (
+    ReviewError,
+    ReviewRoomService,
+    ROOM_REVIEW,
+)
+from .review_room import REPORT_ADVANCE_RE as REVIEW_ADVANCE_RE
 
 
 MAX_BODY_BYTES = 64 * 1024
 DEFAULT_ALLOW_ORIGINS = ("https://daily-jh.github.io", "http://127.0.0.1", "http://localhost")
 
 _MESSAGE_PATH = re.compile(r"^/api/messages/(?P<message_id>[^/]+)/(?P<action>receipts|ack|seen)$")
+_AGENT_ACCESS_PATH = re.compile(r"^/api/v3/agents/(?P<account_id>[^/]+)/access$")
 
 
 class AuthError(Exception):
@@ -167,10 +189,14 @@ class V3Api:
         db_path: Optional[str] = None,
         per_request: Optional[bool] = None,
         registry_factory: Optional[Any] = None,
+        review: Optional[ReviewRoomService] = None,
     ) -> None:
         self.conn = conn
         self.registry = registry
         self.service = service or (ReceiptsService(conn, registry) if conn is not None else None)
+        self.review = review or (
+            ReviewRoomService(conn, registry) if conn is not None else None
+        )
         self.authenticator = authenticator or Authenticator()
         self.settings = settings
         self.allow_origins = tuple(allow_origins)
@@ -182,6 +208,24 @@ class V3Api:
         self.per_request = bool(per_request) if per_request is not None else bool(db_path)
         if self.per_request and not self.db_path:
             raise ValueError("per_request 모드에는 db_path 가 필요합니다")
+
+    @contextlib.contextmanager
+    def _review_session(self):
+        """요청 하나에 쓸 ReviewRoomService. per_request 면 연결을 열고 닫는다."""
+        if not self.per_request:
+            if self.review is None:
+                raise RuntimeError("review room service is not configured")
+            yield self.review
+            return
+        from . import db as _db  # 순환 import 회피
+
+        conn = _db.connect(self.db_path)
+        try:
+            registry = (self.registry_factory(conn) if self.registry_factory
+                        else Registry(conn))
+            yield ReviewRoomService(conn, registry)
+        finally:
+            conn.close()
 
     @contextlib.contextmanager
     def _session(self):
@@ -210,14 +254,18 @@ class V3Api:
         body: Any = None,
     ) -> Tuple[int, Dict[str, Any]]:
         method = str(method or "GET").upper()
-        target = urlsplit(str(path or "/")).path or "/"
+        split = urlsplit(str(path or "/"))
+        target = split.path or "/"
+        query = {k: v[-1] for k, v in parse_qs(split.query).items()}
         headers = headers or {}
         try:
-            return self._dispatch(method, target, headers, body)
+            return self._dispatch(method, target, headers, body, query)
         except AuthError as exc:
             return exc.status, exc.payload()
         except ReceiptError as exc:
             return exc.status, {"error": exc.code, "message": str(exc)}
+        except ReviewError as exc:
+            return exc.status, exc.payload()
         except Exception as exc:  # 마지막 방어선 — 내부 정보·키를 응답에 싣지 않는다
             return 500, {
                 "error": "internal_error",
@@ -225,9 +273,34 @@ class V3Api:
             }
 
     def _dispatch(self, method: str, path: str, headers: Mapping[str, str],
-                  body: Any) -> Tuple[int, Dict[str, Any]]:
+                  body: Any, query: Optional[Mapping[str, str]] = None) -> Tuple[int, Dict[str, Any]]:
+        query = query or {}
         if path == "/api/health":
             return self._health(method)
+        # 보고·검수방 (review) — 기존 영수증 경로보다 구체적인 경로를 먼저 본다
+        if path == "/api/rooms/review/messages":
+            return self._review_messages(method, headers, body, query, ROOM_REVIEW)
+        if path == "/api/messages":
+            # 통합 경로: room 쿼리가 없으면 본문의 room, 그것도 없으면 review 로 본다.
+            return self._review_messages(method, headers, body, query, query.get("room"))
+        if path in ("/api/rooms/review/contract", "/api/v3/review-contract"):
+            return self._review_contract(method, headers)
+        if path == "/api/rooms/review/reviews":
+            return self._review_verdicts(method, headers, body, query)
+        if path == "/api/rooms/review/reports":
+            return self._review_reports(method, headers, body, query)
+        advance = REVIEW_ADVANCE_RE.match(path)
+        if advance:
+            return self._review_advance(method, headers, body,
+                                        unquote(advance.group("report_id")))
+        if path == "/api/org/ranks":
+            return self._org_ranks(method, headers)
+        if path == "/api/v3/agents":
+            return self._agent_list(method, headers)
+        access_match = _AGENT_ACCESS_PATH.match(path)
+        if access_match:
+            return self._agent_access(method, headers, body,
+                                      unquote(access_match.group("account_id")))
         match = _MESSAGE_PATH.match(path)
         if match:
             message_id = unquote(match.group("message_id"))
@@ -282,6 +355,110 @@ class V3Api:
         if caller.role == "anonymous":
             raise NotAuthenticated("모델 카탈로그에는 인증이 필요합니다.")
         return 200, {"models": [entry.as_dict() for entry in MODEL_CATALOG]}
+
+    # ── 보고·검수방 (review) ──────────────────────────────
+    def _review_messages(self, method: str, headers: Mapping[str, str], body: Any,
+                         query: Mapping[str, str], room: Optional[str]) -> Tuple[int, Dict[str, Any]]:
+        if method not in ("GET", "POST"):
+            return 405, {"error": "method_not_allowed", "allow": ["GET", "POST"]}
+        caller = self.authenticator.authenticate(headers)
+        with self._review_session() as service:
+            if method == "GET":
+                return service.list_messages(
+                    caller, since=query.get("since"), limit=query.get("limit", 50), room=room
+                )
+            payload, error = self._json_body(body)
+            if error is not None:
+                return error
+            if not payload.get("idempotency_key"):
+                header_key = headers.get("idempotency-key") or headers.get("Idempotency-Key")
+                if header_key:
+                    payload["idempotency_key"] = str(header_key)
+            return service.post_message(caller, payload, room=room)
+
+    def _review_contract(self, method: str,
+                         headers: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        if method != "GET":
+            return 405, {"error": "method_not_allowed", "allow": ["GET"]}
+        caller = self.authenticator.authenticate(headers)
+        if caller.role == "anonymous":
+            raise NotAuthenticated("보고·검수 계약에는 인증이 필요합니다.")
+        with self._review_session() as service:
+            return 200, service.contract_payload()
+
+    def _review_verdicts(self, method: str, headers: Mapping[str, str], body: Any,
+                         query: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        if method not in ("GET", "POST"):
+            return 405, {"error": "method_not_allowed", "allow": ["GET", "POST"]}
+        caller = self.authenticator.authenticate(headers)
+        with self._review_session() as service:
+            if method == "GET":
+                return service.list_verdicts(
+                    caller, subject=query.get("subject"), report_id=query.get("report_id")
+                )
+            payload, error = self._json_body(body)
+            if error is not None:
+                return error
+            if not payload.get("idempotency_key"):
+                header_key = headers.get("idempotency-key") or headers.get("Idempotency-Key")
+                if header_key:
+                    payload["idempotency_key"] = str(header_key)
+            return service.record_verdict(caller, payload)
+
+    def _review_reports(self, method: str, headers: Mapping[str, str], body: Any,
+                        query: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        if method not in ("GET", "POST"):
+            return 405, {"error": "method_not_allowed", "allow": ["GET", "POST"]}
+        caller = self.authenticator.authenticate(headers)
+        with self._review_session() as service:
+            if method == "GET":
+                return service.list_reports(caller, limit=query.get("limit", 50))
+            payload, error = self._json_body(body)
+            if error is not None:
+                return error
+            return service.create_report(caller, payload)
+
+    def _review_advance(self, method: str, headers: Mapping[str, str], body: Any,
+                        report_id: str) -> Tuple[int, Dict[str, Any]]:
+        if method != "POST":
+            return 405, {"error": "method_not_allowed", "allow": ["POST"]}
+        caller = self.authenticator.authenticate(headers)
+        payload, error = self._json_body(body)
+        if error is not None:
+            return error
+        with self._review_session() as service:
+            return service.advance_report(caller, report_id, payload)
+
+    def _org_ranks(self, method: str,
+                   headers: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        if method != "GET":
+            return 405, {"error": "method_not_allowed", "allow": ["GET"]}
+        caller = self.authenticator.authenticate(headers)
+        if caller.role == "anonymous":
+            raise NotAuthenticated("직급 메타에는 인증이 필요합니다.")
+        with self._review_session() as service:
+            return 200, service.ranks_payload()
+
+    def _agent_list(self, method: str,
+                    headers: Mapping[str, str]) -> Tuple[int, Dict[str, Any]]:
+        if method != "GET":
+            return 405, {"error": "method_not_allowed", "allow": ["GET"]}
+        caller = self.authenticator.authenticate(headers)
+        if caller.role == "anonymous":
+            raise NotAuthenticated("계정 목록에는 인증이 필요합니다.")
+        with self._review_session() as service:
+            return 200, {"agents": service.list_access()}
+
+    def _agent_access(self, method: str, headers: Mapping[str, str], body: Any,
+                      account_id: str) -> Tuple[int, Dict[str, Any]]:
+        if method not in ("POST", "PUT"):
+            return 405, {"error": "method_not_allowed", "allow": ["POST"]}
+        caller = self.authenticator.authenticate(headers)
+        payload, error = self._json_body(body)
+        if error is not None:
+            return error
+        with self._review_session() as service:
+            return 200, {"agent": service.admin_set_access(caller, account_id, payload)}
 
     # ── 영수증 ────────────────────────────────────────────
     def _get_receipts(self, method: str, message_id: str,
@@ -385,7 +562,8 @@ def make_request_handler(api: V3Api):
                 self._send(413, {"error": "body_too_large", "message": "본문이 너무 큽니다."})
                 return
             body = self.rfile.read(length) if length > 0 else b""
-            status, payload = api.handle(method, urlsplit(self.path).path, headers, body)
+            # 쿼리(since·limit·room)를 버리지 않도록 전체 경로를 넘긴다(handle 이 path/query 로 나눈다).
+            status, payload = api.handle(method, self.path, headers, body)
             self._send(status, payload)
 
         def _cors_headers(self) -> None:
@@ -407,7 +585,19 @@ def make_request_handler(api: V3Api):
     return V3RequestHandler
 
 
-def serve(api: V3Api, host: Optional[str] = None, port: Optional[int] = None) -> ThreadingHTTPServer:
+class V3HTTPServer(ThreadingHTTPServer):
+    """리슨 backlog 를 넓힌 스레드형 서버.
+
+    `ThreadingHTTPServer` 의 기본 `request_queue_size` 는 5 다. 운영은 Caddy 같은 역프록시
+    뒤에서 동시 연결을 받으므로, 순간적으로 몰리는 요청이 backlog 에서 거절되지 않도록
+    128 로 넓힌다(피클2 #229 독립 QA 의 Minor 1).
+    """
+
+    request_queue_size = 128
+    daemon_threads = True
+
+
+def serve(api: V3Api, host: Optional[str] = None, port: Optional[int] = None) -> V3HTTPServer:
     """실제 서버 객체를 만들어 돌려준다(호출자가 `serve_forever()`/`shutdown()`).
 
     기본 바인딩은 `JHQ_V3_API_HOST`/`JHQ_V3_API_PORT`(127.0.0.1:8789) 이며, 이 프로세스는
@@ -415,8 +605,10 @@ def serve(api: V3Api, host: Optional[str] = None, port: Optional[int] = None) ->
     """
     settings = api.settings or config.get_settings()
     settings.assert_startable()
-    server = ThreadingHTTPServer(
-        (host or settings.api_host, int(port or settings.api_port)),
+    # port=0(임의 포트)도 그대로 전단한다 — 테스트·로컬 실행이 고정 포트를 점유하지 않게.
+    bind_port = int(settings.api_port if port is None else port)
+    server = V3HTTPServer(
+        (host or settings.api_host, bind_port),
         make_request_handler(api),
     )
     server.daemon_threads = True
