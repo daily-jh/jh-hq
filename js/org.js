@@ -24,10 +24,18 @@
     return S.members.filter(function (m) { return m.id === id; })[0] || null;
   }
   function statusOf(m) { return (m && m.status) || 'offline'; }
+  function presence(m) {
+    if (!m || !window.HQDB || HQDB.getMode() !== 'office_api' || !window.HQQuota || !HQQuota.connection) return null;
+    return HQQuota.connection(m.id, Date.now());
+  }
   function connected(m) {
+    var p = presence(m);
+    if (window.HQDB && HQDB.getMode() === 'office_api') return !!p && p.k === 'online';
     return !!m && m.status !== 'offline' && m.status !== 'waiting';
   }
   function statusLabel(m) {
+    var p = presence(m);
+    if (window.HQDB && HQDB.getMode() === 'office_api') return p ? p.label : '접속 확인 대기';
     var map = {
       online: '온라인', busy: '업무 중', approval: '승인 대기', meeting: '회의 중',
       idle: '휴식 중', waiting: '합류 대기', away: '자리 비움', offline: '오프라인'
@@ -70,7 +78,7 @@
   function accountState(a) {
     var m = memberOf(a.id);
     var ok = connected(m);
-    return { member: m, connected: ok, status: statusOf(m), label: statusLabel(m) };
+    return { member: m, connected: ok, status: ok ? 'online' : (presence(m) ? 'waiting' : statusOf(m)), label: statusLabel(m) };
   }
   function roleState(a, role) {
     var st = accountState(a);
@@ -168,7 +176,7 @@
       host.push('<p class="org-note"><b>' + esc(roster.pending.label) + '</b> · ' + esc(roster.pending.status) + ' — ' +
         esc(roster.pending.detail) + '</p>');
     }
-    host.push('<p class="org-note org-note--src">편제 출처: ' + esc(roster.source) + '. 연결 상태는 화면이 받은 <code>members.status</code> 기준이며, 동시 실행 수는 운영 설정 가안값입니다.</p>');
+    host.push('<p class="org-note org-note--src">편제 출처: ' + esc(roster.source) + '. 운영 연결 상태는 서버의 실제 역할키 활동 기준입니다. 접속 확인과 모델 실행 가능 여부는 별개이며, 동시 실행 수는 가안값입니다.</p>');
 
     D.chart.innerHTML = host.join('');
     bindAvatarFallback(D.chart);
