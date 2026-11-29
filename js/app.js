@@ -1367,6 +1367,7 @@
     $$('input[name="dbmode"]', el.dbForm).forEach(function (r) { r.checked = r.value === cfg.mode; });
     $('#officeUrl').value = (cfg.office && cfg.office.baseUrl) || '';
     $('#officeKey').value = (cfg.office && cfg.office.key) || '';
+    $('#officeRoleKey').value = (cfg.office && cfg.office.roleKey) || '';
     $('#officePoll').value = (cfg.office && cfg.office.pollMs) || 2000;
     $('#sbUrl').value = cfg.supabase.url || '';
     $('#sbKey').value = cfg.supabase.key || '';
@@ -1394,6 +1395,7 @@
       office: {
         baseUrl: $('#officeUrl').value.trim().replace(/\/+$/, ''),
         key: $('#officeKey').value.trim(),
+        roleKey: $('#officeRoleKey').value.trim(),
         pollMs: Number($('#officePoll').value) || 2000
       },
       supabase: {
