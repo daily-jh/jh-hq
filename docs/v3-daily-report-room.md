@@ -5,7 +5,7 @@ branch: v3/daily-report-room
 base: ddf621c (origin/v3/review-room-acl)
 owner: 피클1 (기술혁신 과장 · 시스템운영)
 scope: server/v3/daily_room.py · server/v3/http_api.py(연결) · js/daily-room-v3.js · tests/test_v3_daily_room.py · tests/test_daily_room_js.py · tests/test_daily_room_browser.py
-status: 구현·단위/실소켓/화면모듈/실브라우저(Playwright) 테스트 완료 (스테이징 코드만, AWS 실서버·main 미적용)
+status: 구현·단위/실소켓/화면모듈/실브라우저(Playwright) 테스트 완료 · `main` 반영 완료(`fe19188` 공용키 읽기 허용 · `2763d30` 문서) · 2026-11-29 23:30 KST AWS `:8789` 반영 완료 — 공용키 읽기 전용(GET 200 / POST 403) · 6개 계정(`jihun`·`pickle1`·`pickle2`·`gpt`·`notion`·`gemini`) `active` 활성화 완료
 qa: 2026-11-29 피클2(@jihun9) 독립 QA Blocker 1·Major 2·Minor 보완 → §12
 ---
 
@@ -344,10 +344,10 @@ x-api-key: <pickle1 역할 키>
 | 파일 | 건수 | 확인 내용 |
 |---|---|---|
 | `tests/test_v3_daily_room.py` | 36 | 권한 매트릭스(대표·피클1/2·GPT/Notion/Gemini·읽기전용 `claude`·비활성·익명·legacy 읽기 200/쓰기 403), 신원 위조, kind/category/handoff 검증, 멱등·필터, 현황판 merge/replace·개정·미변경, 액션 id 안정성·집계, **보고 주체별 액션 ID 분리(같은 제목 2행)**, 개인정보 7패턴 거절(점·슬래시 구분 전화 포함)·`metrics` 키/값 검사·일정/건수 오탐 없음, **오늘 마감 `due_soon` 날짜 경계**, `review`/`lounge` 격리, 재기동 영속, 감사로그 비노출, 실소켓 HTTP·통합 경로 |
-| `tests/test_daily_room_js.py` | 10 | quickjs 로 실제 모듈 실행 — API 경로·`x-api-key` 헤더·403 해석, 카드/미보고/배지 렌더, 인계 메시지(kind·target·client_ref·멱등키·문구), 읽기전용 비활성, 미연결 안내(가짜 수치 없음), `mountTab` 계약, **전역 fetch 만으로 기본 마운트(Blocker 1 회귀)**, **마감 라벨 날짜 경계** |
+| `tests/test_daily_room_js.py` | 12 | quickjs 로 실제 모듈 실행 — API 경로·`x-api-key` 헤더·403 해석, 카드/미보고/배지 렌더, 인계 메시지(kind·target·client_ref·멱등키·문구), 읽기전용 비활성, 미연결 안내(가짜 수치 없음), `mountTab` 계약, **전역 fetch 만으로 기본 마운트(Blocker 1 회귀)**, **마감 라벨 날짜 경계** |
 | `tests/test_daily_room_browser.py` | 7 | **Playwright Chromium headless 실브라우저** — `mountTab(host,{apiBase,getKey})` 기본 호출(주입 없음)로 마운트·폴링·`x-api-key` 전송·콘솔 에러 0, 초안 입력 중 폴링/새로고침에도 입력값·포커스·커서·선택값·DOM 유지(그 사이 현황판·피드는 실제 갱신), 보고 버튼 1회 POST, 마감 라벨 오늘/내일, 읽기전용 계정 입력 폼 없음, 미연결 안내(가짜 수치 없음), localStorage 무기록 |
 
-전체: `python3 -m pytest tests/ -q` → **202 passed** (기존 187 + QA 회귀 15; 브라우저 7건은 Chromium 실행이 안 되는 환경에서는 skip).
+전체: `python3 -m pytest tests/ -q` → **274 passed** (실브라우저 7건 포함. Chromium 실행이 안 되는 환경에서는 그 7건만 skip 되어 `267 passed + 7 skipped`).
 
 - 실브라우저 테스트는 loopback HTTP 만 쓴다. root 권한이 없는 작업환경에서는 Chromium 이 필요로 하는
   시스템 라이브러리를 `.deb` 으로 풀어 둔 디렉터리를 `JHQ_PW_LIBS`(또는 `../jhhq-libs/root/usr/lib/x86_64-linux-gnu`)로
@@ -391,7 +391,7 @@ x-api-key: <pickle1 역할 키>
 | Major 2 | 현황판 자동 `action_id` 가 `kind|title` 해시라 피클1·피클2가 같은 제목을 올리면 한 행으로 덮어썼다. | `sha1(보고한 사람|담당|kind|title)`. 명시 `action_id` 는 그대로 존중. | `tests/test_v3_daily_room.py::DailyQaRegressionTests::test_same_action_title_from_two_pickles_stays_separate` ("예약 확인" 2행·작성자 별도), `…::test_auto_action_id_includes_report_subject` |
 | Minor | 개인정보 필터가 전화번호 점·슬래시 표기를 놓쳤고 `metrics` **키**를 검사하지 않았다. | 구분자를 `[-.\s/]`(전화는 점·슬래시 뒤 공백까지)로 확장, `_scan_sensitive` 가 객체 키 이름도 검사. `field` 에 `…metrics[0].key` 로 위치를 준다. | `…::test_phone_with_dot_and_slash_separators_is_rejected`, `…::test_metric_keys_and_values_are_scanned`, `…::test_benign_date_and_count_still_pass`(오탐 없음) |
 | Minor | 마감 라벨이 하루 밀림(UTC 자정 해석). 서버 `due_soon` 도 오늘 날짜 마감을 지난 것으로 봤다. | 클라이언트: 날짜만이면 그 날 23:59:59(화면 시간대)으로 해석하고 **날짜 차이**로 계산. 서버: 날짜만이면 `Asia/Seoul` 그 날 끝, 시간대 없는 ISO 도 `Asia/Seoul`. | `…::test_04_due_label_follows_local_calendar_day`, `…::test_today_deadline_counts_as_due_soon_in_local_day`, `test_daily_room_js.py::test_due_label_is_not_a_day_off` |
-| 검증 | — | `python3 -m pytest tests/ -q` → **202 passed** (실브라우저 7건 포함). | §10 |
+| 검증 | — | `python3 -m pytest tests/ -q` → **274 passed** (실브라우저 7건 포함). | §10 |
 
 ---
 
@@ -437,7 +437,7 @@ x-api-key: <pickle1 역할 키>
 
 ### 14.2 검증
 
-- `python3 -m pytest tests/ -q` → **204 passed** (실브라우저 7건 포함)
+- `python3 -m pytest tests/ -q` → **274 passed** (실브라우저 7건 포함)
 - 운영 URL Playwright(1440×900 / 390×844): 탭 클릭 → 안내 배너·미보고 카드 9개 렌더, 콘솔 JS 예외 0건,
   나머지 탭(오피스 맵·보고함·회의실·비서현황·메모, 채팅/보드) 회귀 없음.
 - 남은 것: AWS 서버에 `server/v3` 를 올리면(§11) 이 탭이 같은 주소에서 바로 현황을 읽는다.
