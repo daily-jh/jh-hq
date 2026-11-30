@@ -760,7 +760,7 @@
   };
 
   OfficeApiAdapter.prototype._markFull=function(){this._fullAt=Date.now();this._failureCount=0;if(this._health&&!this._stopped)this._health(true,this._fullAt);};
-  OfficeApiAdapter.prototype._markFailure=function(e){this._failureCount++;if(this._health&&!this._stopped)this._health(false,this._fullAt,e);};
+  OfficeApiAdapter.prototype._markFailure=function(e){this._failureCount++;if(e&&[401,403].includes(e.status))this._identity=null;if(this._health&&!this._stopped)this._health(false,this._fullAt,e);};
 
   /* 폴링 타이머는 켜고 끌 수 있게 분리한다(비활성 탭에서 일시중지). */
   OfficeApiAdapter.prototype._startTimer = function () {
