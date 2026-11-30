@@ -27,7 +27,7 @@
   function eligible(a) {
     if (!a) return false;
     var st = String(a.status || '');
-    if (st === 'offline' || st === 'waiting') return false;
+    if (['online','idle','away'].indexOf(st) < 0) return false;
     if (st === 'meeting' || st === 'approval' || st === 'reporting' || st === 'review') return false;
     if (a.evidence === 'verified') return false;
     if (a.seatKind === 'meeting') return false;

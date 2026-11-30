@@ -303,7 +303,7 @@
       announce(next === 'off' ? '모션 끔' : next === 'low' ? '저모션' : '모션 자동');
     });
     D.modelToggle=el('button','hq-motion hq-model-toggle',D.tools);D.modelToggle.type='button';D.modelToggle.textContent='모델 보기';D.modelToggle.setAttribute('aria-pressed','false');D.modelToggle.addEventListener('click',function(){S.showModels=!S.showModels;D.modelToggle.textContent=S.showModels?'모델 숨기기':'모델 보기';D.modelToggle.setAttribute('aria-pressed',String(S.showModels));if(!S.showModels&&S.selectedModel){S.selectedModel=null;renderDetail();}placeRoles(S.floor);scheduleChips();});
-    D.tourBtn=el('button','hq-motion hq-tour-btn',D.tools);D.tourBtn.type='button';D.tourBtn.textContent='층간 이동 시연';D.tourBtn.title='화면 연출만 재생합니다. 실제 AI 호출이나 업무 상태 변경 없음';D.tourBtn.addEventListener('click',function(){if(S.floor!=='building')return;if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){tourNotice('모션 자동을 선택해 주세요.');return;}if(S.overviewTrip){tourNotice('이미 층간 이동 시연 중입니다.');return;}if(!beginOverviewTrip(nowMs(),true))tourNotice('이동 가능한 캐릭터 또는 빈 휴식 좌석이 없습니다.');});
+    D.tourBtn=el('button','hq-motion hq-tour-btn',D.tools);D.tourBtn.type='button';D.tourBtn.textContent='층간 이동 시연';D.tourBtn.title='화면 연출만 재생합니다. 실제 AI 호출이나 업무 상태 변경 없음';D.tourBtn.addEventListener('click',function(){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){tourNotice('모션 자동을 선택해 주세요.');return;}if(S.overviewTrip){tourNotice('이미 층간 이동 시연 중입니다.');return;}if(!beginOverviewTrip(nowMs(),true))tourNotice('대기·휴식 중인 비서 또는 빈 방문 좌석이 없습니다. 업무 중인 비서는 이동하지 않습니다.');});
     D.tourStatus=el('span','hq-tour-status',D.tools);D.tourStatus.setAttribute('role','status');D.tourStatus.hidden=true;
     D.clock = el('span', 'hq-tools__clock', D.tools);
 
@@ -362,7 +362,7 @@
   function applyMotionMode(mode) {
     if (!window.HQPlushOffice) return;
     window.HQPlushOffice.setMode(mode);
-    if(mode!=='auto'){resetRoam();if(S.overviewTrip){var actor=A.get(S.overviewTrip.id);S.overviewTrip=null;if(actor&&actor.homeDesired){delete actor.node.dataset.tour;overviewSnap(actor,actor.homeDesired);}tourNotice('이동 시연 중지');}}
+    if(mode!=='auto'){resetRoam();if(S.overviewTrip){S.overviewTrip=null;if(S.ready)syncActors();tourNotice('이동 시연 중지');}}
     if (D.root) D.root.dataset.motion = mode;
     if (D.motionBtn) {
       D.motionBtn.textContent = mode === 'off' ? '⏸ 모션 끔' : mode === 'low' ? '🐢 저모션' : '🎞 모션 자동';
@@ -408,7 +408,7 @@
     if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
     if(art){D.objects.textContent='';}else renderObjects(L);
     D.stage.dataset.floor = floorId;var titlePill=document.getElementById('hqOfficeViewPill');if(titlePill)titlePill.textContent=floorId!=='building'?floorId.toUpperCase()+' · 3D':S.artView==='plan'?'전체 평면도':S.artView==='section'?'전체 사옥':S.artView.toUpperCase()+' · 평면도';
-    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building'||HQOfficeArt.floors.includes(S.artView);D.tourStatus.hidden=D.tourBtn.hidden;if(floorId==='building')tourNotice('층간 이동은 화면 연출입니다.');
+    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=false;D.tourStatus.hidden=false;if(!S.overviewTrip)tourNotice('층간 이동은 화면 연출입니다.');
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on=floorId==='building'?b.dataset.artView===S.artView:b.dataset.artView===floorId;
       b.classList.toggle('is-on', on);
@@ -675,7 +675,7 @@
       if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
       var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);
       var title = m.name || (meta && meta.role && meta.role.title) || r.id;
-      if(act.verified&&r.path){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';}
+      if((act.verified||!visitEligible(parent))&&(r.path||r.roam)){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';var home=r.home||r.seat;if(home){r.pos={x:home.x,y:home.y};r.node.style.left=pct(home.x);r.node.style.top=pct(home.y);}}
       var walking = !!(r.path && r.path.length);
       if (!walking) {
         var pose = rolePose(r.character, act.state);
@@ -880,7 +880,7 @@
     if (roaming >= 1) { ROAM.model.next = now + 4000; return; }
     var floorModels = [];
     R.forEach(function (r) { if (r.floor === S.floor) floorModels.push(r); });
-    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path && r.node.dataset.evidence!=='verified'; });
+    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path && r.node.dataset.evidence!=='verified'&&visitEligible(S.members.find(function(m){return m.id===r.parent;})); });
     if (!pool.length) return;
     var r = pool[Math.floor(Math.random() * pool.length)];
     var spots = modelSpot(r);
@@ -945,7 +945,7 @@
     var all = (S.members || []).slice();
     var here = all.filter(function (m) {
       if (S.floor === 'building') return true;
-      var h = homeOf[m.id];
+      var actor=A.get(m.id),h=actor&&actor.cur||homeOf[m.id];
       return !h || h.floor === S.floor;
     });
     var pool = here.length ? here : all;
@@ -1275,7 +1275,7 @@
       var used = taken[floorId] || {};
       return (L.seats || []).filter(function (s) {
         /* 산책 예약석은 비워 둔다 — 배치(allocate)와 산책이 같은 좌석을 동시에 노리지 않게. */
-        return s.kind === kind && !used[s.id] && !s.owner && !ROAM.reserved[s.id];
+        return s.kind === kind && !used[s.id] && !s.owner && !ROAM.reserved[s.id] && !(S.overviewTrip&&!S.overviewTrip.returning&&S.overviewTrip.target.floor===floorId&&S.overviewTrip.target.seatId===s.id);
       });
     }
     var list = (members || []).slice().sort(function (a, b) {
@@ -1293,15 +1293,16 @@
       }
     });
     // 2) 회의 참석자 → 3F 대회의실
-    list.filter(function (m) { return m.status === 'meeting'; }).forEach(function (m) {
+    list.filter(function (m) { var ev=evidenceOf(m);return m.status === 'meeting'||!!(ev&&ev.verified&&ev.state==='meeting'); }).forEach(function (m) {
       var seat = freeSeats('3f', 'meeting')[0];
       if (!seat) { out[m.id] = { floor: '3f', seatId: null, state: 'meeting' }; return; }
       take('3f', seat);
       out[m.id] = { floor: '3f', seatId: seat.id, state: 'meeting' };
     });
     // 3) 휴식 → 자기 층 라운지
-    list.filter(function (m) { return m.status === 'idle' || m.status === 'away'; }).forEach(function (m) {
+    list.filter(function (m) { return !out[m.id]&&(m.status === 'idle' || m.status === 'away'); }).forEach(function (m) {
       var home = homeOf[m.id];
+      var ev=evidenceOf(m);if(ev&&ev.verified&&ev.state!=='meeting')return;
       var tries = home ? [home.floor] : [];
       ['3f', '2f', '1f'].forEach(function (f) { if (tries.indexOf(f) < 0) tries.push(f); });
       for (var i = 0; i < tries.length; i++) {
@@ -1311,9 +1312,9 @@
       if (homeClaims[m.id]) out[m.id] = { floor: home.floor, seatId: home.seatId, state: 'idle' };
     });
     // 3-b) 1F 온라인 대기 인원 → 리셉션 대기
-    list.filter(function (m) { return m.status === 'online'; }).forEach(function (m) {
+    list.filter(function (m) { return !out[m.id]&&m.status === 'online'; }).forEach(function (m) {
       var home = homeOf[m.id];
-      if (!home || home.floor !== '1f') return;
+      if (!home || home.floor !== '1f') return;var ev=evidenceOf(m);if(ev&&ev.verified)return;
       var seat = freeSeats('1f', 'reception')[0];
       if (!seat) return;
       take('1f', seat);
@@ -1323,7 +1324,7 @@
     list.forEach(function (m) {
       if (out[m.id]) return;
       var home = homeOf[m.id];
-      var state = chipStateOf(m);
+      var ev=evidenceOf(m),state=ev&&ev.verified&&ev.state!=='meeting'?'working':chipStateOf(m);
       out[m.id] = homeClaims[m.id]
         ? { floor: home.floor, seatId: home.seatId, state: state }
         : { floor: '2f', seatId: null, state: state };
@@ -1901,8 +1902,8 @@
       }
     });
     R.forEach(function (r) { if (r.path && r.path.length) stepRole(r, dt); });
-    var now=nowMs();if(S.floor==='building'){stepOverview(dt,now);maybeOverviewTrip(now);}
-    maybeAutoRoam(now);
+    var now=nowMs();if(S.floor==='building')stepOverview(dt,now);tickSharedVisit(now);maybeOverviewTrip(now);
+    // One shared visit scheduler instead of independent same-floor roaming.
     tickRoam(now);
     maybeModelRoam(now);
     if(S.floor==='building'&&now-S.chipTick>=1000){S.chipTick=now;scheduleChips();}
@@ -1920,7 +1921,9 @@
   };
 
   function syncActors() {
-    var alloc = allocate(S.members);
+    var trip=S.overviewTrip;
+    if(trip){var member=S.members.find(function(m){return m.id===trip.id;});if(!visitEligible(member)){S.overviewTrip=null;S.overviewNext=nowMs()+8000;trip=null;tourNotice('방문 종료 · 업무 자리 복귀');}}
+    var alloc=allocate(S.members);
     var building = S.floor === 'building';
     var present = {};
     var poolUsed = { meeting: 0, rest: 0 };
@@ -1939,8 +1942,10 @@
       /* ── 자율 산책 상태 유지/해제 ──
          실제 업무·회의·승인, 모션 끔/저모션, 오프라인이 되면 산책을 즉시 끝내고 제자리로 돌린다. */
       a.homeDesired = d;
+      var activeVisit=trip&&trip.id===m.id;
+      if(activeVisit){a.node.dataset.tour='preview';d=trip.returning?a.homeDesired:trip.target;}else delete a.node.dataset.tour;
       var roamOff = !PLUSH.on || !window.HQPlushOffice || window.HQPlushOffice.motionLevel() !== 'full' ||
-        m.status === 'meeting' || m.status === 'approval' || m.status === 'reporting' || m.status === 'review' ||
+        m.status === 'busy' || m.status === 'meeting' || m.status === 'approval' || m.status === 'reporting' || m.status === 'review' ||
         m.status === 'offline' || m.status === 'waiting' || a.evidence === 'verified';
       if (a.roam && roamOff) endRoam(a, true);
       if (a.roam) {
@@ -1950,21 +1955,24 @@
       }
 
       if(building){
-        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',HQOfficeArt.floors.includes(S.artView)?'.21':S.artView==='section'?'.10':'.072');applySeatContact(a.node,null);syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
+        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',HQOfficeArt.floors.includes(S.artView)?'.21':S.artView==='section'?'.10':'.072');applySeatContact(a.node,null);if(!activeVisit&&a.ov&&a.ov.route.length&&!visitEligible(m)){overviewSnap(a,d);}else syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
       } else {
         a.node.classList.remove('is-glide');
         a.node.dataset.building = '';
         var seat0 = d.seatId ? seatOf(d.floor, d.seatId) : null;
         if (!a.pos || S.placeDirect) {
           a.queue = []; a.path = null;
-          if (seat0) {
+          if(activeVisit&&!trip.until&&seat0&&d.floor===S.floor){
+            var entry0=S.layouts[d.floor].entry||{x:.12,y:.62};
+            setPos(a,entry0.x,entry0.y);a.cur={floor:d.floor,seatId:null,state:'idle'};a.seated=false;setPose(a,'idle/stand-front-01');
+          } else if (seat0) {
             setPos(a, seat0.anchorX, seat0.anchorY);
             a.cur = { floor: d.floor, seatId: seat0.id, state: d.state };
             a.seated = true;
             /* 층을 바꿔 바로 배치할 때도 좌석 z(가구 back 과 front 사이)를 다시 잡는다 —
                안 하면 이동 중 z(좌석 앞)가 남아 의자·소파를 덮거나 뒤로 숨는다. */
             if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, seat0.anchorY));
-            setPose(a, seatPose(m.id, seat0, d.state));
+            setPose(a, seatPose(m.id, seat0, poseState(a,d.state)));
           } else {
             var L0 = S.layouts[d.floor];
             var entry = nearestNode(L0, { x: 0.12, y: 0.62 });
@@ -2022,7 +2030,8 @@
       /* ── 상태 칩: 지금 하는 일 한 줄 + 상태 색 점 ── */
       var cs = chipStateOf(m);
       var ct = chipTextOf(m);
-      if (a.roam) {
+      if (activeVisit) {cs='rest';ct=(trip.returning?'복귀 중':trip.until?'☕ 방문 휴식':'🚶 방문 이동')+' · 화면 연출';}
+      else if (a.roam) {
         cs = 'rest';
         ct = (a.roam.phase === 'there' ? '☕ ' : '🚶 ') + (a.roam.label || '산책');
       }
@@ -2104,23 +2113,34 @@
   }
   function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 기존 3D 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
   function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),art=window.HQOfficeArt&&S.artView,local=art?HQOfficeArt.seatPoint(d.floor,d.seatId):H.targetPoint(l,seat),p=art?HQOfficeArt.world(d.floor,local):H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
-  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip=null;S.overviewNext=nowMs()+15000;}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
-  function overviewIdle(a){return a&&a.member&&a.id!=='jihun'&&['online','idle','away'].includes(a.member.status)&&a.evidence!=='verified';}
-  function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=S.floor!=='building'||!!(window.HQOfficeArt&&HQOfficeArt.floors.includes(S.artView));}announce(text);}
-  function tripAllowed(a,t){return !!(a&&a.ov&&a.member&&window.HQPlushOffice&&HQPlushOffice.motionLevel()==='full'&&(t.manual||overviewIdle(a)));}
-  function syncOverviewActor(a,d){a.homeDesired=d;a.desired=d;if(!a.ov){overviewSnap(a,d);return;}if(S.overviewTrip&&S.overviewTrip.id===a.id){if(tripAllowed(a,S.overviewTrip)){d=S.overviewTrip.returning?a.homeDesired:S.overviewTrip.target;}else S.overviewTrip=null;}overviewRoute(a,d);}
-  function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}});
-    var t=S.overviewTrip;if(!t)return;var a=A.get(t.id);if(!tripAllowed(a,t)){if(a)overviewRoute(a,a.homeDesired);S.overviewTrip=null;tourNotice('이동 연출 종료 · 현재 상태로 복귀');return;}if(a.ov&&!a.ov.route.length){if(t.returning){delete a.node.dataset.tour;S.overviewTrip=null;S.overviewNext=now+15000;tourNotice('이동 시연 완료 · 기존 위치 복귀');}else if(!t.until){t.until=now+4000;tourNotice((a.member.name||a.id)+' · '+a.ov.floor.toUpperCase()+' 휴식 공간 도착 (연출)');}else if(now>=t.until){t.returning=true;overviewRoute(a,a.homeDesired);tourNotice((a.member.name||a.id)+' · 기존 자리로 복귀 중 (연출)');}}}
+  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip.deadline=nowMs();}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
+  function visitEligible(m){if(!m||m.id==='jihun'||!['online','idle','away'].includes(m.status))return false;var e=evidenceOf(m);return !(e&&e.verified);}
+  function overviewIdle(a){return !!(a&&visitEligible(a.member));}
+  function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=false;}announce(text);}
+  function syncOverviewActor(a,d){a.desired=d;if(!a.ov){overviewSnap(a,d);return;}overviewRoute(a,d);}
+  function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}}); }
+  // Shared trip state belongs to the office, not to the selected view.
+  function tickSharedVisit(now){
+    var t=S.overviewTrip;if(!t)return;
+    var a=A.get(t.id);if(!a||!visitEligible(a.member)||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){S.overviewTrip=null;S.overviewNext=now+8000;syncActors();tourNotice('방문 종료 · 업무 자리 복귀');return;}
+    var d=t.returning?a.homeDesired:t.target;
+    var settled=d&&(S.floor==='building'?a.ov&&!a.ov.route.length&&a.cur.floor===d.floor&&a.cur.seatId===d.seatId:a.cur&&a.cur.floor===d.floor&&a.cur.seatId===d.seatId&&!a.queue.length&&!a.trans);
+    if(!settled){if(now>t.deadline){S.overviewTrip=null;S.overviewNext=now+8000;syncActors();tourNotice('방문 종료 · 경로 미확인');}return;}
+    if(t.returning){S.overviewTrip=null;S.overviewNext=now+12000;syncActors();tourNotice('방문 완료 · 기존 자리 복귀');return;}
+    if(!t.until){t.until=now+12000;tourNotice((a.member.name||a.id)+' · '+t.target.floor.toUpperCase()+' 방문 휴식 중 (연출)');return;}
+    if(now>=t.until){t.returning=true;t.until=0;t.deadline=now+45000;syncActors();tourNotice((a.member.name||a.id)+' · 기존 자리 복귀 중 (연출)');}
+  }
   function beginOverviewTrip(now,manual){
     if(S.overviewTrip||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full')return false;
-    var focus=window.HQOfficeArt&&HQOfficeArt.floors.includes(S.artView)?S.artView:null;
-    var pool=Array.from(A.values()).filter(function(a){return a.ov&&!a.ov.route.length&&a.member&&(!focus||a.ov.floor===focus)&&(manual||overviewIdle(a));});
+    var pool=Array.from(A.values()).filter(function(a){return overviewIdle(a)&&a.cur&&a.cur.floor&&a.cur.seatId&&!a.queue.length&&!a.trans&&(!a.ov||!a.ov.route.length);});
     if(!pool.length)return false;
-    var preferred=pool.find(function(a){return a.id===S.selected;})||pool.find(overviewIdle)||pool.find(function(a){return a.id==='gpt';})||pool[0];
-    var a=manual?preferred:pool[Math.floor(Math.random()*pool.length)],used=Array.from(A.values()).map(function(x){return x.ov&&x.ov.dest.seatId;}).filter(Boolean),target=focus?((S.layouts[focus].seats||[]).filter(function(s){return s.kind==='rest'&&!used.includes(s.id);}).map(function(s){return {floor:focus,seatId:s.id,state:'rest'};})[0]||null):HQBuildingMotion.restTarget(S.layouts,a.ov.floor,used);
-    if(!target)return false;S.overviewTrip={id:a.id,target:target,returning:false,until:0,manual:!!manual};a.node.dataset.tour='preview';overviewRoute(a,target);
-    if(!a.ov.route.length){delete a.node.dataset.tour;S.overviewTrip=null;return false;}
-    tourNotice((a.member.name||a.id)+' · '+(a.ov.floor===target.floor?'층내 휴식 공간 이동 중':a.ov.floor.toUpperCase()+' → '+target.floor.toUpperCase()+' 층간 이동 중')+' (연출)');return true;
+    var a=pool.find(function(x){return manual&&x.id===S.selected;})||pool[Math.floor(Math.random()*pool.length)];
+    var used=new Set();A.forEach(function(x){if(x.cur&&x.cur.seatId)used.add(x.cur.floor+':'+x.cur.seatId);if(x.desired&&x.desired.seatId)used.add(x.desired.floor+':'+x.desired.seatId);});
+    var targets=[];['3f','2f','1f'].forEach(function(f){if(f===a.cur.floor)return;(S.layouts[f].seats||[]).forEach(function(seat){if(seat.kind==='rest'&&!seat.owner&&!used.has(f+':'+seat.id))targets.push({floor:f,seatId:seat.id,state:'rest'});});});
+    if(!targets.length)return false;
+    var target=targets[Math.floor(Math.random()*targets.length)];
+    S.overviewTrip={id:a.id,target:target,returning:false,until:0,deadline:now+45000,manual:!!manual};
+    syncActors();tourNotice((a.member.name||a.id)+' · '+a.homeDesired.floor.toUpperCase()+' → '+target.floor.toUpperCase()+' 방문 이동 중 (연출)');return true;
   }
   function maybeOverviewTrip(now){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;if(!beginOverviewTrip(now,false))S.overviewNext=now+8000;}
   function buildingSpot(m, d, poolUsed) {
@@ -2207,7 +2227,7 @@
   function setFloor(id) {
     if (FLOORS.indexOf(id) < 0) id = '3f';
     if (S.floor === id) return;
-    S.floor=id;S.overviewTrip=null;S.overviewNext=0;
+    S.floor=id; // shared visit survives switching between overview and original 3D floors
     S.placeDirect = true;
     S.selectedModel = null;
     resetRoam();
@@ -2399,13 +2419,13 @@
     var a = A.get(id);
     if (!a) return null;
     if(S.floor==='building'){
-      if(a.ov&&a.ov.route.length)return a.node.dataset.travel==='lift'?'층간 이동 · 화면 연출':'이동 중 · 화면 연출';if(a.node.dataset.tour)return (S.layouts[a.ov.floor]||{}).title+' · 화면 연출';
+      if(a.ov&&a.ov.route.length)return a.node.dataset.travel==='lift'?'층간 이동 · 화면 연출':'이동 중 · 화면 연출';if(a.node.dataset.tour&&a.ov)return (S.layouts[a.ov.floor]||{}).title+' · 방문 연출';
       var d=a.ov?{floor:a.ov.floor}:a.desired||{};
       var L = S.layouts[d.floor];
       return L ? L.title : '사옥';
     }
     var seat = a.cur.seatId ? seatOf(a.cur.floor, a.cur.seatId) : null;
-    if (seat) return seat.label;
+    if (seat) return seat.label+(a.node.dataset.tour?' · 방문 연출':'');
     if (a.target && a.target.seatId) {
       var t = seatOf(a.target.floor, a.target.seatId);
       if (t) return '이동 중 · ' + t.label;
