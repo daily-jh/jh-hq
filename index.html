@@ -571,7 +571,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">참석</span><span class="stat__v" id="meetPeopleN">–</span></div>
-          <div class="stat"><span class="stat__k">안건</span><span class="stat__v" id="meetAgendaN">–</span></div>
+          <div class="stat"><span class="stat__k">최근 요청</span><span class="stat__v" id="meetAgendaN">–</span></div>
           <div class="stat"><span class="stat__k">회의 메시지</span><span class="stat__v" id="meetMsgN">–</span></div>
         </div>
       </div>
@@ -586,7 +586,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 
         <section class="card meeting__agenda">
           <header class="card__head">
-            <h2>회의 안건</h2>
+            <h2>최근 회의 요청</h2>
             
           </header>
           <ul class="agenda" id="meetingAgenda"></ul>
@@ -943,7 +943,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=42-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/app.js?v=42-mobile"></script>
+<script src="js/app.js?v=42-mobile2"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
