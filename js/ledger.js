@@ -314,24 +314,24 @@
   }
   function paintBadges() {
     var c = pendingCounts();
-    var un = unreadCount();
+    var un = unreadCount();var uncertain=!!ledgerScope()&&(S.scope!==ledgerScope()||S.api.state!=='ok');
     var setTxt = function (id, v) { var n = document.getElementById(id); if (n) n.textContent = String(v); };
-    setTxt('approvalBadge', c.total);
+    setTxt('approvalBadge', uncertain?'미확인':c.total);
     setTxt('reportBadge', un);
     setTxt('apprPending', c.approval);
     setTxt('apprQa', c.qa);
     setTxt('apprDone', c.done);
     setTxt('reportUnread', un);
     setTxt('reportTotal',workspaceItems(allReports()).length);
-    var jn = document.getElementById('approvalJumpN'); if (jn) jn.textContent = String(c.total);
+    var jn = document.getElementById('approvalJumpN'); if (jn) jn.textContent = uncertain?'미확인':String(c.total);
     var jb = document.getElementById('approvalJump');
     if (jb) {
-      jb.classList.toggle('is-zero', c.total === 0);
+      jb.classList.toggle('is-zero', !uncertain&&c.total === 0);
       jb.setAttribute('aria-label', '결재함으로 이동 · 대기 ' + c.total + '건 (결재 ' + c.approval + ' · 검수 ' + c.qa + ')');
-      jb.title = '결재 대기 ' + c.approval + '건 · 검수 대기 ' + c.qa + '건 · 누르면 결재함으로 이동';
+      jb.title = uncertain?'서버 결재 미확인 · 결재함에서 출처를 확인하세요.':'결재 대기 ' + c.approval + '건 · 검수 대기 ' + c.qa + '건 · 누르면 결재함으로 이동';if(uncertain)jb.setAttribute('aria-label',jb.title);
     }
     var badge = document.getElementById('approvalBadge');
-    if (badge) badge.hidden = c.total === 0;
+    if (badge) badge.hidden = !uncertain&&c.total === 0;
     var rb = document.getElementById('reportBadge');
     if (rb) rb.hidden = un === 0;
     return c;
