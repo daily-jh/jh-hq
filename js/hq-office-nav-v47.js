@@ -61,17 +61,37 @@ function trafficPath(start,path,others,obstacles,ar,radius,band){
  var fixed=rects(obstacles),pad=radius+.003;
  var dynamic=(others||[]).filter(p=>point(p)&&dist(start,p,ar)<dist(start,target,ar)+.12).map(p=>({x:p.x-pad/ar,y:p.y-pad,w:2*pad/ar,h:2*pad}));
  if(band)fixed=fixed.concat([{x:0,y:0,w:1,h:band.min},{x:0,y:band.max,w:1,h:1-band.max}]);
- var rs=fixed.concat(dynamic),candidate=detour(start,target,rs,ar,true,true);
- if(!candidate||!candidate.length)return null;
- // Seat entry exceptions are never applied to a dynamic actor; validate every swept leg.
- var prev=start;
- for(var i=0;i<candidate.length;i++){
-  var p=candidate[i];
-  if(band&&(p.y<band.min||p.y>band.max))return null;
-  if(!clear(prev,p,fixed,i===0,i===candidate.length-1&&path.length===1)||!mayStep(prev,p,others,ar,radius))return null;
-  prev=p;
+ var rs=fixed.concat(dynamic);
+ function safe(candidate){
+  if(!candidate||candidate.length<2)return false;
+  var prev=start;
+  for(var i=0;i<candidate.length;i++){
+   var p=candidate[i];
+   if(band&&(p.y<band.min||p.y>band.max))return false;
+   if(!clear(prev,p,fixed,i===0,i===candidate.length-1&&path.length===1)||!mayStep(prev,p,others,ar,radius))return false;
+   prev=p;
+  }
+  return true;
  }
- if(candidate.length===1)return null;
+ var candidate=detour(start,target,rs,ar,true,path.length===1);
+ // At near-touch distance the shortest corner can still point toward the blocker.
+ // Take a perpendicular clearance step before solving the rest of the same leg.
+ if(!safe(candidate)){
+  candidate=null;
+  var dx=(target.x-start.x)*ar,dy=target.y-start.y,len=Math.hypot(dx,dy);
+  if(len<1e-8)return null;
+  for(var d of [.04,.055,.075]){
+   for(var sign of [1,-1]){
+    var side={x:start.x-sign*dy/len*d/ar,y:start.y+sign*dx/len*d};
+    if(!point(side)||(band&&(side.y<band.min||side.y>band.max)))continue;
+    if(!clear(start,side,fixed,true,false)||!mayStep(start,side,others,ar,radius))continue;
+    var tail=detour(side,target,rs,ar,true,path.length===1),trial=tail&&[side].concat(tail);
+    if(safe(trial)){candidate=trial;break;}
+   }
+   if(candidate)break;
+  }
+ }
+ if(!candidate)return null;
  return {points:candidate.concat(path.slice(1)),changed:true};
 }
 function remaining(track,elapsed,duration){
