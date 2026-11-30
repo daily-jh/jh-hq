@@ -19,7 +19,7 @@
      ZIP 03 에 함께 제작된 OpenAI·Gemini 계열 후보 6종을 역할마다 1:1 로 배정한다.
      배정이 없는 역할은 화면에 그리지 않는다(명부·조직도에는 그대로 남는다).
      여기에 계정 캐릭터(jihun·gpt·pickle1·pickle2·claude·notion·gemini)를 넣으면 안 된다. */
-  var TEAM_ROLES=HQTeamRoles.roles;
+  var TEAM_ROLES=HQTeamRoles.roles, Game=HQOfficeGame;
   var ROLE_CHARACTER=Object.fromEntries(TEAM_ROLES.map(function(r){return [r.id,r.art];}));
   var MODEL_CHARACTERS={};
   TEAM_ROLES.forEach(function(r){MODEL_CHARACTERS[r.art]={name:r.name,role:r.team,family:'독립 역할',account:r.parent,desc:r.name+' · 상위 계정 소속의 시각적 업무 역할. 별도 AI 실행 계정이 아닙니다.',standby:'업무 지시 대기'};});
@@ -61,7 +61,7 @@
     stripSig: '',
     memberSig: {},           // memberId → 'status|task' (변화 감지)
     roleSig: {},             // roleId  → 'state|text'
-    chipTick:0,overviewNext:0,overviewTrip:null,showModels:true,roleMessages:[],roleLive:false,artView:'plan',planLarge:false
+    chipTick:0,overviewNext:0,overviewTrip:null,showModels:true,roleMessages:[],roleLive:false,gameIntents:{},gameRest:null,gameAuto:true,gameLastVisitor:'',artView:'plan',planLarge:false
   };
   var D = {};
   var A = new Map();          // memberId → actor runtime
@@ -260,8 +260,10 @@
     D.modelToggle=el('button','hq-motion hq-model-toggle',D.tools);D.modelToggle.type='button';D.modelToggle.textContent='하위 직원 숨기기';D.modelToggle.setAttribute('aria-pressed','true');D.modelToggle.addEventListener('click',function(){S.showModels=!S.showModels;D.modelToggle.textContent=S.showModels?'하위 직원 숨기기':'하위 직원 보기';D.modelToggle.setAttribute('aria-pressed',String(S.showModels));if(!S.showModels&&S.selectedModel){S.selectedModel=null;renderDetail();}placeRoles(S.floor);scheduleChips();});
     D.tourBtn=el('button','hq-motion hq-tour-btn',D.tools);D.tourBtn.type='button';D.tourBtn.textContent='층간 이동 시연';D.tourBtn.title='화면 연출만 재생합니다. 실제 AI 호출이나 업무 상태 변경 없음';D.tourBtn.addEventListener('click',function(){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){tourNotice('모션 자동을 선택해 주세요.');return;}if(S.overviewTrip){tourNotice('이미 층간 이동 시연 중입니다.');return;}if(!beginOverviewTrip(nowMs(),true))tourNotice('대기·휴식 중인 비서 또는 빈 방문 좌석이 없습니다. 업무 중인 비서는 이동하지 않습니다.');});
     D.tourStatus=el('span','hq-tour-status',D.tools);D.tourStatus.setAttribute('role','status');D.tourStatus.hidden=true;
+    D.gameBtn=el('button','hq-motion hq-game-auto',D.tools);D.gameBtn.type='button';D.gameBtn.textContent='자율 행동 켜짐';D.gameBtn.setAttribute('aria-pressed','true');D.gameBtn.title='휴식·방문 연출만 제어합니다. AI 호출 및 실제 업무와 무관합니다.';D.gameBtn.addEventListener('click',function(){S.gameAuto=!S.gameAuto;D.gameBtn.setAttribute('aria-pressed',String(S.gameAuto));D.gameBtn.textContent=S.gameAuto?'자율 행동 켜짐':'자율 행동 꺼짐';if(!S.gameAuto){S.gameRest=null;if(S.overviewTrip&&!S.overviewTrip.manual)S.overviewTrip=null;if(S.ready)syncActors();}S.overviewNext=nowMs()+8000;});
     D.clock = el('span', 'hq-tools__clock', D.tools);
 
+    D.gameHud=el('div','hq-game-hud',D.root);D.gameHud.textContent='사옥 시뮬레이션 · 업무 상태는 서버 기준';
     D.stage = el('div', 'hq-stage', D.root);
     D.stage.dataset.mood = 'day';
     D.frame = el('div', 'hq-frame', D.stage);
@@ -317,7 +319,7 @@
   function applyMotionMode(mode) {
     if (!window.HQPlushOffice) return;
     window.HQPlushOffice.setMode(mode);
-    if(mode!=='auto'){resetRoam();if(S.overviewTrip){S.overviewTrip=null;if(S.ready)syncActors();tourNotice('이동 시연 중지');}}
+    if(mode!=='auto'){resetRoam();S.gameRest=null;if(S.ready)refreshRoles();if(S.overviewTrip){S.overviewTrip=null;if(S.ready)syncActors();tourNotice('이동 시연 중지');}}
     if (D.root) D.root.dataset.motion = mode;
     if (D.motionBtn) {
       D.motionBtn.textContent = mode === 'off' ? '⏸ 모션 끔' : mode === 'low' ? '🐢 저모션' : '🎞 모션 자동';
@@ -557,7 +559,7 @@
           id: rs.role, seat: rs, floor: f, parent: parentId, character: character, model: model,
           node: node, chip: chip, dot: dot, chipText: chipText,
           tag: tb, tagBox: tag, sub: ti, img: img, pose: '', text: '', state: '', hover: false,
-          home: { x: rs.x, y: rs.y }, pos: null, path: null, walkUntil: 0, roam: null, team:rs.team, progress:0,targetProgress:0, assignment:null, fallback:fallback
+          home: { x: rs.x, y: rs.y }, pos: null, path: null, walkUntil: 0, roam: null, team:rs.team, npc:Game.createNpc({plan:rs.team.planHome,legacy:rs.team.home}),assignment:null, fallback:fallback
         });
       });
     });
@@ -626,7 +628,7 @@
       var meta = rosterRole(r.id);
       var m = r.model || {};
       var parent = byId[r.parent] || null;
-      var act = roleActivity(r, parent);r.assignment=S.teamAssignments[r.id]||null;r.targetProgress=r.assignment?1:0;r.node.dataset.assigned=r.assignment?'1':'0';
+      var act = roleActivity(r, parent);r.assignment=S.teamAssignments[r.id]||null;if(S.gameRest&&S.gameRest.id===r.id&&(r.assignment||!visitEligible(parent)||!S.gameAuto))S.gameRest=null;setRoleGoal(r,Game.intent(r.assignment,S.gameRest&&S.gameRest.id===r.id&&!S.gameRest.returning));r.node.dataset.assigned=r.assignment?'1':'0';
       var title = m.name || (meta && meta.role && meta.role.title) || r.id;
       r.node.dataset.state = act.state;
       r.node.dataset.evidence=act.verified?'verified':'unconfirmed';
@@ -659,8 +661,7 @@
   /** 현재 층의 역할 분신만 보인다. 사옥(전체 보기)에서는 각 층 밴드 안에 작게 배치한다. */
   function projectTeamRole(r){
     var building=S.floor==='building',t=r.team;
-    var h=building?t.planHome:t.home,w=building?t.planWork:t.work,k=r.progress||0;
-    var pos={x:h.x+(w.x-h.x)*k,y:h.y+(w.y-h.y)*k};
+    var pos=r.npc.positions[building?'plan':'legacy'];
     if(building)pos=HQOfficeArt.screen(S.artView,HQOfficeArt.world(r.floor,pos));
     r.node.hidden=!S.showModels||(!building&&r.floor!==S.floor)||(building&&pos.visible===false);
     r.node.classList.toggle('is-building',building);
@@ -671,9 +672,9 @@
   function placeRoles(floorId){R.forEach(projectTeamRole);scheduleChips();}
   function paintTeamRole(r,now){
     if(!r||!r.img)return;
-    var moving=Math.abs((r.targetProgress||0)-(r.progress||0))>.001;
+    var moving=!!r.npc.tracks;
     var H=window.HQPlushOffice,full=!!(H&&H.motionLevel()==='full');
-    var pose=moving&&full?'walk/walk-front-01':rolePose(r.character,r.state);
+    var pose=moving&&full?'walk/walk-front-01':rolePose(r.character,r.npc.phase==='rest'?'rest':r.state);
     if(r.pose!==pose){r.pose=pose;r.poseStart=now;r.resolved=PLUSH.on&&H?H.resolve(r.character,pose):null;}
     var resolved=r.resolved,seq=resolved&&resolved.seq;
     var url=seq&&seq.length?seq[H.frameIndex(resolved,now-(r.poseStart||now))||0]:
@@ -683,17 +684,55 @@
     r.img.hidden=!hasImage;r.fallback.hidden=hasImage;
     if(resolved&&H)r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));
   }
+  function rolePath(r,view,from,to){
+    if(view==='plan'){var path=HQOfficeArt.route({floor:r.floor,local:from},{floor:r.floor,local:to});return path&&path.map(function(p){return p.local;});}
+    var L=S.layouts[r.floor],n=L&&nearestNode(L,to),pts=n&&shortestPath(L,from,n.id);return pts?pts.concat([to]):null;
+  }
+  function setRoleGoal(r,goal){
+    if(!r.npc)return;var t=r.team,rest=S.gameRest&&S.gameRest.id===r.id?S.gameRest:null;
+    var targets=goal==='work'?{plan:t.planWork,legacy:t.work}:goal==='rest'&&rest?rest.targets:{plan:t.planHome,legacy:t.home};
+    Game.setGoal(r.npc,goal,targets,function(view,from,to){return rolePath(r,view,from,to);});
+  }
   function stepTeamRoles(dt){
-    var now=nowMs(),H=window.HQPlushOffice,full=!!(H&&H.motionLevel()==='full');
+    var now=nowMs(),H=window.HQPlushOffice,motion=H?H.motionLevel():'off';
     R.forEach(function(r){
-      var target=r.targetProgress||0,progress=r.progress||0;
-      if(Math.abs(target-progress)>.001){
-        r.progress=full?progress+Math.sign(target-progress)*Math.min(Math.abs(target-progress),dt*.8):target;
-        projectTeamRole(r);
-      }
-      r.node.classList.toggle('is-walking',Math.abs(target-(r.progress||0))>.001);
+      if(Game.advance(r.npc,dt,motion))projectTeamRole(r);
+      r.node.classList.toggle('is-walking',!!r.npc.tracks);
+      r.node.dataset.gamePhase=r.npc.phase;
       if(!r.node.hidden)paintTeamRole(r,now);
     });
+  }
+  function gameRoleRestTarget(r){
+    var L=S.layouts[r.floor],spots=(L&&L.modelSpots)||[],plan=r.floor==='3f'?{x:.735,y:.88}:{x:.71,y:.88};
+    var other=Array.from(R.values()).filter(function(x){return x.id!==r.id&&x.floor===r.floor;});
+    function free(p,view){return other.every(function(x){var q=x.npc.positions[view];return Math.hypot(p.x-q.x,p.y-q.y)>.10;})&&Array.from(A.values()).every(function(a){if(!a.cur||a.cur.floor!==r.floor)return true;var q=view==='plan'?HQOfficeArt.seatPoint(r.floor,a.cur.seatId):(seatOf(r.floor,a.cur.seatId)||{});var x=view==='plan'?q.x:q.anchorX,y=view==='plan'?q.y:q.anchorY;return !Number.isFinite(x)||Math.hypot(p.x-x,p.y-y)>.10;});}
+    var legacy=spots.find(function(p){return /라운지|카페/.test(p.label||'')&&free(p,'legacy');});
+    if(!legacy)legacy=spots.find(function(p){return free(p,'legacy');});
+    return legacy&&free(plan,'plan')?{plan:plan,legacy:{x:legacy.x,y:legacy.y}}:null;
+  }
+  function tickGameRest(now){
+    var t=S.gameRest;if(!t)return;
+    var r=R.get(t.id),parent=r&&S.members.find(function(m){return m.id===r.parent;});
+    if(!r||r.assignment||!visitEligible(parent)||!S.gameAuto||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||r.npc.failed||now>t.deadline){S.gameRest=null;if(r)setRoleGoal(r,Game.intent(r.assignment,false));S.overviewNext=now+8000;return;}
+    if(r.npc.tracks)return;
+    if(t.returning){S.gameRest=null;S.overviewNext=now+10000;return;}
+    if(!t.until)t.until=now+7000;
+    if(now>=t.until){t.returning=true;t.deadline=now+45000;setRoleGoal(r,'home');}
+  }
+  function gameLeisure(now){
+    if(!S.gameAuto||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip||S.gameRest)return;
+    if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;
+    var candidates=[];
+    A.forEach(function(a){if(overviewIdle(a)&&a.cur&&a.cur.seatId&&!a.queue.length&&!a.trans&&(!a.ov||!a.ov.route.length))candidates.push(a.id);});
+    R.forEach(function(r){if(!r.assignment&&r.npc.phase==='home'&&visitEligible(S.members.find(function(m){return m.id===r.parent;}))&&gameRoleRestTarget(r))candidates.push(r.id);});
+    var id=Game.nextVisitor(candidates,S.gameLastVisitor);S.overviewNext=now+8000;if(!id)return;
+    var r=R.get(id);if(r){S.gameLastVisitor=id;var targets=gameRoleRestTarget(r);if(targets){S.gameRest={id:id,targets:targets,until:0,returning:false,deadline:now+45000};setRoleGoal(r,'rest');}}else beginOverviewTrip(now,false,id);
+  }
+  function updateGameHud(){
+    if(!D.gameHud)return;var accounts=Object.keys(S.gameIntents||{}),working=accounts.filter(function(id){return S.gameIntents[id]==='working';}).length,assigned=accounts.length-working;
+    var idle=S.gameRest?' · 하위 직원 휴식 연출':S.overviewTrip?' · 층간 방문 연출':'';
+    var text='캐릭터 '+(A.size+R.size)+'명 · '+(S.roleLive?'진행 등록 '+working+'계정 · 지시 접수 '+assigned+'계정':'서버 업무 미확인')+idle;
+    if(D.gameHud.textContent!==text)D.gameHud.textContent=text;
   }
   function buildTeamSigns(){
     var building=S.floor==='building';
@@ -729,7 +768,7 @@
     var parentName = (meta && meta.account && meta.account.name) || r.parent;
     var portrait = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, 'portrait', 0) : null;
     var where = (S.layouts[r.floor] || {}).title || (r.floor === '1f' ? '1F 업무지원본부' : r.floor);
-    var spot = r.roam && r.roam.at && r.roam.at.label ? ' · ' + r.roam.at.label + ' 쪽' : ' · 모델 자리';
+    var spot = ' · '+({home:'기본 위치',moving:'이동 중',work:'업무 위치',rest:'휴식 연출',returning:'복귀 중',blocked:'경로 미확인'}[r.npc.phase]||'기본 위치');
     D.detail.hidden = false;
     D.detail.innerHTML =
       '<div class="hq-detail__who">' +
@@ -1260,7 +1299,7 @@
       out[m.id] = { floor: '3f', seatId: seat.id, state: 'meeting' };
     });
     // 3) 휴식 → 자기 층 라운지
-    list.filter(function (m) { return !out[m.id]&&(m.status === 'idle' || m.status === 'away'); }).forEach(function (m) {
+    list.filter(function (m) { return !out[m.id]&&!S.gameIntents[m.id]&&(m.status === 'idle' || m.status === 'away'); }).forEach(function (m) {
       var home = homeOf[m.id];
       var ev=evidenceOf(m);if(ev&&ev.verified&&ev.state!=='meeting')return;
       var tries = home ? [home.floor] : [];
@@ -1272,7 +1311,7 @@
       if (homeClaims[m.id]) out[m.id] = { floor: home.floor, seatId: home.seatId, state: 'idle' };
     });
     // 3-b) 1F 온라인 대기 인원 → 리셉션 대기
-    list.filter(function (m) { return !out[m.id]&&m.status === 'online'; }).forEach(function (m) {
+    list.filter(function (m) { return !out[m.id]&&!S.gameIntents[m.id]&&m.status === 'online'; }).forEach(function (m) {
       var home = homeOf[m.id];
       if (!home || home.floor !== '1f') return;var ev=evidenceOf(m);if(ev&&ev.verified)return;
       var seat = freeSeats('1f', 'reception')[0];
@@ -1284,7 +1323,7 @@
     list.forEach(function (m) {
       if (out[m.id]) return;
       var home = homeOf[m.id];
-      var ev=evidenceOf(m),state=ev&&ev.verified&&ev.state!=='meeting'?'working':chipStateOf(m);
+      var ev=evidenceOf(m),activity=Game.activity(m,S.gameIntents[m.id],!!(ev&&ev.verified)),state=activity==='work'?'working':activity==='assigned'?'idle':chipStateOf(m);
       out[m.id] = homeClaims[m.id]
         ? { floor: home.floor, seatId: home.seatId, state: state }
         : { floor: '2f', seatId: null, state: state };
@@ -1864,12 +1903,12 @@
       }
     });
     stepTeamRoles(dt);
-    var now=nowMs();if(S.floor==='building')stepOverview(dt,now);tickSharedVisit(now);maybeOverviewTrip(now);
+    var now=nowMs();if(S.floor==='building')stepOverview(dt,now);tickSharedVisit(now);tickGameRest(now);gameLeisure(now);
     // One shared visit scheduler instead of independent same-floor roaming.
     tickRoam(now);
     // Independent assistants respond to accepted instructions and assigned work only.
     if(S.floor==='building'&&now-S.chipTick>=1000){S.chipTick=now;scheduleChips();}
-    if(now-S.modelEvidenceTick>=5000){S.modelEvidenceTick=now;refreshRoles();}
+    if(now-S.modelEvidenceTick>=5000){S.modelEvidenceTick=now;var next=Game.workIndex(S.tasks,S.roleMessages,Date.now(),HQTeamRoles.instructions,S.roleLive);if(JSON.stringify(next)!==JSON.stringify(S.gameIntents))syncActors();else refreshRoles();updateGameHud();}
   }
 
   /* ─────────────────────── 상태 → DOM (diff) ─────────────────────── */
@@ -1883,6 +1922,7 @@
   };
 
   function syncActors() {
+    S.gameIntents=Game.workIndex(S.tasks,S.roleMessages,Date.now(),HQTeamRoles.instructions,S.roleLive);
     var trip=S.overviewTrip;
     if(trip){var member=S.members.find(function(m){return m.id===trip.id;});if(!visitEligible(member)){S.overviewTrip=null;S.overviewNext=nowMs()+8000;trip=null;tourNotice('방문 종료 · 업무 자리 복귀');}}
     var alloc=allocate(S.members);
@@ -1909,6 +1949,7 @@
       var roamOff = !PLUSH.on || !window.HQPlushOffice || window.HQPlushOffice.motionLevel() !== 'full' ||
         m.status === 'busy' || m.status === 'meeting' || m.status === 'approval' || m.status === 'reporting' || m.status === 'review' ||
         m.status === 'offline' || m.status === 'waiting' || a.evidence === 'verified';
+      if(S.gameIntents[m.id])roamOff=true;
       if (a.roam && roamOff) endRoam(a, true);
       if (a.roam) {
         var rs = seatOf(a.roam.floor, a.roam.seatId);
@@ -1992,6 +2033,7 @@
       /* ── 상태 칩: 지금 하는 일 한 줄 + 상태 색 점 ── */
       var cs = chipStateOf(m);
       var ct = chipTextOf(m);
+      if(S.gameIntents[m.id]==='assigned'&&a.evidence!=='verified'){cs='idle';ct='지시 접수 · 실행 미확인';}
       if (activeVisit) {cs='rest';ct=(trip.returning?'복귀 중':trip.until?'☕ 방문 휴식':'🚶 방문 이동')+' · 화면 연출';}
       else if (a.roam) {
         cs = 'rest';
@@ -2051,7 +2093,7 @@
     if (building) updateBuildingCards(alloc);
     updateStrip();
     updateMeetingFocus();
-    refreshRoles();
+    refreshRoles();updateGameHud();
     scheduleChips();
     S.placeDirect = false;
     renderDetail();
@@ -2076,7 +2118,7 @@
   function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).filter(function(p){return /LIFT|계단/.test(p.label);}).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 기존 3D 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
   function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),art=window.HQOfficeArt&&S.artView,local=art?HQOfficeArt.seatPoint(d.floor,d.seatId):H.targetPoint(l,seat),p=art?HQOfficeArt.world(d.floor,local):H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
   function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip.deadline=nowMs();}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
-  function visitEligible(m){if(!m||m.scenePlaceholder||m.id==='jihun'||!['online','idle','away'].includes(m.status))return false;var e=evidenceOf(m);return !(e&&e.verified);}
+  function visitEligible(m){var e=m&&evidenceOf(m);return Game.mayVisit(m,m&&S.gameIntents[m.id],!!(e&&e.verified));}
   function overviewIdle(a){return !!(a&&visitEligible(a.member));}
   function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=false;}announce(text);}
   function syncOverviewActor(a,d){a.desired=d;if(!a.ov){overviewSnap(a,d);return;}overviewRoute(a,d);}
@@ -2092,11 +2134,11 @@
     if(!t.until){t.until=now+12000;tourNotice((a.member.name||a.id)+' · '+t.target.floor.toUpperCase()+' 방문 휴식 중 (연출)');return;}
     if(now>=t.until){t.returning=true;t.until=0;t.deadline=now+45000;syncActors();tourNotice((a.member.name||a.id)+' · 기존 자리 복귀 중 (연출)');}
   }
-  function beginOverviewTrip(now,manual){
-    if(S.overviewTrip||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full')return false;
+  function beginOverviewTrip(now,manual,preferred){
+    if(S.overviewTrip||S.gameRest||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full')return false;
     var pool=Array.from(A.values()).filter(function(a){return overviewIdle(a)&&a.cur&&a.cur.floor&&a.cur.seatId&&!a.queue.length&&!a.trans&&(!a.ov||!a.ov.route.length);});
     if(!pool.length)return false;
-    var a=pool.find(function(x){return manual&&x.id===S.selected;})||pool[Math.floor(Math.random()*pool.length)];
+    var id=Game.nextVisitor(pool.map(function(x){return x.id;}),S.gameLastVisitor,preferred||(manual?S.selected:null));var a=pool.find(function(x){return x.id===id;});if(!a)return false;S.gameLastVisitor=id;
     var used=new Set();A.forEach(function(x){if(x.cur&&x.cur.seatId)used.add(x.cur.floor+':'+x.cur.seatId);if(x.desired&&x.desired.seatId)used.add(x.desired.floor+':'+x.desired.seatId);});
     var targets=[];['3f','2f','1f'].forEach(function(f){if(f===a.cur.floor)return;(S.layouts[f].seats||[]).forEach(function(seat){if(seat.kind==='rest'&&!seat.owner&&!used.has(f+':'+seat.id))targets.push({floor:f,seatId:seat.id,state:'rest'});});});
     if(!targets.length)return false;
