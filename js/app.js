@@ -460,7 +460,7 @@
     bindEvents();
     startClock();
     setInterval(pollServerAudit,30000);
-    document.addEventListener('visibilitychange',function(){if(!document.hidden)pollServerAudit();});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden){pollServerAudit();if(dailyTab&&dailySig===currentAuditScope())dailyTab.refresh();}});
 
     HQDB.load().then(function (doc) {
       if (doc && doc.members) {
@@ -772,6 +772,7 @@
 
   /* 통계 */
   function renderHomeDaily(summary,meta){
+    renderMobileStatus(summary,meta);
     var host=$('#homeDailyActions');if(!host)return;var source=$('#homeDailySource'),today=$('#homeDueToday'),soon=$('#homeDueSoon'),decision=$('#homeDecisions');
     if(!summary||!Array.isArray(summary.actions)){today.textContent=soon.textContent=decision.textContent='–';source.textContent=meta&&meta.loading?'일상업무 확인 중':'일상업무 미확인 · 서버 연결을 확인하세요';host.innerHTML='';return;}
     var kst=function(d){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);},date=kst(new Date()),open=summary.actions.filter(function(a){return a&&a.status==='open';}),due=open.filter(function(a){return a.kind==='deadline'&&a.due_at;});
@@ -781,6 +782,16 @@
     source.textContent='일상업무 서버 · '+(summary.updated_at?String(summary.updated_at).slice(0,10):'수신 완료')+' · 서버 등록 마감 (플랫폼 마감 별도 확인)';
     var sorted=open.slice().sort(function(a,b){var x=day(a)||'9999',y=day(b)||'9999';return x.localeCompare(y)||String(a.title).localeCompare(String(b.title));});
     host.innerHTML=sorted.length?sorted.slice(0,5).map(function(a){var d=day(a),delta=d?Math.round((Date.parse(d)-Date.parse(date))/86400000):null,label=delta===null?(a.kind==='decision'?'결정':'기한 미정'):delta<0?'기한 경과 '+Math.abs(delta)+'일':delta===0?'오늘':'D-'+delta;return '<button type="button" class="hq-focus-task" data-home-action="'+esc(a.action_id)+'"><b>'+esc(a.title)+'</b><small>'+esc(label)+'</small></button>';}).join(''):'<p>열린 일정·마감이 없습니다.</p>';
+  }
+  function renderMobileStatus(summary,meta){
+    var host=$('#homeMobileStatus');if(!host||!window.HQMobileStatus)return;
+    var data=HQMobileStatus.snapshot(summary,Date.now()),status=$('#homeMobileStatusNote'),grid=$('#homeMobileStatusGrid');
+    if(!data){status.textContent=meta&&meta.loading?'서버 보고 확인 중':'서버 보고 미확인';grid.textContent='';grid._sig=null;return;}
+    var owners={pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',notion:'Notion',gemini:'Gemini',claude:'Claude'};
+    function time(t){return t===null?'미확인':new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(t);}
+    status.textContent='보고 '+data.counts.reported+'개 · 점검 필요 '+data.counts.attention+'개 · 실행 미확인 '+data.counts.unknown+'개'+(data.revision===null?'':' · rev '+data.revision);
+    var html=data.rows.map(function(r){var a=r.fresh;return '<article class="hq-mobile-channel" data-fresh="'+esc(a.state)+'"><header><b>'+esc(r.label)+'</b><small>'+esc(owners[r.owner]||r.owner||'미지정')+'</small></header><p>'+esc(r.headline)+'</p><span class="hq-mobile-state">'+esc(r.status||'상태 미보고')+' · '+esc(a.label)+'</span><small>보고 '+esc(time(a.report))+'<br>최근 성공 '+esc(time(a.last))+'<br>다음 실행 '+esc(time(a.next))+'</small></article>';}).join('');
+    if(grid._sig!==html){grid._sig=html;grid.innerHTML=html||'<p>등록된 카테고리 보고가 없습니다.</p>';}
   }
   function renderHomeFocus(){
     var host=$('#homeFocusList');if(!host||!state)return;
@@ -815,7 +826,7 @@
   // Server audit events are completed actions, never proof of active worker execution.
   var serverAudit=[],auditScope='',auditBusy=false,auditStatus='',auditCursor=0,modelRuns=[],modelCatalog={},catalogBusy=false,catalogCheckedAt=0,catalogRetryAt=0,catalogFailures=0,auditRetryAt=0,auditFailures=0;
   function currentAuditScope(){
-    return HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';
+    return HQDB.getMode()==='office_api'?String(HQDB.getConnectionGeneration()):'';
   }
   function auditRecord(e){
     var labels={'report.created':'보고 등록','report.qa':'검수 기록','report.approved':'결재 승인','report.reject':'결재 반려','report.supplement':'보완 요청','report.superseded':'보고 버전 변경','artifact.created':'자료 등록','task.sync':'업무 상태 동기화'};
