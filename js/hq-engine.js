@@ -309,7 +309,8 @@
       announce(next === 'off' ? '모션 끔' : next === 'low' ? '저모션' : '모션 자동');
     });
     D.modelToggle=el('button','hq-motion hq-model-toggle',D.tools);D.modelToggle.type='button';D.modelToggle.textContent='모델 보기';D.modelToggle.setAttribute('aria-pressed','false');D.modelToggle.addEventListener('click',function(){S.showModels=!S.showModels;D.modelToggle.textContent=S.showModels?'모델 숨기기':'모델 보기';D.modelToggle.setAttribute('aria-pressed',String(S.showModels));if(!S.showModels&&S.selectedModel){S.selectedModel=null;renderDetail();}placeRoles(S.floor);scheduleChips();});
-    D.tourBtn=el('button','hq-motion hq-tour-btn',D.tools);D.tourBtn.type='button';D.tourBtn.textContent='층간 이동 시연';D.tourBtn.title='화면 연출만 재생합니다. 실제 AI 호출이나 업무 상태 변경 없음';D.tourBtn.addEventListener('click',function(){if(S.floor!=='building')return;if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){announce('모션 자동을 선택해 주세요.');return;}if(S.overviewTrip){announce('이미 이동 중입니다.');return;}var a=Array.from(A.values()).find(function(x){return overviewIdle(x)&&x.ov&&!x.ov.route.length;});if(!a){announce('현재 이동 가능한 대기 중 비서가 없습니다.');return;}S.overviewNext=nowMs();maybeOverviewTrip(nowMs());});
+    D.tourBtn=el('button','hq-motion hq-tour-btn',D.tools);D.tourBtn.type='button';D.tourBtn.textContent='층간 이동 시연';D.tourBtn.title='화면 연출만 재생합니다. 실제 AI 호출이나 업무 상태 변경 없음';D.tourBtn.addEventListener('click',function(){if(S.floor!=='building')return;if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){tourNotice('모션 자동을 선택해 주세요.');return;}if(S.overviewTrip){tourNotice('이미 층간 이동 시연 중입니다.');return;}if(!beginOverviewTrip(nowMs(),true))tourNotice('이동 가능한 캐릭터 또는 빈 휴식 좌석이 없습니다.');});
+    D.tourStatus=el('span','hq-tour-status',D.tools);D.tourStatus.setAttribute('role','status');D.tourStatus.hidden=true;
     D.clock = el('span', 'hq-tools__clock', D.tools);
 
     D.stage = el('div', 'hq-stage', D.root);
@@ -367,7 +368,7 @@
   function applyMotionMode(mode) {
     if (!window.HQPlushOffice) return;
     window.HQPlushOffice.setMode(mode);
-    if(mode!=='auto'){resetRoam();if(S.overviewTrip){var actor=A.get(S.overviewTrip.id);S.overviewTrip=null;if(actor&&actor.homeDesired)overviewSnap(actor,actor.homeDesired);}}
+    if(mode!=='auto'){resetRoam();if(S.overviewTrip){var actor=A.get(S.overviewTrip.id);S.overviewTrip=null;if(actor&&actor.homeDesired){delete actor.node.dataset.tour;overviewSnap(actor,actor.homeDesired);}tourNotice('이동 시연 중지');}}
     if (D.root) D.root.dataset.motion = mode;
     if (D.motionBtn) {
       D.motionBtn.textContent = mode === 'off' ? '⏸ 모션 끔' : mode === 'low' ? '🐢 저모션' : '🎞 모션 자동';
@@ -413,7 +414,7 @@
     if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
     renderObjects(L);
     D.stage.dataset.floor = floorId;
-    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building';
+    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building';D.tourStatus.hidden=floorId!=='building';if(floorId==='building')tourNotice('층간 이동은 화면 연출입니다.');
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on = b.dataset.floor === floorId;
       b.classList.toggle('is-on', on);
@@ -2101,12 +2102,24 @@
   }
   function buildOverviewButtons(){var H=HQBuildingMotion,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.floors.forEach(function(f,i){var b=el('button','hq-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.top=pct(H.geometry.top+i*H.geometry.band);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 상세 3D 보기');el('strong','',b).textContent=f.toUpperCase();el('span','',b).textContent=names[f];var meta=el('small','',b),line=el('small','',b);line.hidden=true;el('em','',b).textContent='3D 보기 ›';b.addEventListener('click',function(){setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-overview-legend',D.overlay).textContent='계정 1인 1캐릭터 · 점선 이동 경로 · 층간 이동은 화면 연출';}
   function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),local=H.targetPoint(l,seat),p=H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
-  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip=null;S.overviewNext=nowMs()+15000;}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
-  function overviewIdle(a){return a&&a.member&&['gpt','gemini'].includes(a.id)&&['online','idle','away'].includes(a.member.status)&&a.evidence!=='verified';}
-  function syncOverviewActor(a,d){a.homeDesired=d;a.desired=d;if(!a.ov){overviewSnap(a,d);return;}if(S.overviewTrip&&S.overviewTrip.id===a.id){if(overviewIdle(a)&&window.HQPlushOffice&&HQPlushOffice.motionLevel()==='full'){d=S.overviewTrip.returning?a.homeDesired:S.overviewTrip.target;}else S.overviewTrip=null;}overviewRoute(a,d);}
+  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip=null;S.overviewNext=nowMs()+15000;}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
+  function overviewIdle(a){return a&&a.member&&a.id!=='jihun'&&['online','idle','away'].includes(a.member.status)&&a.evidence!=='verified';}
+  function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=S.floor!=='building';}announce(text);}
+  function tripAllowed(a,t){return !!(a&&a.ov&&a.member&&window.HQPlushOffice&&HQPlushOffice.motionLevel()==='full'&&(t.manual||overviewIdle(a)));}
+  function syncOverviewActor(a,d){a.homeDesired=d;a.desired=d;if(!a.ov){overviewSnap(a,d);return;}if(S.overviewTrip&&S.overviewTrip.id===a.id){if(tripAllowed(a,S.overviewTrip)){d=S.overviewTrip.returning?a.homeDesired:S.overviewTrip.target;}else S.overviewTrip=null;}overviewRoute(a,d);}
   function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}});
-    var t=S.overviewTrip;if(!t)return;var a=A.get(t.id);if(!a||!overviewIdle(a)||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){if(a)overviewRoute(a,a.homeDesired);S.overviewTrip=null;return;}if(a.ov&&!a.ov.route.length){if(t.returning){S.overviewTrip=null;S.overviewNext=now+15000;}else if(!t.until)t.until=now+6000;else if(now>=t.until){t.returning=true;overviewRoute(a,a.homeDesired);}}}
-  function maybeOverviewTrip(now){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;var pool=Array.from(A.values()).filter(a=>overviewIdle(a)&&a.ov&&!a.ov.route.length);if(!pool.length){S.overviewNext=now+8000;return;}var a=pool[Math.floor(Math.random()*pool.length)],used=Array.from(A.values()).map(x=>x.ov&&x.ov.dest.seatId).filter(Boolean),target=HQBuildingMotion.restTarget(S.layouts,a.ov.floor,used);if(!target){S.overviewNext=now+8000;return;}S.overviewTrip={id:a.id,target:target,returning:false,until:0};overviewRoute(a,target);}
+    var t=S.overviewTrip;if(!t)return;var a=A.get(t.id);if(!tripAllowed(a,t)){if(a)overviewRoute(a,a.homeDesired);S.overviewTrip=null;tourNotice('이동 연출 종료 · 현재 상태로 복귀');return;}if(a.ov&&!a.ov.route.length){if(t.returning){delete a.node.dataset.tour;S.overviewTrip=null;S.overviewNext=now+15000;tourNotice('이동 시연 완료 · 기존 위치 복귀');}else if(!t.until){t.until=now+4000;tourNotice((a.member.name||a.id)+' · '+a.ov.floor.toUpperCase()+' 휴식 공간 도착 (연출)');}else if(now>=t.until){t.returning=true;overviewRoute(a,a.homeDesired);tourNotice((a.member.name||a.id)+' · 기존 자리로 복귀 중 (연출)');}}}
+  function beginOverviewTrip(now,manual){
+    if(S.overviewTrip||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full')return false;
+    var pool=Array.from(A.values()).filter(function(a){return a.ov&&!a.ov.route.length&&a.member&&(manual||overviewIdle(a));});
+    if(!pool.length)return false;
+    var preferred=pool.find(function(a){return a.id===S.selected;})||pool.find(overviewIdle)||pool.find(function(a){return a.id==='gpt';})||pool[0];
+    var a=manual?preferred:pool[Math.floor(Math.random()*pool.length)],used=Array.from(A.values()).map(function(x){return x.ov&&x.ov.dest.seatId;}).filter(Boolean),target=HQBuildingMotion.restTarget(S.layouts,a.ov.floor,used);
+    if(!target)return false;S.overviewTrip={id:a.id,target:target,returning:false,until:0,manual:!!manual};a.node.dataset.tour='preview';overviewRoute(a,target);
+    if(!a.ov.route.length){delete a.node.dataset.tour;S.overviewTrip=null;return false;}
+    tourNotice((a.member.name||a.id)+' · '+a.ov.floor.toUpperCase()+' → '+target.floor.toUpperCase()+' 층간 이동 중 (연출)');return true;
+  }
+  function maybeOverviewTrip(now){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;if(!beginOverviewTrip(now,false))S.overviewNext=now+8000;}
   function buildingSpot(m, d, poolUsed) {
     var L = S.layouts.building;
     if (d.state === 'meeting' && (L.meetingSpots || []).length) {
@@ -2161,7 +2174,7 @@
     var where = seat ? seat.label
       : (a && a.target && a.target.seatId ? '이동 중 · ' + (S.layouts[a.target.floor] || {}).title
         : (homeOf[m.id] ? (S.layouts[homeOf[m.id].floor] || {}).title : '사옥'));
-    if(S.floor==='building'&&a&&a.ov&&a.ov.route.length)where='층간·층내 이동 · 화면 연출';
+    if(S.floor==='building'&&a&&a.ov&&a.ov.route.length)where='층간·층내 이동 · 화면 연출';else if(S.floor==='building'&&a&&a.node.dataset.tour)where+=' · 휴식 시연';
     var label = STATUS_LABEL[m.status] || '—';
     D.detail.hidden = false;
     D.detail.innerHTML =
@@ -2383,7 +2396,7 @@
     var a = A.get(id);
     if (!a) return null;
     if(S.floor==='building'){
-      if(a.ov&&a.ov.route.length)return a.node.dataset.travel==='lift'?'층간 이동 · 화면 연출':'이동 중 · 화면 연출';
+      if(a.ov&&a.ov.route.length)return a.node.dataset.travel==='lift'?'층간 이동 · 화면 연출':'이동 중 · 화면 연출';if(a.node.dataset.tour)return (S.layouts[a.ov.floor]||{}).title+' · 화면 연출';
       var d=a.ov?{floor:a.ov.floor}:a.desired||{};
       var L = S.layouts[d.floor];
       return L ? L.title : '사옥';
