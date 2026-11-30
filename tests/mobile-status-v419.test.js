@@ -1,0 +1,12 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),H=require('../js/hq-mobile-status-v419.js');
+const now=Date.parse('2026-11-30T15:00:00Z'),row={key:'flight_deals',updated_at:'2026-11-30T14:30:00Z',metrics:{}};
+test('no summary is not an empty successful board',()=>assert.equal(H.snapshot(null,now),null));
+test('report timestamp is not execution evidence',()=>{let f=H.freshness(row,now);assert.equal(f.state,'unknown');assert.equal(f.last,null);assert.equal(f.report,now-1800000);});
+test('explicit success and next run are separate from receipt time',()=>{let f=H.freshness({...row,metrics:{last_success_at:'2026-11-30T14:00:00Z',next_run_at:'2026-11-30T15:05:00Z',interval_minutes:60}},now);assert.equal(f.state,'reported');assert.equal(f.next,now+300000);});
+test('overdue next run flagged',()=>assert.equal(H.freshness({...row,metrics:{next_run_at:'2026-11-30T14:30:00Z'}},now).state,'late'));
+test('explicit error takes priority',()=>assert.equal(H.freshness({...row,metrics:{run_status:'error',last_success_at:'2026-11-30T14:55:00Z'}},now).state,'error'));
+test('future success timestamps are rejected',()=>assert.equal(H.freshness({...row,metrics:{last_success_at:'2026-12-01T00:00:00Z'}},now).last,null));
+test('offset-free dates not treated as execution times',()=>assert.equal(H.instant('2026-11-30T14:00:00'),null));
+test('duplicate categories do not inflate counters',()=>{let x=H.snapshot({revision:7,categories:[row,row,{key:'experience',metrics:{run_status:'blocked'}}],actions:[]},now);assert.equal(x.counts.reported,2);assert.equal(x.counts.attention,1);assert.equal(x.counts.unknown,1);assert.equal(x.revision,7);});
+test('verified empty summary distinct from unknown',()=>assert.equal(H.snapshot({categories:[],actions:[]},now).counts.reported,0));

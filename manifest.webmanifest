@@ -1,17 +1,20 @@
 {
-  "name": "PICKLE CORP. HQ · AI 비서실",
+  "name": "JH-HQ · 합동 AI 비서실",
   "short_name": "JH-HQ",
-  "description": "지훈 대표님의 합동 AI 비서실 — 3D 사옥에서 대표·6계정·18개 역할 분신이 실시간으로 움직입니다.",
+  "description": "사옥 중심의 합동 AI 비서실과 인증된 일상업무 현황판",
   "lang": "ko",
   "dir": "ltr",
   "id": "/jh-hq/",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0b1220",
   "theme_color": "#0b1220",
-  "categories": ["productivity", "business"],
+  "categories": [
+    "productivity",
+    "business"
+  ],
   "icons": [
     {
       "src": "assets/icons/icon-192.png",
