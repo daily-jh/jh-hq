@@ -55,7 +55,7 @@
   /** 신원·모드 → 읽기 전용 상태. 순수 함수(부작용 없음). */
   function evaluate(identity, mode) {
     if (mode !== 'office_api') return emptyState();
-    if(!identity||!['owner','agent','legacy'].includes(identity.role)||(identity.role!=='legacy'&&identity.canWrite!==true))return {readOnly:true,kind:'unverified',label:'권한 미확인',detail:'역할 키 인증을 확인해 주세요.',sender:'인증 확인 필요'};
+    if(!identity||!['owner','agent','legacy'].includes(identity.role)||(identity.role!=='legacy'&&typeof identity.canWrite!=='boolean'))return {readOnly:true,kind:'unverified',label:'권한 미확인',detail:'역할 키 인증을 확인해 주세요.',sender:'인증 확인 필요'};
     var legacy = identity.role === 'legacy';
     var noWrite = identity.canWrite === false;
     if (!legacy && !noWrite) return emptyState();
