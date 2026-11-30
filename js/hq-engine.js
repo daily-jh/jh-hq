@@ -774,8 +774,8 @@
     var meta = rosterRole(r.id);
     var parentName = (meta && meta.account && meta.account.name) || r.parent;
     var portrait = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, 'portrait', 0) : null;
-    var seat = r.pos ? null : r.seat;
     var where = (S.layouts[r.floor] || {}).title || (r.floor === '1f' ? '1F 업무지원본부' : r.floor);
+    var spot = r.roam && r.roam.at && r.roam.at.label ? ' · ' + r.roam.at.label + ' 쪽' : ' · 모델 자리';
     D.detail.hidden = false;
     D.detail.innerHTML =
       '<div class="hq-detail__who">' +
@@ -784,7 +784,7 @@
         '<em>독립 모델 캐릭터</em></div>' +
       '<p class="hq-detail__task">' + esc(m.desc || '') + '</p>' +
       '<div class="hq-detail__meta"><span>🗣 ' + esc(m.mood || '') + '</span>' +
-        '<span>🏢 ' + esc(where) + (seat ? ' · ' + esc(seat.role || '') + ' 자리' : '') + '</span>' +
+        '<span>🏢 ' + esc(where) + esc(spot) + '</span>' +
         '<span>🔑 ' + esc(parentName) + ' 계정 권한으로 실행</span></div>' +
       '<p class="hq-detail__task hq-detail__task--now">지금 · ' + esc(r.text || '') + '</p>' +
       '<div class="hq-detail__acts">' +
