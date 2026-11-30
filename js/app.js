@@ -963,11 +963,14 @@
     }).join('') + '<p class="board__hint">카드를 끌어 옮기거나 › 버튼으로 단계를 바꿀 수 있습니다.</p>';
   }
 
+  var selectedWorkspaceTask=null;
+  function taskLinkHtml(task){return HQWorkspace.taskLinks(task).map(function(link){return '<a class="hq-task-link" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(link.url)+'">'+esc(link.label)+' ↗</a>';}).join('');}
+  function showWorkspaceTask(id){var t=state&&state.tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;selectedWorkspaceTask=String(t.id);var m=findMember(t.assigneeId);$('#workspaceTaskTitle').textContent=t.title;$('#workspaceTaskBody').innerHTML='<section class="hq-brief-field"><b>담당 · 상태</b><p>'+esc(m?m.name:'담당 미정')+' · '+esc(t.status==='doing'?'진행 중':t.status==='done'?'완료':'할 일')+'</p></section>'+((t.note||t.description)?'<section class="hq-brief-field"><b>업무 내용</b><p>'+esc(t.note||t.description)+'</p></section>':'')+'<section class="hq-brief-field"><b>관련 링크</b><div class="hq-task-links">'+taskLinkHtml(t)+'</div></section>';var dlg=$('#workspaceTaskDetail');if(!dlg.open)dlg.showModal();}
   function renderWorkspaceOverview(){
     var host=$('#hqWorkspaceIntro');if(!host||host.hidden||!state)return;
     var scope=HQWorkspace.scope(),tasks=state.tasks.filter(workspaceFilter(scope));
     var open=tasks.filter(function(t){return t.status!=='done';});var counts={todo:0,doing:0,done:0};tasks.forEach(function(t){counts[t.status]=(counts[t.status]||0)+1;});
-    host.innerHTML='<div class="hq-ws-summary"><span>할 일 <b>'+counts.todo+'</b></span><span>진행 <b>'+counts.doing+'</b></span><span>완료 <b>'+counts.done+'</b></span></div><h3>진행할 업무</h3>'+(open.length?open.slice(0,12).map(function(t){var m=findMember(t.assigneeId);return '<button type="button" class="hq-ws-task" data-ws-task="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>#'+esc(t.id)+' · '+esc(m?m.name:'담당 미정')+' · '+(t.status==='doing'?'진행 중':'할 일')+'</small></button>';}).join(''):'<p>현재 이 분류에 표시할 미완료 업무가 없습니다.</p>')+'<p class="note">분류되지 않은 기존 기록은 내 업무에 남습니다. 위의 전체 기록 보기로 모든 업무를 확인할 수 있습니다.</p>';
+    host.innerHTML='<div class="hq-ws-summary"><span>할 일 <b>'+counts.todo+'</b></span><span>진행 <b>'+counts.doing+'</b></span><span>완료 <b>'+counts.done+'</b></span></div><h3>진행할 업무</h3>'+(open.length?open.slice(0,12).map(function(t){var m=findMember(t.assigneeId);return '<div class="hq-ws-task-row"><button type="button" class="hq-ws-task" data-ws-task="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>#'+esc(t.id)+' · '+esc(m?m.name:'담당 미정')+' · '+(t.status==='doing'?'진행 중':'할 일')+'</small></button><div class="hq-task-links">'+taskLinkHtml(t)+'</div></div>';}).join(''):'<p>현재 이 분류에 표시할 미완료 업무가 없습니다.</p>')+'<p class="note">분류되지 않은 기존 기록은 내 업무에 남습니다. 위의 전체 기록 보기로 모든 업무를 확인할 수 있습니다.</p>';
   }
   function renderCounts() {
     var scope=HQWorkspace.scope();
@@ -1098,7 +1101,9 @@
     document.addEventListener('hq:personal-draft',function(e){focusHomeChat(e.detail&&e.detail.text);});
     $('#hqWorkspaceAll').addEventListener('click',function(){var v=HQWorkspace.active();HQWorkspace.open(v==='system'||v==='personal'?'work':v,'all');});
     $('#hqWorkspaceSettings').addEventListener('click',openDbDialog);
-    $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)revealWorkflowTarget('task',b.dataset.wsTask);});
+    $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)showWorkspaceTask(b.dataset.wsTask);});
+    $('#workspaceTaskClose').addEventListener('click',function(){$('#workspaceTaskDetail').close();});
+    $('#workspaceTaskBoard').addEventListener('click',function(){$('#workspaceTaskDetail').close();if(selectedWorkspaceTask)revealWorkflowTarget('task',selectedWorkspaceTask);});
     el.connBtn.addEventListener('click', openDbDialog);
     /* 읽기 전용 배지·배너 — 누르면 [AWS 비서실 서버] 설정창으로 바로 이동 */
     [el.readonlyBadge, el.readonlyBannerBtn,$('#readonlyChatBannerBtn')].forEach(function (btn) {
