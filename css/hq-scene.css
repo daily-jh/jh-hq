@@ -48,10 +48,12 @@
 .hq-role{position:absolute;width:0;height:0;padding:0;border:0;background:none;overflow:visible;
   cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .hq-role__img{position:absolute;left:0;bottom:0;height:calc(var(--sh) * var(--h, .11));width:auto;
-  transform:translateX(-50%);display:block;pointer-events:auto;opacity:.94;
+  transform:translateX(-50%);display:block;pointer-events:auto;opacity:1;
   filter:drop-shadow(0 2px 3px rgba(10,20,16,.32));transition:opacity .3s ease,filter .25s ease}
 .hq-role:hover .hq-role__img{filter:drop-shadow(0 3px 6px rgba(10,20,16,.45)) drop-shadow(0 0 5px rgba(95,227,174,.5))}
-.hq-role.is-waiting .hq-role__img{opacity:.55;filter:grayscale(.5) drop-shadow(0 2px 3px rgba(10,20,16,.3))}
+/* V3.1 — 모델 캐릭터는 "분신"이 아니다. 대기 중이어도 반투명·회색으로 죽이지 않고 선명한 실체로 둔다. */
+.hq-role.is-waiting .hq-role__img{opacity:1;filter:drop-shadow(0 2px 3px rgba(10,20,16,.32))}
+.hq-role.is-walking .hq-role__img{filter:drop-shadow(0 3px 5px rgba(10,20,16,.4))}
 .hq-role.is-building .hq-role__tag,.hq-role.is-building .hq-role__chip{display:none}
 .hq-role__tag{position:absolute;left:0;bottom:calc(var(--sh) * var(--h, .11) * (1 - var(--tpad, 0)) + 1px);transform:translateX(-50%);
   display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;
@@ -127,7 +129,7 @@
   transform:translateX(-50%) rotate(45deg);background:inherit;border-right:1px solid #b9d7c6;border-bottom:1px solid #b9d7c6}
 
 .hq-actor__chip{position:absolute;left:var(--ldx,0%);transform:translateX(-50%);
-  bottom:calc(var(--sh) * (var(--h,.14) * (1 - var(--tpad, 0)) + var(--sdy, 0) + var(--ldy,0)) + 2px + clamp(18px, calc(var(--sh) * .032), 26px));
+  bottom:calc(var(--sh) * (var(--h,.14) * (1 - var(--tpad, 0)) + var(--sdy, 0) + var(--ldy,0)) + 2px + clamp(23px, calc(var(--sh) * .036), 30px));
   display:flex;align-items:center;gap:4px;max-width:min(190px, 30vw);padding:2px 7px;border-radius:999px;
   background:rgba(9,16,26,.86);border:1px solid rgba(141,171,209,.26);color:#eaf2ff;
   font-size:clamp(8.5px,calc(var(--sh) * .0165),11.5px);line-height:1.4;font-weight:700;white-space:nowrap;
@@ -167,7 +169,7 @@
 .hq-actor[data-status="meeting"] .hq-actor__bob{animation:hqTalk 2.1s ease-in-out infinite}
 .hq-actor[data-status="idle"] .hq-actor__bob{animation:hqSway 3.4s ease-in-out infinite;transform-origin:50% 100%}
 .hq-actor[data-status="online"] .hq-actor__bob{animation:hqBreath 3.2s ease-in-out infinite}
-.hq-actor[data-status="offline"]{opacity:.42}
+.hq-actor[data-status="offline"]{opacity:.7}   /* 오프라인도 유령처럼 지우지 않는다 — 자리에 있는 사람으로 보이게 */
 .hq-actor[data-status="away"]{opacity:.7}
 .hq-actor.is-walking .hq-actor__bob{animation:hqStep .46s ease-in-out infinite}
 .hq-actor.is-walking .hq-actor__img{filter:drop-shadow(0 4px 5px rgba(10,20,16,.45))}
@@ -199,8 +201,7 @@
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hq-bandcard__meta{font-size:clamp(8.5px,calc(var(--sh) * .0115),11.5px);color:#8ff0c6;font-weight:700;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hq-bandcard__line{font-size:clamp(8px,calc(var(--sh) * .0105),10.5px);color:#b7c7dc;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hq-bandcard__line{display:none}
 
 /* ── 상세 패널 ── */
 .hq-detail{position:absolute;left:10px;right:10px;bottom:10px;z-index:20;color:var(--text);padding:9px 12px;
@@ -212,6 +213,9 @@
 .hq-detail__who em,.hq-detail__who b,.hq-detail__who i{color:inherit}
 .hq-detail__who em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;color:#1c6b4c !important;
   padding:2px 8px;border-radius:999px;background:rgba(33,124,89,.10);border:1px solid rgba(33,124,89,.28)}
+.hq-detail__portrait{width:34px;height:34px;flex:0 0 auto;border-radius:10px;overflow:hidden;background:rgba(120,150,130,.12);border:1px solid var(--line-2)}
+.hq-detail__portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.hq-detail__task--now{margin:0;font-size:11.5px;font-weight:700;color:#1c6b4c}
 .hq-detail__dot{width:9px;height:9px;border-radius:50%;background:#5fe3ae;box-shadow:0 0 0 3px rgba(95,227,174,.16)}
 .hq-detail__dot[data-status="busy"]{background:#ffd76a;box-shadow:0 0 0 3px rgba(255,215,106,.18)}
 .hq-detail__dot[data-status="meeting"]{background:#7aa7ff;box-shadow:0 0 0 3px rgba(122,167,255,.18)}
@@ -272,16 +276,16 @@ html[data-theme="dark"] .hq-pin:hover{background:rgba(26,40,58,.97)}
   .hq-actor__chip{max-width:min(210px,52vw);font-size:9.5px;padding:1px 6px;gap:3px}
   .hq-actor__bubble{display:none}
   .hq-bandcard{padding:2px 5px;border-radius:7px;gap:0}
-  .hq-bandcard__t{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hq-bandcard__t{font-size:8px;white-space:normal;line-height:1.15;overflow:visible;text-overflow:clip}
   .hq-bandcard__meta{font-size:7.5px}
   .hq-bandcard__line{display:none}
   .hq-detail{padding:8px 10px}
   .hq-detail__task{font-size:12px}
 
-  /* 역할 분신 — 이름표·칩은 숨기고 인형만 남긴다(털사진 무대) */
+  /* 모델 캐릭터 — 이름표·칩은 숨기고 인형만 남긴다(털사진 무대). 대기 중에도 선명하게. */
   .hq-role__tag,.hq-role__chip{display:none !important}
-  .hq-role__img{opacity:.92}
-  .hq-role.is-waiting .hq-role__img{opacity:.45}
+  .hq-role__img{opacity:1}
+  .hq-role.is-waiting .hq-role__img{opacity:1}
   /* 퀵 핀 — 글자는 줄이고 아이콘+숫자만 */
   .hq-pin{padding:2px 6px 2px 5px;gap:3px;font-size:9px}
   .hq-pin__tx{max-width:54px;overflow:hidden;text-overflow:ellipsis}
