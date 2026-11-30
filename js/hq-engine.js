@@ -1113,7 +1113,7 @@
   }
 
 
-  function applyPlanSize(){var plan=S.floor==='building'&&S.artView==='plan',large=plan&&S.planLarge;D.stage.dataset.planLarge=large?'1':'0';D.root.dataset.planLarge=large?'1':'0';D.planSize.hidden=!plan;D.planSize.textContent=large?'전체 맞춤':'평면도 확대';D.planSize.setAttribute('aria-pressed',String(large));D.planSize.setAttribute('aria-label','평면도 확대 모드');D.planSize.title=large?'확대 중 · 누르면 전체 맞춤':'전체 맞춤 중 · 누르면 확대';D.stage.scrollTop=0;D.stage.scrollLeft=0;}
+  function applyPlanSize(){var plan=S.floor==='building'&&S.artView==='plan',large=plan&&S.planLarge;D.stage.dataset.planLarge=large?'1':'0';D.root.dataset.planLarge=large?'1':'0';D.planSize.hidden=!plan;D.planSize.textContent=large?'전체 맞춤':'평면도 확대';D.planSize.setAttribute('aria-pressed',String(large));D.planSize.setAttribute('aria-label','평면도 확대 모드');D.planSize.title=large?'확대 중 · 화면을 상하좌우로 스크롤 · 누르면 전체 맞춤':'전체 맞춤 중 · 누르면 확대';D.stage.setAttribute('aria-label',large?'확대된 전체 평면도 · 상하좌우 스크롤로 이동':'사무실 지도 · 카메라 확대 후 드래그하거나 방향키로 이동');D.stage.scrollTop=0;D.stage.scrollLeft=0;}
   function fit() {
     if (!D.stage || !D.frame) return;
     var L = S.layouts[S.floor];
@@ -1121,7 +1121,7 @@
     var art=S.floor==='building'&&window.HQOfficeArt&&HQOfficeArt.views[S.artView],ar=art?art.w/art.h:L.imageSize.w/L.imageSize.h;
     var W = D.stage.clientWidth, H = D.stage.clientHeight;
     if (!W || !H) return;
-    var w=W,h=W/ar,large=S.floor==='building'&&S.artView==='plan'&&S.planLarge;if(!large&&h>H){h=H;w=H*ar;}var fitKey=S.floor+'|'+S.artView+'|'+large;
+    var large=S.floor==='building'&&S.artView==='plan'&&S.planLarge,mobile=typeof window.matchMedia==='function'&&window.matchMedia('(max-width:760px)').matches;var w=large&&mobile?Math.max(560,Math.round(W*1.65)):W,h=w/ar;if(!large&&h>H){h=H;w=H*ar;}var fitKey=S.floor+'|'+S.artView+'|'+large+'|'+mobile;
     var fw = Math.round(w), fh = Math.round(h);
     if(D.frame.style.width===fw+'px'&&D.frame.style.height===fh+'px'&&D.frame.dataset.fitFloor===fitKey)return;
     D.frame.dataset.fitFloor=fitKey;D.frame.style.width=fw+'px';
