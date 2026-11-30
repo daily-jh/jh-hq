@@ -49,7 +49,7 @@ function openLibrary(ref){var dlg=$('homeArtifactsDialog');if(!dlg.open)dlg.show
 function init(){
  var dlg=$('homeArtifactsDialog');if(!dlg)return;
  $('homeArtifactsOpen').addEventListener('click',function(){openLibrary();});document.addEventListener('click',function(e){if(e.target.closest('[data-results-open]'))openLibrary();});$('homeResultsReload').addEventListener('click',recent);$('homeArtifactsKind').addEventListener('change',render);$('homeArtifactPreviewClose').addEventListener('click',clearPreview);$('homeArtifactsConnect').addEventListener('click',function(){dlg.close();document.getElementById('connBtn').click();});
- var lastScope=scopeNow();HQDB.onStatus(function(){var next=scopeNow();if(next!==lastScope){lastScope=next;++recentEpoch;$('homeRecentList').textContent='';$('homeRecentStatus').textContent='서버 연결 변경 · 다시 조회하세요.';if(dlg.open){++epoch;rows=[];canWrite=false;clearPreview();render();button();status('연결 변경 · 새로고침하세요.');}}});
+ var lastScope=scopeNow();recent();HQDB.onStatus(function(){var next=scopeNow();if(next!==lastScope){lastScope=next;++recentEpoch;$('homeRecentList').textContent='';$('homeRecentStatus').textContent='서버 연결 변경 · 다시 조회하세요.';recent();if(dlg.open){++epoch;rows=[];canWrite=false;clearPreview();render();button();status('연결 변경 · 새로고침하세요.');}}});
  $('homeArtifactsClose').addEventListener('click',function(){dlg.close();});
  $('homeArtifactsRefresh').addEventListener('click',load);
  $('homeArtifactsSearch').addEventListener('input',render);
@@ -58,7 +58,7 @@ function init(){
   e.preventDefault();if(!canWrite||busy||!scope||scopeNow()!==scope)return;
   var file=$('homeArtifactsFile').files[0];if(!file||!$('homeArtifactsConfirm').checked)return;
   var active=scope;busy=true;button();status('비공개 서버 등록 중');
-  try{var a=await HQDB.officeArtifactUpload(file,$('homeArtifactsTask').value);if(scopeNow()!==active||!dlg.open)return;$('homeArtifactsUpload').reset();await load();if(dlg.open&&scopeNow()===active)status('서버 등록 응답 확인 · '+a.id+' · '+a.filename);}
+  try{var a=await HQDB.officeArtifactUpload(file,$('homeArtifactsTask').value);if(scopeNow()!==active||!dlg.open)return;$('homeArtifactsUpload').reset();await load();recent();if(dlg.open&&scopeNow()===active)status('서버 등록 응답 확인 · '+a.id+' · '+a.filename);}
   catch(err){if(dlg.open&&scopeNow()===active)status(err.message||'등록 실패');}
   finally{busy=false;button();}
  });
