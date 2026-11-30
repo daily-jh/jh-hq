@@ -493,6 +493,8 @@
         getMember: function (id) { return findMember(id); },
         ownerId: function () { return OWNER_ID; },
         toast: toast,
+        onNavigate: setView,
+        onTask: function(id){revealWorkflowTarget('task',String(id));},
         onOpenFile: function (path) { window.open(encodeURI(path), '_blank', 'noopener'); }
       }).then(function () {
         if (state) HQLedger.render();
@@ -913,6 +915,7 @@
                  '<span class="tcard__name">' + esc(m.name) + '</span>'
                : '<span class="tcard__name">담당 미정</span>') +
           '</div>' +
+          '<div class="hq-workflow-actions"><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft">결재 초안</button></div>'+
           '<div class="tcard__actions">' +
             (lane.id !== 'todo' ? '<button type="button" data-act="back" title="이전 단계" aria-label="이전 단계">‹</button>' : '') +
             (lane.id !== 'done' ? '<button type="button" data-act="next" title="다음 단계" aria-label="다음 단계">›</button>' : '') +
@@ -1043,7 +1046,7 @@
     renderMentionButtons();
 
     el.connBtn.addEventListener('click', openDbDialog);
-    if(el.activityList)el.activityList.addEventListener('click',function(e){var b=e.target.closest('[data-audit-report]');if(!b)return;setView('reports');if(window.HQLedger)HQLedger.openReport(b.dataset.auditReport);});
+    if(el.activityList)el.activityList.addEventListener('click',function(e){var b=e.target.closest('[data-audit-report]');if(!b)return;if(window.HQLedger)HQLedger.openLinkedReport(b.dataset.auditReport);});
     if (el.approvalJump) {
       el.approvalJump.addEventListener('click', function () {
         setView('approval');
@@ -2221,6 +2224,8 @@
       if (act === 'next') moveTask(task.id, task.status === 'todo' ? 'doing' : 'done');
       else if (act === 'back') moveTask(task.id, task.status === 'done' ? 'doing' : 'todo');
       else if (act === 'del') removeTask(task.id);
+      else if(act==='reports'&&window.HQLedger){HQLedger.showTaskReports(task.id);}
+      else if(act==='approval-draft'&&window.HQLedger){HQLedger.draftForTask(task);}
       else if (act === 'chat') {
         var mn=MENTIONS.find(function(x){return x.member===task.assigneeId;});
         openChatDraft((mn?mn.key+' ':'')+'[업무 #'+task.id+'] 진행상황·막힌 사항·다음 단계 회신 부탁드립니다. ', '업무 연결 회신 초안입니다. 아직 전송하지 않았습니다.');

@@ -126,10 +126,10 @@
   function fromServer(r) {
     if (!r || !r.id) return null;
     return {
-      id: 'srv:' + r.id,
-      rawId: r.id,
+      id: 'srv:' + String(r.id),
+      rawId: String(r.id),
       kind: r.kind || 'report',
-      taskId: r.task_id || r.taskId || '',
+      taskId: String(r.task_id || r.taskId || ''),
       title: r.title || '제목 없음',
       authorId: r.author_id || r.authorId || '',
       reviewerId: r.reviewer_id || r.reviewerId || '',
@@ -138,7 +138,7 @@
       status: r.status || 'submitted',
       qa: r.qa || { state: 'none' },
       category: r.category || '진행',
-      body: r.body ? String(r.body).split('\n') : [],
+      body: Array.isArray(r.body)?r.body.map(String):r.body?String(r.body).split('\n'):[],
       attachments: r.artifact_refs || r.attachments || [],
       history: r.history || [],
       createdAt: r.created_at || r.createdAt || nowIso(),
@@ -281,8 +281,7 @@
   }
 
   function allReports() {
-    var out = (S.serverReports || []).filter(function (r) { return r.kind !== 'approval'; })
-      .concat(workspaceReports());
+    var out = (S.serverReports || []).slice().concat(workspaceReports());
     var d = dailyReport(); if (d) out.push(d);
     var i = issueReport(); if (i) out.push(i);
     return out;
@@ -409,7 +408,7 @@
       '<div class="appr__meta">' +
         '<span class="appr__who">' + avatar(item.authorId, a && a.name) + '<b>' + esc(a ? a.name : item.authorId || '—') + '</b>' +
           (item.dept || (a && a.role) ? '<i>' + esc(item.dept || a.role) + '</i>' : '') + '</span>' +
-        '<span>업무 <code>' + esc(item.taskId || '—') + '</code></span>' +
+        '<span>업무 <code>' + esc(item.taskId || '—') + '</code></span>' + taskLink(item.taskId) +
         '<span>기안 ' + esc(fmtDate(item.createdAt)) + '</span>' +
         '<span class="appr__src" data-src="' + esc(item.source) + '">' + (item.source === 'server' ? '서버' : item.source === 'workspace' ? '파일 카탈로그' : '로컬 기록') + '</span>' +
       '</div>' +
@@ -447,6 +446,7 @@
     }
     var q = String(S.q || '').trim().toLowerCase();
     var list = S.reports.filter(function (r) {
+      if(S.linkTask!=null&&String(r.taskId)!==S.linkTask)return false;
       if (S.cat !== '전체' && r.category !== S.cat) return false;
       if (!q) return true;
       return [r.title, r.taskId, r.category, r.body.join(' '), (memberOf(r.authorId) || {}).name].join(' ').toLowerCase().indexOf(q) >= 0;
@@ -456,6 +456,7 @@
     } else {
       D.repList.innerHTML = list.map(reportCard).join('');
     }
+    if(S.linkTask!=null){var filter=document.createElement('div');filter.className='hq-workflow-actions';filter.innerHTML='<small>업무 #'+esc(S.linkTask)+' · 연결된 항목 '+list.length+'건</small><button type="button" data-clear-task-filter>전체 보기</button>';D.repList.prepend(filter);}
     bindAvatarFallback(D.repList);
     paintBadges();
     renderReportDetail();
@@ -489,7 +490,7 @@
       '<h3 class="repd__title">' + esc(r.title) + '</h3>' +
       '<div class="repd__meta"><span>작성 ' + esc(a ? a.name : (r.source === 'state' ? '화면 자동 집계' : '시스템')) + '</span>' +
         '<span>' + esc(fmtDate(r.updatedAt)) + '</span>' +
-        (r.taskId ? '<span>업무 <code>' + esc(r.taskId) + '</code></span>' : '') + '</div>' +
+        (r.taskId ? '<span>업무 <code>' + esc(r.taskId) + '</code></span>' : '') + taskLink(r.taskId) + '</div>' +
       '<div class="repd__body">' + r.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
       ((r.attachments || []).length ? '<h4 class="ldg-sub ldg-sub--sm">첨부</h4><ul class="ldg-files">' +
         r.attachments.map(function (f) {
@@ -597,6 +598,7 @@
       showDecErr('사유를 입력해야 합니다.'); return;
     }
     var call = null;
+    if(ledgerScope()&&(item.source!=='server'||S.api.state!=='ok')){showDecErr('운영 모드에서는 서버에서 확인된 결재만 처리할 수 있습니다.');return;}
     if (item.source === 'server' && S.api.state === 'ok') {
       var payload = {
         decision: p.mode === 'qa_fail' ? 'qa_failed' : p.mode,
@@ -607,7 +609,8 @@
       var path = p.mode === 'qa_fail'
         ? '/api/reports/' + encodeURIComponent(item.rawId) + '/qa'
         : '/api/reports/' + encodeURIComponent(item.rawId) + '/decision';
-      call = HQDB.officeRequest('POST', path, payload);
+      if(p.mode==='qa_fail')payload={result:'failed',note:reason,version:item.version,idem_key:payload.idem_key};
+      call = HQDB.officeRequest(p.mode==='qa_fail'?'PATCH':'POST', path, payload);
     }
     var finish = function (serverNote) {
       if (item.source === 'local') {
@@ -631,7 +634,8 @@
     if (call) {
       call.then(function (res) {
         var rep = res && (res.report || res);
-        if (rep && rep.id) upsertServer(rep);
+        if(!rep||String(rep.id)!==String(item.rawId))throw new Error('서버 결재 ID 확인 실패');
+        upsertServer(rep);
         if (D.decDialog) D.decDialog.close();
         toast((p.mode === 'approve' ? '승인' : p.mode === 'reject' ? '반려' : p.mode === 'supplement' ? '보완 요청' : 'QA 반려') +
           ' 처리했습니다 · 서버 기록');
@@ -670,6 +674,7 @@
     if (!item) return;
     var err = guardQa(item);
     if (err) { toast(err); return; }
+    if(ledgerScope()&&(item.source!=='server'||S.api.state!=='ok')){toast('운영 모드에서는 서버 검수만 가능합니다.');return;}
     var act = function () {
       if (item.source === 'local') {
         mutateLocal(id, function (it) {
@@ -688,7 +693,8 @@
         result: 'passed', version: item.version, idem_key: item.id + ':' + item.version + ':qa'
       }).then(function (res) {
         var rep = res && (res.report || res);
-        if (rep && rep.id) upsertServer(rep);
+        if(!rep||String(rep.id)!==String(item.rawId))throw new Error('서버 검수 ID 확인 실패');
+        upsertServer(rep);
         render();
         toast('QA 통과 · 서버에 기록했습니다');
       }).catch(function (e) { toast('서버 QA 처리 실패 · ' + (e.message || e)); });
@@ -736,10 +742,13 @@
       artifact_refs: attachments.map(function (a) { return a.path; }),
       idem_key: 'ui:' + author + ':' + Date.now().toString(36)
     };
+    if(ledgerScope()&&S.api.state!=='ok'){toast('서버 보고 API 미연결 · 초안을 보존합니다.');return;}
     if (S.api.state === 'ok' && HQDB.officeRequest) {
+      if(!D.form.taskId.value.trim()){toast('운영 상신은 실제 업무 ID를 입력해 주세요.');return;}
       HQDB.officeRequest('POST', '/api/reports', payload).then(function (res) {
         var rep = res && (res.report || res);
-        if (rep && rep.id) upsertServer(rep);
+        if(!rep||!rep.id||String(rep.task_id)!==String(payload.task_id))throw new Error('서버 보고·업무 ID 확인 실패');
+        upsertServer(rep);
         if (D.form.el) D.form.el.reset();
         if (D.form.author) D.form.author.value = author;
         if (D.form.reviewer) D.form.reviewer.value = reviewer;
@@ -792,6 +801,7 @@
   function bind() {
     if (D.apprList) {
       D.apprList.addEventListener('click', function (e) {
+        if(handleTaskLink(e))return;
         var qa = e.target.closest('[data-qa]');
         if (qa) {
           if (qa.dataset.qa === 'pass') qaPass(qa.dataset.id);
@@ -820,17 +830,20 @@
         var b = e.target.closest('[data-cat]');
         if (!b) return;
         S.cat = b.dataset.cat;
+        S.linkTask=null;
         renderReports();
       });
     }
     if (D.repSearch) {
       D.repSearch.addEventListener('input', function () {
         S.q = D.repSearch.value;
+        S.linkTask=null;
         renderReports();
       });
     }
     if (D.repList) {
       D.repList.addEventListener('click', function (e) {
+        if(e.target.closest('[data-clear-task-filter]')){S.linkTask=null;renderReports();return;}
         var open = e.target.closest('[data-open-report]');
         if (!open) return;
         openReport(open.dataset.openReport);
@@ -838,6 +851,7 @@
     }
     if (D.repDetail) {
       D.repDetail.addEventListener('click', function (e) {
+        if(handleTaskLink(e))return;
         var open = e.target.closest('[data-open-file]');
         if (open) openFile(open.dataset.openFile);
       });
@@ -921,6 +935,42 @@
       : '현재 행위자: ' + actorName() + ' · 승인 시 403 안내가 뜹니다(대표만 승인). 검수자라면 QA 를 수행할 수 있습니다.';
   }
 
+  function taskLink(id){
+    var st=D.opts.getState&&D.opts.getState(),task=(st&&st.tasks||[]).find(function(t){return String(t.id)===String(id);});
+    return task?'<button type="button" class="linkbtn" data-ledger-task="'+esc(id)+'">업무 열기</button>':'';
+  }
+  function handleTaskLink(e){
+    var b=e.target.closest('[data-ledger-task]');if(!b)return false;
+    if(D.opts.onTask)D.opts.onTask(b.dataset.ledgerTask);return true;
+  }
+  function showTaskReports(id){
+    S.linkTask=String(id);S.cat='전체';S.q='';S.selReport=null;
+    if(D.repSearch)D.repSearch.value='';
+    if(D.opts.onNavigate)D.opts.onNavigate('reports');
+    renderReports();
+  }
+  function draftForTask(task){
+    if(!D.form||!task)return;
+    if(D.form.title.value.trim()||D.form.taskId.value.trim()||D.form.note.value.trim()){toast('기존 결재 초안을 먼저 확인해 주세요.');return;}
+    if(String(task.id).length>D.form.taskId.maxLength){toast('업무 ID 길이가 양식 범위를 초과합니다.');return;}
+    D.form.taskId.value=String(task.id);D.form.title.value=String(task.title||'').slice(0,90);
+    if(D.opts.onNavigate)D.opts.onNavigate('approval');
+    var details=D.form.el.closest('details');if(details)details.open=true;
+    D.form.title.focus();toast('업무 연결 결재 초안 · 아직 상신되지 않았습니다.');
+  }
+  function ledgerScope(){return window.HQDB&&HQDB.getMode&&HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';}
+  function openLinkedReport(rawId){
+    var id=String(rawId||'');if(!id)return;
+    var known=(S.serverReports||[]).find(function(r){return r.rawId===id;});
+    function show(r){S.linkTask=null;S.cat='전체';S.q='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports');openReport(r.id);}
+    if(known){show(known);return;}
+    var scope=ledgerScope();if(!scope){toast('서버 연결이 필요합니다.');return;}
+    HQDB.officeRequest('GET','/api/reports/'+encodeURIComponent(id)).then(function(res){
+      if(scope!==ledgerScope())return;
+      var raw=res&&(res.report||res);if(!raw||String(raw.id)!==id)throw new Error('보고 ID 확인 실패');
+      upsertServer(raw);show(fromServer(raw));
+    }).catch(function(e){if(scope===ledgerScope())toast('보고 조회 실패 · '+String(e.message||e));});
+  }
   function openReport(id) {
     S.selReport = id;
     if (!S.local.read[id]) { S.local.read[id] = nowIso(); saveLocal(); }
@@ -1000,6 +1050,9 @@
     counts: pendingCounts,
     unread: unreadCount,
     apiState: function () { return S.api; },
-    openReport: openReport
+    openReport: openReport,
+    openLinkedReport: openLinkedReport,
+    showTaskReports: showTaskReports,
+    draftForTask: draftForTask
   };
 })();
