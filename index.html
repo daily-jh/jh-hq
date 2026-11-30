@@ -128,9 +128,15 @@
 <style>
 #viewMap #briefBar{display:none!important}.hq-ack-filter{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}.hq-results-actions{display:flex;gap:5px;flex-wrap:wrap} #app .modebar__tx i,#app .stage__title p,#app .modebar__hint,#app .brand__sub{display:none}
 #layout.hq-home-layout:not(.is-office)>#viewMap{display:none}
-#layout.hq-home-layout.is-office>#homeFocus,#layout.hq-home-layout.is-office>#homePersonalChat,#layout.hq-home-layout.is-office>#viewDaily{display:none}
-#layout.hq-home-layout.is-office{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:auto}
-#layout.hq-home-layout.is-office>#viewMap{grid-column:1;grid-row:1;display:flex}
+#layout.hq-home-layout.is-office:not(.is-expand){grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);grid-template-rows:minmax(320px,1fr) minmax(235px,.75fr) auto;overflow:auto;align-content:start}
+#layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{grid-column:1;grid-row:1/3;display:flex;min-height:0}
+#layout.hq-home-layout.is-office:not(.is-expand)>#homePersonalChat{grid-column:2;grid-row:1;min-height:0}
+#layout.hq-home-layout.is-office:not(.is-expand)>#homeFocus{grid-column:2;grid-row:2;overflow:auto;min-height:0}
+#layout.hq-home-layout.is-office:not(.is-expand)>#viewDaily{grid-column:1/3;grid-row:3;min-height:350px;max-height:70vh}
+#layout.hq-home-layout.is-office.is-expand{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:auto}
+#layout.hq-home-layout.is-office.is-expand>#viewMap{grid-column:1;grid-row:1;display:flex}
+#layout.hq-home-layout.is-office.is-expand>#homeFocus,#layout.hq-home-layout.is-office.is-expand>#homePersonalChat,#layout.hq-home-layout.is-office.is-expand>#viewDaily{display:none}
+@media(max-width:1050px){#layout.hq-home-layout.is-office:not(.is-expand){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;height:auto}#layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{grid-column:1;grid-row:1;min-height:450px}#layout.hq-home-layout.is-office:not(.is-expand)>#homePersonalChat{grid-column:1;grid-row:2}#layout.hq-home-layout.is-office:not(.is-expand)>#homeFocus{grid-column:1;grid-row:3}#layout.hq-home-layout.is-office:not(.is-expand)>#viewDaily{grid-column:1;grid-row:4}}
 #layout.hq-home-layout:not(.is-office){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(400px,1fr) minmax(350px,auto);overflow:auto;align-content:start}
 #layout.hq-home-layout:not(.is-office)>#homeFocus{grid-column:1;grid-row:1/3;overflow:auto}
 #layout.hq-home-layout:not(.is-office)>#homePersonalChat{grid-column:2;grid-row:1}
@@ -192,11 +198,11 @@
 
   <!-- ───────────────────────── 6 TABS ───────────────────────── -->
   <nav class="modebar" id="modebar" role="tablist" aria-label="비서실 화면 전환">
-    <button class="modebar__btn is-active" type="button" role="tab" aria-selected="true" data-view="home">홈</button>
-    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="map">
+    <button class="modebar__btn is-active" type="button" role="tab" aria-selected="true" data-view="map">
       <span class="modebar__ico" aria-hidden="true">🏙️</span>
-      <span class="modebar__tx"><b>오피스</b></span>
+      <span class="modebar__tx"><b>오피스 · 홈</b></span>
     </button>
+    <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="home">업무 대시보드</button>
     <button class="modebar__btn" type="button" role="tab" aria-selected="false" data-view="org">
       <span class="modebar__ico" aria-hidden="true">🌳</span>
       <span class="modebar__tx"><b>조직도</b></span>
@@ -258,7 +264,7 @@
   </section>
 
   <!-- ───────────────────────── LAYOUT ───────────────────────── -->
-  <main class="layout hq-home-layout" id="layout" data-view="map">
+  <main class="layout hq-home-layout is-office" id="layout" data-view="map">
 
     <!-- LEFT : 명부 -->
     <aside class="rail" id="rail" aria-label="임원 및 비서 명부" hidden>
@@ -847,7 +853,7 @@
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/app.js?v=37-final-home2"></script>
+<script src="js/app.js?v=37-office-main"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
