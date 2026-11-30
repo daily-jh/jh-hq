@@ -263,6 +263,13 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 #homeArtifactsList .hq-results-row{align-items:flex-start;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
 .hq-result-scope{display:flex;gap:6px;align-items:center;font-size:12px}.hq-result-scope button[hidden]{display:none!important}
 @media(max-width:760px){.hq-quest-tools{padding:4px 6px}#homeArtifactsList{grid-template-columns:1fr}.hq-meeting-session .hq-workflow-actions{flex-wrap:wrap}}
+</style><style>
+#viewMap .hq-game-hud{flex-wrap:wrap}
+#viewMap .hq-game-summary{flex:1 1 150px}
+#viewMap .hq-game-roster-btn[aria-pressed="true"]{background:#e0efe4;border-color:#8eaf98;color:#28563b}
+#viewMap .hq-stage[data-floor="building"] .hq-role[data-travel="lift"] .hq-role__tag{display:flex!important;border-color:#7ba98c;background:#e6f4e9}
+#viewMap .hq-role[data-travel="lift"] .hq-role__tag::after{content:"↕";color:#34785b}
+#viewMap .hq-role.is-selected .hq-role__img,#viewMap .hq-actor.is-selected .hq-actor__img{filter:drop-shadow(0 0 4px #73bd91)}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -977,9 +984,9 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <!-- V3.1: 검증 업무 이벤트(HQEvidence)와 경로 계획(HQRoute)을 장면 엔진보다 먼저 읽는다 -->
 <script src="js/hq-evidence-v31.js?v=v3.1"></script>
 <script src="js/hq-route-v31.js?v=v3.1"></script>
-<script src="js/hq-viewport-v31.js?v=3"></script>
+<script src="js/hq-viewport-v31.js?v=45-follow"></script>
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=2-playability"></script><script src="js/hq-engine.js?v=42-compact"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=45-journey"></script><script src="js/hq-engine.js?v=45-travel"></script></body>
 </html>
