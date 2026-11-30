@@ -650,6 +650,7 @@
     renderFloor();
     renderRail();
     renderStats();
+    renderHomeFocus();
     renderActivity();
     renderChat();
     renderHomeChat();
@@ -756,6 +757,16 @@
   }
 
   /* 통계 */
+  function renderHomeFocus(){
+    var host=$('#homeFocusList');if(!host||!state)return;
+    var tasks=state.tasks.filter(workspaceFilter('personal'));
+    var counts={todo:0,doing:0,done:0};tasks.forEach(function(t){if(Object.prototype.hasOwnProperty.call(counts,t.status))counts[t.status]++;});
+    $('#homeFocusTodo').textContent=counts.todo;$('#homeFocusDoing').textContent=counts.doing;$('#homeFocusDone').textContent=counts.done;
+    var status=HQDB.getStatus(),mode=HQDB.getMode();$('#homeFocusSource').textContent=mode==='local'?'로컬 데모 · 실제 업무 아님':status&&status.state==='error'?'연결 오류 · 마지막 수신 데이터':mode==='office_api'?'비서실 업무 목록 · 노션 일정은 바로가기에서 확인':'연결된 저장소의 업무';
+    function rank(t){var p=String(t.priority||'').toLowerCase();return /^(urgent|critical|p0|긴급)$/.test(p)?0:/^(high|p1|높음|상)$/.test(p)?1:2;}
+    var open=tasks.filter(function(t){return t.status==='todo'||t.status==='doing';}).sort(function(a,b){return rank(a)-rank(b)||(a.status==='doing'?0:1)-(b.status==='doing'?0:1)||String(b.updatedAt||'').localeCompare(String(a.updatedAt||''));});
+    host.innerHTML=open.length?open.slice(0,8).map(function(t){var m=findMember(t.assigneeId);return '<button type="button" class="hq-focus-task" data-focus-task="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc((t.status==='doing'?'진행':'할 일')+' · '+(m?m.name:'미배정'))+'</small></button>';}).join(''):'<p>표시할 미완료 업무가 없습니다.</p>';
+  }
   function renderStats() {
     var working = state.members.filter(function (m) {
       return m.status === 'online' || m.status === 'busy' || m.status === 'meeting' || m.status === 'approval';
@@ -1105,6 +1116,7 @@
     $('#hqWorkspaceAll').addEventListener('click',function(){var v=HQWorkspace.active();HQWorkspace.open(v==='system'||v==='personal'?'work':v,'all');});
     $('#hqWorkspaceSettings').addEventListener('click',openDbDialog);
     $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)showWorkspaceTask(b.dataset.wsTask);});
+    $('#homeFocusList').addEventListener('click',function(e){var b=e.target.closest('[data-focus-task]');if(b)showWorkspaceTask(b.dataset.focusTask);});
     $('#workspaceTaskClose').addEventListener('click',function(){$('#workspaceTaskDetail').close();});
     $('#workspaceTaskBoard').addEventListener('click',function(){$('#workspaceTaskDetail').close();if(selectedWorkspaceTask)revealWorkflowTarget('task',selectedWorkspaceTask);});
     el.connBtn.addEventListener('click', openDbDialog);
