@@ -535,6 +535,7 @@
       return {
         id: t.id || uid(), title: t.title || '업무', assigneeId: t.assigneeId || '',
         status: ['todo', 'doing', 'done'].indexOf(t.status) >= 0 ? t.status : 'todo',
+        priority: String(t.priority||''), note: String(t.note||t.description||''), url: t.url||t.source_url||'',
         createdAt: t.createdAt || nowIso(), updatedAt: t.updatedAt || nowIso()
       };
     });
