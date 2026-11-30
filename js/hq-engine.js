@@ -878,6 +878,8 @@
   function maybeModelRoam(now) {
     if (!PLUSH.on || S.floor === 'building') return;
     if (!window.HQAutoRoam || window.HQPlushOffice.motionLevel() !== 'full') return;
+    /* 모델도 처음 8초는 자기 자리에 서 있고, 그 뒤에 층 안 산책을 시작한다. */
+    if (!ROAM.model.next) { ROAM.model.next = now + 8000; return; }
     if (now < ROAM.model.next) return;
     var roaming = 0;
     R.forEach(function (r) { if (r.floor === S.floor && r.roam && r.path) roaming++; });
@@ -1806,6 +1808,8 @@
     if (!PLUSH.on || !window.HQAutoRoam) return;
     if (S.floor === 'building' || S.placeDirect) return;
     if (!window.HQPlushOffice || window.HQPlushOffice.motionLevel() !== 'full') return;
+    /* 첫 화면은 각자 제자리에 앉은 모습으로 시작한다 — 5초 뒤부터 산책이 시작된다. */
+    if (!ROAM.next) { ROAM.next = now + 5000; return; }
     if (now < ROAM.next) return;
     var snap = roamCandidates();
     var L = S.layouts[S.floor];
