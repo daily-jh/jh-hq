@@ -40,6 +40,62 @@
 .hq-actor[data-hq-presence="online"] .hq-actor__tag::before{content:"● ";color:#22c55e}
 </style>
 <style>.notion-handoff{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}.notion-handoff button,.notion-handoff a{display:inline-flex;align-items:center;min-height:40px;padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.notion-handoff small,.notion-handoff-status{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.5}.mention--notion{color:#8764b3}.mention--gemini{color:#426fa5}@media(max-width:760px){.notion-handoff button,.notion-handoff a,#notionWorkspaceSet{min-height:44px}}</style>
+<style>
+
+/* V3.5: compact main dashboard / single-plan portrait markers */
+#viewMap .hq-stage[data-floor="building"] .hq-actor__face{position:absolute;display:block;width:var(--face-size);height:var(--face-size);left:0;top:0;transform:translate(-50%,-50%);object-fit:cover;border-radius:50%;box-sizing:border-box;border:2px solid #fff;background:#f6f5ef;box-shadow:0 2px 5px #24392a55;pointer-events:auto}
+.hq-actor__face{display:none}
+#viewMap .hq-stage[data-floor="building"] .hq-actor{--face-size:clamp(22px,calc(var(--sh)*.072),44px)}
+#viewMap .hq-stage[data-art-view="1f"] .hq-actor,#viewMap .hq-stage[data-art-view="2f"] .hq-actor,#viewMap .hq-stage[data-art-view="3f"] .hq-actor{--face-size:clamp(26px,calc(var(--sh)*.13),46px)}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__img,#viewMap .hq-stage[data-floor="building"] .hq-actor__shadow{display:none!important}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__tag{display:none!important;bottom:auto;top:calc(var(--face-size)/2 + 2px);left:0}
+#viewMap .hq-stage[data-floor="building"] .hq-actor:hover .hq-actor__tag,#viewMap .hq-stage[data-floor="building"] .hq-actor.is-selected .hq-actor__tag,#viewMap .hq-stage[data-floor="building"] .hq-actor:focus-visible .hq-actor__tag{display:flex!important}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="busy"] .hq-actor__face{border-color:#e9b94f}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="meeting"] .hq-actor__face{border-color:#7aa7ff}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="approval"] .hq-actor__face{border-color:#f08080}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="online"] .hq-actor__face{border-color:#59b78b}
+#viewMap .hq-stage[data-floor="building"] .hq-actor.is-selected .hq-actor__face,#viewMap .hq-stage[data-floor="building"] .hq-actor:focus-visible .hq-actor__face{outline:2px solid #397da0;outline-offset:2px}
+#viewMap .hq-three-floor-plan{overflow:hidden}
+#viewMap .hq-stage{min-height:0}
+#viewMap .stage__head{padding-bottom:4px;align-items:center}
+#viewMap .stage__title p{display:none}
+#viewMap .stage__title h1{font-size:16px}
+#viewMap .legend{width:auto;gap:6px}
+#viewMap .hq-bar{gap:4px}
+#viewMap .hq-tab{padding:5px 8px}
+#viewMap .hq-tools{gap:4px;flex-wrap:wrap}
+#viewMap .hq-scene{gap:4px}
+#viewMap .stage__foot{max-height:64px}
+#viewMap .brief{padding:6px 8px}
+#viewMap .brief__sub{display:none}
+.hq-homebar{padding:5px 10px;gap:6px}
+.hq-homebar p{display:none}
+@media(min-width:1051px){
+ #app{grid-template-rows:auto auto auto minmax(0,1fr);height:100dvh}
+ #layout.hq-home-layout{grid-template-columns:minmax(0,1.72fr) minmax(320px,1fr);grid-template-rows:minmax(0,1.25fr) minmax(0,.75fr);gap:8px;padding:6px 10px 8px;min-height:0}
+ #layout.hq-home-layout.is-expand{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #viewMap #hqScene{min-height:260px}
+ #viewMap .stage__foot{display:none}
+ .hq-personal-chat{padding:8px}
+ .hq-home-actions button{min-height:32px}
+}
+@media(max-width:1050px){
+ #layout.hq-home-layout>#viewMap{grid-row:1;min-height:0}
+ #layout.hq-home-layout>#homePersonalChat{grid-row:2;height:420px}
+ #layout.hq-home-layout>#viewDaily{grid-row:3}
+ #viewMap #hqScene{min-height:clamp(420px,72dvh,760px)}
+ #viewMap .hq-stage[data-art-view="plan"]{min-height:clamp(390px,68dvh,680px)}
+ #viewMap .hq-stage[data-art-view="1f"],#viewMap .hq-stage[data-art-view="2f"],#viewMap .hq-stage[data-art-view="3f"]{min-height:200px}
+ #viewMap .hq-stage[data-floor="building"] .hq-actor{--face-size:clamp(20px,calc(var(--sh)*.072),38px)}
+}
+@media(max-width:600px){
+ #viewMap .hq-tabs{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+ #viewMap .hq-tab{padding:6px;font-size:10px}
+ #viewMap .hq-stage[data-floor="building"] .hq-actor__face{border-width:1.5px}
+ #viewMap .legend{display:none}
+ #viewMap .stage__foot{max-height:56px}
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -60,7 +116,7 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">PICKLE CORP. <em>HQ</em></span>
-        <span class="brand__sub">DAILY-JH GROUP · AI 비서실 · FLOOR 42</span>
+        <span class="brand__sub">DAILY-JH GROUP · AI 비서실 · 3F–1F</span>
       </span>
     </div>
 
@@ -194,8 +250,8 @@
       </section>
       <div class="stage__head">
         <div class="stage__title">
-          <h1>본사 오피스 <span class="hpill">3D</span></h1>
-          <p>HEADQUARTERS · 42F · EAST WING</p>
+          <h1>본사 오피스 <span class="hpill">3층</span></h1>
+          <p>HEADQUARTERS · 3F–1F</p>
         </div>
         <div class="stage__tools">
           <button class="btn btn--sm btn--ghost" id="expandBtn" type="button" title="오피스 화면을 크게 봅니다">⛶ 크게 보기</button>
@@ -749,5 +805,5 @@
 <script src="js/hq-roam-v31.js?v=1-living"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-engine.js?v=19-large-plan"></script></body>
+<script src="js/hq-engine.js?v=20-single-plan-faces"></script></body>
 </html>

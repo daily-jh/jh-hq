@@ -106,7 +106,7 @@
     stripSig: '',
     memberSig: {},           // memberId → 'status|task' (변화 감지)
     roleSig: {},             // roleId  → 'state|text'
-    chipTick:0,overviewNext:0,overviewTrip:null,showModels:false,artView:'section',planLarge:true
+    chipTick:0,overviewNext:0,overviewTrip:null,showModels:false,artView:'plan',planLarge:false
   };
   var D = {};
   var A = new Map();          // memberId → actor runtime
@@ -269,7 +269,7 @@
     D.tabs = el('div', 'hq-tabs', D.bar);
     D.tabs.setAttribute('role', 'tablist');
     D.tabs.setAttribute('aria-label', '층 선택');
-    [['section','🏢 전체 사옥'],['plan','▤ 전체 평면도'],['3f','3F 경영전략'],['2f','2F 기술혁신'],['1f','1F 업무지원']].forEach(function(pair){var b=el('button','hq-tab',D.tabs);b.type='button';b.dataset.artView=pair[0];b.dataset.floor=pair[0]==='section'||pair[0]==='plan'?'building':pair[0];b.setAttribute('role','tab');b.textContent=pair[1];b.addEventListener('click',function(){if(HQOfficeArt.floors.includes(pair[0]))setFloor(pair[0]);else setArtView(pair[0]);});});
+    [['section','🏢 전체 사옥'],['plan','▤ 전체 평면도'],['3f','3F 경영전략'],['2f','2F 기술혁신'],['1f','1F 업무지원']].forEach(function(pair){var b=el('button','hq-tab',D.tabs);b.type='button';b.dataset.artView=pair[0];b.dataset.floor=pair[0]==='section'||pair[0]==='plan'?'building':pair[0];b.setAttribute('role','tab');b.textContent=pair[1];b.addEventListener('click',function(){setArtView(pair[0]);});});
     D.tools = el('div', 'hq-tools', D.bar);
     D.legacyBtn=el('button','hq-motion hq-art-legacy',D.tools);D.legacyBtn.type='button';D.legacyBtn.textContent='기존 3D 보기';D.legacyBtn.addEventListener('click',function(){if(S.floor!=='building'){setArtView(S.floor);return;}if(HQOfficeArt.floors.includes(S.artView))setFloor(S.artView);});
     D.planSize=el('button','hq-motion hq-plan-size',D.tools);D.planSize.type='button';D.planSize.hidden=true;D.planSize.addEventListener('click',function(){S.planLarge=!S.planLarge;applyPlanSize();fit();});
@@ -489,7 +489,7 @@
 
   function goPin(p) {
     var t = p.target || {};
-    if(t.floor&&S.floor==='building'&&window.HQOfficeArt){if(t.floor==='building')setArtView('section');else setFloor(t.floor);}else if(t.floor&&t.floor!==S.floor)setFloor(t.floor);
+    if(t.floor&&S.floor==='building'&&window.HQOfficeArt){if(t.floor==='building')setArtView('plan');else setArtView(t.floor);}else if(t.floor&&t.floor!==S.floor)setFloor(t.floor);
     if (t.focus) {
       select(t.focus);
       return;
@@ -1406,6 +1406,7 @@
     var bob = el('span', 'hq-actor__bob', flip);
     var img = el('img', 'hq-actor__img', bob);
     img.alt = ''; img.draggable = false; img.decoding = 'async';
+    if(AGENTS[id]){var face=el('img','hq-actor__face',node);face.alt='';face.draggable=false;face.decoding='async';face.src='assets/avatars/'+id+'.png?v=2';}
     var tag = el('span', 'hq-actor__tag', node);
     var tb = el('b', '', tag);
     var ti = el('i', '', tag);
@@ -2089,16 +2090,19 @@
   function renderThreeFloorPlan(){
     var art=window.HQOfficeArt&&HQOfficeArt.views[S.artView];D.overview.textContent='';
     if(!art)return;
-    var img=el('img','hq-art-bg',D.overview);img.alt='';img.draggable=false;img.decoding='async';stableSprite(img,art.url);
+    var img=el('img','hq-art-bg',D.overview);img.alt='';img.draggable=false;img.decoding='async';var source=art.url;
+    // Individual floors are exact windows into the same original plan, not independent images.
+    if(HQOfficeArt.floors.includes(S.artView)){var whole=HQOfficeArt.views.plan;source=whole.url;img.style.width=(whole.w/art.w*100)+'%';img.style.height=(whole.h/art.h*100)+'%';img.style.left=(-20/art.w*100)+'%';img.style.top=(-HQOfficeArt.offsets[S.artView]/art.h*100)+'%';img.style.right='auto';img.style.bottom='auto';img.style.objectFit='fill';}
+    stableSprite(img,source);
     img.addEventListener('error',function(){img.hidden=true;D.overview.classList.add('is-art-error');var msg=el('p','hq-art-error',D.overview);msg.textContent='사옥 배경을 불러오지 못했습니다. 새로고침 또는 기존 3D 보기를 이용해 주세요.';},{once:true});
-    D.overview.classList.remove('is-art-error');if(!img.getAttribute('src'))img.src=art.url;
+    D.overview.classList.remove('is-art-error');if(!img.getAttribute('src'))img.src=source;
     var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','hq-art-routes');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
     function line(a,b,kind){var x=document.createElementNS('http://www.w3.org/2000/svg','line');x.setAttribute('x1',a.x*1000);x.setAttribute('y1',a.y*1000);x.setAttribute('x2',b.x*1000);x.setAttribute('y2',b.y*1000);x.setAttribute('class',kind);svg.appendChild(x);}
     HQOfficeArt.floors.forEach(function(f){if(HQOfficeArt.floors.includes(S.artView)&&S.artView!==f)return;var a=HQOfficeArt.screen(S.artView,HQOfficeArt.world(f,{x:.11,y:HQOfficeArt.corridor})),b=HQOfficeArt.screen(S.artView,HQOfficeArt.world(f,{x:HQOfficeArt.shaft,y:HQOfficeArt.corridor}));line(a,b,'walk');});
     if(!HQOfficeArt.floors.includes(S.artView)){var p=HQOfficeArt.screen(S.artView,HQOfficeArt.world('3f',{x:HQOfficeArt.shaft,y:.77})),q=HQOfficeArt.screen(S.artView,HQOfficeArt.world('1f',{x:HQOfficeArt.shaft,y:.77}));line(p,q,'lift');}
     D.overview.appendChild(svg);
   }
-  function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 평면도 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
+  function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 평면도 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setArtView(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
   function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),art=window.HQOfficeArt&&S.artView,local=art?HQOfficeArt.seatPoint(d.floor,d.seatId):H.targetPoint(l,seat),p=art?HQOfficeArt.world(d.floor,local):H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
   function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip=null;S.overviewNext=nowMs()+15000;}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
   function overviewIdle(a){return a&&a.member&&a.id!=='jihun'&&['online','idle','away'].includes(a.member.status)&&a.evidence!=='verified';}
@@ -2199,7 +2203,7 @@
   }
 
   /* ─────────────────────── 공개 API ─────────────────────── */
-  function setArtView(view){if(!window.HQOfficeArt||!HQOfficeArt.views[view])return;if(S.ready&&S.floor==='building'&&S.artView===view)return;var was=S.floor;S.artView=view;try{localStorage.setItem('hq-art-view-v34',view);}catch(e){}if(!S.ready)return;if(was!=='building'){setFloor('building');return;}applyLayout('building');A.forEach(function(a){if(a.pos)setPos(a,a.pos.x,a.pos.y);});if(S.members.length)syncActors();scheduleChips();if(opts.onFloor)opts.onFloor(view==='section'||view==='plan'?'building':view);announce(view==='section'?'전체 사옥':view==='plan'?'전체 평면도':view.toUpperCase()+' 평면도');}
+  function setArtView(view){if(!window.HQOfficeArt||!HQOfficeArt.views[view])return;if(S.ready&&S.floor==='building'&&S.artView===view)return;var was=S.floor;S.artView=view;try{localStorage.setItem('hq-art-view-v35',view);}catch(e){}if(!S.ready)return;if(was!=='building'){setFloor('building');return;}applyLayout('building');A.forEach(function(a){if(a.pos)setPos(a,a.pos.x,a.pos.y);});if(S.members.length)syncActors();scheduleChips();if(opts.onFloor)opts.onFloor(view==='section'||view==='plan'?'building':view);announce(view==='section'?'전체 사옥':view==='plan'?'전체 평면도':view.toUpperCase()+' 평면도');}
   function setFloor(id) {
     if (FLOORS.indexOf(id) < 0) id = '3f';
     if (S.floor === id) return;
@@ -2211,7 +2215,7 @@
     A.forEach(function (a) { a.node.remove(); });
     A.clear();
     if (S.members.length) syncActors();
-    try{localStorage.setItem('hq-floor',id);localStorage.setItem('hq-art-view-v34',id==='building'?S.artView:'legacy-'+id);}catch(e){}
+    try{localStorage.setItem('hq-floor',id);localStorage.setItem('hq-art-view-v35',id==='building'?S.artView:'legacy-'+id);}catch(e){}
     if (S.debug) drawDebug();
     var L = S.layouts[id];
     announce((L ? L.title : id) + ' 보기');
@@ -2318,7 +2322,7 @@
     try { savedMode = localStorage.getItem('hq-motion') || 'auto'; } catch (e) {}
     applyMotionMode(savedMode);
     try {
-      var f=localStorage.getItem('hq-art-view-v34');if(f&&HQOfficeArt.views[f]){S.artView=f;S.floor='building';}else if(f&&/^legacy-(1f|2f|3f)$/.test(f)){S.floor=f.slice(7);S.artView=S.floor;}else{S.floor='building';S.artView='section';}
+      var f=localStorage.getItem('hq-art-view-v35');if(f&&HQOfficeArt.views[f]){S.artView=f;S.floor='building';}else if(f&&/^legacy-(1f|2f|3f)$/.test(f)){S.floor=f.slice(7);S.artView=S.floor;}else{S.floor='building';S.artView='plan';}
       var mm = localStorage.getItem('hq-mood');
       if (mm === 'day' || mm === 'night' || mm === 'auto') S.mood = mm;
     } catch (e) {}
