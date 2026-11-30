@@ -599,7 +599,7 @@
     return out;
   }
 
-  function roleActivity(r,parent,matches) {
+  function roleActivity(r,parent) {
     var hit=S.teamAssignments&&S.teamAssignments[r.id];
     if(hit)return {text:hit.source+' · '+shortTask(hit.text,18),state:hit.state,verified:false};
     return {text:parent&&!parent.scenePlaceholder?'업무 지시 대기':'서버 상태 미확인',state:'waiting',verified:false};
@@ -622,30 +622,16 @@
     S.teamAssignments=HQTeamRoles.assignments(S.roleLive?S.tasks:[],S.roleLive?S.roleMessages:[],Date.now());
     var byId = {};
     (S.members || []).forEach(function (m) { byId[m.id] = m; });
-    var matchCache = {};
     R.forEach(function (r) {
       var meta = rosterRole(r.id);
       var m = r.model || {};
       var parent = byId[r.parent] || null;
-      if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
-      var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);r.assignment=S.teamAssignments[r.id]||null;r.targetProgress=r.assignment?1:0;r.node.dataset.assigned=r.assignment?'1':'0';
+      var act = roleActivity(r, parent);r.assignment=S.teamAssignments[r.id]||null;r.targetProgress=r.assignment?1:0;r.node.dataset.assigned=r.assignment?'1':'0';
       var title = m.name || (meta && meta.role && meta.role.title) || r.id;
-      if((act.verified||!visitEligible(parent))&&(r.path||r.roam)){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';var home=r.home||r.seat;if(home){r.pos={x:home.x,y:home.y};r.node.style.left=pct(home.x);r.node.style.top=pct(home.y);}}
-      var walking = !!(r.path && r.path.length);
-      if (!walking) {
-        var pose = rolePose(r.character, act.state);
-        var sp = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, pose, 0) : null;
-        if (sp) {
-          if (r.pose !== pose) { r.pose=pose;stableSprite(r.img,sp.url); }
-          r.img.hidden = false;if(!r.img.getAttribute('src')){r.fallback.hidden=false;}else if(!r.node.classList.contains('sprite-error'))r.fallback.hidden=true;
-          r.node.style.setProperty('--tpad', String(window.HQPlushOffice.contentTop(r.character, sp.key) || 0));
-        } else {
-          r.img.hidden = true;r.fallback.hidden=false;
-        }
-      }
       r.node.dataset.state = act.state;
       r.node.dataset.evidence=act.verified?'verified':'unconfirmed';
       r.state = act.state;
+      paintTeamRole(r,nowMs());
       r.node.dataset.parentStatus = parent ? parent.status : 'offline';
       /* 대기 상태라도 캐릭터는 선명한 실체로 보여 준다(반투명 분신 금지). */
       r.node.classList.remove('is-waiting');
@@ -683,16 +669,30 @@
     r.node.classList.remove('is-overlap');
   }
   function placeRoles(floorId){R.forEach(projectTeamRole);scheduleChips();}
+  function paintTeamRole(r,now){
+    if(!r||!r.img)return;
+    var moving=Math.abs((r.targetProgress||0)-(r.progress||0))>.001;
+    var H=window.HQPlushOffice,full=!!(H&&H.motionLevel()==='full');
+    var pose=moving&&full?'walk/walk-front-01':rolePose(r.character,r.state);
+    if(r.pose!==pose){r.pose=pose;r.poseStart=now;r.resolved=PLUSH.on&&H?H.resolve(r.character,pose):null;}
+    var resolved=r.resolved,seq=resolved&&resolved.seq;
+    var url=seq&&seq.length?seq[H.frameIndex(resolved,now-(r.poseStart||now))||0]:
+      'assets/plush-v3/characters/'+r.character+'/idle/front/01.webp';
+    if(r.img._wanted!==url)stableSprite(r.img,url);
+    var hasImage=!!r.img.getAttribute('src')&&!r.node.classList.contains('sprite-error');
+    r.img.hidden=!hasImage;r.fallback.hidden=hasImage;
+    if(resolved&&H)r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));
+  }
   function stepTeamRoles(dt){
+    var now=nowMs(),H=window.HQPlushOffice,full=!!(H&&H.motionLevel()==='full');
     R.forEach(function(r){
-      var target=r.targetProgress||0,progress=r.progress||0;if(Math.abs(target-progress)<.001)return;
-      var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()!=='full';
-      var next=off?target:progress+Math.sign(target-progress)*Math.min(Math.abs(target-progress),dt*.8);
-      r.progress=next;projectTeamRole(r);
-      var moving=Math.abs(target-next)>.001;r.node.classList.toggle('is-walking',moving);
-      var pose=moving?'walk/walk-front-01':rolePose(r.character,r.state);
-      var H=window.HQPlushOffice,sp=PLUSH.on&&H?H.sprite(r.character,pose,0):null;
-      if(sp&&r.pose!==pose){r.pose=pose;stableSprite(r.img,sp.url);}
+      var target=r.targetProgress||0,progress=r.progress||0;
+      if(Math.abs(target-progress)>.001){
+        r.progress=full?progress+Math.sign(target-progress)*Math.min(Math.abs(target-progress),dt*.8):target;
+        projectTeamRole(r);
+      }
+      r.node.classList.toggle('is-walking',Math.abs(target-(r.progress||0))>.001);
+      if(!r.node.hidden)paintTeamRole(r,now);
     });
   }
   function buildTeamSigns(){
