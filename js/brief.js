@@ -66,7 +66,7 @@
   }
 
   var selectedItem=null;
-  function detail(it){var dlg=$('#briefDetailDialog');if(!dlg||!it)return;selectedItem=it;$('#briefDetailTitle').textContent=it.label;$('#briefDetailStamp').textContent='브리핑 기준 '+(S.data.stamp||'미확인')+' · 저장된 정보';var host=$('#briefDetailBody'),rows=[['현재 표시',it.value],['상세 내용',it.note],['다음 조치',it.next_action],['확인 기준',it.source_note]];host.innerHTML=rows.filter(function(r){return r[1];}).map(function(r){return '<section class="hq-brief-field"><b>'+esc(r[0])+'</b><p>'+esc(r[1])+'</p></section>';}).join('')+'<p class="note">최신 완료 여부와 추가 정보는 실제 보고 또는 비서 회신에서 확인해 주세요.</p>';if(!dlg.open)dlg.showModal();}
+  function detail(it){var dlg=$('#briefDetailDialog');if(!dlg||!it)return;selectedItem=it;$('#briefDetailTitle').textContent=it.label;$('#briefDetailStamp').textContent='브리핑 기준 '+(S.data.stamp||'미확인')+' · 저장된 정보';var host=$('#briefDetailBody'),rows=[['현재 표시',it.value],['상세 내용',it.note],['다음 조치',it.next_action],['확인 기준',it.source_note]];host.innerHTML=rows.filter(function(r){return r[1];}).map(function(r){return '<section class="hq-brief-field"><b>'+esc(r[0])+'</b><p>'+esc(r[1])+'</p></section>';}).join('')+('<section class="hq-brief-field"><b>관련 링크</b><div class="hq-task-links">'+(global.HQWorkspace?HQWorkspace.taskLinks(it).map(function(l){return '<a class="hq-task-link" href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+' ↗</a>';}).join(''):'')+'</div></section>')+'<p class="note">최신 완료 여부와 추가 정보는 실제 보고 또는 비서 회신에서 확인해 주세요.</p>';if(!dlg.open)dlg.showModal();}
   function build(doc) {
     el.bar = $('#briefBar');
     if (!el.bar) return;

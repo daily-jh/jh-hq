@@ -86,7 +86,7 @@
     if(typeof ResizeObserver!=='undefined')new ResizeObserver(paint).observe(stage);
     if(typeof MutationObserver!=='undefined')new MutationObserver(function(){
       cam={z:1,x:0,y:0};points.clear();gesture=null;paint();
-    }).observe(stage,{attributes:true,attributeFilter:['data-floor']});
+    }).observe(stage,{attributes:true,attributeFilter:['data-floor','data-art-view','data-plan-large']});
     paint();
   }
   return Object.freeze({bound:bound,zoom:zoom,mount:mount});
