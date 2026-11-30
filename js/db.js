@@ -357,14 +357,14 @@
   };
   OfficeApiAdapter.prototype._statusId = function (raw) {
     var k = officeKey(raw);
-    if (!k) return 'online';
+    if (!k) return 'offline';
     var hit = OFFICE_STATUS_ALIAS[k];
     if (hit) {
       this._rawStatus[hit] = String(raw).trim() || hit;
       if (hasKo(raw)) this._ko = true;
       return hit;
     }
-    return 'online';
+    return 'offline';
   };
   OfficeApiAdapter.prototype._toRawStatus = function (uiStatus) {
     if (this._rawStatus[uiStatus]) return this._rawStatus[uiStatus];
@@ -401,7 +401,8 @@
 
   OfficeApiAdapter.prototype._docFromState = function (data) {
     var self = this;
-    var agents = Array.isArray(data.agents) ? data.agents : [];
+    if(!data||!Array.isArray(data.agents)||!Array.isArray(data.messages)||!Array.isArray(data.tasks))throw new Error('서버 업무 데이터 형식 미확인');
+    var agents = data.agents;
     var messages = Array.isArray(data.messages) ? data.messages : [];
     var tasks = Array.isArray(data.tasks) ? data.tasks : [];
 
@@ -446,7 +447,7 @@
     });
     this._serverAgents = serverIds;
     SQUAD_ROSTER.forEach(function (extra) {
-      if (!serverIds[extra.id]) members.push(clone(extra));
+      if (!serverIds[extra.id]) members.push(Object.assign(clone(extra),{scenePlaceholder:true,status:'offline',task:'서버 상태 미확인'}));
     });
 
     var msgs = messages.map(function (m) { return self._toMessage(m || {}); })
@@ -460,6 +461,7 @@
         status: self._taskStatusId(t.status),
         assigneeId: self._memberIdOf(t.assignee || t.assigneeId || '') || '',
         priority: t.priority == null ? '' : String(t.priority),
+        note:String(t.note||t.description||''),url:String(t.url||t.source_url||''),
         createdAt: t.created_at || t.createdAt || t.updated_at || nowIso(),
         updatedAt: t.updated_at || t.updatedAt || nowIso()
       };
