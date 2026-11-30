@@ -791,7 +791,8 @@ class Handler(BaseHTTPRequestHandler):
             with STORE.lock:
                 rows = [r for r in STORE.data["meeting_sessions"]
                         if owner or actor in r["invited"]]
-                rows = json.loads(json.dumps(rows[-30:]))
+                rows = [dict(r, events=r["events"][-50:], event_count=len(r["events"])) for r in rows[-30:]]
+                rows = json.loads(json.dumps(rows))
             return self.send_json(200, {"sessions": list(reversed(rows)), "contract": 1})
         body, err = self.read_json()
         if err:
