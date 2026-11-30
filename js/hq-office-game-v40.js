@@ -58,5 +58,22 @@ function advance(npc,dt,motion){
  return true;
 }
 function intent(assignment,rest){return assignment?'work':rest?'rest':'home';}
-return {accounts,workIndex,activity,mayVisit,nextVisitor,valid,pathTrack,sample,createNpc,setGoal,advance,intent};
+// Display-only spacing. Keep seat and route coordinates unchanged, and never hide staff.
+function spread(items,width,height){
+ var w=Math.max(1,width),h=Math.max(1,height),placed=[],out=Object.create(null);
+ var sorted=items.filter(p=>p&&p.id&&Number.isFinite(p.x)&&Number.isFinite(p.y)).slice().sort((a,b)=>Number(!!b.fixed)-Number(!!a.fixed)||(b.priority||0)-(a.priority||0)||String(a.id).localeCompare(String(b.id)));
+ sorted.forEach(p=>{
+  var x=p.x*w,y=p.y*h,r=Math.max(8,Math.min(22,p.radius||13)),best=null,bestScore=-Infinity;
+  var candidates=[[0,0]];if(!p.fixed)for(var d of [12,24,36])for(var k=0;k<8;k++)candidates.push([Math.cos(k*Math.PI/4)*d,Math.sin(k*Math.PI/4)*d]);
+  for(var pair of candidates){var px=x+pair[0],py=y+pair[1];if(!p.fixed&&(px<r||px>w-r||py<r||py>h-r))continue;
+   var clearance=placed.reduce((min,q)=>Math.min(min,Math.hypot(px-q.x,py-q.y)-r-q.r),Infinity);
+   var score=clearance>=0?1000-Math.hypot(pair[0],pair[1]):clearance;
+   if(score>bestScore){bestScore=score;best={x:px,y:py,dx:pair[0],dy:pair[1],crowded:clearance<0};}
+   if(clearance>=0)break;
+  }
+  if(!best)best={x,y,dx:0,dy:0,crowded:true};placed.push({x:best.x,y:best.y,r});out[p.id]={dx:best.dx,dy:best.dy,crowded:best.crowded};
+ });return out;
+}
+function phaseLabel(phase){return ({home:'기본 위치',moving:'이동 중',work:'업무 위치',rest:'휴식 연출',returning:'복귀 중',blocked:'경로 미확인'})[phase]||'기본 위치';}
+return {accounts,workIndex,activity,mayVisit,nextVisitor,valid,pathTrack,sample,createNpc,setGoal,advance,intent,spread,phaseLabel};
 });
