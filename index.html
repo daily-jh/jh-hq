@@ -281,6 +281,51 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 #viewMap .hq-role[data-traffic="yield"] .hq-role__tag{border-color:#b1a47e}
 #viewMap .hq-role[data-traffic="yield"] .hq-role__tag::after{content:"양보";font-size:9px;color:#725b35}
 #viewMap .hq-role[data-game-phase="blocked"] .hq-role__tag::after{content:"경로 확인";font-size:9px;color:#80582c}
+
+</style><style>
+/* V4.8 — compact office chrome, native image proportions, no changes to character coordinates. */
+#viewMap .stage__head{gap:5px 8px;flex:0 0 auto}
+#viewMap .stats{gap:4px}
+#viewMap .stat{min-width:0;padding:3px 7px;gap:1px}
+#viewMap .stat__k{font-size:10px}
+#viewMap .legend{font-size:10px;gap:5px}
+#viewMap .hq-scene{min-width:0}
+#viewMap .hq-game-summary{min-width:0;overflow-wrap:anywhere}
+#viewMap .hq-game-roster-btn{min-height:32px}
+@media(min-width:1051px){
+ #layout.hq-home-layout.is-office:not(.is-expand){grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr);grid-template-rows:minmax(300px,1fr) minmax(270px,.9fr) auto}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#homeFocus{overflow-y:auto;overscroll-behavior:contain}
+ #viewMap #hqScene{min-height:0}
+ #viewMap .hq-stage{min-height:240px}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{overflow-y:auto}
+}
+@media(max-width:1050px){
+ #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{min-height:0;overflow:visible}
+ #layout.hq-home-layout.is-office:not(.is-expand) #hqScene{min-height:0;flex:0 0 auto}
+ #viewMap .hq-stage[data-floor="building"][data-art-view="plan"]:not([data-plan-large="1"]){flex:0 0 auto;height:auto;min-height:0;max-height:none;aspect-ratio:896/1200}
+ #viewMap .hq-stage[data-floor="building"][data-art-view="section"]{flex:0 0 auto;height:auto;min-height:0;max-height:none;aspect-ratio:1200/896}
+ #viewMap .hq-stage[data-plan-large="1"]{flex:0 0 auto;height:clamp(260px,65dvh,680px);min-height:0;max-height:none;aspect-ratio:auto}
+ #viewMap .hq-stage:not([data-floor="building"]){max-height:none}
+ #viewMap .hq-tabs{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+ #viewMap .hq-tab{flex:0 0 auto;min-height:40px}
+ #viewMap .hq-game-hud{gap:4px}
+ #viewMap .stage__foot{max-height:none}
+ #viewMap .feed__list{height:auto;max-height:72px}
+}
+@media(max-width:760px){
+ .hq-homebar{gap:4px;padding:4px 6px}
+ .hq-homebar>div:first-child{display:none}
+ .hq-home-actions{display:flex!important;flex-wrap:nowrap;overflow-x:auto;width:100%;max-width:100%;gap:4px;padding:2px 0;scrollbar-width:thin}
+ .hq-home-actions>.btn{flex:0 0 auto;white-space:nowrap!important;min-height:40px;padding:5px 9px}
+ #viewMap .stage__head{padding-bottom:2px}
+ #viewMap .stats{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #viewMap .stat__v{font-size:16px}
+ #viewMap .legend{display:none}
+ #viewMap .hq-state-line{min-height:28px}
+ #viewMap .hq-game-summary{font-size:10px}
+ #viewMap .hq-game-roster-btn{min-height:36px}
+ #viewMap .hq-tools button{min-height:34px}
+}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -306,8 +351,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     </div>
 
     <div class="topbar__right">
-      <button type="button" class="btn btn--sm approval-jump" id="approvalJump" aria-label="결재함으로 이동 · 대기 0건" title="결재 대기 0건 · 누르면 결재함으로 이동">
-        <span aria-hidden="true">🗳️</span> 결재 대기 <b id="approvalJumpN">0</b>
+      <button type="button" class="btn btn--sm approval-jump" id="approvalJump" aria-label="결재함으로 이동" title="결재 대기 현황 확인">
+        <span aria-hidden="true">🗳️</span> 결재 대기 <b id="approvalJumpN">–</b>
       </button>
       <button type="button" class="btn btn--sm theme-switch" id="themeSwitch" aria-label="화면 테마 전환">◐</button>
       <div class="clock" aria-label="현재 시각">
@@ -454,7 +499,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
         <div class="stats" id="stats">
           <div class="stat"><span class="stat__k">출근</span><span class="stat__v" id="statOnline">–</span></div>
           <div class="stat"><span class="stat__k">진행 업무</span><span class="stat__v" id="statDoing">–</span></div>
-          <div class="stat"><span class="stat__k">승인 대기</span><span class="stat__v" id="statApproval">0</span></div>
+          <div class="stat"><span class="stat__k">승인 대기</span><span class="stat__v" id="statApproval">–</span></div>
           <div class="stat"><span class="stat__k">메시지</span><span class="stat__v" id="statMsg">–</span></div>
         </div>
         <div class="legend" aria-hidden="true">
