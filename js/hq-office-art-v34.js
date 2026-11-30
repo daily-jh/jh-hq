@@ -27,10 +27,11 @@ function sectionY(p){var points=[];floors.forEach(function(f,i){var baseline=[.3
 function floorOf(p){return floors.reduce(function(a,f){return Math.abs(local(a,p).y-.5)<=Math.abs(local(f,p).y-.5)?a:f;},floors[0]);}
 function screen(view,p){if(view==='plan')return{x:p.x,y:p.y,visible:true};if(view==='section'){var f=floorOf(p),q=local(f,p);return{x:sectionX(f,q.x),y:sectionY(p),visible:true};}if(offsets[view]!==undefined){var q=local(view,p);return{x:clamp(q.x),y:clamp(q.y),visible:q.x>=-1e-8&&q.x<=1+1e-8&&q.y>=-1e-8&&q.y<=1+1e-8};}return{x:p.x,y:p.y,visible:true};}
 function room(f,p){return rooms[f].find(function(r){return p.x>=r.range[0]&&p.x<r.range[1];})||rooms[f][rooms[f].length-1];}
-function route(from,to){if(!offsets[from.floor]||!offsets[to.floor])return null;var out=[],origin=from.local||seatPoint(from.floor,from.seatId),target=seatPoint(to.floor,to.seatId),r1=room(from.floor,origin),r2=room(to.floor,target);
+function route(from,to){if(!offsets[from.floor]||!offsets[to.floor])return null;var out=[],origin=from.local||seatPoint(from.floor,from.seatId),target=to.local||seatPoint(to.floor,to.seatId),r1=room(from.floor,origin),r2=room(to.floor,target);
 function push(f,p,k){var q=world(f,p);q.local={x:p.x,y:p.y};q.kind=k||'walk';var last=out[out.length-1];if(!last||last.x!==q.x||last.y!==q.y)out.push(q);}
 function exit(f,p,r){push(f,{x:r.door,y:p.y});push(f,{x:r.door,y:corridor});}
 function enter(f,p,r){push(f,{x:r.door,y:corridor});push(f,{x:r.door,y:p.y});push(f,p,'arrive');}
+if(from.floor===to.floor&&r1===r2){push(to.floor,target,'arrive');return out;}
 exit(from.floor,origin,r1);if(from.floor!==to.floor){push(from.floor,{x:shaft,y:corridor});push(from.floor,{x:shaft,y:.77});push(to.floor,{x:shaft,y:.77},'lift');push(to.floor,{x:shaft,y:corridor},'exit');}enter(to.floor,target,r2);return out;}
 function labelPoints(view){var result=[];floors.forEach(function(f,i){if(offsets[view]!==undefined&&f!==view)return;var y=view==='section'?[.095,.405,.663][i]:view==='plan'?Math.max(.012,offsets[f]/1200-.023):.035;rooms[f].forEach(function(r){var x=view==='section'?sectionX(f,r.x):view==='plan'?world(f,{x:r.x,y:0}).x:r.x;result.push({floor:f,x:x,y:y,label:r.label});});});return result;}
 function floorLabel(view,f){var i=floors.indexOf(f);if(offsets[view]!==undefined)return{left:.012,top:.012};return{left:.012,top:view==='section'?[.035,.379,.645][i]:Math.max(.012,offsets[f]/1200-.048)};}

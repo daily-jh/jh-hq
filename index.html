@@ -170,6 +170,13 @@
 #viewMap .hq-stage[data-floor="building"] .hq-role[data-assigned="1"] .hq-role__chip:not([hidden]){display:flex!important;font-size:9px;max-width:95px}
 #viewMap .hq-role[data-state="assigned"] .hq-role__dot{background:#d9a642}
 @media(max-width:760px){#viewMap .hq-team-sign{font-size:8px;padding:2px 3px}#viewMap .hq-role__fallback{width:20px;height:20px;font-size:8px}}
+</style><style>
+/* Office simulation: small, non-authoritative visual HUD. */
+#viewMap .hq-game-hud{flex:0 0 auto;font-size:11px;padding:4px 8px;line-height:1.4;background:#e8efe5;color:#36543f;border-bottom:1px solid #b9cbb8;white-space:normal}
+#viewMap .hq-game-auto[aria-pressed="true"]{border-color:#83ab91;color:#326047}
+#viewMap .hq-role[data-game-phase="rest"] .hq-role__img{filter:drop-shadow(0 2px 3px #688c6855)}
+#viewMap .hq-role[data-game-phase="blocked"] .hq-role__img{filter:drop-shadow(0 0 2px #b3966a)}
+@media(max-width:760px){#viewMap .hq-game-hud{font-size:10px;padding:3px 5px}}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -888,6 +895,6 @@
 <script src="js/hq-viewport-v31.js?v=3"></script>
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
-<script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-team-roles.js?v=2-qa"></script><script src="js/hq-engine.js?v=38-team-qa"></script></body>
+<script src="js/hq-office-art-v34.js?v=40"></script>
+<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-team-roles.js?v=40"></script><script src="js/hq-office-game-v40.js?v=1"></script><script src="js/hq-engine.js?v=40-game"></script></body>
 </html>
