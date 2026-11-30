@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="css/hq-workflow-v31.css?v=2">
 <link rel="stylesheet" href="css/hq-readonly.css?v=1">
 <link rel="stylesheet" href="css/hq-workspace-v32.css?v=11">
+<link rel="stylesheet" href="css/hq-role-v417.css?v=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -735,10 +736,11 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       <div id="boardWriteHelp" class="hq-write-help" hidden><span>읽기 전용 연결</span><button type="button" class="btn btn--sm" data-connect-write>연결 설정</button></div><form class="taskadd taskadd--wide" id="taskForm2" autocomplete="off">
         <input id="taskTitle2" type="text" placeholder="새 업무 제목 — 담당자를 골라 보드에 추가합니다" maxlength="120" aria-label="새 업무 제목">
         <select id="taskAssignee2" aria-label="담당자"></select>
+        <select id="taskRole2" aria-label="역할(선택)"><option value="">역할 자동</option></select>
         <button class="btn btn--primary btn--sm" type="submit">업무 추가</button>
       </form>
 
-      <div class="hq-quest-tools"><input type="search" id="hqQuestSearch" placeholder="업무 제목·번호 검색" aria-label="업무 검색"><select id="hqQuestAssignee" aria-label="담당자 필터"><option value="">전체 담당</option></select><button type="button" class="btn btn--sm" id="hqQuestReset">초기화</button></div><div class="board board--wide" id="boardWide"></div>
+      <div class="hq-quest-tools"><input type="search" id="hqQuestSearch" placeholder="업무 제목·번호 검색" aria-label="업무 검색"><select id="hqQuestAssignee" aria-label="담당자 필터"><option value="">전체 담당</option></select><select id="hqQuestRole" aria-label="역할 필터"><option value="">전체 역할</option></select><button type="button" class="btn btn--sm" id="hqQuestReset">초기화</button></div><div class="board board--wide" id="boardWide"></div>
     </section>
 
     <!-- ═══════════ VIEW 4 : 비서현황 ═══════════ -->
@@ -754,6 +756,12 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
           <div class="stat"><span class="stat__k">휴식</span><span class="stat__v" id="crewIdle">–</span></div>
         </div>
       </div>
+      <section class="hq-ranks" id="hqWorkRanks" aria-label="오늘 역할별 작업시간 순위">
+        <header class="hq-ranks__head"><div><h2>오늘 역할별 작업시간 순위</h2><p>WORK TIME LEDGER · 실측</p></div><button type="button" class="btn btn--sm btn--ghost" id="hqWorkRanksReload">기록 새로 읽기</button></header>
+        <p class="hq-ranks__src" id="hqWorkRanksSrc" role="status">작업시간 원장을 읽는 중입니다…</p>
+        <ol class="hq-ranks__list" id="hqWorkRanksList"></ol>
+        <p class="hq-ranks__note">감시 실행이 남긴 worklog(JSONL)만 셉니다. 기록이 없는 역할은 0분이 아니라 ‘미집계’입니다.</p>
+      </section>
       <div class="crew" id="crewGrid"></div>
     </section>
 
@@ -852,6 +860,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
         <form class="taskadd" id="taskForm" autocomplete="off">
           <input id="taskTitle" type="text" placeholder="새 업무 제목" maxlength="120" aria-label="새 업무 제목">
           <select id="taskAssignee" aria-label="담당자"></select>
+          <select id="taskRole" aria-label="역할(선택)"><option value="">역할 자동</option></select>
           <button class="btn btn--primary btn--sm" type="submit">추가</button>
         </form>
         <div class="office-pipe" aria-label="오피스 실행 파이프라인">
@@ -1050,12 +1059,12 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/ledger.js?v=37-library"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=37-summary2"></script>
-<script src="js/hq-auto-route-v32.js?v=1"></script>
+<script src="js/hq-auto-route-v32.js?v=417-roles"></script>
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=43-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/app.js?v=44-workflow2"></script>
+<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/app.js?v=417-roles"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1068,5 +1077,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=416-audit"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=416-audit"></script></body>
 </html>

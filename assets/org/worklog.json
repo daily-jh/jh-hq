@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "kind": "jhq-worklog-aggregate",
+  "timezone": "Asia/Seoul",
+  "note": "감시 실행이 남긴 state/worklog.jsonl 을 tools/worklog-report.py 로 집계한 결과입니다. 기록이 없으면 entries 는 빈 배열이며 화면은 '0분'이 아니라 '미집계'로 표시합니다. 손으로 수치를 채우지 않습니다.",
+  "generatedAt": null,
+  "generatedBy": null,
+  "entries": []
+}

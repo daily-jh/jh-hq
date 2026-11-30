@@ -14,6 +14,7 @@
 - **9개 탭** — 오피스 맵 · 조직도 · 결재함 · 보고함 · 회의실 · 작업실 · 비서현황 · AI 한도 · 메모 (오른쪽 합동 비서실 채팅은 항상 유지)
 - **P7 화면층** — 아침 브리핑 스냅샷 카드(`assets/briefing.json`) · 사옥/층 퀵 핀 + 실제 카운트 빨간 점 ·
   18개 역할 분신 배치와 실시간 상태 칩 · 모바일 홈 화면 추가(PWA) · 발화자별 채팅 색상 (→ `docs/p7-implementation.md`)
+- **V4.17 역할 라우팅** — 편제 단일 출처(`assets/org/roster.json`)를 화면·업무 분류·감시가 함께 읽는다. 업무 제목 `[역할id]` 접두 보존 · 보드 역할 배지·역할 필터 · 역할 상세의 **이 역할로 지시** · 응답 머리말 `[#id · 역할id · 계정]` · **오늘 역할별 작업시간 순위**(실측, 기록 없으면 '미집계') (→ `docs/role-routing-v417/` · `docs/v417-b-step-server-setup.md`)
 - **AWS 비서실 서버(`/api/*`) 직접 연동** — `office_api` 모드 (5초 폴링 · 탭 숨김 시 일시정지, x-api-key)
 - 비교용 **Supabase / Firebase RTDB** 어댑터 유지
 - 외부 AI 연동용 **`openapi.json`** — AWS 서버 실경로 기준(ChatGPT Custom GPT Actions · Claude tool use)
@@ -35,6 +36,9 @@ jh-hq/
 │   ├── hq-scene.css    # 사옥 장면(탭·무대·배우·말풍선·가림·층 요약 카드·상세 패널)
 │   └── hq-p5p6.css     # P5~P6 조직도·결재함·보고함·자료실·모바일 패널·한도 상태
 ├── js/
+│   ├── hq-team-roles.js # 편제(roster.json) → 18직무·6캐릭터 라우팅·제목 역할 접두·응답 머리말 파싱
+│   ├── hq-roster-data-v417.js # roster.json 생성물(tools/build-roster-embed.py) — 손으로 고치지 않는다
+│   ├── hq-worklog-v417.js # 역할별 작업시간 원장(JSONL) 파싱·집계 — 측정값만, 미기록은 '미집계'
 │   ├── db.js           # 저장소 어댑터 (LocalStorage · AWS 비서실 서버 · Supabase · Firebase)
 │   ├── hq-engine.js    # 장면 엔진 (레이아웃·카메라 fit·좌석·가림·상태머신·rAF 이동·diff·낮/야경·대회의실 확대)
 │   ├── plush-office-v3.js # V3.0 플뤄시 자산 어댑터 (포즈 매핑·프레임 시퀀스·L2 가구 스트림·모션 모드)
