@@ -158,6 +158,18 @@
 #viewMap .hq-stage:not([data-floor="building"]) .hq-actor.sprite-error .hq-actor__img{visibility:hidden}
 #viewMap .hq-actor[data-placeholder="1"] .hq-actor__face,#viewMap .hq-actor[data-placeholder="1"] .hq-actor__fallback{border-color:#9ca3af}
 #viewMap .hq-actor[data-placeholder="1"] .hq-actor__tag::after{content:" · 미확인";color:#64748b;font-size:9px}
+</style><style>
+#viewMap .hq-stage[data-floor="building"] .hq-roles{display:block;z-index:5}
+#viewMap .hq-roles{pointer-events:none}#viewMap .hq-role[hidden]{display:none!important}#viewMap .hq-role:not([hidden]){visibility:visible;pointer-events:auto}
+#viewMap .hq-role__img{pointer-events:auto}#viewMap .hq-role__img[hidden]{display:none!important}
+#viewMap .hq-role__fallback{position:absolute;bottom:0;left:0;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#dce9df;color:#284e37;border:1px solid #fff;font-size:9px;font-weight:800;pointer-events:auto}#viewMap .hq-role__fallback[hidden]{display:none!important}
+#viewMap .hq-team-sign{position:absolute;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;font-weight:750;font-size:clamp(9px,1vw,14px);padding:3px 7px;background:#f8faf4f2;border:1px solid #aabeb1;color:#284b38;box-shadow:0 2px 4px #193d2a25;border-radius:4px;pointer-events:none}
+#viewMap .hq-role[data-assigned="1"] .hq-role__img{filter:drop-shadow(0 0 4px #e3b95a)}
+#viewMap .hq-stage[data-floor="building"] .hq-role.is-building .hq-role__tag{display:none!important}
+#viewMap .hq-stage[data-floor="building"] .hq-role.is-building:is(:hover,:focus-visible,.is-selected) .hq-role__tag{display:flex!important;font-size:9px;bottom:calc(var(--sh)*var(--h,.065));color:#264938;background:#fff;border-color:#b1c9b7}
+#viewMap .hq-stage[data-floor="building"] .hq-role[data-assigned="1"] .hq-role__chip:not([hidden]){display:flex!important;font-size:9px;max-width:95px}
+#viewMap .hq-role[data-state="assigned"] .hq-role__dot{background:#d9a642}
+@media(max-width:760px){#viewMap .hq-team-sign{font-size:8px;padding:2px 3px}#viewMap .hq-role__fallback{width:20px;height:20px;font-size:8px}}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -864,7 +876,7 @@
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/app.js?v=37-office-recovery"></script>
+<script src="js/app.js?v=38-team-roles"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -877,5 +889,5 @@
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-engine.js?v=25-roster-recovery"></script></body>
+<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-team-roles.js?v=1"></script><script src="js/hq-engine.js?v=38-team-roles"></script></body>
 </html>

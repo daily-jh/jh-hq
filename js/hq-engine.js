@@ -19,55 +19,10 @@
      ZIP 03 에 함께 제작된 OpenAI·Gemini 계열 후보 6종을 역할마다 1:1 로 배정한다.
      배정이 없는 역할은 화면에 그리지 않는다(명부·조직도에는 그대로 남는다).
      여기에 계정 캐릭터(jihun·gpt·pickle1·pickle2·claude·notion·gemini)를 넣으면 안 된다. */
-  var ROLE_CHARACTER = {
-    'gpt.plan': 'openai-general',
-    'gpt.ux': 'openai-astra',
-    'gpt.coord': 'openai-mini',
-    'gemini.analysis': 'gemini-flash',
-    'gemini.research': 'gemini-pro',
-    'gemini.strategy': 'gemini-lite'
-  };
-  /* AI 모델 캐릭터 — 상위 계정의 "분신"이 아니라 자기 이름·성격·소개·좌석을 가진 독립 캐릭터.
-     roster 의 역할(계약·권한)은 그대로 두고, 화면에서만 모델 단위의 정체성을 준다.
-     여기의 account 는 "어느 계정의 API 권한으로 실행되는가"만 뜻한다(복제·병렬 실행 아님). */
-  var MODEL_CHARACTERS = {
-    'openai-general': {
-      name: 'General', role: '기획총괄', family: 'OpenAI', account: 'gpt', accent: '#e8b45a',
-      mood: '차분한 총괄형',
-      desc: '로드맵과 우선순위를 먼저 세우는 기획 파트너. 결정 전에 쟁점을 한 장으로 정리한다.',
-      standby: '우선순위표 정리 대기', busy: '기획안 다듬는 중', rest: '생각 정리하며 쉬는 중', meeting: '회의 안건 정리'
-    },
-    'openai-astra': {
-      name: 'Astra', role: 'UX·디자인', family: 'OpenAI', account: 'gpt', accent: '#9d8cf0',
-      mood: '감각적인 완벽주의',
-      desc: '화면 흐름과 디자인 기준을 다듬는 디자이너. 픽셀 하나도 그냥 지나치지 않는다.',
-      standby: '디자인 기준 정리 대기', busy: '시안 다듬는 중', rest: '화면 구경하며 쉬는 중', meeting: '디자인 리뷰'
-    },
-    'openai-mini': {
-      name: 'Mini', role: '업무조정', family: 'OpenAI', account: 'gpt', accent: '#7ec8a8',
-      mood: '부지런한 조율러',
-      desc: '무엇이든 빠짐없이 챙기는 조율러. 작업을 나누고 인계 메모를 손에서 놓지 않는다.',
-      standby: '인계 메모 정리 대기', busy: '작업 배분 중', rest: '커피 한 잔', meeting: '인계 사항 공유'
-    },
-    'gemini-flash': {
-      name: 'Flash', role: '데이터분석', family: 'Gemini', account: 'gemini', accent: '#f0a35e',
-      mood: '빠른 숫자형',
-      desc: '귀가 밝고 계산이 빠른 분석가. 비교표가 나오면 결론은 금방 정리된다.',
-      standby: '비교표 계산 대기', busy: '숫자 맞추는 중', rest: '라운지에서 한숨 돌리는 중', meeting: '지표 공유'
-    },
-    'gemini-pro': {
-      name: 'Pro', role: '심층리서치', family: 'Gemini', account: 'gemini', accent: '#8fb6f0',
-      mood: '집요한 탐구형',
-      desc: '한 우물을 깊게 파는 리서처. 출처가 없으면 말하지 않는다.',
-      standby: '출처 확인 대기', busy: '자료 파고드는 중', rest: '서가에서 책 넘기는 중', meeting: '조사 결과 보고'
-    },
-    'gemini-lite': {
-      name: 'Lite', role: '전략지원', family: 'Gemini', account: 'gemini', accent: '#c9a6e8',
-      mood: '가벼운 전략가',
-      desc: '가볍게 여러 안을 던지는 전략가. 좋은 안보다 먼저 리스크를 짚는다.',
-      standby: '선택지 정리 대기', busy: '시나리오 비교 중', rest: '창가에서 숨 고르는 중', meeting: '대안 정리'
-    }
-  };
+  var TEAM_ROLES=HQTeamRoles.roles;
+  var ROLE_CHARACTER=Object.fromEntries(TEAM_ROLES.map(function(r){return [r.id,r.art];}));
+  var MODEL_CHARACTERS={};
+  TEAM_ROLES.forEach(function(r){MODEL_CHARACTERS[r.art]={name:r.name,role:r.team,family:'독립 역할',account:r.parent,desc:r.name+' · 상위 계정 소속의 시각적 업무 역할. 별도 AI 실행 계정이 아닙니다.',standby:'업무 지시 대기'};});
   /* 모델 캐릭터의 자율 산책 — 같은 층에서 자기 자리와 쉼터를 오간다(모션 자동에서만). */
   var ROAM = {
     next: 0,
@@ -102,11 +57,11 @@
     placeDirect: false,
     meetFocusUser: null,     // null = 자동(회의 인원 3명 이상), true/false = 사용자가 고정
     meetFocus: false,
-    selectedModel: null,     // 모델 캐릭터 상세(역할 id) — 선택 시 상세 패널에 소개를 띄운다
+    selectedModel: null,     // 하위 직원 상세(역할 id) — 선택 시 상세 패널에 소개를 띄운다
     stripSig: '',
     memberSig: {},           // memberId → 'status|task' (변화 감지)
     roleSig: {},             // roleId  → 'state|text'
-    chipTick:0,overviewNext:0,overviewTrip:null,showModels:false,artView:'plan',planLarge:false
+    chipTick:0,overviewNext:0,overviewTrip:null,showModels:true,roleMessages:[],roleLive:false,artView:'plan',planLarge:false
   };
   var D = {};
   var A = new Map();          // memberId → actor runtime
@@ -302,7 +257,7 @@
       applyMotionMode(next);
       announce(next === 'off' ? '모션 끔' : next === 'low' ? '저모션' : '모션 자동');
     });
-    D.modelToggle=el('button','hq-motion hq-model-toggle',D.tools);D.modelToggle.type='button';D.modelToggle.textContent='모델 보기';D.modelToggle.setAttribute('aria-pressed','false');D.modelToggle.addEventListener('click',function(){S.showModels=!S.showModels;D.modelToggle.textContent=S.showModels?'모델 숨기기':'모델 보기';D.modelToggle.setAttribute('aria-pressed',String(S.showModels));if(!S.showModels&&S.selectedModel){S.selectedModel=null;renderDetail();}placeRoles(S.floor);scheduleChips();});
+    D.modelToggle=el('button','hq-motion hq-model-toggle',D.tools);D.modelToggle.type='button';D.modelToggle.textContent='하위 직원 숨기기';D.modelToggle.setAttribute('aria-pressed','true');D.modelToggle.addEventListener('click',function(){S.showModels=!S.showModels;D.modelToggle.textContent=S.showModels?'하위 직원 숨기기':'하위 직원 보기';D.modelToggle.setAttribute('aria-pressed',String(S.showModels));if(!S.showModels&&S.selectedModel){S.selectedModel=null;renderDetail();}placeRoles(S.floor);scheduleChips();});
     D.tourBtn=el('button','hq-motion hq-tour-btn',D.tools);D.tourBtn.type='button';D.tourBtn.textContent='층간 이동 시연';D.tourBtn.title='화면 연출만 재생합니다. 실제 AI 호출이나 업무 상태 변경 없음';D.tourBtn.addEventListener('click',function(){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){tourNotice('모션 자동을 선택해 주세요.');return;}if(S.overviewTrip){tourNotice('이미 층간 이동 시연 중입니다.');return;}if(!beginOverviewTrip(nowMs(),true))tourNotice('대기·휴식 중인 비서 또는 빈 방문 좌석이 없습니다. 업무 중인 비서는 이동하지 않습니다.');});
     D.tourStatus=el('span','hq-tour-status',D.tools);D.tourStatus.setAttribute('role','status');D.tourStatus.hidden=true;
     D.clock = el('span', 'hq-tools__clock', D.tools);
@@ -408,7 +363,7 @@
     if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
     if(art){D.objects.textContent='';}else renderObjects(L);
     D.stage.dataset.floor = floorId;var titlePill=document.getElementById('hqOfficeViewPill');if(titlePill)titlePill.textContent=floorId!=='building'?floorId.toUpperCase()+' · 3D':S.artView==='plan'?'전체 평면도':S.artView==='section'?'전체 사옥':S.artView.toUpperCase()+' · 평면도';
-    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=false;D.tourStatus.hidden=false;if(!S.overviewTrip)tourNotice('층간 이동은 화면 연출입니다.');
+    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=false;D.tourBtn.hidden=false;D.tourStatus.hidden=false;if(!S.overviewTrip)tourNotice('층간 이동은 화면 연출입니다.');
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on=floorId==='building'?b.dataset.artView===S.artView:b.dataset.artView===floorId;
       b.classList.toggle('is-on', on);
@@ -430,7 +385,7 @@
 
     D.overlay.textContent = '';
     labelNodes = [];
-    if(floorId==='building')buildOverviewButtons();
+    if(floorId==='building')buildOverviewButtons();buildTeamSigns();
     D.meetBtn.hidden = floorId !== '3f';
     buildPins(art&&HQOfficeArt.floors.includes(S.artView)?S.artView:floorId);
     placeRoles(floorId);
@@ -552,7 +507,7 @@
     ['3f', '2f', '1f'].forEach(function (f) {
       var L = S.layouts[f];
       if (!L) return;
-      (L.roleSeats || []).forEach(function (rs) {
+      TEAM_ROLES.filter(function(t){return t.floor===f;}).map(function(t){return {role:t.id,parent:t.parent,x:t.home.x,y:t.home.y,height:.145,team:t};}).forEach(function (rs) {
         var character = ROLE_CHARACTER[rs.role];
         /* 캐릭터가 배정되지 않은 역할은 그리지 않는다 — 상위 계정 캐릭터를 복제해
            같은 그림을 여러 마리 띄우던 동작(새끼치기)은 여기서 끝난다. */
@@ -579,6 +534,9 @@
         var ti = el('i', '', tag);
         var img = el('img', 'hq-role__img', node);
         img.alt = ''; img.draggable = false; img.decoding = 'async';
+        var fallback=el('span','hq-role__fallback',node);fallback.textContent=rs.team.name.slice(0,2);fallback.hidden=true;
+        img.addEventListener('error',function(){node.classList.add('sprite-error');img.hidden=true;fallback.hidden=false;});
+        img.addEventListener('load',function(){node.classList.remove('sprite-error');fallback.hidden=true;img.hidden=false;});
         (function (parent, roleId) {
           node.addEventListener('click', function (ev) {
             ev.stopPropagation();
@@ -599,7 +557,7 @@
           id: rs.role, seat: rs, floor: f, parent: parentId, character: character, model: model,
           node: node, chip: chip, dot: dot, chipText: chipText,
           tag: tb, tagBox: tag, sub: ti, img: img, pose: '', text: '', state: '', hover: false,
-          home: { x: rs.x, y: rs.y }, pos: null, path: null, walkUntil: 0, roam: null
+          home: { x: rs.x, y: rs.y }, pos: null, path: null, walkUntil: 0, roam: null, team:rs.team, progress:0,targetProgress:0, assignment:null, fallback:fallback
         });
       });
     });
@@ -641,14 +599,10 @@
     return out;
   }
 
-  function roleActivity(r, parent, matches) {
-    var H=window.HQModelEvidence, now=Date.now(), verified=H&&H.current(r.character,S.modelRuns,now);
-    if(verified)return {text:'실행 확인 · #'+shortTask(verified.taskId,14),state:'working',verified:true};
-    if(!parent||parent.status==='offline'||parent.status==='waiting')return {text:'연결 대기 · 실행 미확인',state:'waiting'};
-    var hit=matches&&matches[r.id];
-    if(hit)return {text:'업무 후보 · '+shortTask(hit,16),state:'waiting'};
-    var c=S.modelCatalog[r.character];
-    return {text:c&&c.status==='verified'?'모델 검증됨 · 실행 대기':'모델 실행 미확인',state:'waiting'};
+  function roleActivity(r,parent,matches) {
+    var hit=S.teamAssignments&&S.teamAssignments[r.id];
+    if(hit)return {text:hit.source+' · '+shortTask(hit.text,18),state:hit.state,verified:false};
+    return {text:parent&&!parent.scenePlaceholder?'업무 지시 대기':'서버 상태 미확인',state:'waiting',verified:false};
   }
 
   function roleTitle(r) {
@@ -660,11 +614,12 @@
 
   function rolePose(agent, state) {
     /* 모델 캐릭터는 바닥에 서 있는 캐릭터다 — 앉은 자세(소파·의자)를 쓰지 않는다. */
-    if (state === 'rest' || state === 'meeting') return 'idle/stand-tablet-01';
+    if (state === 'working' || state === 'assigned' || state === 'rest' || state === 'meeting') return 'idle/stand-tablet-01';
     return 'idle/stand-front-01';
   }
 
   function refreshRoles() {
+    S.teamAssignments=HQTeamRoles.assignments(S.roleLive?S.tasks:[],S.roleLive?S.roleMessages:[],Date.now());
     var byId = {};
     (S.members || []).forEach(function (m) { byId[m.id] = m; });
     var matchCache = {};
@@ -673,7 +628,7 @@
       var m = r.model || {};
       var parent = byId[r.parent] || null;
       if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
-      var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);
+      var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);r.assignment=S.teamAssignments[r.id]||null;r.targetProgress=r.assignment?1:0;r.node.dataset.assigned=r.assignment?'1':'0';
       var title = m.name || (meta && meta.role && meta.role.title) || r.id;
       if((act.verified||!visitEligible(parent))&&(r.path||r.roam)){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';var home=r.home||r.seat;if(home){r.pos={x:home.x,y:home.y};r.node.style.left=pct(home.x);r.node.style.top=pct(home.y);}}
       var walking = !!(r.path && r.path.length);
@@ -682,10 +637,10 @@
         var sp = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, pose, 0) : null;
         if (sp) {
           if (r.pose !== pose) { r.pose=pose;stableSprite(r.img,sp.url); }
-          r.img.hidden = false;
+          r.img.hidden = false;if(!r.img.getAttribute('src')){r.fallback.hidden=false;}else if(!r.node.classList.contains('sprite-error'))r.fallback.hidden=true;
           r.node.style.setProperty('--tpad', String(window.HQPlushOffice.contentTop(r.character, sp.key) || 0));
         } else {
-          r.img.hidden = true;
+          r.img.hidden = true;r.fallback.hidden=false;
         }
       }
       r.node.dataset.state = act.state;
@@ -701,7 +656,7 @@
       }
       /* 이름표 — 자기 이름과 자기 직무. 상위 계정은 마우스를 올렸을 때만 보여 준다. */
       r.tag.textContent = title;
-      r.sub.textContent = (m.role || '') + (m.family ? ' · ' + m.family + ' 모델' : '');
+      r.sub.textContent = m.role||'';
       r.chip.dataset.state = act.state;
       r.chip.dataset.evidence=act.verified?'verified':'unconfirmed';
       var modelDesc = m.desc || '';
@@ -709,42 +664,47 @@
         (modelDesc ? ' — ' + modelDesc : '') + ' · ' + act.text);
       r.node.title = title + ' · ' + (m.role || '') + '\n' + modelDesc +
         (modelDesc ? '\n' : '') + '지금: ' + act.text +
-        '\n배정 계정: ' + ((meta && meta.account && meta.account.name) || r.parent) + ' (' + (m.family || '') + ' 모델)';
+        '\n배정 계정: ' + ((meta && meta.account && meta.account.name) || r.parent) + ' (' + (m.family || '') + ')';
       S.roleSig[r.id] = act.state + '|' + act.text;
     });
     if (S.selectedModel) renderModelDetail();
   }
 
   /** 현재 층의 역할 분신만 보인다. 사옥(전체 보기)에서는 각 층 밴드 안에 작게 배치한다. */
-  function placeRoles(floorId) {
-    var BAND = {
-      '3f': { top: 0.115, h: 0.26 }, '2f': { top: 0.405, h: 0.26 }, '1f': { top: 0.695, h: 0.255 }
-    };
-    var BX = { left: 0.045, w: 0.93 };
-    R.forEach(function (r) {
-      var onFloor = r.floor === floorId;
-      var onBuilding = floorId === 'building';
-      if(!S.showModels||onBuilding){r.node.hidden=true;return;}r.node.classList.remove('is-overlap');
-      if (onFloor) {
-        r.node.hidden = false;
-        r.node.classList.remove('is-building');
-        var p = r.pos || { x: r.seat.x, y: r.seat.y };
-        r.node.style.left = pct(p.x);
-        r.node.style.top = pct(p.y);
-        r.node.style.setProperty('--h', String(r.seat.height || 0.11));
-      } else if (onBuilding) {
-        var b = BAND[r.floor];
-        if (!b) { r.node.hidden = true; return; }
-        r.node.hidden = false;
-        r.node.classList.add('is-building');
-        r.node.style.left = pct(BX.left + r.seat.x * BX.w);
-        r.node.style.top = pct(b.top + r.seat.y * b.h);
-        r.node.style.setProperty('--h', String((r.seat.height || 0.11) * 0.42));
-      } else {
-        r.node.hidden = true;
-      }
+  function projectTeamRole(r){
+    var building=S.floor==='building',t=r.team;
+    var h=building?t.planHome:t.home,w=building?t.planWork:t.work,k=r.progress||0;
+    var pos={x:h.x+(w.x-h.x)*k,y:h.y+(w.y-h.y)*k};
+    if(building)pos=HQOfficeArt.screen(S.artView,HQOfficeArt.world(r.floor,pos));
+    r.node.hidden=!S.showModels||(!building&&r.floor!==S.floor)||(building&&pos.visible===false);
+    r.node.classList.toggle('is-building',building);
+    r.node.style.left=pct(pos.x);r.node.style.top=pct(pos.y);
+    r.node.style.setProperty('--h',building?(S.artView==='section'?'.075':'.065'):'.145');
+    r.node.classList.remove('is-overlap');
+  }
+  function placeRoles(floorId){R.forEach(projectTeamRole);scheduleChips();}
+  function stepTeamRoles(dt){
+    R.forEach(function(r){
+      var target=r.targetProgress||0,progress=r.progress||0;if(Math.abs(target-progress)<.001)return;
+      var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()!=='full';
+      var next=off?target:progress+Math.sign(target-progress)*Math.min(Math.abs(target-progress),dt*.8);
+      r.progress=next;projectTeamRole(r);
+      var moving=Math.abs(target-next)>.001;r.node.classList.toggle('is-walking',moving);
+      var pose=moving?'walk/walk-front-01':rolePose(r.character,r.state);
+      var H=window.HQPlushOffice,sp=PLUSH.on&&H?H.sprite(r.character,pose,0):null;
+      if(sp&&r.pose!==pose){r.pose=pose;stableSprite(r.img,sp.url);}
     });
-    scheduleChips();
+  }
+  function buildTeamSigns(){
+    var building=S.floor==='building';
+    Object.keys(HQTeamRoles.signs).forEach(function(f){
+      if(!building&&f!==S.floor)return;
+      HQTeamRoles.signs[f].forEach(function(t){
+        var p=building?HQOfficeArt.screen(S.artView,HQOfficeArt.world(f,{x:t.x,y:t.y})):t;
+        if(p.visible===false)return;
+        var node=el('span','hq-team-sign',D.overlay);node.textContent=t.text;node.style.left=pct(p.x);node.style.top=pct(p.y);
+      });
+    });
   }
 
   /* ─────────────────── 모델 캐릭터 소개 카드 ─────────────────── */
@@ -757,7 +717,7 @@
     R.forEach(function (x) { x.node.classList.toggle('is-selected', x.id === roleId); });
     renderModelDetail();
     announce((r.model && r.model.name ? r.model.name : roleId) + ' · ' +
-      (r.model ? r.model.role : '') + ' 모델 캐릭터 상세');
+      (r.model ? r.model.role : '') + ' 하위 직원 상세');
     if (opts.onSelect) opts.onSelect(null);
   }
 
@@ -774,8 +734,8 @@
     D.detail.innerHTML =
       '<div class="hq-detail__who">' +
         (portrait ? '<span class="hq-detail__portrait"><img src="' + esc(portrait.url) + '" alt="" aria-hidden="true"></span>' : '') +
-        '<b>' + esc(m.name || r.id) + '</b><i>' + esc(m.role || '') + ' · ' + esc(m.family || '') + ' 모델</i>' +
-        '<em>모델 표현 캐릭터 · '+esc(r.node.dataset.evidence==='verified'?'실행 확인':'실행 미확인')+'</em></div>' +
+        '<b>' + esc(m.name || r.id) + '</b><i>' + esc(m.role || '') + ' · 하위 역할</i>' +
+        '<em>독립 업무 역할 · '+esc(r.assignment?r.assignment.source:'실행 미확인')+'</em></div>' +
       '<p class="hq-detail__task">' + esc(m.desc || '') + '</p>' +
       '<div class="hq-detail__meta"><span>🗣 ' + esc(m.mood || '') + '</span>' +
         '<span>🏢 ' + esc(where) + esc(spot) + '</span>' +
@@ -1016,8 +976,7 @@
       if (rc.width) { actorTagRects.push(rc); actorTagRect[pp.a.id] = rc; }
     });
 
-    var occupiedSprites=Array.from(A.values()).filter(function(a){return !a.node.classList.contains('is-away')&&a.img&&!a.img.hidden;}).map(function(a){return a.img.getBoundingClientRect();});
-    R.forEach(function(r){if(r.node.hidden)return;var rect=r.img.getBoundingClientRect();var overlap=occupiedSprites.some(function(q){return hits(rect,q);});r.node.classList.toggle('is-overlap',overlap);if(!overlap)occupiedSprites.push(rect);});
+    R.forEach(function(r){r.node.classList.remove('is-overlap');});
     var roleTagRects = [];
     var roleTagRect = {};
     if (!mobile && !building) {
@@ -1064,8 +1023,8 @@
       }
     });
     R.forEach(function (r) {
-      var matched = r.state === 'working' && String(r.text || '').charAt(0) === '「';
-      var show = !mobile && !building && !r.node.hidden && !r.node.classList.contains('is-overlap') && r.floor === S.floor &&
+      var matched = r.state === 'working'||r.state==='assigned';
+      var show = !r.node.hidden && (building||r.floor === S.floor) &&
         (r.hover || (S.selected && S.selected === r.parent) || matched);
       r.chip.hidden = !show;
       if (show) {
@@ -1904,13 +1863,13 @@
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
       }
     });
-    R.forEach(function (r) { if (r.path && r.path.length) stepRole(r, dt); });
+    stepTeamRoles(dt);
     var now=nowMs();if(S.floor==='building')stepOverview(dt,now);tickSharedVisit(now);maybeOverviewTrip(now);
     // One shared visit scheduler instead of independent same-floor roaming.
     tickRoam(now);
-    maybeModelRoam(now);
+    // Independent assistants respond to accepted instructions and assigned work only.
     if(S.floor==='building'&&now-S.chipTick>=1000){S.chipTick=now;scheduleChips();}
-    if(now-S.modelEvidenceTick>=5000){S.modelEvidenceTick=now;if(S.modelRuns.length)refreshRoles();}
+    if(now-S.modelEvidenceTick>=5000){S.modelEvidenceTick=now;refreshRoles();}
   }
 
   /* ─────────────────────── 상태 → DOM (diff) ─────────────────────── */
@@ -2114,7 +2073,7 @@
     if(!HQOfficeArt.floors.includes(S.artView)){var p=HQOfficeArt.screen(S.artView,HQOfficeArt.world('3f',{x:HQOfficeArt.shaft,y:.77})),q=HQOfficeArt.screen(S.artView,HQOfficeArt.world('1f',{x:HQOfficeArt.shaft,y:.77}));line(p,q,'lift');}
     D.overview.appendChild(svg);
   }
-  function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 기존 3D 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
+  function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).filter(function(p){return /LIFT|계단/.test(p.label);}).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 기존 3D 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
   function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),art=window.HQOfficeArt&&S.artView,local=art?HQOfficeArt.seatPoint(d.floor,d.seatId):H.targetPoint(l,seat),p=art?HQOfficeArt.world(d.floor,local):H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
   function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip.deadline=nowMs();}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
   function visitEligible(m){if(!m||m.scenePlaceholder||m.id==='jihun'||!['online','idle','away'].includes(m.status))return false;var e=evidenceOf(m);return !(e&&e.verified);}
@@ -2298,9 +2257,10 @@
     Object.keys(known).forEach(function(id){if(!ids.has(id))list.push({id:id,name:known[id],status:'offline',task:'서버 상태 미확인',scenePlaceholder:true});});
     return list;
   }
-  function sync(members, tasks) {
+  function sync(members, tasks, messages, live) {
     S.members=sceneMembers(members);
     if (tasks) S.tasks = tasks;
+    S.roleLive=live===true;S.roleMessages=Array.isArray(messages)?messages:[];
     if (!S.ready) return;
     syncActors();
   }
@@ -2490,7 +2450,7 @@
     _roleCharacters: function () { return ROLE_CHARACTER; },
     /** 모델 캐릭터 정체성 표(이름·직무·소개·성격·배정 계정) */
     models: function () { return MODEL_CHARACTERS; },
-    /** 선택된 모델 캐릭터 상세 열기 */
+    /** 선택된 하위 직원 상세 열기 */
     showModel: showModel,
     /** QA용 — 지금 화면의 모델 캐릭터 위치·상태(산책 포함) */
     _modelRuntime: function () {
