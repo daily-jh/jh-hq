@@ -272,7 +272,7 @@
   }
 
   function approvalItems() {
-    var server = (S.serverReports || []).filter(function (r) { return r.kind === 'approval'; });
+    var server=(S.scope===ledgerScope()?S.serverReports||[]:[]).filter(function(r){return r.kind==='approval';});
     var ws = ((S.ws && S.ws.items) || []).filter(function (it) { return it.stage === '03_approval_queue' || it.stage === '04_archive'; }).map(function (it) {
       return {
         id: 'ws-appr:' + it.task_id + ':' + it.version, kind: 'approval', taskId: it.task_id, title: it.title,
@@ -289,8 +289,9 @@
     });
   }
 
+  function workspaceItems(items){var scope=D.opts&&D.opts.getWorkspaceScope?D.opts.getWorkspaceScope():'all';var s=D.opts&&D.opts.getState?D.opts.getState():null;if(scope==='all'||!window.HQWorkspace||!s)return items;var classify=HQWorkspace.classifier(s.tasks,s.messages);return items.filter(function(r){return classify(r)===scope;});}
   function allReports() {
-    var out = (S.serverReports || []).slice().concat(workspaceReports());
+    var out = (S.scope===ledgerScope()?S.serverReports||[]:[]).slice().concat(workspaceReports());
     var d = dailyReport(); if (d) out.push(d);
     var i = issueReport(); if (i) out.push(i);
     return out;
@@ -298,7 +299,7 @@
 
   /* ── 렌더: 통계·탭 배지 ───────────────────────────────── */
   function pendingCounts() {
-    var items = approvalItems();
+    var items=workspaceItems(approvalItems());
     return {
       qa: items.filter(function (x) { return x.status === 'qa_pending' || x.status === 'submitted'; }).length,
       approval: items.filter(function (x) { return x.status === 'approval_pending'; }).length,
@@ -308,7 +309,7 @@
   }
   function unreadCount() {
     var n = 0;
-    allReports().forEach(function (r) { if (!S.local.read[r.id]) n++; });
+    workspaceItems(allReports()).forEach(function(r){if(!S.local.read[r.id])n++;});
     return n;
   }
   function paintBadges() {
@@ -321,7 +322,7 @@
     setTxt('apprQa', c.qa);
     setTxt('apprDone', c.done);
     setTxt('reportUnread', un);
-    setTxt('reportTotal', allReports().length);
+    setTxt('reportTotal',workspaceItems(allReports()).length);
     var jn = document.getElementById('approvalJumpN'); if (jn) jn.textContent = String(c.total);
     var jb = document.getElementById('approvalJump');
     if (jb) {
@@ -339,8 +340,8 @@
   /* ── 렌더: 결재함 ─────────────────────────────────────── */
   function renderApprovals() {
     if (!D.apprList) return;
-    var items = approvalItems();
-    var c = pendingCounts();
+    var items=workspaceItems(approvalItems());
+    var c=pendingCounts();
     if (D.apprSource) {
       D.apprSource.innerHTML = sourceNote('reports', S.api) +
         '<span class="ldg-src__sep">·</span> 파일 카탈로그 ' + ((S.ws && S.ws.items) || []).length + '건' +
@@ -442,7 +443,7 @@
   /* ── 렌더: 보고함 ─────────────────────────────────────── */
   function renderReports() {
     if (!D.repList) return;
-    S.reports = allReports();
+    S.reports=workspaceItems(allReports());
     var cats = {};
     S.reports.forEach(function (r) { cats[r.category] = (cats[r.category] || 0) + 1; });
     if (D.repFilters) {
@@ -976,7 +977,7 @@
   function showTaskReports(id){
     S.linkTask=String(id);S.cat='전체';S.q='';S.selReport=null;
     if(D.repSearch)D.repSearch.value='';
-    if(D.opts.onNavigate)D.opts.onNavigate('reports');
+    if(D.opts.onNavigate)D.opts.onNavigate('reports','all');
     renderReports();
   }
   function draftForTask(task){
@@ -999,7 +1000,7 @@
     resetScope();
     var id=String(rawId||'');if(!id)return;
     var known=(S.serverReports||[]).find(function(r){return r.rawId===id;});
-    function show(r){S.linkTask=null;S.cat='전체';S.q='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports');openReport(r.id);}
+    function show(r){S.linkTask=null;S.cat='전체';S.q='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports','all');openReport(r.id);}
     if(known){show(known);return;}
     var scope=ledgerScope(),generation=S.generation;if(!scope){toast('서버 연결이 필요합니다.');return;}
     HQDB.officeRequest('GET','/api/reports/'+encodeURIComponent(id)).then(function(res){
