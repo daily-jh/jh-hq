@@ -410,8 +410,7 @@
     var L = S.layouts[floorId];
     if (!L) return;
     D.frame.style.setProperty('--ar', (L.imageSize.w / L.imageSize.h).toFixed(5));
-    D.bgDay.src = L.backgrounds.day;
-    D.bgNight.src = L.backgrounds.night;
+    if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
     renderObjects(L);
     D.stage.dataset.floor = floorId;
     D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building';
@@ -438,7 +437,7 @@
     labelNodes = [];
     if(floorId==='building')buildOverviewButtons();
     D.meetBtn.hidden = floorId !== '3f';
-    buildPins(floorId);if(floorId==='building'){P.clear();D.pins.textContent='';}
+    buildPins(floorId);
     placeRoles(floorId);
     fit();
     updateMeetingFocus();
@@ -1910,6 +1909,7 @@
     maybeAutoRoam(now);
     tickRoam(now);
     maybeModelRoam(now);
+    if(S.floor==='building'&&now-S.chipTick>=1000){S.chipTick=now;scheduleChips();}
     if(now-S.modelEvidenceTick>=5000){S.modelEvidenceTick=now;if(S.modelRuns.length)refreshRoles();}
   }
 
