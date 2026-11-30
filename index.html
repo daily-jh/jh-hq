@@ -114,6 +114,17 @@
  #viewMap .hq-scene>.hq-detail[hidden]{display:none!important}
 }
 </style>
+<style>
+.hq-focus{gap:8px;padding:12px;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--bg-2)}
+.hq-focus__head{display:flex;justify-content:space-between;align-items:center;gap:8px}.hq-focus__head h2{font-size:17px}.hq-focus__head p{font-size:11px;color:var(--muted)}
+.hq-focus__counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.hq-focus__counts>div{padding:8px;border:1px solid var(--line);border-radius:8px;display:grid;gap:4px}.hq-focus__counts span{font-size:11px;color:var(--muted)}.hq-focus__counts b{font-size:22px}
+.hq-focus__list{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:5px}.hq-focus__list p{color:var(--muted);font-size:12px;padding:8px}.hq-focus-task{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px;cursor:pointer;min-width:0}.hq-focus-task b{font-size:12px;overflow-wrap:anywhere}.hq-focus-task small{font-size:10px;color:var(--muted);flex-shrink:0}.hq-focus__quick{display:flex;gap:5px;flex-wrap:wrap}.hq-focus__quick .btn{font-size:11px;min-height:32px;text-decoration:none}
+#layout.hq-home-layout>#homeFocus{grid-column:1;grid-row:1}
+#layout.hq-home-layout.is-expand>#homeFocus{display:none}
+.hq-results-dialog{width:min(760px,96vw);max-height:90dvh}.hq-results-tools{display:flex;gap:6px;margin:10px 0}.hq-results-tools input{flex:1;min-width:0;padding:8px}.hq-results-row{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.hq-results-row>div{min-width:0;overflow-wrap:anywhere}.hq-results-row b{display:block;font-size:13px}.hq-results-row small{color:var(--muted);font-size:11px}.hq-results-upload{margin-top:16px}.hq-results-upload form{display:grid;gap:9px;padding:10px 0}.hq-results-upload label{display:grid;gap:4px}.hq-results-upload label:has(input[type=checkbox]){display:flex;align-items:center}.hq-results-upload input:not([type=checkbox]){padding:8px;min-width:0}.hq-results-upload summary{cursor:pointer}.hq-results-dialog #homeArtifactsStatus{font-size:12px;color:var(--muted)}
+@media(min-width:1051px){#layout.hq-home-layout:not(.is-expand){grid-template-columns:minmax(310px,1fr) minmax(0,1.4fr);grid-template-rows:minmax(230px,.9fr) minmax(260px,1.1fr);overflow:auto}#layout.hq-home-layout:not(.is-expand)>#viewMap{grid-column:2;grid-row:1/3}#layout.hq-home-layout:not(.is-expand)>#homePersonalChat{grid-column:1;grid-row:2}#layout.hq-home-layout:not(.is-expand)>#viewDaily{grid-column:1/3;grid-row:3;min-height:340px}#layout.hq-home-layout:not(.is-expand){grid-auto-rows:auto}}
+@media(max-width:1050px){#layout.hq-home-layout:not(.is-expand){grid-template-rows:auto auto auto auto}#layout.hq-home-layout:not(.is-expand)>#homeFocus{grid-row:1;min-height:240px}#layout.hq-home-layout:not(.is-expand)>#homePersonalChat{grid-row:2}#layout.hq-home-layout:not(.is-expand)>#viewDaily{grid-row:3}#layout.hq-home-layout:not(.is-expand)>#viewMap{grid-row:4}}
+</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -254,6 +265,12 @@
       </div>
     </aside>
 
+    <section id="homeFocus" class="stage hq-focus" aria-label="내 업무 대시보드">
+      <header class="hq-focus__head"><div><h2>내 업무</h2><p id="homeFocusSource">데이터 확인 중</p></div><button type="button" class="btn btn--sm" data-home-ws="work">업무 보드</button></header>
+      <div class="hq-focus__counts"><div><span>할 일</span><b id="homeFocusTodo">–</b></div><div><span>진행 중</span><b id="homeFocusDoing">–</b></div><div><span>완료</span><b id="homeFocusDone">–</b></div></div>
+      <div class="hq-focus__list" id="homeFocusList"><p>업무 확인 중</p></div>
+      <div class="hq-focus__quick"><button class="btn btn--primary" type="button" id="homeArtifactsOpen">자료실 · 결과물</button><a class="btn" data-notion-open href="https://app.notion.com/p/41d2747d09b881789415eadbeb236814" target="_blank" rel="noopener noreferrer">TASK · 일정 ↗</a><a class="btn" href="https://daily-jh.github.io/travel-planner/" target="_blank" rel="noopener noreferrer">여행 ↗</a><a class="btn" href="https://daily-jh.github.io/osansegyo-welfare-resources/" target="_blank" rel="noopener noreferrer">복지자원 ↗</a><a class="btn" href="https://price-radar-daily-jh.fernybrine1.chatgpt.site" target="_blank" rel="noopener noreferrer">가격 관측 ↗</a></div>
+    </section>
     <!-- ═══════════ VIEW 1 : 오피스 맵 ═══════════ -->
     <section class="stage view" id="viewMap" data-view="map" aria-label="본사 오피스 맵">
       <!-- 아침 브리핑 스냅샷 (assets/briefing.json) -->
@@ -621,6 +638,7 @@
   </main>
 </div>
 
+<dialog id="homeArtifactsDialog" class="dlg hq-results-dialog" aria-labelledby="homeArtifactsTitle"><div class="dlg__inner"><header class="dlg__head"><h2 id="homeArtifactsTitle">자료실 · 결과물</h2><button type="button" class="iconbtn" id="homeArtifactsClose" aria-label="닫기">✕</button></header><div class="dlg__body"><p id="homeArtifactsStatus" role="status">서버 목록 확인 중</p><div class="hq-results-tools"><input id="homeArtifactsSearch" type="search" placeholder="파일명 · 업무 번호 검색" aria-label="결과물 검색"><button type="button" class="btn btn--sm" id="homeArtifactsRefresh">새로고침</button></div><div id="homeArtifactsList"></div><details class="hq-results-upload"><summary>파일 등록</summary><form id="homeArtifactsUpload"><label>업무 번호 (선택)<input id="homeArtifactsTask" maxlength="40" autocomplete="off"></label><label>결과물 파일<input id="homeArtifactsFile" type="file" required></label><small>서버에 비공개로 저장합니다. 사례관리 원본·개인정보·기관 비공개 자료는 반입하지 마세요.</small><label><input id="homeArtifactsConfirm" type="checkbox" required> 등록할 파일의 공유 범위를 확인했습니다.</label><button type="submit" class="btn btn--primary" id="homeArtifactsSubmit" disabled>비공개 등록</button></form></details></div></div></dialog>
 <dialog class="dlg hq-brief-detail" id="workspaceTaskDetail" aria-labelledby="workspaceTaskTitle"><div class="dlg__inner"><header class="dlg__head"><h2 id="workspaceTaskTitle">업무 상세</h2><button type="button" class="iconbtn" id="workspaceTaskClose" aria-label="닫기">✕</button></header><div class="dlg__body" id="workspaceTaskBody"></div><footer class="hq-brief-actions"><button type="button" class="btn" id="workspaceTaskBoard">업무 보드에서 보기</button></footer></div></dialog>
 <dialog class="dlg hq-brief-detail" id="briefDetailDialog" aria-labelledby="briefDetailTitle">
   <div class="dlg__inner"><header class="dlg__head"><div><h2 id="briefDetailTitle">업무 상세</h2><p id="briefDetailStamp"></p></div><button type="button" class="iconbtn" id="briefDetailClose" aria-label="닫기">✕</button></header>
@@ -801,7 +819,7 @@
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
 <script src="js/quota.js?v=6-connection"></script>
-<script src="js/db.js?v=36-identity"></script>
+<script src="js/db.js?v=37-results"></script>
 <script src="js/readonly-guard.js?v=7-picker"></script>
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=8-guide"></script>
@@ -812,7 +830,7 @@
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
 <script src="js/hq-workspace-v32.js?v=12-custom-fallback"></script>
-<script src="js/app.js?v=36-board-detail"></script>
+<script src="js/app.js?v=37-work-focus"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -825,5 +843,5 @@
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-engine.js?v=24-shared-visits"></script></body>
+<script src="js/hq-results.js?v=1"></script><script src="js/hq-engine.js?v=24-shared-visits"></script></body>
 </html>
