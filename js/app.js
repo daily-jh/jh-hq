@@ -764,7 +764,7 @@
     function day(a){var v=String(a.due_at||'');if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;var d=new Date(v);return Number.isFinite(d.getTime())?kst(d):'';}
     today.textContent=due.filter(function(a){return day(a)===date;}).length;
     var counts=summary.counts||{};soon.textContent=Number.isFinite(counts.due_soon)?counts.due_soon:'–';decision.textContent=Number.isFinite(counts.decisions_open)?counts.decisions_open:open.filter(function(a){return a.kind==='decision';}).length;
-    source.textContent='일상업무 서버 · '+(summary.updated_at?String(summary.updated_at).slice(0,10):'수신 완료')+' · 관리 마감 기준';
+    source.textContent='일상업무 서버 · '+(summary.updated_at?String(summary.updated_at).slice(0,10):'수신 완료')+' · 서버 등록 마감 (플랫폼 마감 별도 확인)';
     var sorted=open.slice().sort(function(a,b){var x=day(a)||'9999',y=day(b)||'9999';return x.localeCompare(y)||String(a.title).localeCompare(String(b.title));});
     host.innerHTML=sorted.length?sorted.slice(0,5).map(function(a){var d=day(a),delta=d?Math.round((Date.parse(d)-Date.parse(date))/86400000):null,label=delta===null?(a.kind==='decision'?'결정':'기한 미정'):delta<0?'기한 경과 '+Math.abs(delta)+'일':delta===0?'오늘':'D-'+delta;return '<button type="button" class="hq-focus-task" data-home-action="'+esc(a.action_id)+'"><b>'+esc(a.title)+'</b><small>'+esc(label)+'</small></button>';}).join(''):'<p>열린 일정·마감이 없습니다.</p>';
   }
@@ -887,7 +887,7 @@
   }
   function workspaceFilter(scope){var classify=HQWorkspace.classifier(state.tasks,state.messages);return function(r){return scope==='all'||classify(r)===scope;};}
   function renderHomeChat(){
-    var log=$('#homeChatLog');if(!log||!state)return;var messages=state.messages.filter(workspaceFilter('personal')).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    var log=$('#homeChatLog');if(!log||!state)return;var showAcks=$('#homeShowAcks')&&$('#homeShowAcks').checked;var messages=state.messages.filter(workspaceFilter('personal')).filter(function(m){return showAcks||m.authorId===OWNER_ID||!/^\[ACK\b/i.test(String(m.text||'').trim());}).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
     var html=messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">개인 업무 대화가 여기에 표시됩니다. 필요한 일을 편하게 말씀해 주세요.</p>';
     if(log._html!==html){log._html=html;log.innerHTML=html;if(near||!log._ready)log.scrollTop=log.scrollHeight;log._ready=true;}
   }
@@ -1127,6 +1127,7 @@
     $('#hqWorkspaceAll').addEventListener('click',function(){var v=HQWorkspace.active();HQWorkspace.open(v==='system'||v==='personal'?'work':v,'all');});
     $('#hqWorkspaceSettings').addEventListener('click',openDbDialog);
     $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)showWorkspaceTask(b.dataset.wsTask);});
+    $('#homeShowAcks').addEventListener('change',renderHomeChat);
     $('#homeDailyActions').addEventListener('click',function(e){var b=e.target.closest('[data-home-action]');if(!b)return;setView('daily','personal');var id=b.dataset.homeAction;requestAnimationFrame(function(){var target=Array.from(document.querySelectorAll('[data-hqd-detail]')).find(function(x){return x.getAttribute('data-hqd-detail')===id;});if(target)target.click();});});
     $('#homeFocusList').addEventListener('click',function(e){var b=e.target.closest('[data-focus-task]');if(b)showWorkspaceTask(b.dataset.focusTask);});
     $('#workspaceTaskClose').addEventListener('click',function(){$('#workspaceTaskDetail').close();});
@@ -1836,7 +1837,7 @@
         renderAll();
         syncOfficeSender();
         if(window.HQReceipts)HQReceipts.close();
-        if(dailyTab&&dailySig!==currentAuditScope()){dailyTab.destroy();dailyTab=null;dailySig='';}
+        if(dailyTab&&dailySig!==currentAuditScope()){dailyTab.destroy();dailyTab=null;dailySig='';renderHomeDaily(null,{loading:true});}
         mountDailyRoom();
         if(window.HQLedger&&HQLedger.reload)HQLedger.reload();
         pollServerAudit();
