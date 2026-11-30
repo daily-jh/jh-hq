@@ -13,7 +13,7 @@ var signs={'3f':[{text:'대표실',x:.18,y:.12},{text:'복지기획팀',x:.45,y:
 var aliases={'피클1':'pickle1','pickle1':'pickle1','피클2':'pickle2','pickle2':'pickle2','gpt':'gpt','지피티':'gpt','claude':'claude','클로드':'claude','notion':'notion','노션':'notion','gemini':'gemini','제미나이':'gemini'};
 var mentionPattern=/@\s*(피클\s?[12]|pickle\s?[12]|gpt|지피티|claude|클로드|notion|노션|gemini|제미나이|전체|everyone|all)(?![A-Za-z0-9_])/gi;
 function clean(text){return String(text||'').replace(/^\s*\[(?:개인 업무|시스템 개편|시스템 업무)\]\s*/,'').replace(/^\s*\[모델 요청:[^\]\n]*\]\s*/,'').trim();}
-function accounts(value){var k=String(value||'').replace(/^@/,'').toLowerCase().replace(/\s/g,'');return ['전체','all','everyone'].includes(k)?Array.from(new Set(roles.map(r=>r.parent))):aliases[k]?[aliases[k]]:[];}
+function accounts(value){var k=String(value||'').replace(/^@/,'').toLowerCase().replace(/\s/g,'');return ['전체','all','everyone'].includes(k)?['gpt','pickle1','pickle2','claude','notion','gemini']:aliases[k]?[aliases[k]]:[];}
 function instructions(message){
  var body=clean(message&&message.text),re=new RegExp(mentionPattern.source,mentionPattern.flags),found=[],m;
  while((m=re.exec(body)))found.push({from:m.index,to:re.lastIndex,parents:accounts(m[1])});
