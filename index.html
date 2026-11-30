@@ -304,7 +304,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
  #layout.hq-home-layout.is-office:not(.is-expand) #hqScene{min-height:0;flex:0 0 auto}
  #viewMap .hq-stage[data-floor="building"][data-art-view="plan"]:not([data-plan-large="1"]){flex:0 0 auto;height:auto;min-height:0;max-height:none;aspect-ratio:896/1200}
  #viewMap .hq-stage[data-floor="building"][data-art-view="section"]{flex:0 0 auto;height:auto;min-height:0;max-height:none;aspect-ratio:1200/896}
- #viewMap .hq-stage[data-plan-large="1"]{flex:0 0 auto;height:clamp(260px,65dvh,680px);min-height:0;max-height:none;aspect-ratio:auto}
+ #viewMap .hq-stage[data-plan-large="1"]{flex:0 0 auto;height:clamp(260px,65dvh,680px);min-height:0;max-height:none;aspect-ratio:auto;align-items:flex-start;justify-content:flex-start;overflow:auto;touch-action:pan-x pan-y}
+ #viewMap .hq-stage[data-plan-large="1"] .hq-frame{max-width:none;flex:0 0 auto}
  #viewMap .hq-stage:not([data-floor="building"]){max-height:none}
  #viewMap .hq-tabs{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
  #viewMap .hq-tab{flex:0 0 auto;min-height:40px}
@@ -1044,5 +1045,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=1"></script><script src="js/hq-engine.js?v=47-nav"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=1"></script><script src="js/hq-engine.js?v=48-space"></script></body>
 </html>
