@@ -16,7 +16,7 @@
   "security": {
     "publicRepo": "비공개 원본·대표 자료는 공개 GitHub 에 올리지 않는다. 이 인덱스는 파일명·해시만 담는다.",
     "googleAccount": "개인 계정 3daily89@gmail.com 만 허용. 기관 계정 3daily89@osgwc.or.kr 은 접근·업로드·공유 금지.",
-    "upload": "서버 업로드 API(/api/artifacts)는 아직 미구현이다. docs/aws-server-upgrade-guide.md 참고."
+    "upload": "서버 /api/artifacts 계약 구현. 실제 자료 등록·다운로드는 역할 전용 인증과 서버 연결 상태를 확인한 뒤 통합 자료실에서 수행."
   },
   "items": [
     {

@@ -314,6 +314,8 @@
     var state = {
       contract: null,
       summary: null,
+      summaryOk:false,
+      summaryCheckedAt:0,
       messages: [],
       since: 0,
       reader: null,
@@ -428,10 +430,11 @@
         }).catch(function (err) { if (!state.error) setError(err); })),
         client.getSummary().then(function (res) {
           state.summary = res.summary || null;
+          state.summaryOk=!!(res.summary&&Array.isArray(res.summary.actions));state.summaryCheckedAt=Date.now();
           state.reader = res.reader || state.reader;
           // legacy(공용키)는 조회가 성공해도 쓰기 신원이 아니다 — 배지를 '서버 연결됨'으로 바꾸지 않는다.
           if (state.connection !== 'live' && state.connection !== 'legacy') state.connection = 'live';
-        }).catch(function (err) { setError(err); }),
+        }).catch(function (err) { state.summaryOk=false;state.summary=null;state.summaryCheckedAt=Date.now();setError(err); }),
         client.getMessages({ since: state.since, limit: 50 }).then(function (res) {
           var incoming = res.messages || [];
           state.messages = state.messages.concat(incoming).filter(function (m, i, all) {
@@ -516,7 +519,7 @@
       return !!(state.reader && state.reader.can_write_summary);
     }
 
-    function canManageActions(){return state.connection==='live'&&!!(state.reader&&state.reader.role==='owner'&&state.reader.can_write_summary);}
+    function canManageActions(){return state.summaryOk&&state.connection==='live'&&!!(state.reader&&state.reader.role==='owner'&&state.reader.can_write_summary);}
     function buttonsDisabled() {
       return state.connection !== 'live' || !canWrite();
     }
@@ -569,6 +572,7 @@
 
     function relatedLinks(a,first){var W=globalObj.HQWorkspace;if(!W||!W.taskLinks)return '';var ls=W.taskLinks(a);if(first)ls=ls.slice(0,1);return '<div class="hq-task-links">'+ls.map(function(l){return '<a class="hq-task-link"'+(l.workspaceFallback?' data-notion-open':'')+' href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+' ↗</a>';}).join('')+'</div>';}
     function renderActions() {
+      if(!state.summaryOk)return '<p class="hqd-empty">일상업무 목록 미확인 · 새로고침 후 확인하세요.</p>';
       var actions = (state.summary && state.summary.actions) || [];
       var open = actions.filter(function (a) { return a.status === 'open'; });
       var groups = ['deadline', 'decision', 'handoff'];
@@ -617,7 +621,7 @@
       doc.body.appendChild(dlg);
       var feedback=dlg.querySelector('.hqd-action-feedback');
       function submit(desired){if(actionBusy||destroyed||!canManageActions())return;actionBusy=true;Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=true;});feedback.textContent='서버 저장 및 재조회 중…';
-        Promise.resolve(refreshPromise).then(function(){if(destroyed)throw Error('연결이 변경되었습니다.');return saveAction(client,desired,existing);}).then(function(res){if(destroyed||actionDialog!==dlg)return;state.summary=res.summary;state.reader=res.reader||state.reader;state.notice=desired.status==='done'?'완료 내역으로 이동했습니다.':existing?'진행 목록으로 복원했습니다.':'일상업무가 추가되었습니다.';render();dlg.close();}).catch(function(err){if(!destroyed&&actionDialog===dlg)feedback.textContent=String(err&&err.message||err);}).finally(function(){actionBusy=false;if(actionDialog===dlg)Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=false;});if(!destroyed)refresh();});
+        Promise.resolve(refreshPromise).then(function(){if(destroyed)throw Error('연결이 변경되었습니다.');return saveAction(client,desired,existing);}).then(function(res){if(destroyed||actionDialog!==dlg)return;state.summary=res.summary;state.summaryOk=!!(res.summary&&Array.isArray(res.summary.actions));state.summaryCheckedAt=Date.now();state.reader=res.reader||state.reader;state.notice=desired.status==='done'?'완료 내역으로 이동했습니다.':existing?'진행 목록으로 복원했습니다.':'일상업무가 추가되었습니다.';render();dlg.close();}).catch(function(err){if(!destroyed&&actionDialog===dlg)feedback.textContent=String(err&&err.message||err);}).finally(function(){actionBusy=false;if(actionDialog===dlg)Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=false;});if(!destroyed)refresh();});
       }
       dlg.querySelector('[data-action-close]').addEventListener('click',function(){if(!actionBusy)dlg.close();});dlg.addEventListener('cancel',function(ev){if(actionBusy)ev.preventDefault();});dlg.addEventListener('close',function(){if(actionDialog===dlg)actionDialog=null;dlg.remove();});
       var form=dlg.querySelector('[data-action-form]');if(form){var kind=form.elements.kind;kind.addEventListener('change',function(){dlg.querySelector('[data-action-target]').hidden=kind.value!=='handoff';});form.addEventListener('submit',function(ev){ev.preventDefault();try{submit(actionPayload({action_id:id,title:form.elements.title.value,kind:kind.value,owner:form.elements.owner.value,due_at:form.elements.due.value,note:form.elements.note.value,handoff_to:form.elements.target.value},'open'));}catch(err){feedback.textContent=err.message;}});}
@@ -677,12 +681,12 @@
     }
 
     function statsHtml() {
-      if (!(state.connection === 'live' || state.connection === 'key')) return '';
+      if(!state.summaryOk)return '<div class="hqd-foot">일상업무 요약 미확인</div>';
       var summary = state.summary;
       var counts = (summary && summary.counts) || {};
       return '<div class="hqd-foot"><span>카테고리 ' + esc(counts.categories || 0) +
-        ' · 열린 항목 ' + esc(counts.open_actions || 0) + '</span><span>마감 임박 ' +
-        esc(counts.due_soon || 0) + ' · 결정 필요 ' + esc(counts.decisions_open || 0) +
+        ' · 열린 항목 ' + esc(counts.open_actions==null?'미확인':counts.open_actions) + '</span><span>마감 임박(72시간) ' +
+        esc(counts.due_soon==null?'미확인':counts.due_soon) + ' · 결정 필요 ' + esc(counts.decisions_open==null?'미확인':counts.decisions_open) +
         ' · 인계 ' + esc(counts.handoffs_open || 0) + '</span></div>';
     }
 
@@ -802,6 +806,7 @@
     }
 
     function render() {
+      if(typeof options.onSummary==='function'&&!destroyed)options.onSummary(state.summaryOk?state.summary:null,{loading:state.loading,checkedAt:state.summaryCheckedAt,connection:state.connection});
       if (!el) return;
       if (!parts) buildSkeleton();
       if (!parts) {

@@ -145,7 +145,7 @@
       qa: r.qa || { state: 'none' },
       category: r.category || '진행',
       body: Array.isArray(r.body)?r.body.map(String):r.body?String(r.body).split('\n'):[],
-      attachments: r.artifact_refs || r.attachments || [],
+      attachments: (Array.isArray(r.artifact_refs)?r.artifact_refs:Array.isArray(r.attachments)?r.attachments:[]).map(function(f){return typeof f==='string'?{name:f,path:f}:f&&typeof f==='object'?{name:f.filename||f.name||f.id||f.path,path:f.id||f.path}:null;}).filter(Boolean),
       history: r.history || [],
       createdAt: r.created_at || r.createdAt || nowIso(),
       updatedAt: r.updated_at || r.updatedAt || nowIso(),
@@ -513,32 +513,8 @@
 
   /* ── 렌더: 자료실 ─────────────────────────────────────── */
   function renderArtifacts() {
-    if (!D.artList) return;
-    var items = (S.ws && S.ws.items) || [];
-    var sec = (S.ws && S.ws.security) || {};
-    D.artList.innerHTML = (items.length ? items.map(function (it) {
-      return '<article class="art" data-art="' + esc(it.id) + '">' +
-        '<div class="art__top"><span class="lchip lchip--stage">' + esc(it.stage_label || it.stage) + '</span>' +
-          '<b>' + esc(it.title) + '</b><span class="art__ver">' + esc(it.version) + '</span></div>' +
-        '<div class="art__meta"><code>' + esc(it.path) + '</code></div>' +
-        '<div class="art__meta"><span>SHA-256 <code>' + esc(String(it.sha256).slice(0, 16)) + '…</code></span>' +
-          '<span>' + esc(fmtBytes(it.bytes)) + '</span>' +
-          (it.approved_at ? '<span>승인 ' + esc(fmtDate(it.approved_at)) + '</span>' : '') + '</div>' +
-        '<div class="art__acts"><button type="button" class="btn btn--sm btn--ghost" data-open-file="' + esc(it.path) + '">파일 열기</button>' +
-          '<button type="button" class="btn btn--sm btn--ghost" data-copy="' + esc(it.sha256) + '">해시 복사</button></div>' +
-      '</article>';
-    }).join('') : '<p class="ldg-empty">office/workspace 카탈로그를 읽지 못했습니다.' + (S.wsErr ? ' (' + esc(S.wsErr) + ')' : '') + '</p>') +
-      '<div class="art__rules">' +
-        '<h4>파일 파이프라인 · 보안 규칙</h4>' +
-        '<ul>' +
-          '<li><b>흐름</b> 01 접수 → 02 진행 → 03 결재함 → 04 보관. 신규 업무는 <code>task_id</code> 하나로 버전을 연결합니다.</li>' +
-          '<li><b>공개 저장소</b> ' + esc(sec.publicRepo || '비공개 원본은 공개 GitHub 에 올리지 않습니다.') + '</li>' +
-          '<li><b>Google 계정</b> ' + esc(sec.googleAccount || '개인 계정 3daily89@gmail.com 만 허용, 기관 계정 금지.') + '</li>' +
-          '<li><b>업로드</b> ' + esc(sec.upload || '서버 업로드 API 미구현.') + ' <a href="https://github.com/daily-jh/jh-hq/blob/main/docs/aws-server-upgrade-guide.md" target="_blank" rel="noopener noreferrer">서버 업그레이드 가이드</a></li>' +
-          '<li><b>화면 상태</b> 업로드 버튼은 서버 <code>/api/artifacts</code> 가 생기기 전까지 비활성입니다(거짓 성공 방지).</li>' +
-        '</ul>' +
-        '<button type="button" class="btn btn--sm" disabled aria-disabled="true" title="서버 /api/artifacts 업로드 API가 아직 없습니다">파일 업로드 (서버 준비 후)</button>' +
-      '</div>';
+    if(!D.artList)return;
+    D.artList.innerHTML='<p class="note">서버에 저장한 원본은 통합 자료실에서 확인하세요.</p><button type="button" class="btn btn--primary" data-results-open>자료실 열기 · 등록 · 다운로드</button><details><summary>기존 공개 검수 문서 목록</summary>'+((S.ws&&S.ws.items)||[]).map(function(it){return '<article class="art"><b>'+esc(it.title)+'</b><small> · '+esc(it.version)+'</small><div class="art__meta">'+esc(it.stage_label||it.stage)+'</div><button class="btn btn--sm" type="button" data-open-file="'+esc(it.path)+'">공개 문서 열기</button></article>';}).join('')+'</details>';
   }
 
   /* ── 권한 가드 ─────────────────────────────────────────── */
@@ -1015,8 +991,11 @@
   }
 
   function openFile(path) {
-    if (D.opts.onOpenFile) { D.opts.onOpenFile(path); return; }
-    window.open(encodeURI(path), '_blank', 'noopener');
+    var ref=typeof path==='string'?path:'';
+    if(/^art_\d+$/.test(ref)){if(window.HQResults)HQResults.open(ref);else toast('자료실을 먼저 열어 주세요.');return;}
+    var known=((S.ws&&S.ws.items)||[]).some(function(x){return x.path===ref;});
+    if(!known||!/^office\/workspace\/(01_inbox|02_in_progress|03_approval_queue|04_archive)\/[\p{L}\p{N}_ .-]+\.md$/u.test(ref)){toast('등록된 공개 문서 또는 서버 자료 ID만 열 수 있습니다.');return;}
+    if(D.opts.onOpenFile)D.opts.onOpenFile(ref);else window.open(encodeURI(ref),'_blank','noopener,noreferrer');
   }
   function copyText(t) {
     try {

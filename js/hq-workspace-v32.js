@@ -54,7 +54,7 @@ function personalMultiPayload(text,targets){
  var prefs=Array.from(selected.values()).filter(function(c){return c.model;}).map(function(c){return accountLabels[c.account]+'='+c.model;});if(prefs.length)s='[모델 요청: '+prefs.join(' · ')+'] '+s;
  s='[개인 업무] '+s;if(s.length>2000)throw Error('2,000자 이내로 입력해 주세요.');return s;
 }
-function safeTaskUrl(value){var s=String(value||'').trim();if(!/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?(?:[/?#][^\s<>"'\\]*)?$/i.test(s)||/[%\x00-\x1f]/.test(s.split(/[/?#]/)[2]||''))return null;if(/(?:[?&#]|%26|%3f)(?:[^=&]*?(?:key|token|secret|password|auth|signature|credential)[^=&]*?)=/i.test(s))return null;return s;}
+function safeTaskUrl(value){var s=String(value||'').trim();if(!/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?(?:[/?#][^\s<>"'\\]*)?$/i.test(s))return null;var scan=s;for(var i=0;i<4;i++){if(/(?:[?&#])[^=&?#]*(?:key|token|secret|password|auth|signature|credential)[^=&?#]*=/i.test(scan))return null;var next;try{next=decodeURIComponent(scan);}catch(e){return null;}if(next===scan)return s;scan=next;}return null;}
 function taskLinks(item){
  var links=[],seen=new Set();function add(value,label){var url=safeTaskUrl(value);if(url&&!seen.has(url)){seen.add(url);links.push({url:url,label:label||'원문 링크',fallback:false});}}
  ['url','link','source_url','sourceUrl','notion_url','notionUrl'].forEach(function(k){add(item&&item[k]);});
