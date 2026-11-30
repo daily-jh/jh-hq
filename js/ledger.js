@@ -915,9 +915,8 @@
     if (D.decCancel) D.decCancel.addEventListener('click', function () { if (D.decDialog) D.decDialog.close(); });
     var top = $('#decisionCloseTop');
     if (top) top.addEventListener('click', function () { if (D.decDialog) D.decDialog.close(); });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && D.decDialog && D.decDialog.open) D.decDialog.close();
-    });
+    // Native dialog cancel handles Escape on the topmost modal only.
+    if(D.decDialog)D.decDialog.addEventListener('cancel',function(e){e.preventDefault();e.stopPropagation();D.decDialog.close();});
   }
 
   /* 명부가 바뀌면 행위자·기안자 선택 목록을 다시 채운다(선택값은 유지) */

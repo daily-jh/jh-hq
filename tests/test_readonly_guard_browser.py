@@ -208,6 +208,8 @@ class ReadonlyGuardBrowserTests(unittest.TestCase):
             self.assertIn("읽기 전용 · 공용키", banner.inner_text())
             self.assertIn("JHQ_KEY_JIHUN", banner.inner_text())
             self.assertIn("설정 열기", banner.inner_text())
+            page.locator("[data-home-ws=chat]").click()
+            self.assertFalse(page.locator("#readonlyChatBanner").is_hidden())
             self.assertIn("읽기 전용(공용키)", page.locator("#senderState").inner_text())
         finally:
             ctx.close()

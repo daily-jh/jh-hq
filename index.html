@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="css/hq-chat.css?v=1">
 <link rel="stylesheet" href="css/hq-workflow-v31.css?v=2">
 <link rel="stylesheet" href="css/hq-readonly.css?v=1">
-<link rel="stylesheet" href="css/hq-workspace-v32.css?v=2">
+<link rel="stylesheet" href="css/hq-workspace-v32.css?v=3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -137,6 +137,14 @@
 
   <section class="hq-homebar" aria-label="일상 및 내 업무 지원">
     <div><strong>일상 및 내 업무 지원</strong><p>오늘의 업무 · 일상 보고 · 개인 비서 · 본사 오피스</p></div>
+        <div class="ro-banner" id="readonlyBanner" hidden role="status" aria-live="polite" data-ro-kind="">
+          <span class="ro-banner__dot" aria-hidden="true">🔒</span>
+          <span class="ro-banner__tx">
+            <b id="readonlyBannerLabel">읽기 전용 · 공용키</b>
+            <span id="readonlyBannerDetail">지금은 공용키 연결이라 보기만 됩니다.</span>
+          </span>
+          <button type="button" class="btn btn--sm" id="readonlyBannerBtn">설정 열기</button>
+        </div>
     <div class="hq-home-actions">
       <button type="button" class="btn btn--primary" data-home-ws="personal">워크스페이스</button>
       <button type="button" class="btn btn--sm" data-home-ws="chat">비서실 채팅</button>
@@ -482,13 +490,13 @@
 
       <!-- CHAT -->
       <div class="panel__body" id="viewChat">
-        <div class="ro-banner" id="readonlyBanner" hidden role="status" aria-live="polite" data-ro-kind="">
+        <div class="ro-banner" id="readonlyChatBanner" hidden role="status" aria-live="polite" data-ro-kind="">
           <span class="ro-banner__dot" aria-hidden="true">🔒</span>
           <span class="ro-banner__tx">
-            <b id="readonlyBannerLabel">읽기 전용 · 공용키</b>
-            <span id="readonlyBannerDetail">지금은 공용키 연결이라 보기만 됩니다.</span>
+            <b id="readonlyChatBannerLabel">읽기 전용 · 공용키</b>
+            <span id="readonlyChatBannerDetail">지금은 공용키 연결이라 보기만 됩니다.</span>
           </span>
-          <button type="button" class="btn btn--sm" id="readonlyBannerBtn">설정 열기</button>
+          <button type="button" class="btn btn--sm" id="readonlyChatBannerBtn">설정 열기</button>
         </div>
         <div class="chat" id="chatScroll" aria-live="polite"></div>
         <form class="composer" id="composer" autocomplete="off">
@@ -699,17 +707,17 @@
 
 <script src="js/quota.js?v=6-connection"></script>
 <script src="js/db.js?v=workflow-32-task-confirm"></script>
-<script src="js/readonly-guard.js?v=1"></script>
+<script src="js/readonly-guard.js?v=2-home"></script>
 <script src="js/org.js?v=2-connection"></script>
-<script src="js/ledger.js?v=5-workspace-scope"></script>
+<script src="js/ledger.js?v=6-workspace-qa"></script>
 <script src="js/notion-handoff.js?v=1"></script>
 <script src="js/daily-room-v3.js?v=daily-room-3-reconnect"></script>
 <script src="js/hq-auto-route-v32.js?v=1"></script>
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
-<script src="js/hq-workspace-v32.js?v=3"></script>
-<script src="js/app.js?v=workflow-32-workspace-2"></script>
+<script src="js/hq-workspace-v32.js?v=4"></script>
+<script src="js/app.js?v=workflow-32-workspace-3"></script>
 <script src="js/brief.js?v=2"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();

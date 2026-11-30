@@ -1072,7 +1072,7 @@
     $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)revealWorkflowTarget('task',b.dataset.wsTask);});
     el.connBtn.addEventListener('click', openDbDialog);
     /* 읽기 전용 배지·배너 — 누르면 [AWS 비서실 서버] 설정창으로 바로 이동 */
-    [el.readonlyBadge, el.readonlyBannerBtn].forEach(function (btn) {
+    [el.readonlyBadge, el.readonlyBannerBtn,$('#readonlyChatBannerBtn')].forEach(function (btn) {
       if (!btn) return;
       btn.addEventListener('click', function () {
         openDbDialog();

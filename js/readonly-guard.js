@@ -143,15 +143,10 @@
       }
     }
 
-    var banner = byId(doc, 'readonlyBanner');
-    if (banner) {
-      setHidden(banner, !st.readOnly);
-      banner.setAttribute('data-ro-kind', st.kind);
-      if (st.readOnly) {
-        setText(byId(doc, 'readonlyBannerLabel'), st.label);
-        setText(byId(doc, 'readonlyBannerDetail'), st.detail);
-      }
-    }
+    ['readonlyBanner','readonlyChatBanner'].forEach(function(id){
+      var banner=byId(doc,id);if(!banner)return;setHidden(banner,!st.readOnly);banner.setAttribute('data-ro-kind',st.kind);
+      if(st.readOnly){setText(byId(doc,id+'Label'),st.label);setText(byId(doc,id+'Detail'),st.detail);}
+    });
 
     var senderState = byId(doc, 'senderState');
     if (senderState) {
