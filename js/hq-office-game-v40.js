@@ -1,0 +1,62 @@
+/* V4 office game rules: visual-only goals and deterministic movement. No network, DOM, or writes. */
+(function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.HQOfficeGame=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+var accounts=['jihun','gpt','pickle1','pickle2','claude','notion','gemini'];
+var blocked=['busy','meeting','approval','reporting','review','offline','waiting'];
+function workIndex(tasks,messages,now,parse,live){
+ var out=Object.create(null);if(!live)return out;
+ (tasks||[]).filter(t=>t&&t.status==='doing'&&accounts.includes(t.assigneeId)).forEach(t=>{out[t.assigneeId]='working';});
+ (messages||[]).filter(m=>m&&m.id&&m.authorId==='jihun'&&!/^(msg_|srv_)/.test(String(m.id))&&Number.isFinite(Date.parse(m.at))&&now-Date.parse(m.at)>=0&&now-Date.parse(m.at)<=120000).forEach(m=>{
+  var commands=parse(m)||{};Object.keys(commands).forEach(id=>{if(accounts.includes(id)&&id!=='jihun'&&!out[id])out[id]='assigned';});
+ });return out;
+}
+function activity(member,assignment,verified){
+ if(!member||member.scenePlaceholder)return 'unknown';
+ if(verified||['busy','approval','reporting','review'].includes(member.status)||assignment==='working')return 'work';
+ if(member.status==='meeting')return 'meeting';
+ if(assignment==='assigned')return 'assigned';
+ if(['offline','waiting'].includes(member.status))return 'unknown';
+ if(['idle','away'].includes(member.status))return 'rest';
+ return 'idle';
+}
+function mayVisit(member,assignment,verified){
+ return !!(member&&member.id!=='jihun'&&!member.scenePlaceholder&&!blocked.includes(member.status)&&['online','idle','away'].includes(member.status)&&!assignment&&!verified);
+}
+function nextVisitor(ids,last,preferred){var pool=Array.from(new Set(ids||[])).sort();if(!pool.length)return null;if(preferred&&pool.includes(preferred))return preferred;return pool.find(id=>id>String(last||''))||pool[0];}
+function valid(p){return !!(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1);}
+function copy(p){return{x:p.x,y:p.y};}
+function distance(a,b,aspect){return Math.hypot((b.x-a.x)*aspect,b.y-a.y);}
+function pathTrack(start,points,aspect){
+ if(!valid(start)||!Array.isArray(points)||!points.length||!points.every(valid))return null;
+ var pts=[copy(start)],ends=[0],len=0;
+ points.forEach(p=>{var d=distance(pts[pts.length-1],p,aspect);if(d>.00001){len+=d;pts.push(copy(p));ends.push(len);}});
+ return {points:pts,ends:ends,length:len,aspect:aspect};
+}
+function sample(track,fraction){
+ if(!track.length)return copy(track.points[0]);var d=Math.max(0,Math.min(1,fraction))*track.length;
+ var i=1;while(i<track.ends.length-1&&track.ends[i]<d)i++;
+ var a=track.points[i-1],b=track.points[i],k=(d-track.ends[i-1])/(track.ends[i]-track.ends[i-1]);
+ return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};
+}
+function createNpc(home){return {goal:'home',phase:'home',positions:{plan:copy(home.plan),legacy:copy(home.legacy)},tracks:null,elapsed:0,duration:0,failed:false};}
+function setGoal(npc,goal,targets,planner){
+ if(npc.goal===goal)return false;
+ var a=pathTrack(npc.positions.plan,planner('plan',npc.positions.plan,targets.plan),2.5);
+ var b=pathTrack(npc.positions.legacy,planner('legacy',npc.positions.legacy,targets.legacy),1.8);
+ npc.goal=goal;npc.elapsed=0;npc.failed=!a||!b;
+ if(npc.failed){npc.tracks=null;npc.phase='blocked';return true;}
+ npc.tracks={plan:a,legacy:b};npc.duration=Math.max(a.length,b.length)/.32;
+ npc.phase=goal==='home'?'returning':'moving';
+ if(npc.duration<.001)advance(npc,0,'off');return true;
+}
+function advance(npc,dt,motion){
+ if(!npc.tracks)return false;
+ var fraction=motion==='off'||npc.duration<.001?1:Math.min(1,(npc.elapsed+Math.max(0,Math.min(.1,dt)))/npc.duration);
+ npc.elapsed=fraction*npc.duration;
+ npc.positions.plan=sample(npc.tracks.plan,fraction);npc.positions.legacy=sample(npc.tracks.legacy,fraction);
+ if(fraction>=1){npc.tracks=null;npc.phase=npc.goal;}
+ return true;
+}
+function intent(assignment,rest){return assignment?'work':rest?'rest':'home';}
+return {accounts,workIndex,activity,mayVisit,nextVisitor,valid,pathTrack,sample,createNpc,setGoal,advance,intent};
+});
