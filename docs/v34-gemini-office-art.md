@@ -1,0 +1,2 @@
+## Gemini V3.4 art handoff
+Source: representative's JH-HQ_V3.4_office_images.zip, 7 images; quality-88 WebP copies with original dimensions. The all-floor image is exactly cropped at (20,70), (20,440), (20,815) pixels for the three 856×330 floor images. Actor data is separate. `hq-office-art-v34.js` defines manually calibrated seats and virtual front corridor/lift routes. All 1296 actual seat pairs projected in two full views. No server writes or provider calls. Labeled art is reference only. Browser QA pending.
