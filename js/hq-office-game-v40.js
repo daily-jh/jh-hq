@@ -12,8 +12,8 @@ function workIndex(tasks,messages,now,parse,live){
 }
 function activity(member,assignment,verified){
  if(!member||member.scenePlaceholder)return 'unknown';
- if(verified||['busy','approval','reporting','review'].includes(member.status)||assignment==='working')return 'work';
  if(member.status==='meeting')return 'meeting';
+ if(verified||['busy','approval','reporting','review'].includes(member.status)||assignment==='working')return 'work';
  if(assignment==='assigned')return 'assigned';
  if(['offline','waiting'].includes(member.status))return 'unknown';
  if(['idle','away'].includes(member.status))return 'rest';
