@@ -263,6 +263,7 @@
       '<p class="org-detail__p">이 역할로 일을 맡기려면 상위 계정이 연결되어 있어야 합니다. ' +
         (rs.assignable ? '지금은 배정할 수 있습니다.' : '지금은 상위 계정이 ' + esc(st.label) + '이라 배정이 차단됩니다.') + '</p>' +
       '<div class="org-detail__acts">' +
+        '<button type="button" class="btn btn--sm btn--primary hq-order-role" data-org-order="' + esc(r.id) + '">이 역할로 지시</button>' +
         '<button type="button" class="btn btn--sm" data-org-account="' + esc(a.id) + '">상위 계정 보기</button>' +
         (st.member ? '<button type="button" class="btn btn--sm btn--ghost" data-org-mention="' + esc(a.id) + '">채팅에서 부르기</button>' : '') +
         '<button type="button" class="btn btn--sm btn--ghost" data-org-close>닫기</button>' +
@@ -302,6 +303,8 @@
       if (acc) { selectAccount(acc.dataset.orgAccount); return; }
       var men = e.target.closest('[data-org-mention]');
       if (men) { if (D.opts.onMention) D.opts.onMention(men.dataset.orgMention); return; }
+      var order = e.target.closest('[data-org-order]');
+      if (order) { if (D.opts.onOrder) D.opts.onOrder(order.dataset.orgOrder, order.dataset.orgAcct); return; }
       var edit = e.target.closest('[data-org-edit]');
       if (edit) { if (D.opts.onEdit) D.opts.onEdit(edit.dataset.orgEdit); return; }
     });

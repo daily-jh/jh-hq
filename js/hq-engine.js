@@ -80,28 +80,8 @@
   var PLUSH = { on: false, base: 'assets/plush-v3/', layouts: 'assets/plush-v3/layouts/', objects: 0 };
 
   /* 역할 분신 — 상위 계정에 종속된 전문 역할(독립 토큰·병렬 실행 아님).
-     진행 중 업무가 걸리지 않았을 때도 '지금 맡은 역할의 대기/모니터링'을 구체적으로 보여 준다. */
-  var ROLE_STANDBY = {
-    'gpt.plan': '로드맵·우선순위 정리 대기',
-    'gpt.ux': '화면 흐름·검수 기준 대기',
-    'gpt.coord': '작업 배분·인계 정리 대기',
-    'pickle1.infra': '서버·백업 모니터링',
-    'pickle1.security': '키·권한 점검 대기',
-    'pickle1.deploy': '배포 큐 감시 · 대기',
-    'pickle2.qa': '회귀 검사 대기',
-    'pickle2.schedule': '마감·브리핑 감시',
-    'pickle2.life': '체험단·항공권 감시',
-    'claude.fe': '화면 구현 대기',
-    'claude.be': 'API·스키마 대기',
-    'claude.api': 'OpenAPI 계약 점검',
-    'notion.docs': '보고서·회의록 정리 대기',
-    'notion.db': '업무 DB 동기화 대기',
-    'notion.knowledge': '자료 색인 대기',
-    'gemini.research': '출처 수집 대기',
-    'gemini.analysis': '비교표·요약 대기',
-    'gemini.strategy': '선택지·리스크 정리 대기'
-  };
-  /* 업무 제목에서 역할을 가려내는 낱말 — 실제 업무(tasks)와 역할을 잇는 유일한 규칙 */
+     대기 문구(standby)는 V4.17부터 편제 단일 출처(assets/org/roster.json)의 role.standby 를 쓴다.
+     여기에 역할 이름·문구를 다시 적지 않는다(이중 출처 금지). */
   /* ─────────────────────────── 유틸 ─────────────────────────── */
   function el(tag, cls, parent) {
     var n = document.createElement(tag);
@@ -576,7 +556,7 @@
 
   function rolePose(agent, state) {
     /* 모델 캐릭터는 바닥에 서 있는 캐릭터다 — 앉은 자세(소파·의자)를 쓰지 않는다. */
-    if (state === 'working' || state === 'assigned' || state === 'meeting') return 'idle/stand-tablet-01';
+    if (state === 'working' || state === 'assigned' || state === 'reply' || state === 'meeting') return 'idle/stand-tablet-01';
     return 'idle/stand-front-01';
   }
 
@@ -901,9 +881,15 @@
         '<span>🔑 ' + esc(parentName) + ' 계정 소속 · 실제 호출 별도 확인</span></div>' +
       '<p class="hq-detail__task hq-detail__task--now">지금 · ' + esc(r.text || '') + '</p>' +
       '<div class="hq-detail__acts">' +
+        '<button type="button" class="btn btn--sm btn--primary" data-model-order="' + esc(r.id) + '">이 역할로 지시</button>' +
         '<button type="button" class="btn btn--sm" data-model-account="' + esc(r.parent) + '">' + esc(parentName) + ' 계정 보기</button>' +
         '<button type="button" class="btn btn--sm btn--ghost" data-model-close>닫기</button>' +
       '</div>';
+    D.detail.querySelector('[data-model-order]').addEventListener('click', function () {
+      if (opts.onOrder) opts.onOrder(r.id);
+      D.detail.hidden = true;
+      document.documentElement.classList.remove('hq-sheet-open');
+    });
     D.detail.querySelector('[data-model-account]').addEventListener('click', function () {
       S.selectedModel = null;
       R.forEach(function (x) { x.node.classList.remove('is-selected'); });

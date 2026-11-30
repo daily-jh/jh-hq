@@ -185,26 +185,10 @@
     pickle1:        { handle: '@kimjihun13', initials: 'P1', color: 'mint' },
     pickle2:        { handle: '@jihun9',     initials: 'P2', color: 'blue' },
     claude:         { handle: 'Anthropic',   initials: 'CA', color: 'coral' },
-    claude_fe:      { handle: 'Anthropic',   initials: 'CF', color: 'coral' },
-    claude_be:      { handle: 'Anthropic',   initials: 'CB', color: 'coral' },
-    claude_welfare: { handle: 'Anthropic',   initials: 'CW', color: 'lilac' },
-    gpt:            { handle: 'OpenAI',      initials: 'GA', color: 'slate' },
-    gpt_data:       { handle: 'OpenAI',      initials: 'GD', color: 'slate' },
-    gpt_research:   { handle: 'OpenAI',      initials: 'GR', color: 'blue' },
-    pickle_infra:   { handle: '@kimjihun13', initials: 'PI', color: 'mint' },
-    pickle_review:  { handle: '@jihun9',     initials: 'PR', color: 'mint' },
-    pickle_exp:     { handle: '@kimjihun13', initials: 'PE', color: 'mint' }
+    gpt:            { handle: 'OpenAI',      initials: 'GA', color: 'slate' }
   };
-  var SQUAD_ROSTER = [
-    { id: 'claude_fe',      name: '클로드-프론트',   role: '시스템구축 · 웹앱 UI',     handle: 'Anthropic',   initials: 'CF', color: 'coral', room: 'ops', status: 'busy',   task: 'jh-hq 3차 고도화 및 travel-planner UI' },
-    { id: 'claude_be',      name: '클로드-백엔드',   role: '시스템구축 · API·서버',   handle: 'Anthropic',   initials: 'CB', color: 'coral', room: 'ops', status: 'online', task: 'AWS API · toss-autotrader PR #59' },
-    { id: 'gpt_data',       name: 'GPT-데이터',     role: '시스템구축 · 노션·DB',    handle: 'OpenAI',      initials: 'GD', color: 'slate', room: 'ops', status: 'busy',   task: '노션 워크스페이스 · 복지자원 DB 정제' },
-    { id: 'pickle_infra',   name: '피클-인프라',     role: '시스템구축 · GitHub·CI',  handle: '@kimjihun13', initials: 'PI', color: 'mint',  room: 'ops', status: 'busy',   task: 'GitHub Pages 배포 · 5분 감시 가동' },
-    { id: 'claude_welfare', name: '클로드-복지기획', role: '복지·행정 · 발표·문서',   handle: 'Anthropic',   initials: 'CW', color: 'lilac', room: 'ops', status: 'online', task: '세교 공동 사례포럼 PPT · 공문 지원' },
-    { id: 'gpt_research',   name: 'GPT-리서치',     role: '기획·조사 · 여행·수익',   handle: 'OpenAI',      initials: 'GR', color: 'blue',  room: 'ops', status: 'idle',   task: '후쿠오카 동선 · 수익모델 리서치' },
-    { id: 'pickle_review',  name: '피클-리뷰',       role: '생활자동화 · 리뷰·포인트', handle: '@jihun9',    initials: 'PR', color: 'mint',  room: 'ops', status: 'idle',   task: '쿠팡·네이버쇼핑 리뷰 및 포인트 적립' },
-    { id: 'pickle_exp',     name: '피클-체험단',     role: '생활자동화 · 체험단·마감', handle: '@kimjihun13', initials: 'PE', color: 'mint',  room: 'ops', status: 'busy',   task: '레뷰·강남맛집 주 10건 상한 관리' }
-  ];
+  /* V4.17: 옛 가짜 직원 8명 목록은 제거 — 편제 단일 출처(assets/org/roster.json)로 대체했다.
+     화면에 서는 13명은 서버 계정 7 + 편제의 캐릭터 역할 6 이다. 명부에 없는 사람을 지어내지 않는다. */
   var OFFICE_COLOR_CYCLE = ['lilac', 'mint', 'blue', 'gold', 'coral', 'slate'];
 
   var OFFICE_ROOM_ALIAS = aliasIndex([
@@ -446,9 +430,6 @@
       };
     });
     this._serverAgents = serverIds;
-    SQUAD_ROSTER.forEach(function (extra) {
-      if (!serverIds[extra.id]) members.push(Object.assign(clone(extra),{scenePlaceholder:true,status:'offline',task:'서버 상태 미확인'}));
-    });
 
     var msgs = messages.map(function (m) { return self._toMessage(m || {}); })
       .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });

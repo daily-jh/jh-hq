@@ -1,0 +1,48 @@
+/* V4.17 역할 편제 — 업무보드 역할 배지·역할 필터, 역할 지시 버튼, 작업시간 순위 위젯.
+   모든 수치는 화면이 받은 값만 표시한다(기록 없는 역할은 '미집계'). */
+.hq-role-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:999px;
+  color:#cfd9ea;background:rgba(122,167,255,.14);border:1px solid rgba(122,167,255,.32);white-space:nowrap}
+.hq-role-badge b{font-weight:600}
+.hq-role-badge--office{color:#cfd9ea;background:rgba(95,227,174,.12);border-color:rgba(95,227,174,.32)}
+html:not([data-theme="dark"]) .hq-role-badge{color:#1b4f86;background:#e9f1fb;border-color:#bcd5ee}
+html:not([data-theme="dark"]) .hq-role-badge--office{color:#0f5f41;background:#e6f6ee;border-color:#b5e0ca}
+
+.tcard__roletag{margin:0 0 4px}
+.tcard__role-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+
+#taskRole,#taskRole2{max-width:120px}
+#hqQuestRole{max-width:150px}
+
+.org-detail__acts .hq-order-role{order:-1}
+/* '이 역할로 지시' — 역할 상세의 주 행동 */
+.org-detail__acts .hq-order-role,.hq-detail__acts [data-model-order]{background:linear-gradient(180deg,#5fe3ae,#43c393);border-color:rgba(95,227,174,.65);color:#05231a;font-weight:800}
+.org-detail__acts .hq-order-role:hover,.hq-detail__acts [data-model-order]:hover{background:linear-gradient(180deg,#72f0bd,#4bd0a0)}
+html:not([data-theme="dark"]) .org-detail__acts .hq-order-role,
+html:not([data-theme="dark"]) .hq-detail__acts [data-model-order]{background:#247a59;border-color:#1d6248;color:#fff}
+
+.hq-ranks{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(10,17,27,.55)}
+.hq-ranks__head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
+.hq-ranks__head h2{margin:0;font-size:14px}
+.hq-ranks__head p{margin:1px 0 0;font-size:10px;letter-spacing:.08em;color:var(--muted)}
+.hq-ranks__src{margin:0 0 8px;font-size:11px;color:var(--muted)}
+.hq-ranks__src[data-state="none"]{color:#e7c67f}
+.hq-ranks__list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.hq-ranks__list li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}
+.hq-ranks__list .n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px;text-align:right}
+.hq-ranks__list .who{display:flex;flex-direction:column;min-width:0}
+.hq-ranks__list .who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hq-ranks__list .who small{color:var(--muted);font-size:10px}
+.hq-ranks__list .t{font-variant-numeric:tabular-nums;font-weight:600}
+.hq-ranks__empty{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.55}
+.hq-ranks__list li.hq-ranks__empty{display:block;grid-column:1/-1;white-space:normal;word-break:keep-all}
+.hq-ranks__note{margin:8px 0 0;font-size:10px;color:var(--muted);line-height:1.5}
+html:not([data-theme="dark"]) .hq-ranks{background:#f7faf8;border-color:#dfe9e2}
+
+.hq-role__chip[data-state="reply"] .hq-role__dot{background:#5fe3ae;box-shadow:0 0 0 2px rgba(95,227,174,.18)}
+.hq-role[data-state="reply"] .hq-role__tag::before{background:#5fe3ae}
+
+@media(max-width:760px){
+  .hq-ranks{padding:10px}
+  .hq-ranks__list li{font-size:11px}
+  #taskRole,#taskRole2,#hqQuestRole{max-width:none}
+}

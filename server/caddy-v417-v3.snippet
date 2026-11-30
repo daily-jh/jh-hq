@@ -1,0 +1,58 @@
+# JH-HQ V4.17 B단계 — V3(:8789) 경로 라우팅 스니펫
+#
+#   지금 실서버에는 `/api/daily` · `/api/rooms/daily/*` 만 V3(:8789)로 가 있다.
+#   이 스니펫은 같은 서비스의 **역할·영수증·검수·직급·작업시간** 경로를 외부에 연다.
+#
+# 적용 (대표 승인 후)
+#   1) sudo cp server/caddy-v417-v3.snippet /etc/caddy/jhq-v417-v3.caddy
+#   2) Caddyfile 사이트 블록({ ... }) 안에 한 줄 추가
+#        import /etc/caddy/jhq-v417-v3.caddy
+#   3) sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# 절대 건드리지 않는 것
+#   · :8787 의 /api/state · /api/messages(컬렉션) · /api/tasks · PATCH /api/agents/{id}
+#     → 메시지 '컬렉션'(POST /api/messages)은 아래 매처에 걸리지 않는다. 하위 경로만 V3로 간다.
+#   · :8788 의 /api/agents(GET·POST) · /api/reports · /api/artifacts · /api/whoami
+#   · :8765 토스 연동 · Tailscale
+#
+# 되돌리기: Caddyfile 에서 import 한 줄 삭제 → validate → reload
+
+route {
+	# ① 역할 명부·모델 카탈로그 (읽기)
+	@jhq_v3_agents {
+		path /api/v3/agents /api/v3/models
+		method GET
+	}
+	handle @jhq_v3_agents {
+		reverse_proxy 127.0.0.1:8789
+	}
+
+	# ② 메시지별 영수증·수신확인·열람 — 컬렉션(/api/messages)은 건드리지 않는다
+	@jhq_v3_receipts path_regexp v3_receipts ^/api/messages/[A-Za-z0-9._:-]{1,120}/(receipts|ack|seen)$
+	handle @jhq_v3_receipts {
+		reverse_proxy 127.0.0.1:8789
+	}
+	# 화면이 쓰는 별칭 경로(서버가 아직 404 면 화면은 '미지원'으로 표시한다)
+	@jhq_v3_receipts_alias path /api/v3/receipts /api/v3/receipts/*
+	handle @jhq_v3_receipts_alias {
+		reverse_proxy 127.0.0.1:8789
+	}
+
+	# ③ 보고·검수방 (daily 경로는 기존 설치 블록이 계속 맡는다)
+	@jhq_v3_review path /api/rooms/review /api/rooms/review/*
+	handle @jhq_v3_review {
+		reverse_proxy 127.0.0.1:8789
+	}
+
+	# ④ 직급 메타(직급≠권한)
+	@jhq_v3_ranks path /api/org/ranks
+	handle @jhq_v3_ranks {
+		reverse_proxy 127.0.0.1:8789
+	}
+
+	# ⑤ (선택) 역할별 작업시간 원장 — 아직 없으면 404 이고, 화면은 '미집계'로 남는다.
+	@jhq_v3_worklog path /api/v3/worklog
+	handle @jhq_v3_worklog {
+		reverse_proxy 127.0.0.1:8789
+	}
+}
