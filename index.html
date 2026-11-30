@@ -238,6 +238,16 @@
 }
 html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #taskForm,html.hq-readonly #meetingForm{display:none!important}
 .hq-write-help{font-size:12px;padding:8px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:6px}.hq-write-help[hidden]{display:none!important}
+</style><style>
+#viewMeeting .meeting__floor{min-height:182px}
+#viewMeeting .meeting__seats{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,1fr);align-items:center}
+#viewMeeting .meeting__seat{grid-column:span 3}
+#viewMeeting .meeting__seat:nth-child(n+5){grid-column:span 4}
+#viewMeeting .meeting__seat img{width:34px;height:34px}
+#viewMeeting .meeting__seat.is-empty{opacity:.43}
+#viewMap .hq-state-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted);padding:3px 8px}
+#viewMap .hq-state-line button{font-size:11px;min-height:28px;padding:3px 8px}
+@media(max-width:760px){#viewMeeting .meeting__floor{min-height:170px}#viewMap .hq-state-line{padding:2px 5px}}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -424,7 +434,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       </div>
 
       <!-- 3층 사옥 장면 엔진 (P3 레이아웃·카메라·좌석·가림 / P4 상태·이동) -->
-      <section id="hqScene" class="hq-scene" aria-label="본사 사옥 뷰 — 전체 사옥 · 3F · 2F · 1F"></section>
+      <div class="hq-state-line"><span id="hqLastSync">전체 상태 수신 전</span><button type="button" class="btn btn--sm" id="hqRefreshState">새로고침</button></div><section id="hqScene" class="hq-scene" aria-label="본사 사옥 뷰 — 전체 사옥 · 3F · 2F · 1F"></section>
 
       <div class="stage__foot">
         <div class="feed">
@@ -932,8 +942,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
 <script src="js/quota.js?v=6-connection"></script>
-<script src="js/db.js?v=42-state"></script>
-<script src="js/readonly-guard.js?v=42-compact"></script>
+<script src="js/db.js?v=43-fresh"></script>
+<script src="js/readonly-guard.js?v=43-identity"></script>
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=37-library"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
@@ -941,9 +951,9 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-auto-route-v32.js?v=1"></script>
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
-<script src="js/hq-collab-v32.js?v=42-meeting"></script>
+<script src="js/hq-collab-v32.js?v=43-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/app.js?v=42-mobile2"></script>
+<script src="js/app.js?v=43-fresh"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
