@@ -643,12 +643,13 @@
     if(resolved&&H)r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));
   }
   function rolePath(floor,view,from,to){
+    if(!Game.valid(from)||!Game.valid(to))return null;
     if(Math.hypot(from.x-to.x,from.y-to.y)<.00001)return [to];
     if(view==='plan'){var path=HQOfficeArt.route({floor:floor,local:from},{floor:floor,local:to});return path&&path.map(function(p){return p.local;});}
     var L=S.layouts[floor],n=L&&nearestNode(L,to),pts=n&&shortestPath(L,from,n.id);return pts?pts.concat([to]):null;
   }
   function rolePortals(){
-    var out={};HQOfficeArt.floors.forEach(function(f){var L=S.layouts[f];if(L&&Game.valid(L.entry))out[f]={plan:{x:HQOfficeArt.shaft,y:.77},legacy:L.entry};});return out;
+    var out={};HQOfficeArt.floors.forEach(function(f){var L=S.layouts[f];if(!L)return;var nodes=(L.waypoints&&L.waypoints.nodes)||[],entry=Game.valid(L.entry)?L.entry:nodes.find(function(n){return n.id==='door';});if(Game.valid(entry))out[f]={plan:{x:HQOfficeArt.shaft,y:.77},legacy:{x:entry.x,y:entry.y}};});return out;
   }
   function setRoleGoal(r,goal){
     if(!r.journey)return;var t=r.team,rest=S.gameRest&&S.gameRest.id===r.id?S.gameRest:null;
@@ -669,7 +670,7 @@
     var floor='1f',L=S.layouts[floor],spots=(L&&L.modelSpots)||[],plan={x:.70,y:.86};
     var other=Array.from(R.values()).filter(function(x){return x.id!==r.id&&x.floor===floor;});
     function free(p,view){return other.every(function(x){var q=x.npc.positions[view];return Math.hypot(p.x-q.x,p.y-q.y)>.085;})&&Array.from(A.values()).every(function(a){if(!a.cur||a.cur.floor!==floor)return true;var q=view==='plan'?HQOfficeArt.seatPoint(floor,a.cur.seatId):(seatOf(floor,a.cur.seatId)||{});var x=view==='plan'?q.x:q.anchorX,y=view==='plan'?q.y:q.anchorY;return !Number.isFinite(x)||Math.hypot(p.x-x,p.y-y)>.085;});}
-    var legacy=spots.find(function(p){return /라운지|카페/.test(p.label||'')&&free(p,'legacy');});
+    var legacy=spots.find(function(p){return /라운지|카페/.test(p.label||'')&&free(p,'legacy');});if(!legacy&&L){var nodes=(L.waypoints&&L.waypoints.nodes)||[];legacy=nodes.find(function(p){return /^(lounge|cafe)$/.test(p.id)&&free(p,'legacy');});}
     return legacy&&free(plan,'plan')?{floor:floor,plan:plan,legacy:{x:legacy.x,y:legacy.y}}:null;
   }
   function tickGameRest(now){
