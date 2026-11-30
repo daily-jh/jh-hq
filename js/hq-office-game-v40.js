@@ -57,6 +57,36 @@ function advance(npc,dt,motion){
  if(fraction>=1){npc.tracks=null;npc.phase=npc.goal;}
  return true;
 }
+// Multi-floor visual journey. Two maps share the same itinerary; only the shaft uses a floor transition.
+function journey(npc,floor){return {npc:npc,floor:floor,goal:'home',dest:null,stage:'arrived',lift:null,pending:null};}
+function routeJourney(j,goal,dest,portals,planner){
+ if(!dest||!portals[dest.floor]||!portals[j.floor]||!valid(dest.plan)||!valid(dest.legacy))return false;
+ var same=j.goal===goal&&j.dest&&j.dest.floor===dest.floor&&j.dest.plan.x===dest.plan.x&&j.dest.plan.y===dest.plan.y&&j.dest.legacy.x===dest.legacy.x&&j.dest.legacy.y===dest.legacy.y;
+ if(same)return false;
+ if(j.stage==='lift'){j.pending={goal:goal,dest:dest};return true;}
+ j.goal=goal;j.dest=dest;j.pending=null;
+ j.stage=j.floor===dest.floor?'last':'portal';
+ var target=j.stage==='portal'?portals[j.floor]:dest;
+ j.npc.goal='route-reset';
+ setGoal(j.npc,j.stage,target,function(v,a,b){return planner(j.floor,v,a,b);});
+ if(j.npc.failed)j.stage='blocked';
+ return true;
+}
+function stepJourney(j,dt,motion,portals,planner){
+ if(j.stage==='arrived'||j.stage==='blocked')return false;
+ if(j.stage==='lift'){
+  var l=j.lift;l.elapsed=motion==='off'?l.duration:Math.min(l.duration,l.elapsed+Math.max(0,Math.min(.1,dt)));
+  if(l.elapsed<l.duration)return true;
+  j.floor=l.to;j.npc.positions={plan:copy(portals[j.floor].plan),legacy:copy(portals[j.floor].legacy)};j.lift=null;j.stage='arrived';
+  var p=j.pending||{goal:j.goal,dest:j.dest};j.dest=null;routeJourney(j,p.goal,p.dest,portals,planner);return true;
+ }
+ advance(j.npc,dt,motion);
+ if(j.npc.tracks)return true;
+ if(j.npc.failed){j.stage='blocked';return true;}
+ if(j.stage==='portal'){var floors=['3f','2f','1f'];j.lift={from:j.floor,to:j.dest.floor,elapsed:0,duration:1.15+Math.abs(floors.indexOf(j.floor)-floors.indexOf(j.dest.floor))*.8};j.stage='lift';return true;}
+ j.stage='arrived';j.npc.phase=j.goal;return true;
+}
+function journeyPhase(j){return j.stage==='lift'?'lift':j.stage==='blocked'?'blocked':j.stage==='arrived'?j.goal:j.goal==='home'?'returning':'moving';}
 function intent(assignment,rest){return assignment?'work':rest?'rest':'home';}
 // Display-only spacing. Keep seat and route coordinates unchanged, and never hide staff.
 function spread(items,width,height){
@@ -74,6 +104,6 @@ function spread(items,width,height){
   if(!best)best={x,y,dx:0,dy:0,crowded:true};placed.push({x:best.x,y:best.y,r});out[p.id]={dx:best.dx,dy:best.dy,crowded:best.crowded};
  });return out;
 }
-function phaseLabel(phase){return ({home:'기본 위치',moving:'이동 중',work:'업무 위치',rest:'휴식 연출',returning:'복귀 중',blocked:'경로 미확인'})[phase]||'기본 위치';}
-return {accounts,workIndex,activity,mayVisit,nextVisitor,valid,pathTrack,sample,createNpc,setGoal,advance,intent,spread,phaseLabel};
+function phaseLabel(phase){return ({lift:'엘리베이터 이동 연출',home:'기본 위치',moving:'이동 중',work:'업무 위치',rest:'휴식 연출',returning:'복귀 중',blocked:'경로 미확인'})[phase]||'기본 위치';}
+return {accounts,workIndex,activity,mayVisit,nextVisitor,valid,pathTrack,sample,createNpc,setGoal,advance,intent,spread,phaseLabel,journey,routeJourney,stepJourney,journeyPhase};
 });
