@@ -429,7 +429,7 @@
     };
 
     HQDB.init();
-    HQDB.onStatus(renderStatus);
+    var sceneLiveMode=null;HQDB.onStatus(function(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&['live','saving'].includes((st||{}).state);if(sceneLiveMode!==live){sceneLiveMode=live;if(state)renderFloor();}});
     HQDB.onChange(handleRemote);
 
     /* 장면 엔진 — 좌석·카메라·이동·가림의 단일 소유자 */
