@@ -417,6 +417,8 @@
       chatScroll: $('#chatScroll'), chatCount: $('#chatCount'), boardCount: $('#boardCount'),
       composer: $('#composer'), chatInput: $('#chatInput'), sendBtn: $('#sendBtn'),
       senderSelect: $('#senderSelect'), mentionBtns: $('#mentionBtns'), mentionPop: $('#mentionPop'),
+      readonlyBadge: $('#readonlyBadge'), readonlyBanner: $('#readonlyBanner'),
+      readonlyBannerBtn: $('#readonlyBannerBtn'), senderState: $('#senderState'),
       taskForm: $('#taskForm'), taskTitle: $('#taskTitle'), taskAssignee: $('#taskAssignee'),
       board: $('#board'),
       clockTime: $('#clockTime'), clockDate: $('#clockDate'),
@@ -871,7 +873,7 @@
             (m.role ? '<span class="msg__role">' + esc(m.role) + '</span>' : '') +
             '<time datetime="' + esc(msg.at) + '">' + fmtTime(msg.at) + '</time></div>' +
           '<div class="msg__bubble">' + renderText(msg.text) + '</div>' + messageReferenceMarkup(msg) +
-           '<div class="hq-workflow-actions"><small>#' + esc(msg.id) + '</small>' + (replies.length ? '<button type="button" data-jump-msg="'+esc(replies[replies.length-1].id)+'">연결 회신 '+replies.length+'건</button>' : '') + '<button type="button" data-reply-msg="' + esc(msg.id) + '">회신</button><button type="button" data-task-msg="' + esc(msg.id) + '">업무 등록</button></div>' +
+           '<div class="hq-workflow-actions"><small>#' + esc(msg.id) + '</small>' + (replies.length ? '<button type="button" data-jump-msg="'+esc(replies[replies.length-1].id)+'">연결 회신 '+replies.length+'건</button>' : '') + '<button type="button" data-reply-msg="' + esc(msg.id) + '">회신</button><button type="button" data-task-msg="' + esc(msg.id) + '">업무 등록</button>'+(HQDB.getMode()==='office_api'&&window.HQReceipts&&HQReceipts.validId(msg.id)?'<button type="button" data-receipt-msg="'+esc(msg.id)+'">수신·응답</button>':'')+'</div>' +
           (window.HQNotionHandoff ? HQNotionHandoff.markup(msg,HQDB.getMode()) : '') +
         '</div>' +
       '</div>';
@@ -904,22 +906,24 @@
   }
 
   function boardMarkup() {
+    var ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());
+    var lock=ro?' disabled aria-disabled="true"':'';
     return LANES.map(function (lane) {
       var tasks = state.tasks.filter(function (t) { return t.status === lane.id; });
       var cards = tasks.map(function (t) {
         var m = findMember(t.assigneeId);
-        return '<article class="tcard" draggable="true" data-task="' + esc(t.id) + '">' +
+        return '<article class="tcard" draggable="'+(ro?'false':'true')+'" data-task="' + esc(t.id) + '">' +
           '<div class="tcard__title">' + esc(t.title) + '</div>' + messageReferenceMarkup({text:t.title}) +
           '<div class="tcard__meta">' +
             (m ? '<span class="tcard__who" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
                  '<span class="tcard__name">' + esc(m.name) + '</span>'
                : '<span class="tcard__name">담당 미정</span>') +
           '</div>' +
-          '<div class="hq-workflow-actions"><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft">결재 초안</button></div>'+
+          '<div class="hq-workflow-actions"><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft"' + lock + '>결재 초안</button></div>'+
           '<div class="tcard__actions">' +
-            (lane.id !== 'todo' ? '<button type="button" data-act="back" title="이전 단계" aria-label="이전 단계">‹</button>' : '') +
-            (lane.id !== 'done' ? '<button type="button" data-act="next" title="다음 단계" aria-label="다음 단계">›</button>' : '') +
-            '<button type="button" data-act="chat" title="관련 업무 진행상황 요청" aria-label="관련 업무 진행상황 요청">회신 요청</button>' +
+            (lane.id !== 'todo' ? '<button type="button" data-act="back" title="이전 단계" aria-label="이전 단계"' + lock + '>‹</button>' : '') +
+            (lane.id !== 'done' ? '<button type="button" data-act="next" title="다음 단계" aria-label="다음 단계"' + lock + '>›</button>' : '') +
+            '<button type="button" data-act="chat" title="관련 업무 진행상황 요청" aria-label="관련 업무 진행상황 요청"' + lock + '>회신 요청</button>' +
              (HQDB.getMode()!=='office_api'?'<button type="button" data-act="del" title="삭제" aria-label="삭제">✕</button>':'') +
           '</div>' +
         '</article>';
@@ -1046,6 +1050,15 @@
     renderMentionButtons();
 
     el.connBtn.addEventListener('click', openDbDialog);
+    /* 읽기 전용 배지·배너 — 누르면 [AWS 비서실 서버] 설정창으로 바로 이동 */
+    [el.readonlyBadge, el.readonlyBannerBtn].forEach(function (btn) {
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        openDbDialog();
+        var key = $('#officeKey');
+        if (key) setTimeout(function () { try { key.focus({ preventScroll: true }); } catch (e) { key.focus(); } }, 60);
+      });
+    });
     if(el.activityList)el.activityList.addEventListener('click',function(e){var b=e.target.closest('[data-audit-report]');if(!b)return;if(window.HQLedger)HQLedger.openLinkedReport(b.dataset.auditReport);});
     if (el.approvalJump) {
       el.approvalJump.addEventListener('click', function () {
@@ -1166,6 +1179,8 @@
     document.documentElement.classList.toggle('is-chat-open', !el.viewChat.hidden);
 
     el.chatScroll.addEventListener('click',function(e){
+      var receipt=e.target.closest('[data-receipt-msg]');
+      if(receipt&&window.HQReceipts){var rm=state.messages.find(function(m){return String(m.id)===receipt.dataset.receiptMsg;});if(rm)HQReceipts.open({id:rm.id,text:rm.text,scope:currentAuditScope,identity:HQDB.officeIdentity,request:HQDB.officeRequest,name:function(id){var m=findMember(id);return m?m.name:id;},toast:toast});return;}
       var jump=e.target.closest('[data-jump-msg],[data-jump-task]');
       if(jump){revealWorkflowTarget(jump.dataset.jumpTask?'task':'msg',jump.dataset.jumpTask||jump.dataset.jumpMsg);return;}
       var b=e.target.closest('[data-reply-msg],[data-task-msg]');
@@ -1290,18 +1305,43 @@
     t.style.height = Math.min(t.scrollHeight, 150) + 'px';
   }
 
+  /* ── 읽기 전용(공용키) UX 가드 ─────────────────────────────────
+     서버가 확인한 신원이 legacy 이거나 쓰기 권한이 없으면 배지·잠금을 걸고,
+     쓰기 경로에서는 서버 호출 전에 막아 '눌렀는데 나중에 토스트' 혼란을 없엔다. */
+  function applyReadonlyGuard(identity) {
+    if (!window.HQReadonlyGuard) return null;
+    var st = window.HQReadonlyGuard.apply(document, identity, HQDB.getMode());
+    /* legacy 는 발신자를 고를 수 있으면 정상 로그인처럼 보인다 — 선택 자체를 잠근다 */
+    if (st && st.readOnly && el.senderSelect) el.senderSelect.disabled = true;
+    return st;
+  }
+  function readOnlyBlocked() {
+    if (!(window.HQReadonlyGuard && window.HQReadonlyGuard.isReadOnly())) return false;
+    toast(window.HQReadonlyGuard.blockedMessage());
+    return true;
+  }
+
   function syncOfficeSender() {
     if (!el.senderSelect) return;
-    el.senderSelect.disabled = false;
-    if (HQDB.getMode() !== 'office_api') return;
+    if (HQDB.getMode() !== 'office_api') {
+      el.senderSelect.disabled = false;
+      applyReadonlyGuard(null);   /* 로컬 데모·다른 저장소는 기존 그대로 */
+      return;
+    }
+    /* 신원 확인 전에는 발신자를 잠근다 — 공용키인데 '지훈'으로 열려 정상 로그인처럼 보이던 함정 */
+    el.senderSelect.disabled = true;
     var cfg = JSON.stringify(HQDB.getConfig().office || {});
     HQDB.officeIdentity().then(function(identity){
       if (HQDB.getMode() !== 'office_api' || cfg !== JSON.stringify(HQDB.getConfig().office || {})) return;
+      var st = applyReadonlyGuard(identity);
+      if (st && st.readOnly) return;   /* 읽기 전용은 발신자 선택도 잠근 채 둔다 */
       if (identity && identity.actor && findMember(identity.actor)) {
         el.senderSelect.value = identity.actor;
         ui.lastSenderId = identity.actor;
         el.senderSelect.disabled = true;
+        return;
       }
+      el.senderSelect.disabled = false;
     }).catch(function(){ /* send validates identity again and displays the exact error */ });
   }
   function currentSender() {
@@ -1310,6 +1350,7 @@
   var officeSending = false;
   function submitOfficeChat(input, room, button) {
     if (officeSending || !input.value.trim()) return;
+    if(readOnlyBlocked())return;
     var text = input.value.trim(), selected = currentSender();
     if (!selected) return;
     officeSending = true;
@@ -1414,6 +1455,7 @@
   /* ─────────────────────── 업무 보드 동작 ─────────────────────── */
   var taskSending = false;
   function mutateLiveTask(id,data,onSuccess) {
+    if(readOnlyBlocked())return;
     if(taskSending){toast('업무 저장 중입니다.');return;}
     taskSending=true;
     var buttons=$$('#taskForm button[type="submit"],#taskForm2 button[type="submit"]');
@@ -1706,6 +1748,8 @@
       return (cfg.mode==='office_api'?Promise.resolve():HQDB.save(state)).then(function () {
         el.dbDialog.close();
         renderAll();
+        syncOfficeSender();
+        if(window.HQReceipts)HQReceipts.close();
         if(window.HQLedger&&HQLedger.reload)HQLedger.reload();
         pollServerAudit();
         toast(cfg.mode === 'local' ? '로컬 데모 모드로 전환했습니다'
@@ -2222,6 +2266,7 @@
       var task = state.tasks.filter(function (t) { return t.id === card.dataset.task; })[0];
       if (!task) return;
       var act = btn.dataset.act;
+      if(act!=='reports'&&readOnlyBlocked())return;
       if (act === 'next') moveTask(task.id, task.status === 'todo' ? 'doing' : 'done');
       else if (act === 'back') moveTask(task.id, task.status === 'done' ? 'doing' : 'todo');
       else if (act === 'del') removeTask(task.id);

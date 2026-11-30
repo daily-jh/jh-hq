@@ -1,0 +1,76 @@
+/* ==========================================================================
+   JH-HQ · 읽기 전용(legacy 공용키) UX 가드
+   상단 배지 · 채팅 입력창 배너 · 발신자 상태 · 잠긴 입력 UI
+   ========================================================================== */
+
+/* 상단 배지 — 누르면 [AWS 비서실 서버] 설정창으로 이동 */
+.ro-badge{
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;
+  border-radius:999px;border:1px solid rgba(231,198,127,.55);
+  background:rgba(231,198,127,.14);color:#f2d79b;
+  font:inherit;font-size:12px;font-weight:800;letter-spacing:-.01em;
+  cursor:pointer;white-space:nowrap;transition:border-color .2s,background .2s,color .2s;
+}
+.ro-badge:hover{border-color:rgba(231,198,127,.85);background:rgba(231,198,127,.22);color:#ffe6b0}
+.ro-badge:focus-visible{outline:2px solid rgba(231,198,127,.8);outline-offset:2px}
+.ro-badge__dot{width:7px;height:7px;border-radius:50%;background:#e7c67f;flex:0 0 auto;
+  box-shadow:0 0 0 3px rgba(231,198,127,.18)}
+
+/* 채팅 입력창 위 배너 */
+.ro-banner{
+  display:flex;align-items:flex-start;gap:8px;
+  margin:8px 12px 0;padding:9px 11px;border-radius:12px;
+  border:1px solid rgba(231,198,127,.45);
+  background:linear-gradient(180deg, rgba(231,198,127,.16), rgba(231,198,127,.07));
+  color:#f6e3b8;font-size:12px;line-height:1.5;
+}
+.ro-banner__dot{font-size:12px;line-height:1.4;flex:0 0 auto}
+.ro-banner__tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ro-banner__tx b{font-size:12px;font-weight:800;color:#ffe6b0}
+.ro-banner__tx span{color:#e7d6ae}
+.ro-banner .btn{margin-left:auto;flex:0 0 auto;height:28px;padding:0 10px;font-size:11px}
+
+/* 발신자 칸 읽기 전용 표시 */
+.sender__state{
+  display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:999px;
+  border:1px solid rgba(231,198,127,.5);background:rgba(231,198,127,.14);
+  color:#f2d79b;font-size:11px;font-style:normal;font-weight:800;white-space:nowrap;
+}
+
+/* 잠긴 쓰기 UI — 왜 못 쓰는지 한눈에 보이게 */
+html.hq-readonly #chatInput,
+html.hq-readonly #sendBtn,
+html.hq-readonly #senderSelect,
+html.hq-readonly .taskadd input,
+html.hq-readonly .taskadd select,
+html.hq-readonly .taskadd button,
+html.hq-readonly .mcomposer input,
+html.hq-readonly .mcomposer button{
+  opacity:.55;cursor:not-allowed;
+}
+html.hq-readonly #sendBtn{filter:grayscale(.5)}
+html.hq-readonly #board[data-ro="1"] .tcard,
+html.hq-readonly #boardWide[data-ro="1"] .tcard{opacity:.6}
+html.hq-readonly #board[data-ro="1"] .tcard__actions button,
+html.hq-readonly #boardWide[data-ro="1"] .tcard__actions button{cursor:not-allowed;opacity:.5}
+
+/* 라이트 테마 */
+html:not([data-theme="dark"]) .ro-badge{background:#fdf3dd;color:#7a5a12;border-color:#e6c88a}
+html:not([data-theme="dark"]) .ro-badge__dot{background:#b98a24;box-shadow:0 0 0 3px rgba(185,138,36,.16)}
+html:not([data-theme="dark"]) .ro-banner{background:linear-gradient(180deg,#fff7e6,#fdf3dd);color:#6b4c07;border-color:#e6c88a}
+html:not([data-theme="dark"]) .ro-banner__tx b{color:#5a3f05}
+html:not([data-theme="dark"]) .ro-banner__tx span{color:#6b4c07}
+
+/* 상단 오른쪽 묶음 — 배지가 더해져도 좁은 화면에서 가로 스크롤이 생기지 않게 줄을 바꾼다 */
+.topbar__right{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;min-width:0}
+
+@media(max-width:760px){
+  .ro-badge{height:30px;padding:0 9px;font-size:11px}
+  .ro-banner{margin:6px 8px 0;padding:8px 9px;font-size:11.5px;flex-wrap:wrap}
+  .ro-banner__tx{flex:1 1 180px}
+  .ro-banner .btn{margin-left:auto;margin-top:2px;flex:0 0 100%;justify-content:center}
+}
+@media(max-width:720px){
+  .ro-badge{height:26px;padding:0 8px;font-size:10.5px;letter-spacing:-.02em}
+  .ro-badge__dot{width:6px;height:6px}
+}

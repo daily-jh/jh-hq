@@ -596,6 +596,7 @@
   }
 
   function submitDecision() {
+    if(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly()){toast(HQReadonlyGuard.blockedMessage());return;}
     var p = S.pendingDecision;
     if (!p) return;
     var item = findItem(p.id);
@@ -732,6 +733,7 @@
   /* ── 상신 ─────────────────────────────────────────────── */
   function submitApproval(e) {
     if (e) e.preventDefault();
+    if(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly()){toast(HQReadonlyGuard.blockedMessage());return;}
     if (!D.form) return;
     var title = (D.form.title.value || '').trim();
     if (!title) { toast('제목을 입력해 주세요'); D.form.title.focus(); return; }
