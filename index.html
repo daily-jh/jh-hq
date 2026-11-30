@@ -99,6 +99,21 @@
 <style>
 .hq-notion-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--line);flex:0 0 auto}.hq-notion-links .btn{text-decoration:none;display:inline-flex;align-items:center;min-height:32px}.hq-notion-label{font-weight:800;font-size:12px}.hq-notion-links small{color:var(--muted);font-size:11px}.hq-home-actions>a.btn{text-decoration:none;display:inline-flex;align-items:center}.hq-notion-settings{width:min(520px,94vw);max-width:94vw;box-sizing:border-box}.hq-notion-settings input{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--bg-2);margin:8px 0}.hq-notion-settings p{font-size:12px;color:var(--muted);line-height:1.5}.hq-notion-settings input[aria-invalid="true"]{border-color:#d35b55}.hq-notion-settings #hqNotionFeedback{color:#bd5049;min-height:1.5em}.hq-notion-settings .dlg__inner{max-width:100%}.hq-notion-settings::backdrop{background:#0006}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #348bbb;outline-offset:2px}.btn:disabled{cursor:not-allowed;opacity:.55}#hqWorkspaceDialog[data-ws-mode="system"] .hq-notion-links{display:none}@media(max-width:600px){.hq-notion-links .btn{min-height:44px}.hq-notion-settings .btn{min-height:44px}}
 </style>
+<style>
+/* V3.6 independent QA fixes: keep artwork and actor routes unchanged. */
+.tcard .tcard__detail{display:block;width:100%;text-align:left;background:transparent;border:0;padding:0;cursor:pointer;font-family:inherit}
+.tcard .tcard__detail:hover{text-decoration:underline}
+.tcard__links{margin:4px 0;display:flex;flex-wrap:wrap;gap:4px}
+@media(max-width:760px){
+ #viewMap .hq-tab{min-height:40px;padding:8px 10px;font-size:11px;flex:0 0 auto}
+ #viewMap .hq-stage[data-art-view="legacy"],#viewMap .hq-stage[data-art-view="1f"],#viewMap .hq-stage[data-art-view="2f"],#viewMap .hq-stage[data-art-view="3f"]{min-height:300px}
+ #viewMap .hq-stage[data-art-view="legacy"] .hq-actor__tag,#viewMap .hq-stage[data-floor="building"] .hq-actor__tag{font-size:10px}
+ #viewMap .hq-stage[data-plan-large="1"]{align-items:flex-start;justify-content:flex-start;overflow:auto;touch-action:pan-x pan-y}
+ #viewMap .hq-stage[data-plan-large="1"] .hq-frame{max-width:none;flex:0 0 auto}
+ #viewMap .hq-scene>.hq-detail:not([hidden]){position:relative;inset:auto;order:5;flex:0 0 auto;max-height:none;margin:0;z-index:1}
+ #viewMap .hq-scene>.hq-detail[hidden]{display:none!important}
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -789,7 +804,7 @@
 <script src="js/db.js?v=36-identity"></script>
 <script src="js/readonly-guard.js?v=7-picker"></script>
 <script src="js/org.js?v=2-connection"></script>
-<script src="js/ledger.js?v=7-verified-count"></script>
+<script src="js/ledger.js?v=8-guide"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=daily-room-6-links"></script>
 <script src="js/hq-auto-route-v32.js?v=1"></script>
@@ -797,7 +812,7 @@
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
 <script src="js/hq-workspace-v32.js?v=12-custom-fallback"></script>
-<script src="js/app.js?v=36-link-sync"></script>
+<script src="js/app.js?v=36-board-detail"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -810,5 +825,5 @@
 <script src="js/hq-roam-v31.js?v=1-living"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-engine.js?v=22-view-label"></script></body>
+<script src="js/hq-engine.js?v=23-mobile-zoom"></script></body>
 </html>
