@@ -7,7 +7,7 @@ function workIndex(tasks,messages,now,parse,live){
  var out=Object.create(null);if(!live)return out;
  (tasks||[]).filter(t=>t&&t.status==='doing'&&accounts.includes(t.assigneeId)).forEach(t=>{out[t.assigneeId]='working';});
  (messages||[]).filter(m=>m&&m.id&&m.authorId==='jihun'&&!/^(msg_|srv_)/.test(String(m.id))&&Number.isFinite(Date.parse(m.at))&&now-Date.parse(m.at)>=0&&now-Date.parse(m.at)<=120000).forEach(m=>{
-  var commands=parse(m)||{};Object.keys(commands).forEach(id=>{if(accounts.includes(id)&&id!=='jihun'&&!out[id])out[id]='assigned';});
+  var commands=parse(m)||{};Object.keys(commands).forEach(id=>{var norm=v=>String(v||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();var complete=(tasks||[]).some(t=>t&&t.status==='done'&&t.assigneeId===id&&norm(t.title)===norm(commands[id])&&Date.parse(t.updatedAt)>=Date.parse(m.at));if(accounts.includes(id)&&id!=='jihun'&&!out[id]&&!complete)out[id]='assigned';});
  });return out;
 }
 function activity(member,assignment,verified){
