@@ -336,6 +336,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 }
 @media(prefers-reduced-motion:reduce){#viewMap .hq-role,#viewMap .hq-actor{animation:none!important}}
 </style><style id="hq-fullbody-v418">
+#viewMeeting .meeting__seat img.meeting__body{width:52px;height:52px;object-fit:contain;border:0;border-radius:0;background:transparent;filter:drop-shadow(0 1px 2px #40534555)}
+@media(max-width:760px){#viewMeeting .meeting__seat img.meeting__body{width:46px;height:46px}}
 /* Office scene = full-body sprites. Face portraits belong to roster/chat only. */
 #viewMap .hq-stage[data-floor="building"] .hq-actor__img:not([hidden]),
 #viewMap .hq-stage[data-floor="building"] .hq-role__img:not([hidden]){display:block!important;max-width:none!important;max-height:none;height:calc(var(--sh)*var(--h,.08));width:auto;object-fit:contain;pointer-events:auto}
@@ -1073,7 +1075,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=43-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/app.js?v=417-roles"></script>
+<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/app.js?v=418-fullbody"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
