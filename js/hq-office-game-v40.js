@@ -104,6 +104,6 @@ function spread(items,width,height){
   if(!best)best={x,y,dx:0,dy:0,crowded:true};placed.push({x:best.x,y:best.y,r});out[p.id]={dx:best.dx,dy:best.dy,crowded:best.crowded};
  });return out;
 }
-function phaseLabel(phase){return ({lift:'엘리베이터 이동 연출',home:'기본 위치',moving:'이동 중',work:'업무 위치',rest:'휴식 연출',returning:'복귀 중',blocked:'경로 미확인'})[phase]||'기본 위치';}
+function phaseLabel(phase){return ({lift:'엘리베이터 이동 연출',handoff:'인계 방문 연출',home:'기본 위치',moving:'이동 중',work:'업무 위치',rest:'휴식 연출',returning:'복귀 중',blocked:'경로 미확인'})[phase]||'기본 위치';}
 return {accounts,workIndex,activity,mayVisit,nextVisitor,valid,pathTrack,sample,createNpc,setGoal,advance,intent,spread,phaseLabel,journey,routeJourney,stepJourney,journeyPhase};
 });
