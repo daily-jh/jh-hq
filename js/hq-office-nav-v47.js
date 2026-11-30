@@ -38,8 +38,53 @@ function repair(start,path,obstacles,ar){
 function mayStep(from,to,others,ar,radius){
  if(!point(from)||!point(to))return false;
  ar=Number.isFinite(ar)&&ar>0?ar:1;radius=radius||.026;if(dist(from,to,ar)<1e-8)return true;
- return (others||[]).every(p=>{if(!point(p))return true;var before=dist(from,p,ar),after=dist(to,p,ar);return after>=radius||after>before+1e-7;});
+ return (others||[]).every(p=>{
+  if(!point(p))return true;
+  var dx=(to.x-from.x)*ar,dy=to.y-from.y,px=(from.x-p.x)*ar,py=from.y-p.y;
+  var before=Math.hypot(px,py),dot=px*dx+py*dy,after=dist(to,p,ar);
+  if(before<radius)return dot>=-1e-10&&after>before+1e-7;
+  var t=Math.max(0,Math.min(1,-dot/(dx*dx+dy*dy)));
+  return Math.hypot(px+t*dx,py+t*dy)>=radius-1e-9;
+ });
 }
 function direction(from,to,ar){var dx=(to.x-from.x)*ar,dy=to.y-from.y;if(Math.hypot(dx,dy)<1e-7)return null;return Math.abs(dy)>Math.abs(dx)*.85?(dy>0?'walk/front':'walk/back'):(dx<0?'walk/left':'walk/right');}
-return {rects,inside,crosses,clear,repair,mayStep,direction};
+
+// Dynamic recovery: only alter the first obstructed leg, keeping all later waypoints and destination.
+// Plan detours are limited to the existing corridor band; no invented room collision geometry.
+function trafficPath(start,path,others,obstacles,ar,radius,band){
+ if(!point(start)||!Array.isArray(path)||!path.length||!path.every(point))return null;
+ ar=Number.isFinite(ar)&&ar>0?ar:1;radius=radius||.026;
+ var target=path[0],near=(others||[]).filter(p=>point(p)&&!mayStep(start,target,[p],ar,radius));
+ if(!near.length)return {points:path.slice(),changed:false};
+ if(near.some(p=>dist(p,target,ar)<radius+.003))return null;
+ if(band&&(start.y<band.min||start.y>band.max||target.y<band.min||target.y>band.max))return null;
+ var fixed=rects(obstacles),pad=radius+.003;
+ var dynamic=(others||[]).filter(p=>point(p)&&dist(start,p,ar)<dist(start,target,ar)+.12).map(p=>({x:p.x-pad/ar,y:p.y-pad,w:2*pad/ar,h:2*pad}));
+ if(band)fixed=fixed.concat([{x:0,y:0,w:1,h:band.min},{x:0,y:band.max,w:1,h:1-band.max}]);
+ var rs=fixed.concat(dynamic),candidate=detour(start,target,rs,ar,true,true);
+ if(!candidate||!candidate.length)return null;
+ // Seat entry exceptions are never applied to a dynamic actor; validate every swept leg.
+ var prev=start;
+ for(var i=0;i<candidate.length;i++){
+  var p=candidate[i];
+  if(band&&(p.y<band.min||p.y>band.max))return null;
+  if(!clear(prev,p,fixed,i===0,i===candidate.length-1&&path.length===1)||!mayStep(prev,p,others,ar,radius))return null;
+  prev=p;
+ }
+ if(candidate.length===1)return null;
+ return {points:candidate.concat(path.slice(1)),changed:true};
+}
+function remaining(track,elapsed,duration){
+ if(!track||!Array.isArray(track.points)||!track.points.length)return [];
+ var d=track.length*Math.max(0,Math.min(1,elapsed/Math.max(.001,duration)));
+ return track.points.filter((p,i)=>i>0&&track.ends[i]>d+1e-8);
+}
+// Reattempt only after a continuous wait and at bounded intervals; never advance through occupied space.
+function recoveryClock(state,blocked,now){
+ if(!blocked)return {since:null,next:0,attempt:false};
+ var since=state&&state.since!=null?state.since:now;
+ var next=state&&state.next||since+1200,attempt=now>=next;
+ return {since:since,next:attempt?now+1500:next,attempt:attempt};
+}
+return {rects,inside,crosses,clear,repair,mayStep,direction,trafficPath,remaining,recoveryClock};
 });
