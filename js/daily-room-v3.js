@@ -290,10 +290,10 @@
   // Owner updates one action via merge only. No replace, deletion or unverified success.
   function actionPayload(action,status){
     if(!action||!/^act_[A-Za-z0-9]{6,40}$/.test(String(action.action_id||'')))throw Error('업무 ID를 확인할 수 없습니다.');
-    var title=String(action.title||'').trim();if(!title||title.length>120)throw Error('업무 제목은 1~120자로 입력해 주세요.');
+    var title=String(action.title||'').trim();if(!title||title.length>200)throw Error('업무 제목은 1~200자로 입력해 주세요.');
     var kind=action.kind;if(['deadline','decision','handoff'].indexOf(kind)<0)throw Error('업무 유형을 확인해 주세요.');
     if(['open','done'].indexOf(status)<0)throw Error('업무 상태를 확인해 주세요.');
-    var out={action_id:action.action_id,kind:kind,title:title,status:status,owner:action.owner||null,due_at:action.due_at||null,note:action.note||null};
+    var out={action_id:action.action_id,kind:kind,title:title,status:status,owner:action.owner||null,due_at:action.due_at||null,note:String(action.note||'').trim()||null};
     if(kind==='handoff'){if(['gpt','gemini','notion'].indexOf(action.handoff_to)<0)throw Error('협업 대상을 선택해 주세요.');out.handoff_to=action.handoff_to;}
     return out;
   }
@@ -418,7 +418,7 @@
     }
 
     function refresh() {
-      if(destroyed)return Promise.resolve();
+      if(destroyed||actionBusy)return Promise.resolve();
       if(refreshPromise)return refreshPromise;
       state.loading=true;
       render();
@@ -600,23 +600,23 @@
     }
 
     function openActionDialog(action){
-      if(!doc||!doc.body)return;
+      if(!doc||!doc.body||actionBusy)return;
       if(!action&&!canManageActions())return;
       if(actionDialog){if(actionDialog.open)actionDialog.close();actionDialog.remove();}
       var dlg=doc.createElement('dialog');actionDialog=dlg;dlg.className='hqd-action-dialog';dlg.setAttribute('aria-label',action?'일상업무 상세':'일상업무 추가');
       var editable=canManageActions(),existing=action?actionPayload(action,action.status):null;
       var option=function(v,label,selected){return '<option value="'+esc(v)+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>';};
-      var ownerOptions=['jihun','gpt','gemini','notion','pickle1','pickle2'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
+      var ownerOptions=['jihun','gpt','gemini'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
       var safeDue=action&&action.due_at?String(action.due_at).slice(0,10):'';
       var id='act_'+(globalObj.crypto&&globalObj.crypto.randomUUID?globalObj.crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2,14));
       dlg.innerHTML='<div class="hqd-action-modal"><header><h2>'+esc(action?action.title:'새 일상업무')+'</h2><button type="button" class="hqd-btn" data-action-close>닫기 ✕</button></header>'+
         (action?'<p class="hqd-action-info">'+esc(ACTION_LABELS[action.kind]||action.kind)+' · '+esc(action.status==='done'?'완료':'진행 필요')+' · '+esc(OWNER_LABELS[action.owner]||action.owner||'담당 미정')+'</p><dl><dt>마감</dt><dd>'+esc(action.due_at||'미지정')+'</dd><dt>메모</dt><dd>'+esc(action.note||'없음')+'</dd><dt>협업 대상</dt><dd>'+esc(OWNER_LABELS[action.handoff_to]||action.handoff_to||'없음')+'</dd></dl>':
-        '<form data-action-form><label>업무 제목<input name="title" maxlength="120" required placeholder="예: 이번 주 방문 예약 확인"></label><label>유형<select name="kind"><option value="deadline">마감 업무</option><option value="decision">확인·결정</option><option value="handoff">협업 인계</option></select></label><label>담당<select name="owner">'+option('','미지정',false)+ownerOptions+'</select></label><label>마감일<input name="due" type="date" value="'+esc(safeDue)+'"></label><label data-action-target hidden>협업 대상<select name="target"><option value="gpt">GPT</option><option value="gemini">Gemini</option><option value="notion">노션</option></select></label><label>메모<textarea name="note" maxlength="400" rows="3" placeholder="개인정보·인증키 입력 금지"></textarea></label><button type="submit" class="hqd-btn is-primary">서버에 추가</button></form>')+
+        '<form data-action-form><label>업무 제목<input name="title" maxlength="120" required placeholder="예: 이번 주 방문 예약 확인"></label><label>유형<select name="kind"><option value="deadline">마감 업무</option><option value="decision">확인·결정</option><option value="handoff">협업 인계</option></select></label><label>담당<select name="owner">'+option('','미지정',false)+ownerOptions+'</select></label><label>마감일<input name="due" type="date" value="'+esc(safeDue)+'"></label><label data-action-target hidden>협업 대상<select name="target"><option value="gpt">GPT</option><option value="gemini">Gemini</option></select></label><label>메모<textarea name="note" maxlength="400" rows="3" placeholder="개인정보·인증키 입력 금지"></textarea></label><button type="submit" class="hqd-btn is-primary">서버에 추가</button></form>')+
         '<p class="hqd-action-feedback" role="status"></p>'+(action&&editable?'<p class="hqd-action-info">완료 처리하면 진행 목록에서 빠지며 완료 내역에 남습니다. 원본 삭제가 아닙니다.</p><button type="button" class="hqd-btn is-primary" data-action-state="'+(action.status==='done'?'open':'done')+'">'+(action.status==='done'?'진행 목록으로 복원':'완료 처리 · 목록에서 제거')+'</button>':'')+'</div>';
       doc.body.appendChild(dlg);
       var feedback=dlg.querySelector('.hqd-action-feedback');
       function submit(desired){if(actionBusy||destroyed||!canManageActions())return;actionBusy=true;Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=true;});feedback.textContent='서버 저장 및 재조회 중…';
-        saveAction(client,desired,existing).then(function(res){if(destroyed||actionDialog!==dlg)return;state.summary=res.summary;state.reader=res.reader||state.reader;state.notice=desired.status==='done'?'완료 내역으로 이동했습니다.':existing?'진행 목록으로 복원했습니다.':'일상업무가 추가되었습니다.';render();dlg.close();return refresh();}).catch(function(err){if(!destroyed&&actionDialog===dlg)feedback.textContent=String(err&&err.message||err);}).finally(function(){actionBusy=false;if(actionDialog===dlg)Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=false;});});
+        Promise.resolve(refreshPromise).then(function(){if(destroyed)throw Error('연결이 변경되었습니다.');return saveAction(client,desired,existing);}).then(function(res){if(destroyed||actionDialog!==dlg)return;state.summary=res.summary;state.reader=res.reader||state.reader;state.notice=desired.status==='done'?'완료 내역으로 이동했습니다.':existing?'진행 목록으로 복원했습니다.':'일상업무가 추가되었습니다.';render();dlg.close();}).catch(function(err){if(!destroyed&&actionDialog===dlg)feedback.textContent=String(err&&err.message||err);}).finally(function(){actionBusy=false;if(actionDialog===dlg)Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=false;});if(!destroyed)refresh();});
       }
       dlg.querySelector('[data-action-close]').addEventListener('click',function(){if(!actionBusy)dlg.close();});dlg.addEventListener('cancel',function(ev){if(actionBusy)ev.preventDefault();});dlg.addEventListener('close',function(){if(actionDialog===dlg)actionDialog=null;dlg.remove();});
       var form=dlg.querySelector('[data-action-form]');if(form){var kind=form.elements.kind;kind.addEventListener('change',function(){dlg.querySelector('[data-action-target]').hidden=kind.value!=='handoff';});form.addEventListener('submit',function(ev){ev.preventDefault();try{submit(actionPayload({action_id:id,title:form.elements.title.value,kind:kind.value,owner:form.elements.owner.value,due_at:form.elements.due.value,note:form.elements.note.value,handoff_to:form.elements.target.value},'open'));}catch(err){feedback.textContent=err.message;}});}
