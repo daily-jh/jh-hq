@@ -228,6 +228,7 @@ class Store:
             "audit": [],
             "idempotency": {},
             "sync_outbox": [],
+            "meeting_sessions": [],
         }
         self._load()
 
@@ -734,6 +735,10 @@ class Handler(BaseHTTPRequestHandler):
                                   "legacy 공용키는 읽기 전용입니다 — 쓰기·결재는 역할별 키(JHQ_KEY_*)를 쓰세요")
 
         try:
+            if path == "/api/rooms/meeting/sessions" and method in ("GET", "POST"):
+                return self.meeting_sessions(method)
+            if re.fullmatch(r"/api/rooms/meeting/sessions/mtg_[0-9]+", path) and method == "POST":
+                return self.meeting_sessions(method, path.rsplit("/", 1)[-1])
             if path == "/api/reports":
                 if method == "GET":
                     return self.get_reports(query)
@@ -773,6 +778,106 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # 내부 오류는 내용을 숨기고 request-id 로 추적한다
             print("ERROR %s %s: %r" % (self.request_id, path, e), flush=True)
             return self.error(HTTPStatus.INTERNAL_SERVER_ERROR, "internal error", request_id=self.request_id)
+
+    # ── independent meeting sessions (authenticated declarations, not model execution) ──
+    def meeting_sessions(self, method, session_id=None):
+        actor = self.require_auth()
+        if not actor:
+            return
+        if actor == LEGACY_ACTOR:
+            return self.error(403, "role key required for meeting sessions")
+        owner = self.is_owner(actor)
+        if method == "GET":
+            with STORE.lock:
+                rows = [r for r in STORE.data["meeting_sessions"]
+                        if owner or actor in r["invited"]]
+                rows = json.loads(json.dumps(rows[-30:]))
+            return self.send_json(200, {"sessions": list(reversed(rows)), "contract": 1})
+        body, err = self.read_json()
+        if err:
+            return self.error(400, err)
+        if not isinstance(body, dict):
+            return self.error(400, "object required")
+        if any(k in body for k in ("actor", "sender", "author_id", "owner_id")):
+            return self.error(403, "actor is derived from role key")
+        with STORE.lock:
+            rows = STORE.data["meeting_sessions"]
+            if session_id is None:
+                if not owner:
+                    return self.error(403, "only representative can create meeting")
+                title = body.get("title")
+                invited = body.get("invited")
+                token = body.get("request_id")
+                if not isinstance(title, str) or not title.strip() or len(title) > 160:
+                    return self.error(422, "title required (1-160 chars)")
+                if not isinstance(invited, list) or not invited or len(invited) > 7 or any(not isinstance(x, str) or x not in KEYS for x in invited):
+                    return self.error(422, "invite configured role accounts only")
+                if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,100}", token):
+                    return self.error(422, "request_id required")
+                invited = sorted(set(invited + [actor]))
+                old = next((r for r in rows if r["request_id"] == token), None)
+                if old:
+                    if old["title"] != title.strip() or old["invited"] != invited:
+                        return self.error(409, "request_id already used")
+                    return self.send_json(200, {"session": old, "idempotent": True})
+                if len(rows) >= 1000:
+                    return self.error(409, "meeting archive full; contact administrator")
+                rid = "mtg_%d" % STORE.next_seq("meeting")
+                now = now_iso()
+                row = {"id": rid, "request_id": token, "title": title.strip(), "invited": invited,
+                       "created_at": now, "closed_at": None, "version": 1, "people": {}, "events": [], "result": ""}
+                rows.append(row)
+                try:
+                    STORE.save()
+                except Exception:
+                    rows.pop()
+                    raise
+                return self.send_json(201, {"session": row})
+            row = next((r for r in rows if r["id"] == session_id), None)
+            if row is None or (not owner and actor not in row["invited"]):
+                return self.error(404, "meeting not found")
+            action = body.get("action")
+            expected = body.get("version")
+            if type(expected) is not int or expected != row["version"]:
+                return self.error(409, "stale meeting version", version=row["version"])
+            if row["closed_at"]:
+                return self.error(409, "meeting closed")
+            if action not in ("join", "leave", "speak", "close"):
+                return self.error(422, "invalid meeting action")
+            if action == "close" and not owner:
+                return self.error(403, "only representative can close")
+            if action != "close" and actor not in row["invited"]:
+                return self.error(403, "not invited")
+            joined = bool(row["people"].get(actor, {}).get("joined"))
+            if action == "join" and joined:
+                return self.send_json(200, {"session": row, "idempotent": True})
+            if action in ("leave", "speak") and not joined:
+                return self.error(409, "join first")
+            text = body.get("text", "")
+            if not isinstance(text, str) or len(text) > 2000 or (action == "speak" and not text.strip()):
+                return self.error(422, "invalid text")
+            if len(row["events"]) >= 500 and action != "close":
+                return self.error(409, "meeting event limit; close and create new session")
+            before = json.loads(json.dumps(row))
+            now = now_iso()
+            if action in ("join", "leave"):
+                row["people"][actor] = {"joined": action == "join", "at": now}
+                text = ""
+            elif action == "close":
+                row["closed_at"] = now
+                row["result"] = text.strip()
+                for p in row["people"].values():
+                    if p["joined"]:
+                        p.update(joined=False, at=now)
+            row["version"] += 1
+            row["events"].append({"actor": actor, "action": action, "at": now, "text": text.strip(), "version": row["version"]})
+            try:
+                STORE.save()
+            except Exception:
+                row.clear()
+                row.update(before)
+                raise
+            return self.send_json(200, {"session": row})
 
     # ── reports ───────────────────────────────────────────
     def get_reports(self, query):
