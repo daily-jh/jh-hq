@@ -1255,7 +1255,8 @@
       if (!L) return [];
       var used = taken[floorId] || {};
       return (L.seats || []).filter(function (s) {
-        return s.kind === kind && !used[s.id] && !s.owner;
+        /* 산책 예약석은 비워 둔다 — 배치(allocate)와 산책이 같은 좌석을 동시에 노리지 않게. */
+        return s.kind === kind && !used[s.id] && !s.owner && !ROAM.reserved[s.id];
       });
     }
     var list = (members || []).slice().sort(function (a, b) {
