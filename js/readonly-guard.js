@@ -149,6 +149,7 @@
       if(st.readOnly){setText(byId(doc,id+'Label'),st.label);setText(byId(doc,id+'Detail'),st.detail);}
     });
 
+    ['homeWriteHelp','boardWriteHelp','meetingWriteHelp'].forEach(function(id){setHidden(byId(doc,id),!st.readOnly);});
     var senderState = byId(doc, 'senderState');
     if (senderState) {
       setHidden(senderState, !st.readOnly);
