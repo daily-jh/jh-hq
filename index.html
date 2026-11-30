@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="css/hq-chat.css?v=1">
 <link rel="stylesheet" href="css/hq-workflow-v31.css?v=2">
 <link rel="stylesheet" href="css/hq-readonly.css?v=1">
+<link rel="stylesheet" href="css/hq-workspace-v32.css?v=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -134,11 +135,23 @@
     <span class="modebar__hint" aria-hidden="true">합동 비서실 <b>6계정·대표</b> · 가상역할 18 · 실시간</span>
   </nav>
 
+  <section class="hq-homebar" aria-label="일상 및 내 업무 지원">
+    <div><strong>일상 및 내 업무 지원</strong><p>오늘의 업무 · 일상 보고 · 개인 비서 · 본사 오피스</p></div>
+    <div class="hq-home-actions">
+      <button type="button" class="btn btn--primary" data-home-ws="personal">워크스페이스</button>
+      <button type="button" class="btn btn--sm" data-home-ws="chat">비서실 채팅</button>
+      <button type="button" class="btn btn--sm" data-home-ws="work">내 업무 <b id="hqPersonalCount">–</b></button>
+      <button type="button" class="btn btn--sm" data-home-ws="daily">일상 보고</button>
+      <button type="button" class="btn btn--sm" data-home-ws="reports">보고·자료</button>
+      <button type="button" class="btn btn--sm hq-dev-open" data-home-ws="system">시스템 개편 작업실 <b id="hqSystemCount">–</b></button>
+    </div>
+  </section>
+
   <!-- ───────────────────────── LAYOUT ───────────────────────── -->
-  <main class="layout" id="layout" data-view="map">
+  <main class="layout hq-home-layout" id="layout" data-view="map">
 
     <!-- LEFT : 명부 -->
-    <aside class="rail" id="rail" aria-label="임원 및 비서 명부">
+    <aside class="rail" id="rail" aria-label="임원 및 비서 명부" hidden>
       <div class="rail__head">
         <div>
           <h2>임원 · 비서 명부</h2>
@@ -306,7 +319,7 @@
     </section>
 
     <!-- ═══════════ VIEW : 일상업무 보고 (V3 daily room · js/daily-room-v3.js) ═══════════ -->
-    <section class="stage view" id="viewDaily" data-view="daily" aria-label="일상업무 보고" hidden>
+    <section class="stage view" id="viewDaily" data-view="daily" aria-label="일상업무 보고">
       <div class="stage__head">
         <div class="stage__title">
           <h1>일상업무 보고 <span class="hpill">V3</span></h1>
@@ -457,7 +470,7 @@
     </section>
 
     <!-- RIGHT : 채팅 / 보드 -->
-    <aside class="panel" id="panel" aria-label="합동 비서실">
+    <aside class="panel" id="panel" aria-label="합동 비서실" hidden>
       <div class="panel__tabs" role="tablist">
         <button class="tab is-active" id="tabChat" role="tab" aria-selected="true" data-tab="chat" type="button">
           합동 비서실 <span class="tab__count" id="chatCount">0</span>
@@ -513,6 +526,27 @@
     </aside>
   </main>
 </div>
+
+<dialog id="hqWorkspaceDialog" aria-labelledby="hqWorkspaceTitle">
+  <header class="hq-ws-head"><h2 id="hqWorkspaceTitle">워크스페이스</h2><button type="button" class="btn btn--sm" data-ws-close aria-label="워크스페이스 닫기">닫기 ✕</button></header>
+  <div id="hqWorkspaceMenu" class="hq-ws-menu" aria-label="워크스페이스 메뉴">
+    <button type="button" class="btn btn--sm" data-ws-open="chat">채팅·지시</button>
+    <button type="button" class="btn btn--sm" data-ws-open="work">업무 보드</button>
+    <button type="button" class="btn btn--sm" data-ws-open="reports">보고·자료실</button>
+    <button type="button" class="btn btn--sm" data-ws-open="approval">결재함</button>
+    <button type="button" class="btn btn--sm" data-ws-open="daily" data-group="personal">일상 보고</button>
+    <button type="button" class="btn btn--sm" data-ws-open="memo" data-group="personal">메모</button>
+    <button type="button" class="btn btn--sm" data-ws-open="meeting">회의실</button>
+    <button type="button" class="btn btn--sm" data-ws-open="org" data-group="system">조직·역할</button>
+    <button type="button" class="btn btn--sm" data-ws-open="crew" data-group="system">비서현황</button>
+    <button type="button" class="btn btn--sm" data-ws-open="quota" data-group="system">AI 한도</button>
+    <button type="button" class="btn btn--sm" id="hqWorkspaceAll">전체 기록 보기</button>
+    <button type="button" class="btn btn--sm" id="hqWorkspaceSettings" data-group="system">서버 설정</button>
+  </div>
+  <p class="hq-ws-scope" id="hqWorkspaceScope">업무·채팅 분류는 표시 필터이며 서버 권한과 별개입니다.</p>
+  <div id="hqWorkspaceIntro" class="hq-ws-intro">위 메뉴를 눌러 필요한 정보와 작업을 바로 여세요. 메인 오피스 화면은 유지됩니다.</div>
+  <div id="hqWorkspaceBody" hidden></div>
+</dialog>
 
 <button class="chatjump" id="chatJump" type="button" aria-label="합동 비서실 채팅으로 이동">
   <span aria-hidden="true">💬</span><b>비서실 채팅</b><i id="chatJumpN">0</i>
@@ -674,7 +708,8 @@
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
-<script src="js/app.js?v=workflow-32-collab-2"></script>
+<script src="js/hq-workspace-v32.js?v=1"></script>
+<script src="js/app.js?v=workflow-32-workspace-1"></script>
 <script src="js/brief.js?v=2"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();

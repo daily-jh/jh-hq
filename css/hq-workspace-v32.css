@@ -1,0 +1,31 @@
+/* Personal support is the permanent home; functional workspaces are native dialogs. */
+.hq-homebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+.hq-homebar strong{font-size:16px}.hq-homebar p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+.hq-home-actions{display:flex;flex-wrap:wrap;gap:6px}.hq-home-actions button{min-height:38px}
+.hq-home-actions .hq-dev-open{border-style:dashed}
+#layout.hq-home-layout{grid-template-columns:minmax(0,1fr) minmax(300px,25%);grid-template-rows:minmax(0,1fr);gap:10px;padding:8px 12px 12px}
+#layout.hq-home-layout.is-expand{grid-template-columns:minmax(0,1fr)}
+#layout.hq-home-layout.is-expand>#viewDaily{display:none}
+#layout.hq-home-layout>#viewMap{grid-column:1;min-width:0;min-height:0}
+#layout.hq-home-layout>#viewDaily{grid-column:2;min-width:0;overflow:auto}
+#layout.hq-home-layout>#rail,#layout.hq-home-layout>#panel{display:none}
+#viewMap .stage__foot{max-height:106px;overflow:auto}#viewMap .feed__list{max-height:72px}
+#viewMap .stage__head{gap:6px}#viewMap .brief{flex-shrink:0}
+#viewMap #hqScene{min-height:320px}
+#hqWorkspaceDialog{box-sizing:border-box;width:min(1220px,96vw);max-width:96vw;height:min(86dvh,900px);max-height:90dvh;padding:0;margin:auto;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--bg-0);color:var(--text);box-shadow:0 20px 80px #0005}
+#hqWorkspaceDialog[open]{display:flex;flex-direction:column}
+#hqWorkspaceDialog::backdrop{background:rgba(10,20,28,.34);backdrop-filter:blur(2px)}
+.hq-ws-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.hq-ws-head h2{font-size:17px;margin:0}.hq-ws-head button{min-height:36px}
+.hq-ws-menu{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.hq-ws-menu button{min-height:36px}.hq-ws-menu button[aria-pressed=true]{border-color:var(--accent,#3f9b77);font-weight:800}
+.hq-ws-intro{padding:16px 18px;line-height:1.6;color:var(--muted)}
+#hqWorkspaceBody{flex:1;min-height:0;min-width:0;overflow:auto;padding:8px}
+#hqWorkspaceBody>.stage,#hqWorkspaceBody>.panel{height:100%;min-width:0;min-height:0;box-sizing:border-box;display:flex}
+#hqWorkspaceBody>.panel{width:100%;max-width:none}#hqWorkspaceBody #chatScroll{min-height:100px;flex:1}
+#hqWorkspaceBody #viewDaily{overflow:auto}
+.hq-ws-scope{padding:5px 14px;color:var(--muted);font-size:11px}
+#modebar{display:none!important} .hq-homebar{grid-row:2}
+#hqWorkspaceDialog #viewWork .board--wide{min-height:220px}
+@media(max-width:1050px){#layout.hq-home-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}#layout.hq-home-layout>#viewDaily{grid-column:1;max-height:70vh}#layout.hq-home-layout>#viewMap{min-height:560px}#viewMap #hqScene{min-height:400px}#hqWorkspaceDialog{height:90dvh}}
+@media(max-width:600px){.hq-homebar{padding:6px 8px;gap:6px}.hq-homebar strong{font-size:14px}.hq-home-actions{gap:4px}.hq-home-actions button{min-height:42px;font-size:11px}#layout.hq-home-layout{padding:5px;gap:8px}#layout.hq-home-layout>#viewMap{min-height:440px}#viewMap #hqScene{min-height:270px}#hqWorkspaceDialog{width:98vw;max-width:98vw;height:94dvh;max-height:94dvh;border-radius:12px}.hq-ws-head{padding:8px 10px}.hq-ws-head h2{font-size:14px}.hq-ws-menu{padding:6px;gap:4px}.hq-ws-menu button{min-height:40px;font-size:11px}#hqWorkspaceBody{padding:4px}#hqWorkspaceBody>.panel{height:100%;min-height:0}#viewMap .stage__foot{max-height:72px}}
