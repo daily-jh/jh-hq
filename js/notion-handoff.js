@@ -3,8 +3,9 @@
 'use strict';
 var storageKey='jhq-notion-workspace-url-v1',defaultUrl='https://app.notion.com/p/41d2747d09b881789415eadbeb236814';
 function validUrl(raw){
- try{var u=new URL(String(raw||'').trim());if(u.protocol!=='https:'||u.username||u.password||u.port||!['app.notion.com','www.notion.so','notion.so'].includes(u.hostname))return null;
+ try{var u=new URL(String(raw||'').trim());if(u.protocol!=='https:'||u.username||u.password||u.port||!(['app.notion.com','www.notion.so','notion.so'].includes(u.hostname)||/^[a-z0-9-]+\.notion\.site$/i.test(u.hostname)))return null;
  if(u.searchParams&&Array.from(u.searchParams.keys()).some(function(k){return /key|token|secret|password|auth|signature|credential/i.test(k);}))return null;
+ if(u.hash&&/(?:[?&#]|^#)[^=&]*(?:key|token|secret|password|auth|signature|credential)[^=&]*=/i.test(u.hash))return null;
  return u.href;}catch(e){return null;}
 }
 function workspace(){try{return validUrl(localStorage.getItem(storageKey))||defaultUrl;}catch(e){return defaultUrl;}}

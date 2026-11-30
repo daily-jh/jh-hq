@@ -293,7 +293,7 @@
 
     <section class="stage hq-personal-chat" id="homePersonalChat" aria-label="개인 비서 채팅">
       <header class="hq-personal-head"><div><h2>개인 비서</h2><p>일상 대화와 업무 지시</p></div><button type="button" class="btn btn--sm" id="homeChatFull">대화 전체 보기 ↗</button></header>
-      <div class="hq-personal-meta"><span>GPT · Gemini</span><span id="homeChatStatus">서버 연결 확인 중</span></div>
+      <div class="hq-personal-meta"><span id="homeChatAccountMeta">선택 1명 · GPT</span><span id="homeChatStatus">서버 연결 확인 중</span></div>
       <div id="homeChatLog" class="hq-personal-log" role="log" aria-label="개인 업무 대화" aria-live="polite"></div>
       <div id="homeChatFeedback" role="status" class="hq-personal-feedback"></div>
       <form id="homeChatForm" class="hq-personal-form">
@@ -635,7 +635,7 @@
   <div id="hqWorkspaceBody" hidden></div>
 </dialog>
 
-<dialog id="hqNotionSettings" class="dlg hq-notion-settings" aria-labelledby="hqNotionSettingsTitle"><form id="hqNotionForm" class="dlg__inner" novalidate><header class="dlg__head"><h2 id="hqNotionSettingsTitle">개인 노션 작업실 설정</h2><button type="button" class="iconbtn" data-notion-cancel aria-label="닫기">✕</button></header><div class="dlg__body"><label for="hqNotionUrl">노션 작업실 주소</label><input id="hqNotionUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://app.notion.com/p/…" aria-describedby="hqNotionHelp hqNotionFeedback"><p id="hqNotionHelp">주소는 이 브라우저에만 저장됩니다. 주소 등록은 노션 로그인이나 접근권한 확인을 뜻하지 않습니다. 비공개 자료는 노션의 기존 권한을 따릅니다.</p><p id="hqNotionFeedback" role="status" aria-live="polite"></p></div><footer class="hq-brief-actions"><button type="button" class="btn" data-notion-reset>기본 TASK 복원</button><button type="submit" class="btn btn--primary">저장</button></footer></form></dialog>
+<dialog id="hqNotionSettings" class="dlg hq-notion-settings" aria-labelledby="hqNotionSettingsTitle"><form id="hqNotionForm" class="dlg__inner" novalidate><header class="dlg__head"><h2 id="hqNotionSettingsTitle">개인 노션 작업실 설정</h2><button type="button" class="iconbtn" data-notion-cancel aria-label="닫기">✕</button></header><div class="dlg__body"><label for="hqNotionUrl">노션 작업실 주소</label><input id="hqNotionUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://app.notion.com/p/…" aria-describedby="hqNotionHelp hqNotionFeedback"><p id="hqNotionHelp">주소는 이 브라우저에만 저장됩니다. 주소 등록은 노션 로그인이나 접근권한 확인을 뜻하지 않습니다. 비공개 자료는 노션의 기존 권한을 따릅니다. notion.site 주소는 공개 사이트일 수 있으므로 공유 범위를 먼저 확인하세요.</p><p id="hqNotionFeedback" role="status" aria-live="polite"></p></div><footer class="hq-brief-actions"><button type="button" class="btn" data-notion-reset>기본 TASK 복원</button><button type="submit" class="btn btn--primary">저장</button></footer></form></dialog>
 <button class="chatjump" id="chatJump" type="button" aria-label="합동 비서실 채팅으로 이동">
   <span aria-hidden="true">💬</span><b>비서실 채팅</b><i id="chatJumpN">0</i>
 </button>
@@ -790,15 +790,15 @@
 <script src="js/readonly-guard.js?v=7-picker"></script>
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=7-verified-count"></script>
-<script src="js/notion-handoff.js?v=2-v36"></script>
-<script src="js/daily-room-v3.js?v=daily-room-5-links"></script>
+<script src="js/notion-handoff.js?v=3-v36-links"></script>
+<script src="js/daily-room-v3.js?v=daily-room-6-links"></script>
 <script src="js/hq-auto-route-v32.js?v=1"></script>
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
-<script src="js/hq-workspace-v32.js?v=11-notion-routing"></script>
-<script src="js/app.js?v=36-backoff"></script>
-<script src="js/brief.js?v=4-links"></script>
+<script src="js/hq-workspace-v32.js?v=12-custom-fallback"></script>
+<script src="js/app.js?v=36-link-sync"></script>
+<script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
 </script>
