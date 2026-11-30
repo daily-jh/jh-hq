@@ -101,27 +101,6 @@
     'gemini.strategy': '선택지·리스크 정리 대기'
   };
   /* 업무 제목에서 역할을 가려내는 낱말 — 실제 업무(tasks)와 역할을 잇는 유일한 규칙 */
-  var ROLE_KEYWORDS = {
-    'gpt.plan': ['기획', '로드맵', '우선순위', '일정 설계'],
-    'gpt.ux': ['UX', 'UI', '디자인', '화면 흐름', '검수 기준'],
-    'gpt.coord': ['배분', '조정', '인계', '분류'],
-    'pickle1.infra': ['인프라', '서버', '백업', '모니터링'],
-    'pickle1.security': ['보안', '권한', '키 ', 'CORS', '감사'],
-    'pickle1.deploy': ['배포', 'Pages', '릴리스', 'CI', '캐시'],
-    'pickle2.qa': ['QA', '검수', '회귀', '재현'],
-    'pickle2.schedule': ['일정', '브리핑', '마감', '캘린더'],
-    'pickle2.life': ['체험단', '항공', '리뷰', '포인트', '감시', '특가'],
-    'claude.fe': ['프론트', '화면', 'UI', '앱'],
-    'claude.be': ['백엔드', 'API', '서버', 'DB'],
-    'claude.api': ['OpenAPI', '계약', '오류', '규격'],
-    'notion.docs': ['문서', '보고서', '회의록', '매뉴얼'],
-    'notion.db': ['DB', '동기화', '카탈로그', '노션'],
-    'notion.knowledge': ['지식', '색인', '자료'],
-    'gemini.research': ['조사', '출처', '검색', '자료 수집'],
-    'gemini.analysis': ['분석', '비교', '계산', '요약'],
-    'gemini.strategy': ['전략', '리스크', '시나리오', '선택지']
-  };
-
   /* ─────────────────────────── 유틸 ─────────────────────────── */
   function el(tag, cls, parent) {
     var n = document.createElement(tag);
@@ -573,50 +552,15 @@
    *     (한 사람의 문장 하나가 3개 역할에 동시에 붙어 사무실이 글자로 덮이는 것을 막는다)
    *  3) 걸리는 업무가 없으면 역할별 대기·모니터링 문구를 쓴다.
    */
-  function roleMatches(parent) {
-    var pool = [];
-    (S.tasks || []).forEach(function (t) {
-      if (t && t.status === 'doing' && t.assigneeId === parent.id && t.title) pool.push(String(t.title));
-    });
-    if (parent.task) pool.push(String(parent.task));
-    var cand = [];
-    pool.forEach(function (text) {
-      Object.keys(ROLE_KEYWORDS).forEach(function (rid) {
-        if (rid.indexOf(parent.id + '.') !== 0) return;
-        var keys = ROLE_KEYWORDS[rid] || [];
-        for (var k = 0; k < keys.length; k++) {
-          var i = keys[k] ? text.indexOf(keys[k]) : -1;
-          if (i >= 0) { cand.push({ id: rid, idx: i, text: text }); return; }
-        }
-      });
-    });
-    cand.sort(function (a, b) { return a.idx - b.idx; });
-    var out = {};
-    var used = {};
-    cand.forEach(function (c) {
-      if (used[c.id] || Object.keys(out).length >= 2) return;
-      used[c.id] = true;
-      out[c.id] = c.text;
-    });
-    return out;
-  }
-
   function roleActivity(r,parent) {
     var hit=S.teamAssignments&&S.teamAssignments[r.id];
     if(hit)return {text:hit.source+' · '+shortTask(hit.text,18),state:hit.state,verified:false};
     return {text:parent&&!parent.scenePlaceholder?'업무 지시 대기':'서버 상태 미확인',state:'waiting',verified:false};
   }
 
-  function roleTitle(r) {
-    var m = r.model || MODEL_CHARACTERS[r.character];
-    if (m && m.role) return m.role;
-    var meta = rosterRole(r.id);
-    return (meta && meta.role && meta.role.title) || (r.seat && r.seat.role) || r.id;
-  }
-
   function rolePose(agent, state) {
     /* 모델 캐릭터는 바닥에 서 있는 캐릭터다 — 앉은 자세(소파·의자)를 쓰지 않는다. */
-    if (state === 'working' || state === 'assigned' || state === 'rest' || state === 'meeting') return 'idle/stand-tablet-01';
+    if (state === 'working' || state === 'assigned' || state === 'meeting') return 'idle/stand-tablet-01';
     return 'idle/stand-front-01';
   }
 
@@ -685,6 +629,7 @@
     if(resolved&&H)r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));
   }
   function rolePath(r,view,from,to){
+    if(Math.hypot(from.x-to.x,from.y-to.y)<.00001)return [to];
     if(view==='plan'){var path=HQOfficeArt.route({floor:r.floor,local:from},{floor:r.floor,local:to});return path&&path.map(function(p){return p.local;});}
     var L=S.layouts[r.floor],n=L&&nearestNode(L,to),pts=n&&shortestPath(L,from,n.id);return pts?pts.concat([to]):null;
   }
@@ -795,111 +740,6 @@
       renderDetail();
     });
     document.documentElement.classList.toggle('hq-sheet-open', !D.detail.hidden);
-  }
-
-  /* ──────────────── 모델 캐릭터 산책 (같은 층 · 좌석 이동) ──────────────── */
-  function modelSpot(r) {
-    var L = S.layouts[r.floor];
-    var spots = (L && L.modelSpots) || [];
-    return spots.length ? spots : null;
-  }
-
-  function startModelWalk(r, spot) {
-    var L = S.layouts[r.floor];
-    if (!L || !spot) return;
-    var from = r.pos || { x: r.seat.x, y: r.seat.y };
-    var node = nearestNode(L, spot);
-    var pts = node ? shortestPath(L, from, node.id) : null;
-    var path = pts ? pts.slice() : [];
-    path.push({ x: spot.x, y: spot.y });
-    path.unshift({ x: from.x, y: from.y });
-    r.pos = { x: from.x, y: from.y };
-    r.path = path;
-    r.roam = { at: spot, phase: 'to', until: nowMs() + 12000 };
-    r.node.classList.add('is-walking');
-    r.node.dataset.roam = 'walk';
-  }
-
-  function stepRole(r, dt) {
-    if (!r.path || !r.path.length) return;
-    var ar = aspectOf(r.floor);
-    var step = WALK_SPEED * 0.72 * dt;   // 모델은 조금 천천히
-    while (step > 0 && r.path.length) {
-      var nxt = r.path[0];
-      var dx = (nxt.x - r.pos.x) * ar, dy = nxt.y - r.pos.y;
-      var d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 1e-6) { r.path.shift(); continue; }
-      if (d <= step) { r.pos = { x: nxt.x, y: nxt.y }; r.path.shift(); step -= d; }
-      else { var k = step / d; r.pos = { x: r.pos.x + (dx / ar) * k, y: r.pos.y + dy * k }; step = 0; }
-    }
-    var look = r.path.length ? r.path[0] : null;
-    if (look) {
-      var pose = (window.HQAutoRoam ? window.HQAutoRoam.walkPose(look.x - r.pos.x, look.y - r.pos.y, ar) : 'walk/walk-front-01');
-      var H = window.HQPlushOffice;
-      var rr = (PLUSH.on && H) ? H.resolve(r.character, pose) : null;
-      if (rr) {
-        if (r.pose !== pose) { r.pose = pose; r.walkStart = nowMs(); }
-        if (!r.walkStart) r.walkStart = nowMs();
-        var url = rr.seq[H.frameIndex(rr, nowMs() - r.walkStart) || 0];
-        if(url)stableSprite(r.img,url);
-      }
-    }
-    r.node.style.left = pct(r.pos.x);
-    r.node.style.top = pct(r.pos.y);
-    var now = nowMs();
-    if (!r.chipTick || now - r.chipTick > 220) { r.chipTick = now; scheduleChips(); }
-    if (!r.path.length) {
-      r.node.classList.remove('is-walking');
-      r.node.dataset.roam = 'here';
-      r.pose = '';
-      r.walkStart = 0;
-      refreshRoles();
-    }
-  }
-
-  /** 같은 층의 다른 모델과 붙어 서지 않게 — 목적지 후보에서 다른 모델의 현재 자리를 뺀다. */
-  function modelSpotFree(r, spot, others) {
-    for (var i = 0; i < others.length; i++) {
-      var o = others[i];
-      if (o === r) continue;
-      var p = o.pos || o.home || o.seat;
-      if (!p) continue;
-      if (Math.abs(p.x - spot.x) < 0.05 && Math.abs(p.y - spot.y) < 0.06) return false;
-    }
-    return true;
-  }
-  function maybeModelRoam(now) {
-    if (!PLUSH.on || S.floor === 'building') return;
-    if (!window.HQAutoRoam || window.HQPlushOffice.motionLevel() !== 'full') return;
-    /* 모델도 처음 8초는 자기 자리에 서 있고, 그 뒤에 층 안 산책을 시작한다. */
-    if (!ROAM.model.next) { ROAM.model.next = now + 8000; return; }
-    if (now < ROAM.model.next) return;
-    var roaming = 0;
-    R.forEach(function (r) { if (r.floor === S.floor && r.roam && r.path) roaming++; });
-    if (roaming >= 1) { ROAM.model.next = now + 4000; return; }
-    var floorModels = [];
-    R.forEach(function (r) { if (r.floor === S.floor) floorModels.push(r); });
-    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path && r.node.dataset.evidence!=='verified'&&visitEligible(S.members.find(function(m){return m.id===r.parent;})); });
-    if (!pool.length) return;
-    var r = pool[Math.floor(Math.random() * pool.length)];
-    var spots = modelSpot(r);
-    if (!spots || !spots.length) return;
-    var home = r.home || { x: r.seat.x, y: r.seat.y };
-    var cur = r.pos || home;
-    var away = Math.abs(cur.x - home.x) > 0.01 || Math.abs(cur.y - home.y) > 0.01;
-    var dest = null;
-    if (away && modelSpotFree(r, home, floorModels)) dest = home;
-    if (!dest) {
-      /* 같은 층 모델끼리는 쉼터를 번갈아 쓴다 — 두 모델이 같은 자리를 고를 수 없게 짝수/홀수로 나눈다. */
-      var slot = floorModels.indexOf(r) % 2;
-      var lane = spots.filter(function (s, i) { return (i % 2) === slot; });
-      if (!lane.length) lane = spots;
-      var free = lane.filter(function (s) { return modelSpotFree(r, s, floorModels); });
-      if (free.length) dest = free[Math.floor(Math.random() * free.length)];
-    }
-    if (!dest) { ROAM.model.next = now + 8000; return; }
-    startModelWalk(r, dest);
-    ROAM.model.next = now + 12000 + Math.random() * 10000;
   }
 
   function shortTask(text, max) {
@@ -1864,18 +1704,10 @@
   function resetRoam() {
     ROAM.reserved = {};
     ROAM.next = 0;
-    ROAM.model.next = 0;
     A.forEach(function (a) {
       a.roam = null;
       delete a.node.dataset.roam;
       a.node.classList.remove('is-roaming');
-    });
-    R.forEach(function (r) {
-      r.path = null;
-      r.roam = null;
-      r.pos = null;
-      r.node.classList.remove('is-walking');
-      delete r.node.dataset.roam;
     });
   }
 
@@ -1958,7 +1790,7 @@
       }
 
       if(building){
-        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',HQOfficeArt.floors.includes(S.artView)?'.21':S.artView==='section'?'.10':'.072');applySeatContact(a.node,null);if(!activeVisit&&a.ov&&a.ov.route.length&&!visitEligible(m)){overviewSnap(a,d);}else syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
+        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',HQOfficeArt.floors.includes(S.artView)?'.21':S.artView==='section'?'.10':'.072');applySeatContact(a.node,null);syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
       } else {
         a.node.classList.remove('is-glide');
         a.node.dataset.building = '';
@@ -2117,7 +1949,7 @@
   }
   function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).filter(function(p){return /LIFT|계단/.test(p.label);}).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 기존 3D 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
   function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),art=window.HQOfficeArt&&S.artView,local=art?HQOfficeArt.seatPoint(d.floor,d.seatId):H.targetPoint(l,seat),p=art?HQOfficeArt.world(d.floor,local):H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
-  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip.deadline=nowMs();}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
+  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){var urgent=S.gameIntents[a.id]||!visitEligible(a.member);var local=window.HQOfficeArt&&a.pos?HQOfficeArt.local(ov.floor,a.pos):null;if(urgent&&a.node.dataset.travel!=='lift'&&Game.valid(local)){ov.route=[];ov.local=local;ov.pending=null;}else{ov.pending=d;return;}}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip.deadline=nowMs();}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
   function visitEligible(m){var e=m&&evidenceOf(m);return Game.mayVisit(m,m&&S.gameIntents[m.id],!!(e&&e.verified));}
   function overviewIdle(a){return !!(a&&visitEligible(a.member));}
   function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=false;}announce(text);}
@@ -2146,7 +1978,6 @@
     S.overviewTrip={id:a.id,target:target,returning:false,until:0,deadline:now+45000,manual:!!manual};
     syncActors();tourNotice((a.member.name||a.id)+' · '+a.homeDesired.floor.toUpperCase()+' → '+target.floor.toUpperCase()+' 방문 이동 중 (연출)');return true;
   }
-  function maybeOverviewTrip(now){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;if(!beginOverviewTrip(now,false))S.overviewNext=now+8000;}
   function buildingSpot(m, d, poolUsed) {
     var L = S.layouts.building;
     if (d.state === 'meeting' && (L.meetingSpots || []).length) {
