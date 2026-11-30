@@ -560,8 +560,8 @@
       var d = new Date(Date.now()+9*3600000);
       if (el.clockTime) el.clockTime.textContent = d.toISOString().slice(11,19);
       if (el.clockDate) {
-        var days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-        el.clockDate.textContent = (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + ' ' + days[d.getUTCDay()] + ' · KST';
+        var days = ['일', '월', '화', '수', '목', '금', '토'];
+        el.clockDate.textContent = (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + ' (' + days[d.getUTCDay()] + ')';
       }
     }
     tick();
@@ -785,11 +785,12 @@
   }
   function renderMobileStatus(summary,meta){
     var host=$('#homeMobileStatus');if(!host||!window.HQMobileStatus)return;
-    var data=HQMobileStatus.snapshot(summary,Date.now()),status=$('#homeMobileStatusNote'),grid=$('#homeMobileStatusGrid');
-    if(!data){status.textContent=meta&&meta.loading?'서버 보고 확인 중':'서버 보고 미확인';grid.textContent='';grid._sig=null;return;}
+    var data=HQMobileStatus.snapshot(summary,Date.now()),status=$('#homeMobileStatusNote'),grid=$('#homeMobileStatusGrid'),strip=$('#hqMapDailyNote');
+    if(!data){status.textContent=meta&&meta.loading?'서버 보고 확인 중':'서버 보고 미확인';grid.textContent='';grid._sig=null;if(strip)strip.textContent=status.textContent;return;}
     var owners={pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',notion:'Notion',gemini:'Gemini',claude:'Claude'};
     function time(t){return t===null?'미확인':new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(t);}
-    status.textContent='보고 '+data.counts.reported+'개 · 점검 필요 '+data.counts.attention+'개 · 실행 미확인 '+data.counts.unknown+'개'+(data.revision===null?'':' · rev '+data.revision);
+    status.textContent='보고 '+data.counts.reported+'개 · 점검 필요 '+data.counts.attention+'개 · 실행 미확인 '+data.counts.unknown+'개'+(data.revision===null?'':' · 개정 '+data.revision);
+    if(strip)strip.textContent='보고 '+data.counts.reported+' · 점검 '+data.counts.attention+' · 실행 미확인 '+data.counts.unknown;
     var html=data.rows.map(function(r){var a=r.fresh;return '<article class="hq-mobile-channel" data-fresh="'+esc(a.state)+'"><header><b>'+esc(r.label)+'</b><small>'+esc(owners[r.owner]||r.owner||'미지정')+'</small></header><p>'+esc(r.headline)+'</p><span class="hq-mobile-state">'+esc(r.status||'상태 미보고')+' · '+esc(a.label)+'</span><small>보고 '+esc(time(a.report))+'<br>최근 성공 '+esc(time(a.last))+'<br>다음 실행 '+esc(time(a.next))+'</small></article>';}).join('');
     if(grid._sig!==html){grid._sig=html;grid.innerHTML=html||'<p>등록된 카테고리 보고가 없습니다.</p>';}
   }
