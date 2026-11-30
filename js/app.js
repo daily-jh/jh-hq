@@ -784,11 +784,12 @@
   function serverDataKnown(){return HQDB.getMode()!=='office_api'||(!sceneConnectionChanging&&['live','saving'].includes((HQDB.getStatus()||{}).state)&&state&&state.members.some(function(m){return !m.scenePlaceholder;}));}
   function renderStats() {
     if(!serverDataKnown()){[el.statOnline,el.statDoing,el.statApproval,el.statMsg].forEach(function(n){if(n)n.textContent='–';});return;}
-    var working = state.members.filter(function (m) {
+    var knownMembers=state.members.filter(function(m){return !m.scenePlaceholder;});
+    var working = knownMembers.filter(function (m) {
       return m.status === 'online' || m.status === 'busy' || m.status === 'meeting' || m.status === 'approval';
     }).length;
-    var approval = state.members.filter(function (m) { return m.status === 'approval'; }).length;
-    if (el.statOnline) el.statOnline.textContent = working + '/' + state.members.length;
+    var approval = knownMembers.filter(function (m) { return m.status === 'approval'; }).length;
+    if (el.statOnline) el.statOnline.textContent = working + '/' + knownMembers.length;
     if (el.statDoing) el.statDoing.textContent = String(state.tasks.filter(workspaceFilter('personal')).filter(function(t){return t.status==='doing';}).length);
     if (el.statApproval) el.statApproval.textContent = String(approval);
     var today = new Date().toDateString();
@@ -2095,17 +2096,9 @@
     if(el.meetingPeople){var seats=present.slice(0,6).map(function(m){var avatar=/^(jihun|gpt|pickle1|pickle2|claude|notion|gemini)$/.test(m.id)?'<img src="assets/avatars/'+esc(m.id)+'.png" alt="">':'<span class="meeting__initial">'+esc((m.name||m.id).slice(0,2))+'</span>';return '<div class="meeting__seat">'+avatar+'<b>'+esc(m.name||m.id)+'</b></div>';});while(seats.length<6)seats.push('<div class="meeting__seat is-empty"><i></i><span>빈 좌석</span></div>');var sig=seats.join('');if(el.meetingPeople._sig!==sig){el.meetingPeople._sig=sig;el.meetingPeople.innerHTML=sig;}if(present.length>6)el.meetCap.textContent+=' · 외 '+(present.length-6)+'명: '+present.slice(6).map(function(m){return m.name||m.id;}).join(', ');}
     var speakers=$('#meetingSpeakers');if(speakers){var recent=scene.speakers.map(function(x){var m=findMember(x.id);return '<div class="meeting__speaker"><b>'+esc(m?m.name:x.id)+'</b><span>'+esc(x.text)+' · '+esc(fmtTime(x.at))+'</span></div>';}).join('');speakers.innerHTML=recent?'<b>최근 5분 발언·요청 기록</b>'+recent:'';}
 
-    var doing = (state.tasks || []).filter(function (t) { return t.status === 'doing'; });
-    var todo = (state.tasks || []).filter(function (t) { return t.status === 'todo'; });
-    var agenda = doing.concat(todo).slice(0, 6);
-    if (el.meetAgendaN) el.meetAgendaN.textContent = known?String(agenda.length):'–';
-    el.meetingAgenda.innerHTML = agenda.length ? agenda.map(function (t, i) {
-      var m = findMember(t.assigneeId);
-      return '<li><span class="agenda__no">' + String(i + 1).padStart(2, '0') + '</span>' +
-        '<div class="agenda__tx"><b>' + esc(t.title) + '</b><i>' +
-        (m ? '담당 ' + esc(m.name) : '담당 미정') + ' · ' + esc(relTime(t.updatedAt)) + '</i></div>' +
-        '<em class="' + (t.status === 'todo' ? 'is-todo' : '') + '">' + (t.status === 'doing' ? '진행 중' : '할 일') + '</em><button type="button" class="linkbtn" data-meeting-task="'+esc(t.id)+'">협의 요청</button></li>';
-    }).join('') : '<li class="agenda__empty">진행 중 업무가 없습니다. 아래 회의실 메시지로 안건을 남겨 보세요.</li>';
+    var agenda=known?scene.log.filter(function(m){return /\[회의 요청\]/.test(String(m.text||''));}).slice(-6).reverse():[];
+    if(el.meetAgendaN)el.meetAgendaN.textContent=known?String(agenda.length):'–';
+    el.meetingAgenda.innerHTML=agenda.length?agenda.map(function(m,i){var who=findMember(m.authorId);return '<li><span class="agenda__no">'+String(i+1).padStart(2,'0')+'</span><div class="agenda__tx"><b>'+esc(String(m.text||'').replace(/\[회의 요청\]/,'').trim())+'</b><i>'+esc(who?who.name:m.authorId)+' · '+esc(fmtTime(m.at))+'</i></div><em>요청 기록</em></li>';}).join(''):'<li class="agenda__empty">'+(known?'등록된 회의 요청 없음':'회의 안건 미확인')+'</li>';
 
     var msgs = strategyMessages();
     if (el.meetMsgN) el.meetMsgN.textContent = known?String(msgs.length):'–';
