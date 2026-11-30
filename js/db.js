@@ -1093,6 +1093,32 @@
       return adapter._request(method, path, body);
     },
 
+    // Binary result delivery uses the current authenticated adapter. No credentials in URLs.
+    officeArtifactDownload: function (id) {
+      if(!adapter||adapter.mode!=='office_api'||!/^art_\d+$/.test(String(id)))return Promise.reject(new Error('자료 번호 또는 서버 연결 확인 필요'));
+      var active=adapter;
+      return fetch(active.base+'/api/artifacts/'+encodeURIComponent(id)+'/download',{method:'GET',headers:active._headers(false),cache:'no-store',redirect:'error',credentials:'omit'}).then(function(r){
+        if(!r.ok)throw new Error('다운로드 실패 (HTTP '+r.status+')');
+        if(adapter!==active)throw new Error('서버 연결이 변경되었습니다.');
+        return r.blob();
+      }).then(function(blob){if(adapter!==active)throw new Error('서버 연결이 변경되었습니다.');return blob;});
+    },
+    officeArtifactUpload: function (file,taskId) {
+      if(!adapter||adapter.mode!=='office_api')return Promise.reject(new Error('AWS 서버 연결 필요'));
+      if(!file||!file.name||file.size<=0||file.size>50*1024*1024)return Promise.reject(new Error('파일은 0바이트 초과, 50MB 이하만 등록할 수 있습니다.'));
+      if(/\.(?:html?|svg|xhtml|php|sh|exe|cmd|bat|js|mjs|ps1)$/i.test(file.name))return Promise.reject(new Error('실행 가능한 파일 형식은 등록할 수 없습니다.'));
+      var active=adapter;
+      return active._resolveIdentity().then(function(identity){
+        if(adapter!==active||!identity||identity.canWrite!==true||['owner','agent'].indexOf(identity.role)<0)throw new Error('역할 전용 키와 쓰기 권한이 필요합니다.');
+        var headers=active._headers(false);headers['Content-Type']=file.type||'application/octet-stream';headers['x-file-name']=encodeURIComponent(file.name);headers['x-task-id']=String(taskId||'').trim().slice(0,40);headers['x-visibility']='private';
+        return fetch(active.base+'/api/artifacts',{method:'POST',headers:headers,body:file,cache:'no-store',redirect:'error',credentials:'omit'});
+      }).then(function(r){if(!r.ok)throw new Error('등록 실패 (HTTP '+r.status+')');return r.json();}).then(function(data){
+        if(adapter!==active)throw new Error('서버 연결이 변경되었습니다. 기존 서버의 자료실을 확인하세요.');
+        if(!data||!data.artifact||!data.artifact.id)throw new Error('등록 응답을 확인할 수 없습니다. 다시 올리기 전에 목록을 확인하세요.');
+        return data.artifact;
+      });
+    },
+
     officeIdentity: function () {
       if (!adapter || adapter.mode !== 'office_api') return Promise.resolve(null);
       return adapter._resolveIdentity();
