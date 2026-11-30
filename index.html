@@ -192,6 +192,52 @@
 #viewMap .hq-role{translate:var(--game-dx,0px) var(--game-dy,0px)}
 #viewMap .hq-role[data-crowded="1"]:hover,#viewMap .hq-role[data-crowded="1"]:focus-visible,#viewMap .hq-role.is-selected{z-index:99!important}
 @media(max-width:760px){#viewMap .hq-game-roster-list{max-height:112px;grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><style>
+/* V4.2 mobile usability: keep office main, preserve existing art. */
+#viewMeeting .meeting{display:flex;flex-direction:column;gap:8px;padding:8px;overflow:visible;min-height:0}
+#viewMeeting .meeting__room{padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.meeting__roomhead{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:6px}
+#meetLive{position:static;font-size:11px;color:var(--muted);background:var(--bg-2);padding:3px 7px;border-radius:6px}#meetLive[data-active="1"]{color:#286749;background:#dcefe2}
+.meeting__floor{position:relative;min-height:160px;max-width:440px;margin:6px auto;background:#e7e3d8;border:1px solid #c5c6b9;border-radius:10px;overflow:hidden}
+.meeting__table{position:absolute;left:22%;top:28%;width:56%;height:44%;display:grid;place-items:center;background:#a78b69;border:4px solid #c7ad88;border-radius:36%;color:#fff;font-size:10px}
+.meeting__seats{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:0;align-items:center}
+.meeting__seat{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:2px;font-size:10px;color:#34453b;z-index:1}
+.meeting__seat img,.meeting__initial{width:36px;height:36px;object-fit:cover;border-radius:50%;background:#faf9f0;border:2px solid #819f8d;display:grid;place-items:center}
+.meeting__seat.is-empty{opacity:.55}.meeting__seat.is-empty i{display:block;width:24px;height:24px;border:1px dashed #7a8273;border-radius:8px}
+.meeting__seat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#meetCap{font-size:11px;color:var(--muted);margin:4px 0}.meeting__speakers{display:grid;gap:4px;font-size:11px}.meeting__speaker{display:flex;gap:6px;align-items:flex-start;padding:5px 6px;background:var(--bg-2);border-radius:6px;overflow-wrap:anywhere}
+.meeting__speaker b{flex-shrink:0}.meeting__speaker span{min-width:0}
+#viewMeeting .meeting__agenda:has(.agenda__empty){display:none}#viewMeeting .meeting__log .mlog{min-height:60px;max-height:38dvh;overflow:auto}#viewMeeting .meeting__log{min-height:0}
+#toast{color:#fff!important;background:#172b28!important;max-width:min(90vw,360px);font-size:12px;line-height:1.45;padding:10px 12px}
+.hq-chat-options{font-size:11px;color:var(--muted)}.hq-chat-options summary{cursor:pointer}
+#viewMap .hq-advanced[hidden],#viewMap .hq-advanced>*[hidden]{display:none!important}
+#viewMap .hq-advanced{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}
+#viewMap .hq-tools{flex-wrap:wrap;gap:4px}#viewMap .hq-advanced-toggle{font-size:11px}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__face{width:clamp(26px,calc(var(--sh)*.049),48px)!important;height:clamp(26px,calc(var(--sh)*.049),48px)!important}
+#hqWorkspaceScope[hidden]{display:none!important}
+@media(max-width:760px){
+#hqWorkspaceDialog .hq-ws-menu{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;scrollbar-width:thin;gap:4px;padding:5px 8px}
+#hqWorkspaceDialog .hq-ws-menu>button{flex:0 0 auto;min-height:34px;padding:5px 9px}
+#hqWorkspaceDialog .hq-notion-links{display:none}#hqWorkspaceDialog[data-ws-intro="1"] .hq-notion-links{display:flex}
+#hqWorkspaceDialog .hq-ws-head{padding:6px 10px}#hqWorkspaceDialog #hqWorkspaceBody{padding:5px}
+#viewMap .hq-tabs{gap:2px}#viewMap .hq-tab{font-size:11px;padding:7px 5px;min-height:32px}
+#viewMap .hq-tools__clock{display:none}#viewMap .hq-tools{justify-content:flex-start}#viewMap .hq-camera{margin-left:auto}
+#viewMap .hq-tour-status{font-size:10px}#viewMap .hq-stage:not([data-floor="building"]){min-height:0!important;height:auto!important;aspect-ratio:1.78;flex:0 0 auto}
+#viewMap .hq-stage[data-floor="building"]{min-height:0}
+#viewMap .hq-detail__acts .btn{min-height:34px}
+#layout.hq-home-layout>#homePersonalChat{height:auto!important;min-height:0!important}
+#homePersonalChat .hq-personal-log{flex:0 1 auto;min-height:44px;max-height:220px}
+#homePersonalChat .hq-personal-log .hq-personal-empty{margin:5px 0;padding:6px 0}
+#homePersonalChat .hq-personal-head p,#homePersonalChat .hq-personal-route-note{display:none}
+#homePersonalChat .hq-personal-form textarea{min-height:54px;max-height:120px}
+#hqWorkspaceDialog .lane__body{min-height:0!important;padding:6px!important}#hqWorkspaceDialog .lane__empty{padding:7px!important;margin:0}
+#hqWorkspaceDialog .board--wide{min-height:0!important;gap:6px}
+#hqWorkspaceDialog .stage__head{padding:8px!important}#hqWorkspaceDialog .stat{padding:6px!important}
+#readonlyBanner{padding:6px 8px!important;gap:5px!important}#readonlyBannerDetail{font-size:11px!important}#readonlyBannerBtn{min-height:32px}
+#viewMeeting .meeting__room{padding:6px}#viewMeeting .meeting__floor{min-height:148px}
+}
+html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #taskForm,html.hq-readonly #meetingForm{display:none!important}
+.hq-write-help{font-size:12px;padding:8px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:6px}.hq-write-help[hidden]{display:none!important}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -396,7 +442,7 @@
       <div class="hq-personal-meta"><span id="homeChatAccountMeta">선택 1명 · GPT</span><span id="homeChatStatus">서버 연결 확인 중</span></div>
       <details class="hq-chat-options"><summary>대화 옵션</summary><label class="hq-ack-filter"><input type="checkbox" id="homeShowAcks"> 수신 확인 표시</label></details><div id="homeChatLog" class="hq-personal-log" role="log" aria-label="개인 업무 대화" aria-live="polite"></div>
       <div id="homeChatFeedback" role="status" class="hq-personal-feedback"></div>
-      <form id="homeChatForm" class="hq-personal-form">
+      <div id="homeWriteHelp" class="hq-write-help" hidden><span>읽기 전용 연결</span><button type="button" class="btn btn--sm" data-connect-write>연결 설정</button></div><form id="homeChatForm" class="hq-personal-form">
         <div class="hq-personal-routing"><details class="hq-recipient-picker" id="homeChatRecipients"><summary><span>담당 비서</span><b id="homeChatSelected">GPT · 1명</b><span aria-hidden="true">▾</span></summary><div class="hq-recipient-menu"><div class="hq-recipient-checks" id="homeChatChecks" role="group" aria-label="담당 비서 복수 선택"><label><input type="checkbox" data-home-account="gpt" checked><span>GPT</span></label><label><input type="checkbox" data-home-account="gemini"><span>Gemini</span></label><label><input type="checkbox" data-home-account="pickle1"><span>피클1</span></label><label><input type="checkbox" data-home-account="pickle2"><span>피클2</span></label><label><input type="checkbox" data-home-account="notion"><span>Notion AI</span></label><label><input type="checkbox" data-home-account="claude"><span>Claude</span></label></div><div id="homeChatModels" class="hq-recipient-models"></div><small>비서별 모델 지정은 선택 사항입니다.</small><button type="button" class="btn btn--sm" id="homeChatPickDone">선택 완료</button></div></details><button type="button" class="btn btn--sm" id="homeChatAll" title="등록된 비서 6개 계정을 모두 선택" aria-pressed="false">@전체</button></div><small id="homeChatRouteNote" class="hq-personal-route-note">선택한 담당 비서에게 한 건 공동 전달</small>
         <textarea id="homeChatInput" rows="3" maxlength="1900" placeholder="예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘." aria-label="개인 업무 지시"></textarea>
         <div class="hq-personal-send"><button class="btn btn--primary" id="homeChatSend" type="submit">보내기</button></div>
@@ -552,7 +598,7 @@
             
           </header>
           <div class="mlog" id="meetingLog"></div>
-          <form class="mcomposer" id="meetingForm" autocomplete="off">
+          <div id="meetingWriteHelp" class="hq-write-help" hidden><span>읽기 전용 연결</span><button type="button" class="btn btn--sm" data-connect-write>연결 설정</button></div><form class="mcomposer" id="meetingForm" autocomplete="off">
             <input id="meetingInput" type="text" maxlength="300" placeholder="회의실 안건·결론을 남깁니다 — Enter 등록" aria-label="회의실 메시지">
             <button class="btn btn--primary btn--sm" type="submit">등록</button>
           </form>
@@ -574,7 +620,7 @@
         </div>
       </div>
 
-      <form class="taskadd taskadd--wide" id="taskForm2" autocomplete="off">
+      <div id="boardWriteHelp" class="hq-write-help" hidden><span>읽기 전용 연결</span><button type="button" class="btn btn--sm" data-connect-write>연결 설정</button></div><form class="taskadd taskadd--wide" id="taskForm2" autocomplete="off">
         <input id="taskTitle2" type="text" placeholder="새 업무 제목 — 담당자를 골라 보드에 추가합니다" maxlength="120" aria-label="새 업무 제목">
         <select id="taskAssignee2" aria-label="담당자"></select>
         <button class="btn btn--primary btn--sm" type="submit">업무 추가</button>
