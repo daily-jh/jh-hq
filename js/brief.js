@@ -58,13 +58,15 @@
   /* ── 브리핑 배너 ─────────────────────────────────────────────── */
   function chipHtml(it) {
     return '<button type="button" class="brief__chip" data-tab="' + esc(it.tab || 'map') + '"' +
-      ' data-tone="' + esc(it.tone || 'info') + '" role="listitem" title="' + esc(it.note || it.label) + '">' +
+      ' data-brief-id="'+esc(it.id)+'" data-tone="' + esc(it.tone || 'info') + '" role="listitem" title="' + esc(it.note || it.label) + '">' +
       '<i aria-hidden="true">' + esc(it.icon || '•') + '</i>' +
       '<span>' + esc(it.label) + '</span>' +
       '<b' + (it.live ? ' data-live="' + esc(it.live) + '"' : '') + '>' + esc(it.value || '') + '</b>' +
       '</button>';
   }
 
+  var selectedItem=null;
+  function detail(it){var dlg=$('#briefDetailDialog');if(!dlg||!it)return;selectedItem=it;$('#briefDetailTitle').textContent=it.label;$('#briefDetailStamp').textContent='브리핑 기준 '+(S.data.stamp||'미확인')+' · 저장된 정보';var host=$('#briefDetailBody'),rows=[['현재 표시',it.value],['상세 내용',it.note],['다음 조치',it.next_action],['확인 기준',it.source_note]];host.innerHTML=rows.filter(function(r){return r[1];}).map(function(r){return '<section class="hq-brief-field"><b>'+esc(r[0])+'</b><p>'+esc(r[1])+'</p></section>';}).join('')+'<p class="note">최신 완료 여부와 추가 정보는 실제 보고 또는 비서 회신에서 확인해 주세요.</p>';if(!dlg.open)dlg.showModal();}
   function build(doc) {
     el.bar = $('#briefBar');
     if (!el.bar) return;
@@ -94,10 +96,11 @@
       }).join('');
     }
     el.bar.addEventListener('click', function (ev) {
-      var t = ev.target.closest('[data-tab]');
-      if (!t) return;
-      goTab(t.dataset.tab);
+      var t=ev.target.closest('[data-tab]');if(!t)return;var item=(S.data.items||[]).find(function(i){return i.id===t.dataset.briefId;});if(item)detail(item);else goTab(t.dataset.tab);
     });
+    $('#briefDetailClose').addEventListener('click',function(){$('#briefDetailDialog').close();});
+    $('#briefDetailRelated').addEventListener('click',function(){if(!selectedItem)return;$('#briefDetailDialog').close();goTab(selectedItem.tab||'daily');});
+    $('#briefDetailAsk').addEventListener('click',function(){if(!selectedItem)return;$('#briefDetailDialog').close();document.dispatchEvent(new CustomEvent('hq:personal-draft',{detail:{text:selectedItem.label+' 관련 현재 진행 상황과 필요한 다음 조치를 확인해 줘.'}}));});
     el.bar.hidden = false;
     S.built = true;
     paintLive();

@@ -1,0 +1,4 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),H=require('../js/hq-workspace-v32.js');
+test('personal routing marker takes precedence over development words and linked task',()=>{assert.equal(H.category('[개인 업무] PR #26 검수 요청'),'personal');assert.equal(H.category('[시스템 개편] PR #26'),'system');assert.equal(H.category('[QA] JH-HQ'),'system');assert.equal(H.classifier([],[{id:'d',text:'[시스템 개편] 테스트'}])({text:'[개인 업무] [회신 #d] 확인'}),'personal')});
+test('natural language routing, existing recipient and clean display',()=>{assert.equal(H.personalPayload('소담골 후기 확인','gpt'),'[개인 업무] @GPT 소담골 후기 확인');assert.equal(H.personalPayload('일정 확인','gemini'),'[개인 업무] @제미나이 일정 확인');assert.equal(H.personalPayload('@제미나이 일정 확인','gpt'),'[개인 업무] @제미나이 일정 확인');assert.equal(H.personalText('[개인 업무] 업무 확인'),'업무 확인');assert.throws(()=>H.personalPayload('','gpt'));assert.throws(()=>H.personalPayload('x'.repeat(2000),'gpt'))});
