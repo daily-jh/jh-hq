@@ -72,6 +72,7 @@
 
   /* ─────────────────────── 상태 ─────────────────────── */
   var state = null;
+  var sceneConnectionChanging=false;
   var ui = {
     tab: 'chat',
     view: 'map',
@@ -442,7 +443,7 @@
         onSelect: function (id) { ui.selected = id; renderRail(); },
         onSynced: function () { if (state && !renderRail._busy) { renderRail._busy = 1; renderRail(); renderRail._busy = 0; } }
       }).then(function () {
-        if (state) {HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,HQDB.getMode()==='office_api'&&['live','saving'].includes((HQDB.getStatus()||{}).state));syncModelEvidence();}
+        if (state) {HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,!sceneConnectionChanging&&HQDB.getMode()==='office_api'&&['live','saving'].includes((HQDB.getStatus()||{}).state));syncModelEvidence();}
       }).catch(function (e) {
         console.warn('[HQ] scene engine init failed', e);
       });
@@ -704,7 +705,7 @@
      (상태 머신과 rAF 이동이 위치를 소유하므로 폴링 때 좌표를 다시 쓰지 않는다.) */
   function renderFloor() {
     if (!state) return;
-    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,HQDB.getMode()==='office_api'&&['live','saving'].includes((HQDB.getStatus()||{}).state));
+    if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,!sceneConnectionChanging&&HQDB.getMode()==='office_api'&&['live','saving'].includes((HQDB.getStatus()||{}).state));
   }
 
   function pingAvatar(id) {
@@ -1823,6 +1824,7 @@
 
     $('#applyBtn').disabled = true;
     dbStatusLine('wait', '연결하고 데이터를 동기화하는 중…');
+    sceneConnectionChanging=true;renderFloor();
     HQDB.apply(cfg).then(function (r) {
       if (!r.ok) { dbStatusLine('err', '적용 실패 · ' + r.error); return; }
       if (r.doc && r.doc.members) {
@@ -1833,6 +1835,7 @@
           state = normalize(mergeDocs(state, r.doc));
         }
       }
+      sceneConnectionChanging=false;
       return (cfg.mode==='office_api'?Promise.resolve():HQDB.save(state)).then(function () {
         el.dbDialog.close();
         renderAll();
@@ -1848,7 +1851,7 @@
       });
     }).catch(function (e) {
       dbStatusLine('err', '적용 실패 · ' + e.message);
-    }).then(function () { $('#applyBtn').disabled = false; });
+    }).then(function () { sceneConnectionChanging=false;renderFloor();$('#applyBtn').disabled = false; });
   }
 
   function resetDemo() {
@@ -1953,7 +1956,7 @@
   };
 
   function setView(name,scope){
-    if(name==='home'||name==='map'){if(HQWorkspace.isOpen())HQWorkspace.close();ui.view=name;var layout=$('#layout');layout.classList.toggle('is-office',name==='map');if(name==='home'){layout.classList.remove('is-expand');var expand=$('#expandBtn');if(expand)expand.textContent='⛶ 크게 보기';}$('.modebar__btn').forEach(function(b){var selected=b.dataset.view===name;b.classList.toggle('is-active',selected);b.setAttribute('aria-selected',String(selected));});if(state)mountDailyRoom();requestAnimationFrame(function(){window.dispatchEvent(new Event('resize'));if(state&&window.HQEngine&&HQEngine.ready())HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,HQDB.getMode()==='office_api'&&['live','saving'].includes((HQDB.getStatus()||{}).state));});return;}
+    if(name==='home'||name==='map'){if(HQWorkspace.isOpen())HQWorkspace.close();ui.view=name;var layout=$('#layout');layout.classList.toggle('is-office',name==='map');if(name==='home'){layout.classList.remove('is-expand');var expand=$('#expandBtn');if(expand)expand.textContent='⛶ 크게 보기';}$('.modebar__btn').forEach(function(b){var selected=b.dataset.view===name;b.classList.toggle('is-active',selected);b.setAttribute('aria-selected',String(selected));});if(state)mountDailyRoom();requestAnimationFrame(function(){window.dispatchEvent(new Event('resize'));if(state&&window.HQEngine&&HQEngine.ready())HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,!sceneConnectionChanging&&HQDB.getMode()==='office_api'&&['live','saving'].includes((HQDB.getStatus()||{}).state));});return;}
     if(!VIEW_INFO[name]&&name!=='chat'&&name!=='personal'&&name!=='system')return;
     var chosen=scope||(HQWorkspace.isOpen()?HQWorkspace.scope():['org','crew','quota','system'].includes(name)?'system':'personal');
     HQWorkspace.open(name,chosen);
