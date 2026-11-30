@@ -675,7 +675,7 @@
       if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
       var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);
       var title = m.name || (meta && meta.role && meta.role.title) || r.id;
-      if(act.verified&&r.path){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';}
+      if((act.verified||!visitEligible(parent))&&(r.path||r.roam)){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';var home=r.home||r.seat;if(home){r.pos={x:home.x,y:home.y};r.node.style.left=pct(home.x);r.node.style.top=pct(home.y);}}
       var walking = !!(r.path && r.path.length);
       if (!walking) {
         var pose = rolePose(r.character, act.state);
@@ -880,7 +880,7 @@
     if (roaming >= 1) { ROAM.model.next = now + 4000; return; }
     var floorModels = [];
     R.forEach(function (r) { if (r.floor === S.floor) floorModels.push(r); });
-    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path && r.node.dataset.evidence!=='verified'; });
+    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path && r.node.dataset.evidence!=='verified'&&visitEligible(S.members.find(function(m){return m.id===r.parent;})); });
     if (!pool.length) return;
     var r = pool[Math.floor(Math.random() * pool.length)];
     var spots = modelSpot(r);
@@ -1293,14 +1293,14 @@
       }
     });
     // 2) 회의 참석자 → 3F 대회의실
-    list.filter(function (m) { return m.status === 'meeting'; }).forEach(function (m) {
+    list.filter(function (m) { var ev=evidenceOf(m);return m.status === 'meeting'||!!(ev&&ev.verified&&ev.state==='meeting'); }).forEach(function (m) {
       var seat = freeSeats('3f', 'meeting')[0];
       if (!seat) { out[m.id] = { floor: '3f', seatId: null, state: 'meeting' }; return; }
       take('3f', seat);
       out[m.id] = { floor: '3f', seatId: seat.id, state: 'meeting' };
     });
     // 3) 휴식 → 자기 층 라운지
-    list.filter(function (m) { return m.status === 'idle' || m.status === 'away'; }).forEach(function (m) {
+    list.filter(function (m) { return !out[m.id]&&(m.status === 'idle' || m.status === 'away'); }).forEach(function (m) {
       var home = homeOf[m.id];
       var ev=evidenceOf(m);if(ev&&ev.verified&&ev.state!=='meeting')return;
       var tries = home ? [home.floor] : [];
@@ -1312,7 +1312,7 @@
       if (homeClaims[m.id]) out[m.id] = { floor: home.floor, seatId: home.seatId, state: 'idle' };
     });
     // 3-b) 1F 온라인 대기 인원 → 리셉션 대기
-    list.filter(function (m) { return m.status === 'online'; }).forEach(function (m) {
+    list.filter(function (m) { return !out[m.id]&&m.status === 'online'; }).forEach(function (m) {
       var home = homeOf[m.id];
       if (!home || home.floor !== '1f') return;var ev=evidenceOf(m);if(ev&&ev.verified)return;
       var seat = freeSeats('1f', 'reception')[0];
@@ -1921,9 +1921,9 @@
   };
 
   function syncActors() {
-    var alloc = allocate(S.members);
     var trip=S.overviewTrip;
-    if(trip){var member=S.members.find(function(m){return m.id===trip.id;});if(!visitEligible(member)){S.overviewTrip=null;S.overviewNext=nowMs()+8000;trip=null;}}
+    if(trip){var member=S.members.find(function(m){return m.id===trip.id;});if(!visitEligible(member)){S.overviewTrip=null;S.overviewNext=nowMs()+8000;trip=null;tourNotice('방문 종료 · 업무 자리 복귀');}}
+    var alloc=allocate(S.members);
     var building = S.floor === 'building';
     var present = {};
     var poolUsed = { meeting: 0, rest: 0 };
@@ -1972,7 +1972,7 @@
             /* 층을 바꿔 바로 배치할 때도 좌석 z(가구 back 과 front 사이)를 다시 잡는다 —
                안 하면 이동 중 z(좌석 앞)가 남아 의자·소파를 덮거나 뒤로 숨는다. */
             if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, seat0.anchorY));
-            setPose(a, seatPose(m.id, seat0, d.state));
+            setPose(a, seatPose(m.id, seat0, poseState(a,d.state)));
           } else {
             var L0 = S.layouts[d.floor];
             var entry = nearestNode(L0, { x: 0.12, y: 0.62 });
