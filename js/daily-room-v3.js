@@ -61,7 +61,7 @@
     system: '시스템'
   };
   var ACTION_LABELS = { deadline: '마감 임박', decision: '결정 필요', handoff: '협업 인계' };
-  var OWNER_LABELS = { pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',gemini:'Gemini',notion:'노션' };
+  var OWNER_LABELS = { pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',gemini:'Gemini',notion:'노션',claude:'Claude' };
 
   // 서버 카탈로그(/contract)를 못 받았을 때 안내용으로만 쓰는 목록. 수치·현황은 넣지 않는다.
   var FALLBACK_CATEGORIES = [
@@ -606,7 +606,7 @@
       var dlg=doc.createElement('dialog');actionDialog=dlg;dlg.className='hqd-action-dialog';dlg.setAttribute('aria-label',action?'일상업무 상세':'일상업무 추가');
       var editable=canManageActions(),existing=action?actionPayload(action,action.status):null;
       var option=function(v,label,selected){return '<option value="'+esc(v)+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>';};
-      var ownerOptions=['jihun','gpt','gemini'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
+      var ownerOptions=['jihun','gpt','gemini','pickle1','pickle2','notion','claude'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
       var safeDue=action&&action.due_at?String(action.due_at).slice(0,10):'';
       var id='act_'+(globalObj.crypto&&globalObj.crypto.randomUUID?globalObj.crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2,14));
       dlg.innerHTML='<div class="hqd-action-modal"><header><h2>'+esc(action?action.title:'새 일상업무')+'</h2><button type="button" class="hqd-btn" data-action-close>닫기 ✕</button></header>'+
