@@ -15,7 +15,7 @@ function records(messages,now,live,parse){
   var match=/^(?:@[^\s]+\s+)*(?:\[업무 #[A-Za-z0-9._:-]{1,120}\]\s+)?\[(업무 인계|회의 요청|보고|결과 보고|결재 요청)\](?:\s|$)/.exec(body);
   if(!match)return;var kind=tags[match[1]],targets=Object.keys(parse(m)||{}).filter(x=>ids.includes(x)&&x!==m.authorId);
   // A handoff must explicitly name its receiver on the designated line or in a leading mention.
-  if(kind==='handoff'){var line=/^인계 대상(?:\(@멘션\))?\s*:\s*([^\n]*)/m.exec(body),head=body.slice(0,body.indexOf('[업무 인계]'));targets=Object.keys(parse({text:(line?line[1]+' ':'')+head+' 인계 대상'})||{}).filter(x=>ids.includes(x)&&x!==m.authorId);if(!targets.length&&Array.isArray(m.mentions))targets=m.mentions.filter(x=>ids.includes(x)&&x!==m.authorId);}
+  if(kind==='handoff'){var line=/^인계 대상(?:\(@멘션\))?[ \t]*:[ \t]*([^\r\n]*)/m.exec(body),head=body.slice(0,body.indexOf('[업무 인계]'));targets=Object.keys(parse({text:(line?line[1]+' ':'')+head+' 인계 대상'})||{}).filter(x=>ids.includes(x)&&x!==m.authorId);/* Do not turn incidental body mentions into a recipient. */}
   seen.add(String(m.id));out.push({id:String(m.id),from:m.authorId,to:Array.from(new Set(targets)),kind:kind,label:labels[kind],at:at,text:body.slice(0,500)});
  });return out.sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id));
 }
@@ -23,9 +23,6 @@ function pose(state,phase,assignment,event,side,elapsed){
  if(phase==='lift')return 'idle/front';
  if(phase==='handoff')return 'work/handoff';
  if(phase==='rest')return Math.floor(Math.max(0,elapsed)/3500)%2===0?'rest/drink':'work/read';
- if(event&&event.kind==='handoff')return side==='sender'?'work/handoff':'work/review';
- if(event&&event.kind==='report'&&side==='sender')return 'work/present';
- if(event&&(event.kind==='meeting'||event.kind==='approval'))return 'work/review';
  if(state==='working'||state==='assigned'){
   var s=String(assignment&&assignment.text||'');
   if(/검수|검토|review|qa|평가/i.test(s))return 'work/review';
@@ -33,6 +30,9 @@ function pose(state,phase,assignment,event,side,elapsed){
   if(/발표|보고|present/i.test(s))return 'work/present';
   return 'work/type';
  }
+ if(event&&event.kind==='handoff')return side==='sender'?'work/handoff':'work/review';
+ if(event&&event.kind==='report'&&side==='sender')return 'work/present';
+ if(event&&(event.kind==='meeting'||event.kind==='approval'))return 'work/review';
  return 'idle/front';
 }
 function participant(event,id){if(!event)return '';return event.from===id?'sender':event.to.includes(id)?'receiver':'';}
