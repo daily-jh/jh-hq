@@ -314,6 +314,7 @@
 
   OfficeApiAdapter.prototype.test = function () {
     if (!this.base) return Promise.resolve({ ok: false, detail: 'Base URL을 입력해 주세요.' });
+    var self=this;
     return this._request('GET', '/api/state').then(function (data) {
       if (!data || typeof data !== 'object') return { ok: false, detail: '응답이 JSON이 아닙니다 — Base URL을 확인하세요.' };
       var a = Array.isArray(data.agents) ? data.agents.length : 0;
@@ -322,7 +323,8 @@
       if (!Array.isArray(data.agents) && !Array.isArray(data.messages) && !Array.isArray(data.tasks)) {
         return { ok: false, detail: '응답에 agents·messages·tasks 가 없습니다 — 서버 버전/경로를 확인하세요.' };
       }
-      return { ok: true, detail: '비서실 서버 응답 확인 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t };
+      var detail='비서실 서버 응답 확인 · 에이전트 '+a+' · 메시지 '+m+' · 업무 '+t;
+      return self._resolveIdentity().then(function(identity){return {ok:true,readOnly:!identity.canWrite,detail:detail+(identity.canWrite?' · 역할 인증 확인 (실제 쓰기 미시험)':' · 읽기 전용 · 역할 키 필요')};}).catch(function(){return {ok:true,identityUnknown:true,detail:detail+' · 계정 권한 미확인 · 쓰기 가능 여부 미검증'};});
     }).catch(function (e) {
       if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류(역할 전용 키 / 공용키)와 앞뒤 공백을 확인하세요. 공용키는 읽기 전용이라 whoami·쓰기가 401 이고, 쓰기(채팅·결재·업무 변경)는 역할 키(JHQ_KEY_*)로만 됩니다.' };
       if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 공용키(읽기 전용)로 쓰기를 시도하면 403 입니다.' };

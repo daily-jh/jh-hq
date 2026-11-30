@@ -30,7 +30,7 @@
 
   /* 쓰기 UI — 읽기 전용일 때 disabled 로 잠그는 요소 */
   var WRITE_SELECTORS = [
-    '#homeChatInput', '#homeChatSend', '[data-home-account]', '#homeChatAll', '[data-home-model]',
+    '#homeChatInput', '#homeChatSend', '[data-home-account]', '#homeChatAll', '[data-home-model]', '#homeChatPickDone',
     '#chatInput',
     '#sendBtn',
     '#senderSelect',
