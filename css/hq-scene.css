@@ -286,6 +286,7 @@ html[data-theme="dark"] .hq-pin:hover{background:rgba(26,40,58,.97)}
   .hq-role__chip{display:none !important}
   .hq-role__tag{display:flex !important;font-size:8px;padding:0 3px;bottom:calc(var(--sh) * var(--h, .11) * (1 - var(--tpad, 0)) + 1px)}
   .hq-role__tag i{display:none !important}
+  .hq-role.is-building .hq-role__tag{display:none !important}
   .hq-role__img{opacity:1}
   .hq-role.is-waiting .hq-role__img{opacity:1}
   /* 퀵 핀 — 글자는 줄이고 아이콘+숫자만 */
