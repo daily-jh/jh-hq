@@ -549,7 +549,7 @@
     return doc;
   }
 
-  var sceneLiveMode=null;function refreshConnectionView(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&serverDataKnown();if(sceneLiveMode!==live){sceneLiveMode=live;if(state){renderFloor();renderStats();renderBoard();renderWorkStats();renderMeeting();renderHomeFocus();renderCounts();renderWorkspaceOverview();renderHomeChat();renderActivity();renderCrew();}}}
+  var sceneLiveMode=null;function refreshConnectionView(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&serverDataKnown();if(sceneLiveMode!==live){sceneLiveMode=live;if(state){if(HQDB.getMode()==='office_api'){if(live)syncOfficeSender();else applyReadonlyGuard(null);}renderFloor();renderStats();renderBoard();renderWorkStats();renderMeeting();renderHomeFocus();renderCounts();renderWorkspaceOverview();renderHomeChat();renderActivity();renderCrew();}}}
   function startClock() {
     function tick() {
       var d = new Date(Date.now()+9*3600000);
@@ -1430,9 +1430,10 @@
     /* 신원 확인 전에는 발신자를 잠근다 — 공용키인데 '지훈'으로 열려 정상 로그인처럼 보이던 함정 */
     el.senderSelect.disabled = true;
     applyReadonlyGuard(null);
+    if(!serverDataKnown())return;
     var cfg = JSON.stringify(HQDB.getConfig().office || {});
     HQDB.officeIdentity().then(function(identity){
-      if (HQDB.getMode() !== 'office_api' || cfg !== JSON.stringify(HQDB.getConfig().office || {})) return;
+      if (HQDB.getMode() !== 'office_api' || !serverDataKnown() || cfg !== JSON.stringify(HQDB.getConfig().office || {})) return;
       var st = applyReadonlyGuard(identity);
       if (st && st.readOnly) return;   /* 읽기 전용은 발신자 선택도 잠근 채 둔다 */
       if (identity && identity.actor && findMember(identity.actor) && !findMember(identity.actor).scenePlaceholder) {
