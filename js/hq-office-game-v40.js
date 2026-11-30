@@ -62,8 +62,8 @@ function journey(npc,floor){return {npc:npc,floor:floor,goal:'home',dest:null,st
 function routeJourney(j,goal,dest,portals,planner){
  if(!dest||!portals[dest.floor]||!portals[j.floor]||!valid(dest.plan)||!valid(dest.legacy))return false;
  var same=j.goal===goal&&j.dest&&j.dest.floor===dest.floor&&j.dest.plan.x===dest.plan.x&&j.dest.plan.y===dest.plan.y&&j.dest.legacy.x===dest.legacy.x&&j.dest.legacy.y===dest.legacy.y;
+ if(j.stage==='lift'){j.pending=same?null:{goal:goal,dest:dest};return !same;}
  if(same)return false;
- if(j.stage==='lift'){j.pending={goal:goal,dest:dest};return true;}
  j.goal=goal;j.dest=dest;j.pending=null;
  j.stage=j.floor===dest.floor?'last':'portal';
  var target=j.stage==='portal'?portals[j.floor]:dest;
