@@ -103,7 +103,7 @@
   function fmtTime(iso) {
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
-    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return new Date(d.getTime()+9*3600000).toISOString().slice(11,16);
   }
   function initialsOf(name) {
     var s = String(name || '?').trim();
@@ -433,7 +433,7 @@
     };
 
     HQDB.init();
-    var sceneLiveMode=null;function refreshConnectionView(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&serverDataKnown();if(sceneLiveMode!==live){sceneLiveMode=live;if(state){renderFloor();renderStats();renderBoard();renderWorkStats();renderMeeting();renderHomeFocus();renderCounts();renderWorkspaceOverview();renderHomeChat();renderActivity();renderCrew();}}}HQDB.onStatus(refreshConnectionView);
+    HQDB.onStatus(refreshConnectionView);
     HQDB.onChange(handleRemote);
 
     /* 장면 엔진 — 좌석·카메라·이동·가림의 단일 소유자 */
@@ -549,13 +549,14 @@
     return doc;
   }
 
+  var sceneLiveMode=null;function refreshConnectionView(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&serverDataKnown();if(sceneLiveMode!==live){sceneLiveMode=live;if(state){renderFloor();renderStats();renderBoard();renderWorkStats();renderMeeting();renderHomeFocus();renderCounts();renderWorkspaceOverview();renderHomeChat();renderActivity();renderCrew();}}}
   function startClock() {
     function tick() {
-      var d = new Date();
-      if (el.clockTime) el.clockTime.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+      var d = new Date(Date.now()+9*3600000);
+      if (el.clockTime) el.clockTime.textContent = d.toISOString().slice(11,19);
       if (el.clockDate) {
         var days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-        el.clockDate.textContent = (d.getMonth() + 1) + '.' + d.getDate() + ' ' + days[d.getDay()] + ' · KST';
+        el.clockDate.textContent = (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + ' ' + days[d.getUTCDay()] + ' · KST';
       }
     }
     tick();
@@ -1407,12 +1408,13 @@
      쓰기 경로에서는 서버 호출 전에 막아 '눌렀는데 나중에 토스트' 혼란을 없엔다. */
   function applyReadonlyGuard(identity) {
     if (!window.HQReadonlyGuard) return null;
-    var st=window.HQReadonlyGuard.apply(document,identity,HQDB.getMode());var note=$('#homeChatStatus');if(note)note.textContent=st.readOnly?'읽기 전용 · 역할키 필요':HQDB.getMode()==='office_api'?(identity&&identity.canWrite?'서버 연결됨':'인증 확인 중'):'로컬 데모 · 실제 전송 없음';
+    var st=window.HQReadonlyGuard.apply(document,identity,HQDB.getMode());var note=$('#homeChatStatus');if(note)note.textContent=st.readOnly?st.label:HQDB.getMode()==='office_api'?(identity&&identity.canWrite?'서버 연결됨':'인증 확인 중'):'로컬 데모 · 실제 전송 없음';
     /* legacy 는 발신자를 고를 수 있으면 정상 로그인처럼 보인다 — 선택 자체를 잠근다 */
-    if(st&&st.readOnly&&el.senderSelect)el.senderSelect.disabled=true;renderHomeChatRoute();
+    if(st&&st.readOnly&&el.senderSelect)el.senderSelect.disabled=true;renderHomeChatRoute();if(state){renderBoard();}
     return st;
   }
   function readOnlyBlocked() {
+    if(HQDB.getMode()==='office_api'&&sceneConnectionChanging){toast('서버 연결 변경 중입니다.');return true;}
     if (!(window.HQReadonlyGuard && window.HQReadonlyGuard.isReadOnly())) return false;
     toast(window.HQReadonlyGuard.blockedMessage());
     return true;
@@ -1427,19 +1429,20 @@
     }
     /* 신원 확인 전에는 발신자를 잠근다 — 공용키인데 '지훈'으로 열려 정상 로그인처럼 보이던 함정 */
     el.senderSelect.disabled = true;
+    applyReadonlyGuard(null);
     var cfg = JSON.stringify(HQDB.getConfig().office || {});
     HQDB.officeIdentity().then(function(identity){
       if (HQDB.getMode() !== 'office_api' || cfg !== JSON.stringify(HQDB.getConfig().office || {})) return;
       var st = applyReadonlyGuard(identity);
       if (st && st.readOnly) return;   /* 읽기 전용은 발신자 선택도 잠근 채 둔다 */
-      if (identity && identity.actor && findMember(identity.actor)) {
+      if (identity && identity.actor && findMember(identity.actor) && !findMember(identity.actor).scenePlaceholder) {
         el.senderSelect.value = identity.actor;
         ui.lastSenderId = identity.actor;
         el.senderSelect.disabled = true;
         return;
       }
-      el.senderSelect.disabled = false;
-    }).catch(function(){ /* send validates identity again and displays the exact error */ });
+      applyReadonlyGuard(null);el.senderSelect.disabled=true;
+    }).catch(function(){if(HQDB.getMode()==='office_api'&&cfg===JSON.stringify(HQDB.getConfig().office||{}))applyReadonlyGuard(null);});
   }
   function currentSender() {
     return findMember(el.senderSelect.value) || state.members[0];
