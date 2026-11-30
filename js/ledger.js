@@ -400,8 +400,8 @@
         (f.sha256 ? '<code>' + esc(String(f.sha256).slice(0, 12)) + '…</code>' : '') +
         (f.path ? '<button type="button" class="linkbtn" data-open-file="' + esc(f.path) + '">열기</button>' : '') + '</li>';
     }).join('');
-    var canQa = item.status === 'qa_pending' || item.status === 'submitted';
-    var canDecide = item.status === 'approval_pending';
+    var canQa = qaActionAllowed(item);
+    var canDecide = decisionActionAllowed(item);
     var canResubmit = item.status === 'supplement' || item.status === 'qa_failed' || item.status === 'rejected';
     var hist = (item.history || []).map(function (h) {
       var hh = memberOf(h.actor);
@@ -500,7 +500,7 @@
       '<div class="repd__meta"><span>작성 ' + esc(a ? a.name : (r.source === 'state' ? '화면 자동 집계' : '시스템')) + '</span>' +
         '<span>' + esc(fmtDate(r.updatedAt)) + '</span>' +
         (r.taskId ? '<span>업무 <code>' + esc(r.taskId) + '</code></span>' : '') + taskLink(r.taskId) + '</div>' +
-      '<div class="repd__body">' + r.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+      '<div class="repd__body">' + r.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' + reportQaActions(r) +
       ((r.attachments || []).length ? '<h4 class="ldg-sub ldg-sub--sm">첨부</h4><ul class="ldg-files">' +
         r.attachments.map(function (f) {
           return '<li><span class="ldg-file__n">' + esc(f.name || f.path) + '</span>' +
@@ -542,8 +542,11 @@
 
   /* ── 권한 가드 ─────────────────────────────────────────── */
   function findItem(id) {
-    return approvalItems().filter(function (x) { return x.id === id; })[0] || null;
+    return approvalItems().concat(S.scope===ledgerScope()?S.serverReports||[]:[]).find(function(x){return x.id===id;})||null;
   }
+  function qaActionAllowed(item){return !!item&&['qa_pending','submitted'].includes(item.status)&&(!ledgerScope()||(item.source==='server'&&S.api.state==='ok'))&&!guardQa(item);}
+  function decisionActionAllowed(item){return !!item&&item.kind==='approval'&&(!ledgerScope()||(item.source==='server'&&S.api.state==='ok'))&&!guardApprove(item);}
+  function reportQaActions(r){return r.kind==='report'&&qaActionAllowed(r)?'<div class="hq-workflow-actions"><button type="button" class="btn btn--sm" data-qa="pass" data-id="'+esc(r.id)+'">QA 통과</button><button type="button" class="btn btn--sm" data-qa="fail" data-id="'+esc(r.id)+'">QA 반려</button></div>':'';}
   function localIdOf(item) { return item && item.source === 'local' ? item.id : null; }
   function mutateLocal(id, fn) {
     var it = S.local.items.filter(function (x) { return x.id === id; })[0];
@@ -555,6 +558,7 @@
   }
   function guardQa(item) {
     if(ledgerScope()&&(!S.serverActor||S.scope!==ledgerScope()))return '서버 역할 인증을 확인해 주세요.';
+    if(!['qa_pending','submitted'].includes(item.status))return '검수 대기 상태가 아닙니다.';
     if (S.actor === item.authorId) return '403 · 작성자는 자기 산출물의 QA 를 할 수 없습니다. 검수자(' +
       ((memberOf(item.reviewerId) || {}).name || item.reviewerId || '미정') + ')가 검수합니다.';
     if (!item.reviewerId) return '검수자가 지정되지 않은 안건입니다. 검수자를 먼저 지정해 주세요.';
@@ -575,13 +579,14 @@
     var item = findItem(id);
     if (!item) return;
     var map = {
-      approve: { t: '승인', d: '승인하면 이 버전으로 고정되고 업무가 완료 처리됩니다. 메모는 선택입니다.', req: false, cls: 'primary' },
+      approve: { t: '승인', d: '승인하면 이 버전으로 고정됩니다. 실제 업무 완료는 서버 동기화 결과를 확인해야 합니다.', req: false, cls: 'primary' },
       reject: { t: '반려', d: '반려 사유를 반드시 적어 주세요. 사유와 함께 진행 단계로 돌아갑니다.', req: true, cls: 'danger' },
       supplement: { t: '보완 요청', d: '보완할 점을 적어 주세요. 작성자가 새 버전으로 다시 상신합니다.', req: true, cls: '' },
       qa_fail: { t: 'QA 반려', d: '재현 절차와 실패 항목을 적어 주세요. 작성자가 보완 후 재상신합니다.', req: true, cls: 'danger' }
     };
     var m = map[mode];
     if (!m) return;
+    if(mode==='qa_fail'?!qaActionAllowed(item):!decisionActionAllowed(item)){toast('현재 계정 또는 업무 상태에서는 처리할 수 없습니다.');return;}
     S.pendingDecision = { mode: mode, id: id };
     if (D.decTitle) D.decTitle.textContent = m.t + ' · ' + item.title;
     if (D.decHint) D.decHint.textContent = m.d;
@@ -644,7 +649,9 @@
       S.pendingDecision = null;
     };
     if (call) {
+      var writeScope=ledgerScope(),writeEpoch=S.scopeEpoch||0;
       call.then(function (res) {
+        if(writeScope!==ledgerScope()||writeEpoch!==(S.scopeEpoch||0))return;
         var rep = res && (res.report || res);
         if(!rep||String(rep.id)!==String(item.rawId))throw new Error('서버 결재 ID 확인 실패');
         upsertServer(rep);
@@ -654,6 +661,7 @@
         S.pendingDecision = null;
         render();
       }).catch(function (e) {
+        if(writeScope!==ledgerScope()||writeEpoch!==(S.scopeEpoch||0))return;
         showDecErr('서버 처리 실패 · ' + (e.status ? 'HTTP ' + e.status + ' · ' : '') + (e.message || e));
       });
     } else {
@@ -701,15 +709,17 @@
       toast('QA 통과 · 결재 대기로 올렸습니다');
     };
     if (item.source === 'server' && S.api.state === 'ok') {
+      var qaScope=ledgerScope(),qaEpoch=S.scopeEpoch||0;
       HQDB.officeRequest('PATCH', '/api/reports/' + encodeURIComponent(item.rawId) + '/qa', {
         result: 'passed', version: item.version, idem_key: item.id + ':' + item.version + ':qa'
       }).then(function (res) {
         var rep = res && (res.report || res);
-        if(!rep||String(rep.id)!==String(item.rawId))throw new Error('서버 검수 ID 확인 실패');
+        if(qaScope!==ledgerScope()||qaEpoch!==(S.scopeEpoch||0))return;
+        if(!rep||String(rep.id)!==String(item.rawId)||!rep.qa||rep.qa.state!=='passed')throw new Error('서버 검수 결과 확인 실패');
         upsertServer(rep);
         render();
         toast('QA 통과 · 서버에 기록했습니다');
-      }).catch(function (e) { toast('서버 QA 처리 실패 · ' + (e.message || e)); });
+      }).catch(function (e) { if(qaScope===ledgerScope()&&qaEpoch===(S.scopeEpoch||0))toast('서버 QA 처리 실패 · '+(e.message||e)); });
     } else act();
   }
 
@@ -759,7 +769,9 @@
     if (S.api.state === 'ok' && HQDB.officeRequest) {
       if(!S.serverActor||S.scope!==ledgerScope()){toast('서버 역할 인증을 확인해 주세요.');return;}
       if(!D.form.taskId.value.trim()){toast('운영 상신은 실제 업무 ID를 입력해 주세요.');return;}
+      var createScope=ledgerScope(),createEpoch=S.scopeEpoch||0;
       HQDB.officeRequest('POST', '/api/reports', payload).then(function (res) {
+        if(createScope!==ledgerScope()||createEpoch!==(S.scopeEpoch||0))return;
         var rep = res && (res.report || res);
         if(!rep||!rep.id||String(rep.task_id)!==String(payload.task_id))throw new Error('서버 보고·업무 ID 확인 실패');
         upsertServer(rep);
@@ -769,6 +781,7 @@
         render();
         toast('서버에 상신했습니다 · ' + (rep && rep.id ? rep.id : '접수'));
       }).catch(function (e) {
+        if(createScope!==ledgerScope()||createEpoch!==(S.scopeEpoch||0))return;
         toast('서버 상신 실패 · ' + (e.status ? 'HTTP ' + e.status + ' · ' : '') + (e.message || e));
       });
       return;
@@ -867,6 +880,7 @@
     if (D.repDetail) {
       D.repDetail.addEventListener('click', function (e) {
         if(handleTaskLink(e))return;
+        var qa=e.target.closest('[data-qa]');if(qa){if(qa.dataset.qa==='pass')qaPass(qa.dataset.id);else openDecision('qa_fail',qa.dataset.id);return;}
         var open = e.target.closest('[data-open-file]');
         if (open) openFile(open.dataset.openFile);
       });
@@ -977,7 +991,7 @@
   function ledgerScope(){return window.HQDB&&HQDB.getMode&&HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';}
   function resetScope(){
     var scope=ledgerScope();if(S.scope===scope)return;
-    S.scope=scope;S.generation++;S.serverReports=[];S.serverActor=null;S.selReport=null;S.pendingDecision=null;S.linkTask=null;S.api={state:scope?'idle':'local',status:0,detail:'연결 변경 · 보고 재조회 필요',at:null};
+    S.scope=scope;S.scopeEpoch=(S.scopeEpoch||0)+1;S.generation++;S.serverReports=[];S.serverActor=null;S.selReport=null;S.pendingDecision=null;S.linkTask=null;S.api={state:scope?'idle':'local',status:0,detail:'연결 변경 · 보고 재조회 필요',at:null};
     if(D.decDialog&&D.decDialog.open)D.decDialog.close();
     refreshActors._sig=null;refreshActors(members(),ownerId());
   }
