@@ -699,8 +699,7 @@
       if (r.text !== act.text) {
         r.text = act.text;
         r.chipText.textContent = act.text;
-        r.chip.classList.add('is-flash');
-        (function (chip) { setTimeout(function () { chip.classList.remove('is-flash'); }, 1600); })(r.chip);
+        // update text without flashing
       }
       /* 이름표 — 자기 이름과 자기 직무. 상위 계정은 마우스를 올렸을 때만 보여 준다. */
       r.tag.textContent = title;
@@ -2059,7 +2058,7 @@
         : '화면 상태 표시 — 확인된 업무 이벤트 없음(장식 동작)';
       paintChipStateIcon(a, cs);
       if (a.chipText.textContent !== ct) a.chipText.textContent = ct;
-      a.chip.hidden = true;                 // 표시 여부는 layoutChips 가 겹침을 보고 정한다
+      // layoutChips owns visibility; do not hide and re-show each polling cycle.
 
       /* 이벤트로 자세가 바뀌었을 때 — 같은 좌석에 앉아 있으면 다시 내려앉히지 않고 자세만 바꾸다 */
       if (!building && a.seated && a.cur.seatId && (!a.queue || !a.queue.length) && !a.trans) {
@@ -2073,8 +2072,7 @@
       if (prevSig && prevSig !== sig) {
         var parts = prevSig.split('|');
         var changed = parts[0] !== String(m.status || '') ? '상태' : '업무';
-        a.chip.classList.add('is-flash');
-        (function (chip) { setTimeout(function () { chip.classList.remove('is-flash'); }, 2000); })(a.chip);
+        // preserve visible chip during status changes
         event(m.id, 'task');
         if (!isMobile() && !building && m.status !== 'offline') {
           a.bubble.hidden = false;

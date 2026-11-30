@@ -25,18 +25,18 @@ function setup(options){
  dialog.addEventListener('click',function(e){var b=e.target.closest('[data-ws-open]');if(b)open(b.dataset.wsOpen,mode);else if(e.target.closest('[data-ws-close]'))close();});
 }
 function outside(e){if(e.target!==dialog)return false;var r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;}
-function restore(){if(activeNode&&placeholder&&placeholder.parentNode){placeholder.parentNode.insertBefore(activeNode,placeholder);placeholder.remove();activeNode.hidden=activeNode.id!=='viewDaily';}activeNode=null;placeholder=null;}
+function restore(){if(activeNode&&placeholder&&placeholder.parentNode){placeholder.parentNode.insertBefore(activeNode,placeholder);placeholder.remove();activeNode.hidden=!['viewDaily','homePersonalChat'].includes(activeNode.id);}activeNode=null;placeholder=null;}
 function open(name,scope){
  if(!cfg||!dialog)return;
  if(scope==='system'||scope==='personal'||scope==='all')mode=scope;
  if(!dialog.open){origin=root.document.activeElement;scrollSnapshot={x:root.scrollX||0,y:root.scrollY||0};}
  if(current!==name){restore();current=name;}
- var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={work:'업무 보드',chat:'합동 비서실',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'보고·자료실',meeting:'회의실',daily:'일상업무 보고',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
+ var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={personalChat:'개인 비서 대화',work:'업무 보드',chat:'개발 협의 채팅',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'보고·자료실',meeting:'회의실',daily:'일상업무 보고',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
  title.textContent=(mode==='system'?'시스템 개편 · ':mode==='all'?'전체 업무 · ':'내 업무 · ')+(labels[name]||'워크스페이스');
  Array.from(menu.querySelectorAll('[data-ws-open]')).forEach(function(b){b.hidden=mode==='all'?false:mode==='system'?b.dataset.group==='personal':b.dataset.group==='system';b.setAttribute('aria-pressed',String(b.dataset.wsOpen===name));});
  var settings=d.getElementById('hqWorkspaceSettings');if(settings)settings.hidden=mode==='personal';
  if(name==='system'||name==='personal'){host.hidden=true;d.getElementById('hqWorkspaceIntro').hidden=false;}
- else {host.hidden=false;d.getElementById('hqWorkspaceIntro').hidden=true;var node=d.getElementById(name==='chat'?'panel':'view'+name.charAt(0).toUpperCase()+name.slice(1));if(node&&node!==activeNode){placeholder=d.createComment('workspace original position');node.parentNode.insertBefore(placeholder,node);host.appendChild(node);activeNode=node;node.hidden=false;}}
+ else {host.hidden=false;d.getElementById('hqWorkspaceIntro').hidden=true;var node=d.getElementById(name==='personalChat'?'homePersonalChat':name==='chat'?'panel':'view'+name.charAt(0).toUpperCase()+name.slice(1));if(node&&node!==activeNode){placeholder=d.createComment('workspace original position');node.parentNode.insertBefore(placeholder,node);host.appendChild(node);activeNode=node;node.hidden=false;}}
  if(!dialog.open){dialog.showModal();d.documentElement.classList.add('hq-workspace-open');}
  if(cfg.onOpen)cfg.onOpen(name,mode);
 }
