@@ -265,7 +265,7 @@
     this._seq = 0;
     this._rev = 0;
     this._cb = null;
-    this._lastSig = '';
+    this._lastSig = '';this._fullAt=0;this._failureCount=0;this._health=null;
     this._lastRemote = null;   // 마지막 서버 스냅샷(UI 문서 형태)
     this._lastMsgId = null;
     this._rawRoom = {};        // uiRoom -> 서버 표기
@@ -320,7 +320,7 @@
       var a = Array.isArray(data.agents) ? data.agents.length : 0;
       var m = Array.isArray(data.messages) ? data.messages.length : 0;
       var t = Array.isArray(data.tasks) ? data.tasks.length : 0;
-      if (!Array.isArray(data.agents) && !Array.isArray(data.messages) && !Array.isArray(data.tasks)) {
+      if (!Array.isArray(data.agents) || !Array.isArray(data.messages) || !Array.isArray(data.tasks)) {
         return { ok: false, detail: '응답에 agents·messages·tasks 가 없습니다 — 서버 버전/경로를 확인하세요.' };
       }
       var detail='비서실 서버 응답 확인 · 에이전트 '+a+' · 메시지 '+m+' · 업무 '+t;
@@ -492,7 +492,7 @@
       self._lastRemote = clone(doc);
       self._rememberMsgWatermark(doc);
       self._connectAt = self._connectAt || Date.now();
-      return doc;
+      self._markFull();return doc;
     });
   };
 
@@ -714,15 +714,15 @@
   OfficeApiAdapter.prototype._sig = function (doc) {
     return JSON.stringify({
       quotas: doc.quotas,
-      m: (doc.members || []).map(function (x) { return [x.id, x.name, x.room, x.status, x.task]; }),
-      ms: (doc.messages || []).map(function (x) { return x.id + '|' + String(x.text || '').length; }),
-      t: (doc.tasks || []).map(function (x) { return [x.id, x.title, x.status, x.assigneeId]; })
+      m: (doc.members || []).map(function (x) { return [x.id,x.name,x.room,x.status,x.task,x.role,x.scenePlaceholder]; }),
+      ms: (doc.messages || []).map(function (x) { return [x.id,x.text,x.authorId,x.room,x.at,x.mentions]; }),
+      t: (doc.tasks || []).map(function (x) { return [x.id,x.title,x.status,x.assigneeId,x.priority,x.note,x.url,x.updatedAt]; })
     });
   };
 
   OfficeApiAdapter.prototype._fetchMessages = function () {
     var self = this;
-    if (!this._lastMsgId || !this._lastRemote) return this._fetchFull();
+    if (!this._lastMsgId || !this._lastRemote) return Promise.resolve(null);
     var q = '/api/messages?since=' + encodeURIComponent(this._lastMsgId) + '&limit=100';
     return this._request('GET', q).then(function (data) {
       var list = Array.isArray(data) ? data : (data && (data.messages || data.data || data.items)) || [];
@@ -759,6 +759,9 @@
     });
   };
 
+  OfficeApiAdapter.prototype._markFull=function(){this._fullAt=Date.now();this._failureCount=0;if(this._health&&!this._stopped)this._health(true,this._fullAt);};
+  OfficeApiAdapter.prototype._markFailure=function(e){this._failureCount++;if(e&&[401,403].includes(e.status))this._identity=null;if(this._health&&!this._stopped)this._health(false,this._fullAt,e);};
+
   /* 폴링 타이머는 켜고 끌 수 있게 분리한다(비활성 탭에서 일시중지). */
   OfficeApiAdapter.prototype._startTimer = function () {
     var self = this;
@@ -777,11 +780,14 @@
     this._busy = true;
     this._seq += 1;
     this._fetchFull().then(function (doc) {
-      self._emit(doc);
-    }).catch(function () {
-      // 전체 스냅샷이 실패하면 since 기반 메시지 조회로 대체
+      if(!doc||self._stopped)return;
+      self._emit(doc);self._markFull();
+    }).catch(function (e) {
+      if(self._stopped)return;self._markFailure(e);
+      // A message-only read cannot revalidate agent/task state.
+      if(e&&[401,403].includes(e.status))return;
       return self._fetchMessages().then(function (doc) { if (doc) self._emit(doc); }).catch(function () {});
-    }).then(function () { self._busy = false; });
+    }).finally(function () { self._busy = false; });
   };
 
   OfficeApiAdapter.prototype._emit = function (doc) {
@@ -1034,8 +1040,11 @@
 
   function attach() {
     if (detach) { try { detach(); } catch (e) {} detach = null; }
-    detach = adapter.subscribe(function (doc) {
-      if (status.state === 'connecting') setStatus({ state: 'live', label: labelFor(adapter.mode), detail: '' });
+    var active=adapter;
+    if(active.mode==='office_api')active._health=function(ok,at,e){if(adapter!==active)return;var patch=ok?{state:'live',label:labelFor(active.mode),detail:'',lastFullAt:at,snapshotFresh:true}:{state:'error',label:'서버 상태 미확인',detail:e&&[401,403].includes(e.status)?'인증 또는 조회 권한 확인 필요':'전체 상태 조회 실패 · 마지막 수신 기록',lastFullAt:at,snapshotFresh:false};if(status.state!==patch.state||status.snapshotFresh!==patch.snapshotFresh)setStatus(patch);else status=merge({},status,patch);};
+    detach = active.subscribe(function (doc) {
+      if(adapter!==active)return;
+      if (active.mode!=='office_api'&&status.state === 'connecting') setStatus({ state: 'live', label: labelFor(active.mode), detail: '' });
       dataSubs.forEach(function (fn) { try { fn(doc); } catch (e) {} });
     });
   }
@@ -1066,7 +1075,7 @@
         mode: adapter.mode,
         state: adapter.mode === 'local' ? 'local' : 'connecting',
         label: adapter.mode === 'local' ? '로컬 데모 모드' : labelFor(adapter.mode) + ' 연결 중',
-        detail: ''
+        detail: '',snapshotFresh:false,lastFullAt:0
       });
       attach();
       return this;
@@ -1074,7 +1083,8 @@
 
     getConfig: function () { return clone(cfg); },
     getMode: function () { return adapter ? adapter.mode : 'local'; },
-    getStatus: function () { return clone(status); },
+    getStatus: function () { var st=clone(status);if(adapter&&adapter.mode==='office_api'){st.lastFullAt=adapter._fullAt||0;st.snapshotFresh=!!st.snapshotFresh&&Date.now()-st.lastFullAt<=Math.max(15000,adapter.pollMs*3);}return st; },
+    refreshOffice: function(){if(!adapter||adapter.mode!=='office_api')return false;adapter._poll(true);return true;},
     getEndpoint: function () {
       if (!adapter) return '';
       return adapter.base || '';
@@ -1142,7 +1152,7 @@
     onChange: function (fn) { dataSubs.push(fn); return function () {}; },
 
     load: function () {
-      return adapter.read();
+      var active=adapter;return active.read().catch(function(e){if(active.mode==='office_api'&&adapter===active)active._markFailure(e);throw e;});
     },
 
     /** 즉시 저장(디바운스). 실패해도 UI는 계속 동작. */
@@ -1169,7 +1179,7 @@
           writeConfig(cfg);
           adapter = cand;
           attach();
-          setStatus({ mode: adapter.mode, state: 'live', label: labelFor(adapter.mode), detail: t.detail || '' });
+          setStatus({ mode: adapter.mode, state: 'live', label: labelFor(adapter.mode), detail: t.detail || '',snapshotFresh:adapter.mode==='office_api',lastFullAt:adapter._fullAt||0 });
           return { ok: true, doc: doc, detail: t.detail || '' };
         });
       }).catch(function (e) {
@@ -1197,7 +1207,7 @@
       writeConfig(cfg);
       adapter = new LocalAdapter();
       attach();
-      setStatus({ mode: 'local', state: 'local', label: '로컬 데모 모드', detail: '' });
+      setStatus({ mode: 'local', state: 'local', label: '로컬 데모 모드', detail: '',snapshotFresh:false,lastFullAt:0 });
     }
   };
 

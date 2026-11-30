@@ -54,7 +54,8 @@
 
   /** 신원·모드 → 읽기 전용 상태. 순수 함수(부작용 없음). */
   function evaluate(identity, mode) {
-    if (mode !== 'office_api' || !identity) return emptyState();
+    if (mode !== 'office_api') return emptyState();
+    if(!identity||!['owner','agent','legacy'].includes(identity.role)||(identity.role!=='legacy'&&typeof identity.canWrite!=='boolean'))return {readOnly:true,kind:'unverified',label:'권한 미확인',detail:'역할 키 인증을 확인해 주세요.',sender:'인증 확인 필요'};
     var legacy = identity.role === 'legacy';
     var noWrite = identity.canWrite === false;
     if (!legacy && !noWrite) return emptyState();
@@ -149,7 +150,7 @@
       if(st.readOnly){setText(byId(doc,id+'Label'),st.label);setText(byId(doc,id+'Detail'),st.detail);}
     });
 
-    ['homeWriteHelp','boardWriteHelp','meetingWriteHelp'].forEach(function(id){setHidden(byId(doc,id),!st.readOnly);});
+    ['homeWriteHelp','boardWriteHelp','meetingWriteHelp'].forEach(function(id){var n=byId(doc,id);setHidden(n,!st.readOnly);if(n&&n.querySelector){var t=n.querySelector('span');if(t)t.textContent=st.label;}});
     var senderState = byId(doc, 'senderState');
     if (senderState) {
       setHidden(senderState, !st.readOnly);
