@@ -6,8 +6,8 @@ var roles=[
 {id:'gpt.ux',parent:'gpt',floor:'3f',art:'openai-astra',name:'업무·디자인 담당',team:'운영지원팀',keys:['디자인','ui','ux','문서','ppt','일정','정리','업무조정'],home:{x:.49,y:.50},work:{x:.60,y:.52},planHome:{x:.73,y:.78},planWork:{x:.70,y:.32}},
 {id:'pickle1.infra',parent:'pickle1',floor:'2f',art:'openai-mini',name:'피클1 실무지원',team:'시스템구축팀',keys:['서버','보안','배포','인프라','체험단','리뷰','업로드','시스템','검수'],home:{x:.30,y:.64},work:{x:.31,y:.45},planHome:{x:.28,y:.67},planWork:{x:.28,y:.32}},
 {id:'pickle2.life',parent:'pickle2',floor:'2f',art:'gemini-lite',name:'피클2 일상지원',team:'일상지원팀',keys:['항공','여행','맛집','특가','체험단','리뷰','포인트','일정','검수','qa'],home:{x:.84,y:.67},work:{x:.84,y:.49},planHome:{x:.63,y:.79},planWork:{x:.63,y:.30}},
-{id:'claude.fe',parent:'claude',floor:'2f',art:'gemini-flash',name:'프론트엔드 담당',team:'시스템구축팀',keys:['프론트','디자인','화면','ui','ux','html','css','웹','접근성'],home:{x:.48,y:.57},work:{x:.48,y:.39},planHome:{x:.37,y:.79},planWork:{x:.37,y:.31}},
-{id:'claude.be',parent:'claude',floor:'2f',art:'gemini-pro',name:'백엔드 담당',team:'시스템구축팀',keys:['백엔드','api','서버','db','데이터베이스','보안','연동','배포','계약'],home:{x:.59,y:.81},work:{x:.59,y:.48},planHome:{x:.55,y:.85},planWork:{x:.55,y:.57}}
+{id:'claude.fe',parent:'claude',floor:'2f',art:'gemini-flash',name:'프론트엔드 담당',team:'개발·검수팀',keys:['프론트','디자인','화면','ui','ux','html','css','웹','접근성'],home:{x:.48,y:.57},work:{x:.48,y:.39},planHome:{x:.37,y:.79},planWork:{x:.37,y:.31}},
+{id:'claude.be',parent:'claude',floor:'2f',art:'gemini-pro',name:'백엔드 담당',team:'개발·검수팀',keys:['백엔드','api','서버','db','데이터베이스','보안','연동','배포','계약'],home:{x:.59,y:.81},work:{x:.59,y:.48},planHome:{x:.55,y:.85},planWork:{x:.55,y:.57}}
 ];
 var signs={'3f':[{text:'대표실',x:.18,y:.12},{text:'복지기획팀',x:.45,y:.12},{text:'운영지원팀',x:.675,y:.12}],'2f':[{text:'시스템구축팀',x:.20,y:.12},{text:'개발·검수팀',x:.52,y:.12},{text:'일상지원팀',x:.72,y:.12}],'1f':[{text:'문서·자료관리팀',x:.17,y:.12},{text:'전략·조사팀',x:.40,y:.12},{text:'휴식 라운지',x:.65,y:.12}]};
 var aliases={'피클1':'pickle1','pickle1':'pickle1','피클2':'pickle2','pickle2':'pickle2','gpt':'gpt','지피티':'gpt','claude':'claude','클로드':'claude','notion':'notion','노션':'notion','gemini':'gemini','제미나이':'gemini'};
