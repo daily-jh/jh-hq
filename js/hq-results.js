@@ -1,7 +1,7 @@
 /* Personal result library. Files live on the authenticated server, never GitHub or localStorage. */
 (function(){
 'use strict';
-var $=function(id){return document.getElementById(id);},rows=[],epoch=0,busy=false,scope=null,canWrite=false,previewUrl=null,recentEpoch=0;
+var $=function(id){return document.getElementById(id);},rows=[],epoch=0,busy=false,scope=null,canWrite=false,previewUrl=null,recentEpoch=0,taskFilter='',loaded=false;
 function scopeNow(){var c=HQDB.getConfig();return HQDB.getMode()==='office_api'?JSON.stringify(c.office||{}):null;}
 function status(t){$('homeArtifactsStatus').textContent=t;}
 function norm(v){return String(v||'').normalize('NFKC').toLowerCase().trim();}
@@ -12,20 +12,20 @@ function diagnose(e){return e&&e.status===401?'인증 필요 · 대표/비서 �
 function render(){
  var host=$('homeArtifactsList');host.textContent='';
  var q=norm($('homeArtifactsSearch').value),filter=$('homeArtifactsKind').value;
- var shown=rows.filter(function(r){return (!filter||kind(r)===filter)&&q.split(/\s+/).every(function(w){return norm([r.filename,r.task_id,r.version].join(' ')).includes(w);});});
- if(!shown.length){var p=document.createElement('p');p.textContent=q?'검색 결과가 없습니다.':'표시할 서버 결과물이 없습니다.';host.appendChild(p);}
- shown.forEach(function(r){var row=document.createElement('div');row.className='hq-results-row';var detail=document.createElement('div'),title=document.createElement('b'),meta=document.createElement('small'),btn=document.createElement('button');title.textContent=r.filename||'파일';meta.textContent=[r.task_id?'업무 '+r.task_id:'업무 미연결',r.version||'',Number.isFinite(r.size)?Math.ceil(r.size/1024)+' KB':'',r.created_at?String(r.created_at).slice(0,10):''].filter(Boolean).join(' · ');detail.append(title,meta);btn.type='button';btn.className='btn btn--sm';btn.textContent='다운로드';btn.addEventListener('click',function(){download(r,btn);});var acts=document.createElement('div');acts.className='hq-results-actions';if(canPreview(r)){var p=document.createElement('button');p.type='button';p.className='btn btn--sm';p.textContent='미리보기';p.addEventListener('click',function(){preview(r,p);});acts.appendChild(p);}acts.appendChild(btn);row.append(detail,acts);host.appendChild(row);});
+ var shown=HQWorkflow44.artifactTask(rows,taskFilter).filter(function(r){return (!filter||kind(r)===filter)&&q.split(/\s+/).every(function(w){return norm([r.filename,r.task_id,r.version].join(' ')).includes(w);});});
+ if(!shown.length){var p=document.createElement('p');p.textContent=!loaded?'서버 자료 확인 전':q||filter||taskFilter?'조건에 맞는 결과물이 없습니다.':'등록된 서버 결과물이 없습니다.';host.appendChild(p);}
+ shown.forEach(function(r){var row=document.createElement('div');row.className='hq-results-row';var detail=document.createElement('div'),title=document.createElement('b'),meta=document.createElement('small'),btn=document.createElement('button');title.textContent=r.filename||'파일';var type=document.createElement('span');type.className='hq-result-type';type.textContent=({document:'문서',sheet:'데이터',image:'이미지',other:'기타'})[kind(r)];detail.appendChild(type);meta.textContent=[r.task_id?'업무 '+r.task_id:'업무 미연결',r.version||'',Number.isFinite(r.size)?Math.ceil(r.size/1024)+' KB':'',r.created_at?String(r.created_at).slice(0,10):''].filter(Boolean).join(' · ');detail.append(title,meta);btn.type='button';btn.className='btn btn--sm';btn.textContent='다운로드';btn.addEventListener('click',function(){download(r,btn);});var acts=document.createElement('div');acts.className='hq-results-actions';if(canPreview(r)){var p=document.createElement('button');p.type='button';p.className='btn btn--sm';p.textContent='미리보기';p.addEventListener('click',function(){preview(r,p);});acts.appendChild(p);}acts.appendChild(btn);row.append(detail,acts);host.appendChild(row);});
 }
 function button(){ $('homeArtifactsSubmit').disabled=!canWrite||busy||scope!==scopeNow(); }
 function load(){
- var n=++epoch;scope=scopeNow();rows=[];canWrite=false;clearPreview();button();render();
+ var n=++epoch;scope=scopeNow();rows=[];loaded=false;canWrite=false;clearPreview();button();render();
  if(!scope){status('서버 미연결 · 실제 결과물 등록 및 다운로드는 AWS 연결이 필요합니다.');return Promise.resolve();}
  var active=scope;status('서버 자료실 확인 중');
  return Promise.all([HQDB.officeRequest('GET','/api/artifacts'),HQDB.officeIdentity().catch(function(){return null;})]).then(function(result){
   if(n!==epoch||scopeNow()!==active)return;
-  rows=validRows(result[0]);
+  rows=validRows(result[0]);loaded=true;
   canWrite=!!(result[1]&&result[1].canWrite===true&&['owner','agent'].includes(result[1].role));
-  status('서버 결과물 '+rows.length+'개 · '+(canWrite?'등록 가능':'조회 전용'));render();button();
+  status((taskFilter?'업무 #'+taskFilter+' · ':'')+'결과물 '+HQWorkflow44.artifactTask(rows,taskFilter).length+'개 · '+(canWrite?'등록 가능':'조회 전용'));render();button();
  }).catch(function(e){if(n!==epoch||scopeNow()!==active)return;rows=[];canWrite=false;render();button();status(diagnose(e));});
 }
 async function verifiedBlob(r,active){
@@ -45,15 +45,16 @@ async function download(r,btn){
  }catch(e){status(e.message||'다운로드 실패');}finally{btn.disabled=false;}
 }
 function recent(){var n=++recentEpoch,active=scopeNow(),host=$('homeRecentList'),label=$('homeRecentStatus');host.textContent='';if(!active){label.textContent='AWS 연결 필요';return;}label.textContent='조회 중';HQDB.officeRequest('GET','/api/artifacts').then(function(d){if(n!==recentEpoch||active!==scopeNow())return;var list=validRows(d);label.textContent='서버 결과물 '+list.length+'개';list.slice(0,3).forEach(function(r){var b=document.createElement('button');b.type='button';b.className='hq-focus-task';b.textContent=r.filename+' · '+(r.version||'');b.addEventListener('click',function(){openLibrary(r.id);});host.appendChild(b);});}).catch(function(e){if(n===recentEpoch&&active===scopeNow())label.textContent=diagnose(e);});}
-function openLibrary(ref){var dlg=$('homeArtifactsDialog');if(!dlg.open)dlg.showModal();$('homeArtifactsSearch').value='';$('homeArtifactsKind').value='';return load().then(function(){if(ref){var r=rows.find(function(x){return x.id===ref;});if(r){$('homeArtifactsSearch').value=r.filename;render();}else status('요청한 자료가 현재 권한의 서버 목록에 없습니다.');}});}
+function openLibrary(ref,task){taskFilter=String(task||'');$('homeArtifactsTaskFilter').textContent=taskFilter?'업무 #'+taskFilter:'';$('homeArtifactsClearTask').hidden=!taskFilter;var dlg=$('homeArtifactsDialog');if(!dlg.open)dlg.showModal();$('homeArtifactsSearch').value='';$('homeArtifactsKind').value='';$('homeArtifactsTask').value=taskFilter;return load().then(function(){if(ref){var r=rows.find(function(x){return x.id===ref;});if(r){$('homeArtifactsSearch').value=r.filename;render();}else status('요청한 자료가 현재 권한의 서버 목록에 없습니다.');}});}
 function init(){
  var dlg=$('homeArtifactsDialog');if(!dlg)return;
+ $('homeArtifactsClearTask').addEventListener('click',function(){taskFilter='';$('homeArtifactsTaskFilter').textContent='';$('homeArtifactsClearTask').hidden=true;$('homeArtifactsTask').value='';if(loaded)status('서버 결과물 '+rows.length+'개 · '+(canWrite?'등록 가능':'조회 전용'));render();});
  $('homeArtifactsOpen').addEventListener('click',function(){openLibrary();});document.addEventListener('click',function(e){if(e.target.closest('[data-results-open]'))openLibrary();});$('homeResultsReload').addEventListener('click',recent);$('homeArtifactsKind').addEventListener('change',render);$('homeArtifactPreviewClose').addEventListener('click',clearPreview);$('homeArtifactsConnect').addEventListener('click',function(){dlg.close();document.getElementById('connBtn').click();});
- var lastScope=scopeNow();recent();HQDB.onStatus(function(){var next=scopeNow();if(next!==lastScope){lastScope=next;++recentEpoch;$('homeRecentList').textContent='';$('homeRecentStatus').textContent='서버 연결 변경 · 다시 조회하세요.';recent();if(dlg.open){++epoch;rows=[];canWrite=false;clearPreview();render();button();status('연결 변경 · 새로고침하세요.');}}});
+ var lastScope=scopeNow();recent();HQDB.onStatus(function(){var next=scopeNow();if(next!==lastScope){lastScope=next;++recentEpoch;$('homeRecentList').textContent='';$('homeRecentStatus').textContent='서버 연결 변경 · 다시 조회하세요.';recent();if(dlg.open){++epoch;rows=[];loaded=false;canWrite=false;clearPreview();render();button();status('연결 변경 · 새로고침하세요.');}}});
  $('homeArtifactsClose').addEventListener('click',function(){dlg.close();});
  $('homeArtifactsRefresh').addEventListener('click',load);
  $('homeArtifactsSearch').addEventListener('input',render);
- dlg.addEventListener('close',function(){clearPreview();++epoch;rows=[];scope=null;canWrite=false;render();button();$('homeArtifactsUpload').reset();});
+ dlg.addEventListener('close',function(){clearPreview();++epoch;rows=[];loaded=false;taskFilter='';scope=null;canWrite=false;render();button();$('homeArtifactsUpload').reset();});
  $('homeArtifactsUpload').addEventListener('submit',async function(e){
   e.preventDefault();if(!canWrite||busy||!scope||scopeNow()!==scope)return;
   var file=$('homeArtifactsFile').files[0];if(!file||!$('homeArtifactsConfirm').checked)return;
@@ -63,6 +64,6 @@ function init(){
   finally{busy=false;button();}
  });
 }
-window.HQResults={open:openLibrary,refreshRecent:recent};
+window.HQResults={open:openLibrary,openTask:function(task){return openLibrary(null,task);},refreshRecent:recent};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

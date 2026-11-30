@@ -883,7 +883,7 @@
     }
     return out.length?'<div class="hq-workflow-actions">'+out.join('')+'</div>':'';
   }
-  function revealWorkflowTarget(kind,id){
+  function revealWorkflowTarget(kind,id){if(kind==='task'){questQuery='';questAssignee='';var q=$('#hqQuestSearch'),f=$('#hqQuestAssignee');if(q)q.value='';if(f)f.value='';renderBoard();}
     var node;
     if(kind==='task'){
       setView('work','all');
@@ -953,8 +953,9 @@
   /* 보드 */
   function renderBoard() {
     var html = boardMarkup();
-    if (el.board) el.board.innerHTML = html;
-    if (el.boardWide) el.boardWide.innerHTML = html;
+    if (el.board&&el.board._html!==html){el.board._html=html;el.board.innerHTML=html;}
+    if (el.boardWide&&el.boardWide._html!==html){el.boardWide._html=html;el.boardWide.innerHTML=html;}
+    var f=$('#hqQuestAssignee');if(f&&state){var opts='<option value="">전체 담당</option>'+state.members.filter(function(m){return !m.scenePlaceholder;}).map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>';}).join('');if(f._html!==opts){f._html=opts;f.innerHTML=opts;f.value=questAssignee;}}
   }
 
   /** 작업실 상단 통계 */
@@ -968,27 +969,28 @@
     if (el.workDone) el.workDone.textContent = String(c.done);
   }
 
+  var questQuery='',questAssignee='';
   function boardMarkup() {
     if(!serverDataKnown())return '<p class="board__hint">업무 목록 미확인 · 서버 연결과 데이터 수신을 확인하세요.</p>';
     var ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());
     var lock=ro?' disabled aria-disabled="true"':'';
     var visible=workspaceFilter(HQWorkspace.scope());
     return LANES.map(function (lane) {
-      var tasks=state.tasks.filter(function(t){return t.status===lane.id&&visible(t);});
+      var tasks=HQWorkflow44.taskFilter(state.tasks.filter(function(t){return t.status===lane.id&&visible(t);}),questQuery,questAssignee);
       var cards = tasks.map(function (t) {
         var m = findMember(t.assigneeId);
         return '<article class="tcard" draggable="'+(ro?'false':'true')+'" data-task="' + esc(t.id) + '">' +
           '<button type="button" class="tcard__title tcard__detail" data-act="detail" title="업무 상세 및 관련 링크">' + esc(t.title) + '</button>' + messageReferenceMarkup({text:t.title}) +
-          '<div class="tcard__meta">' +
+          '<div class="tcard__meta"><span class="hq-quest-priority" data-rank="'+HQWorkflow44.priority(t).rank+'">'+esc(HQWorkflow44.priority(t).label)+'</span>' +
             (m ? '<span class="tcard__who" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
                  '<span class="tcard__name">' + esc(m.name) + '</span>'
                : '<span class="tcard__name">담당 미정</span>') +
           '</div>' +
-          '<div class="hq-task-links tcard__links">'+taskLinkHtml(t)+'</div>'+'<div class="hq-workflow-actions"><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft"' + lock + '>결재 초안</button></div>'+
+          '<details class="hq-quest-options"><summary>관련 자료·협업</summary><div class="hq-task-links tcard__links">'+taskLinkHtml(t)+'</div>'+'<div class="hq-workflow-actions"><button type="button" data-act="artifacts">결과물</button><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft"' + lock + '>결재 초안</button></div>'+
           '<div class="hq-workflow-actions"><button type="button" data-act="meeting-draft"'+lock+'>협의 요청</button><button type="button" data-act="handoff-draft"'+lock+'>업무 인계</button></div>'+
-          '<div class="tcard__actions">' +
+          '</details><div class="tcard__actions">' +
             (lane.id !== 'todo' ? '<button type="button" data-act="back" title="이전 단계" aria-label="이전 단계"' + lock + '>‹</button>' : '') +
-            (lane.id !== 'done' ? '<button type="button" data-act="next" title="다음 단계" aria-label="다음 단계"' + lock + '>›</button>' : '') +
+            (lane.id !== 'done' ? '<button type="button" data-act="next" title="다음 단계" aria-label="다음 단계"' + lock + '>'+(lane.id==='todo'?'진행 등록':'완료 등록')+'</button>' : '') +
             '<button type="button" data-act="chat" title="관련 업무 진행상황 요청" aria-label="관련 업무 진행상황 요청"' + lock + '>회신 요청</button>' +
              (HQDB.getMode()!=='office_api'?'<button type="button" data-act="del" title="삭제" aria-label="삭제">✕</button>':'') +
           '</div>' +
@@ -1003,7 +1005,7 @@
 
   var selectedWorkspaceTask=null;
   function taskLinkHtml(task){return HQWorkspace.taskLinks(task).map(function(link){return '<a class="hq-task-link"'+(link.workspaceFallback?' data-notion-open':'')+' href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer"'+(link.workspaceFallback?'':' title="'+esc(link.url)+'"')+'>'+esc(link.label)+' ↗</a>';}).join('');}
-  function showWorkspaceTask(id){var t=state&&state.tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;selectedWorkspaceTask=String(t.id);var m=findMember(t.assigneeId);$('#workspaceTaskTitle').textContent=t.title;$('#workspaceTaskBody').innerHTML='<section class="hq-brief-field"><b>담당 · 상태</b><p>'+esc(m?m.name:'담당 미정')+' · '+esc(t.status==='doing'?'진행 중':t.status==='done'?'완료':'할 일')+'</p></section>'+((t.note||t.description)?'<section class="hq-brief-field"><b>업무 내용</b><p>'+esc(t.note||t.description)+'</p></section>':'')+'<section class="hq-brief-field"><b>관련 링크</b><div class="hq-task-links">'+taskLinkHtml(t)+'</div></section>';var dlg=$('#workspaceTaskDetail');if(!dlg.open)dlg.showModal();}
+  function showWorkspaceTask(id){var t=state&&state.tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;selectedWorkspaceTask=String(t.id);var m=findMember(t.assigneeId);$('#workspaceTaskTitle').textContent=t.title;$('#workspaceTaskBody').innerHTML='<section class="hq-brief-field"><b>담당 · 상태</b><p>'+esc(m?m.name:'담당 미정')+' · '+esc(t.status==='doing'?'진행 중':t.status==='done'?'완료':'할 일')+' · 우선순위 '+esc(HQWorkflow44.priority(t).label)+'</p></section>'+((t.note||t.description)?'<section class="hq-brief-field"><b>업무 내용</b><p>'+esc(t.note||t.description)+'</p></section>':'')+'<section class="hq-brief-field"><b>관련 링크</b><div class="hq-task-links">'+taskLinkHtml(t)+'</div></section>';var dlg=$('#workspaceTaskDetail');if(!dlg.open)dlg.showModal();}
   function renderWorkspaceOverview(){
     var host=$('#hqWorkspaceIntro');if(!host||host.hidden||!state)return;
     if(!serverDataKnown()){host.innerHTML='<p>업무 데이터 미확인 · 마지막 수신 이후 서버 상태를 확인해 주세요.</p>';return;}
@@ -1146,6 +1148,8 @@
     $('#homeShowAcks').addEventListener('change',renderHomeChat);
     $('#homeDailyActions').addEventListener('click',function(e){var b=e.target.closest('[data-home-action]');if(!b)return;setView('daily','personal');var id=b.dataset.homeAction;requestAnimationFrame(function(){var target=Array.from(document.querySelectorAll('[data-hqd-detail]')).find(function(x){return x.getAttribute('data-hqd-detail')===id;});if(target)target.click();});});
     $('#homeFocusList').addEventListener('click',function(e){var b=e.target.closest('[data-focus-task]');if(b)showWorkspaceTask(b.dataset.focusTask);});
+    $('#hqQuestSearch').addEventListener('input',function(){questQuery=this.value;renderBoard();});$('#hqQuestAssignee').addEventListener('change',function(){questAssignee=this.value;renderBoard();});$('#hqQuestReset').addEventListener('click',function(){questQuery='';questAssignee='';$('#hqQuestSearch').value='';$('#hqQuestAssignee').value='';renderBoard();});
+    $('#workspaceTaskFiles').addEventListener('click',function(){if(selectedWorkspaceTask&&window.HQResults){$('#workspaceTaskDetail').close();HQResults.openTask(selectedWorkspaceTask);}});
     $('#workspaceTaskClose').addEventListener('click',function(){$('#workspaceTaskDetail').close();});
     $('#workspaceTaskBoard').addEventListener('click',function(){$('#workspaceTaskDetail').close();if(selectedWorkspaceTask)revealWorkflowTarget('task',selectedWorkspaceTask);});
     el.connBtn.addEventListener('click', openDbDialog);
@@ -1211,6 +1215,8 @@
       el.chatJump.addEventListener('click',function(){focusHomeChat();});
     }
     if(el.meetingAgenda)el.meetingAgenda.addEventListener('click',function(e){var b=e.target.closest('[data-meeting-task]');if(!b)return;var task=state.tasks.find(function(t){return String(t.id)===b.dataset.meetingTask;});if(task)collaborationDraft(task,'meeting');});
+    $('#hqMeetingSession').addEventListener('change',function(e){if(e.target.id==='hqMeetingSelect'){selectedMeetingId=e.target.value;renderMeetingSession(serverDataKnown());}});
+    $('#hqMeetingSession').addEventListener('click',function(e){var b=e.target.closest('[data-session-action],[data-session-receipt]');if(!b)return;if(b.dataset.sessionAction){meetingEvent(b.dataset.sessionAction);return;}var rm=state.messages.find(function(m){return String(m.id)===b.dataset.sessionReceipt;});if(rm&&window.HQReceipts)HQReceipts.open({id:rm.id,text:rm.text,scope:currentAuditScope,identity:HQDB.officeIdentity,request:HQDB.officeRequest,name:function(id){var m=findMember(id);return m?m.name:id;},toast:toast});});
     if(el.meetingLog)el.meetingLog.addEventListener('click',function(e){var jump=e.target.closest('[data-jump-msg],[data-jump-task]');if(jump){revealWorkflowTarget(jump.dataset.jumpTask?'task':'msg',jump.dataset.jumpTask||jump.dataset.jumpMsg);return;}var b=e.target.closest('[data-meeting-receipt]');if(!b||!window.HQReceipts)return;var rm=state.messages.find(function(m){return String(m.id)===b.dataset.meetingReceipt;});if(rm)HQReceipts.open({id:rm.id,text:rm.text,scope:currentAuditScope,identity:HQDB.officeIdentity,request:HQDB.officeRequest,name:function(id){var m=findMember(id);return m?m.name:id;},toast:toast});});
     if (el.meetingForm) {
       el.meetingForm.addEventListener('submit', function (e) {
@@ -2098,10 +2104,36 @@
   /* ── 회의실 ── */
   function strategyMessages(){return HQCollab.meetingItems(state.messages||[]);}
 
+  var selectedMeetingId='',meetingEventsBusy=false;
+  function renderMeetingSession(known){
+    var host=$('#hqMeetingSession');if(!host)return;
+    var sessions=known&&HQDB.getMode()==='office_api'?HQWorkflow44.sessions(state.messages):[],s=sessions.find(function(x){return x.id===selectedMeetingId;})||sessions.find(function(x){return !x.closed;})||sessions[0];
+    selectedMeetingId=s?s.id:'';
+    if(!s){host._html=null;host.innerHTML='<p class="note">'+(known?'회의 요청을 등록하면 요청별 입실·퇴실 기록을 확인할 수 있습니다.':'회의 요청 기록 미확인')+'</p>';return;}
+    var can=known&&!meetingEventsBusy&&!HQReadonlyGuard.isReadOnly(),html='<label>회의 요청 <select id="hqMeetingSelect">'+sessions.slice(0,20).map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===s.id?' selected':'')+'>#'+esc(x.id)+' · '+(x.closed?'종료':'요청 기록')+' · '+esc(String(x.request.text||'').slice(0,55))+'</option>';}).join('')+'</select></label>';
+    var people=Object.entries(s.people);html+='<p>'+(s.closed?'종료된 회의 · 마지막 선언 기록 '+people.length+'명':'입실 선언 '+people.filter(function(x){return x[1].joined;}).length+'명 · 종료 기록 없음')+'</p>';
+    html+='<div class="hq-session-people">'+(people.length?people.map(function(x){var m=findMember(x[0]);return '<span>'+esc(m?m.name:x[0])+' · '+(x[1].joined?'입실':'퇴실')+' · '+esc(fmtTime(x[1].at))+'</span>';}).join(''):'<span>입실·퇴실 선언 기록 없음</span>')+'</div>';
+    html+='<div class="hq-workflow-actions"><button type="button" data-session-receipt="'+esc(s.id)+'">수신·수락 기록</button>'+(!s.closed&&can?['입실','퇴실','종료'].map(function(x){return '<button type="button" data-session-action="'+x+'">'+x+' 기록</button>';}).join(''):'')+'</div>';
+    html+='<small>서버에 저장된 본인 선언 기록입니다. 실제 AI 실행·접속 또는 수락 여부와는 별도입니다.</small>';
+    if(host._html!==html){host._html=html;host.innerHTML=html;}
+  }
+  async function meetingEvent(action){
+    if(meetingEventsBusy||readOnlyBlocked()||!serverDataKnown())return;
+    var s=HQWorkflow44.sessions(state.messages).find(function(x){return x.id===selectedMeetingId;});if(!s||s.closed)return;
+    var request=s.id,scope=currentAuditScope();if(action==='종료'&&!window.confirm('이 회의 요청에 종료 기록을 남기시겠습니까?'))return;meetingEventsBusy=true;renderMeetingSession(true);
+    try{var who=await HQDB.officeIdentity();if(scope!==currentAuditScope()||!who||!who.canWrite)throw Error('권한 확인 필요');
+      if(action==='종료'&&who.actor!=='jihun')throw Error('회의 종료 기록은 대표만 등록할 수 있습니다.');
+      if(action!=='종료'&&s.people[who.actor]&&s.people[who.actor].joined===(action==='입실'))throw Error('이미 동일한 상태로 기록되어 있습니다.');
+      if(action==='퇴실'&&(!s.people[who.actor]||!s.people[who.actor].joined))throw Error('먼저 입실을 기록하세요.');
+      var latest=HQWorkflow44.sessions(state.messages).find(function(x){return x.id===request;});if(!latest||latest.closed||!serverDataKnown())throw Error('회의 또는 서버 상태가 변경되었습니다.');
+      var msg=await HQDB.sendOfficeMessage(who.actor,HQWorkflow44.eventText(action,request),who.role==='agent'?'lounge':'strategy');
+      if(scope!==currentAuditScope())return;if(!state.messages.some(function(m){return String(m.id)===String(msg.id);}))state.messages.push(msg);renderMeeting();toast('서버 회의 '+action+' 기록 저장 완료');
+    }catch(e){if(scope===currentAuditScope())toast(e.message||'회의 기록 실패');}finally{meetingEventsBusy=false;if(scope===currentAuditScope())renderMeetingSession(serverDataKnown());}
+  }
   function renderMeeting() {
     if (!state || !el.meetingAgenda) return;
 
-    var demo=HQDB.getMode()==='local',known=serverDataKnown(),scene=HQCollab.meetingScene(state.members,state.messages,Date.now(),known,demo),present=scene.attendees;
+    var demo=HQDB.getMode()==='local',known=serverDataKnown();renderMeetingSession(known);var scene=HQCollab.meetingScene(state.members,state.messages,Date.now(),known,demo),present=scene.attendees;
     if(el.meetPeopleN)el.meetPeopleN.textContent=known?String(present.length):'–';
     if(el.meetCap)el.meetCap.textContent=!known?'서버 회의 상태 미확인':demo?'로컬 데모 · 실제 회의 아님':present.length?'서버에 회의 중으로 등록된 인원 '+present.length+'명 · 실제 발언은 아래 기록 확인':'회의 중으로 등록된 인원 없음 · 회의 요청과 발언은 별도 기록';
     if(el.meetLive){el.meetLive.textContent=!known?'미확인':demo?'데모':present.length?'회의 상태 수신':'회의 대기';el.meetLive.dataset.active=known&&present.length&&!demo?'1':'0';}
@@ -2346,6 +2378,7 @@
       if (!task) return;
       var act = btn.dataset.act;
       if(act==='detail'){showWorkspaceTask(task.id);return;}
+      if(act==='artifacts'){if(window.HQResults)HQResults.openTask(task.id);return;}
       if(act!=='reports'&&readOnlyBlocked())return;
       if (act === 'next') moveTask(task.id, task.status === 'todo' ? 'doing' : 'done');
       else if (act === 'back') moveTask(task.id, task.status === 'done' ? 'doing' : 'todo');

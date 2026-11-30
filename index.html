@@ -248,6 +248,21 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 #viewMap .hq-state-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted);padding:3px 8px}
 #viewMap .hq-state-line button{font-size:11px;min-height:28px;padding:3px 8px}
 @media(max-width:760px){#viewMeeting .meeting__floor{min-height:170px}#viewMap .hq-state-line{padding:2px 5px}}
+</style><style>
+.hq-quest-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px}
+.hq-quest-tools input,.hq-quest-tools select{min-width:0;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit}
+.hq-quest-tools input{flex:1 1 120px}.hq-quest-tools select{flex:0 1 125px}
+.hq-quest-priority,.hq-result-type{font-size:10px;padding:2px 5px;border-radius:5px;background:var(--bg-2);color:var(--muted)}
+.hq-quest-priority[data-rank="0"]{background:#fbe4df;color:#9b3324}.hq-quest-priority[data-rank="1"]{background:#fff0ce;color:#785313}
+.hq-quest-options{margin:4px 0}.hq-quest-options summary{font-size:11px;cursor:pointer;color:var(--muted)}
+.hq-meeting-session{border-top:1px solid var(--line);margin-top:6px;padding:7px 0;font-size:12px}
+.hq-meeting-session label{display:flex;gap:6px;align-items:center}.hq-meeting-session select{min-width:0;flex:1;padding:5px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:6px}
+.hq-meeting-session p{margin:6px 0}.hq-session-people{display:flex;flex-wrap:wrap;gap:4px}.hq-session-people span{padding:4px 6px;background:var(--bg-2);border-radius:5px}
+.hq-meeting-session small{font-size:10px;color:var(--muted)}
+#homeArtifactsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#homeArtifactsList .hq-results-row{align-items:flex-start;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.hq-result-scope{display:flex;gap:6px;align-items:center;font-size:12px}.hq-result-scope button[hidden]{display:none!important}
+@media(max-width:760px){.hq-quest-tools{padding:4px 6px}#homeArtifactsList{grid-template-columns:1fr}.hq-meeting-session .hq-workflow-actions{flex-wrap:wrap}}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -591,7 +606,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
           <div class="meeting__roomhead"><b>3F 대회의실</b><span id="meetLive">연결 확인 중</span></div>
           <div class="meeting__floor"><div class="meeting__table"><span>회의 테이블</span></div><div id="meetingPeople" class="meeting__seats"></div></div>
           <p id="meetCap" role="status">회의 상태 확인 중</p>
-          <div id="meetingSpeakers" class="meeting__speakers"></div>
+          <div id="meetingSpeakers" class="meeting__speakers"></div><section id="hqMeetingSession" class="hq-meeting-session" aria-label="회의별 기록"></section>
         </section>
 
         <section class="card meeting__agenda">
@@ -636,7 +651,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
         <button class="btn btn--primary btn--sm" type="submit">업무 추가</button>
       </form>
 
-      <div class="board board--wide" id="boardWide"></div>
+      <div class="hq-quest-tools"><input type="search" id="hqQuestSearch" placeholder="업무 제목·번호 검색" aria-label="업무 검색"><select id="hqQuestAssignee" aria-label="담당자 필터"><option value="">전체 담당</option></select><button type="button" class="btn btn--sm" id="hqQuestReset">초기화</button></div><div class="board board--wide" id="boardWide"></div>
     </section>
 
     <!-- ═══════════ VIEW 4 : 비서현황 ═══════════ -->
@@ -761,8 +776,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
   </main>
 </div>
 
-<dialog id="homeArtifactsDialog" class="dlg hq-results-dialog" aria-labelledby="homeArtifactsTitle"><div class="dlg__inner"><header class="dlg__head"><h2 id="homeArtifactsTitle">자료실 · 결과물</h2><button type="button" class="iconbtn" id="homeArtifactsClose" aria-label="닫기">✕</button></header><div class="dlg__body"><p id="homeArtifactsStatus" role="status">서버 목록 확인 중</p><div class="hq-results-tools"><input id="homeArtifactsSearch" type="search" placeholder="파일명 · 업무 번호 검색" aria-label="결과물 검색"><button type="button" class="btn btn--sm" id="homeArtifactsRefresh">새로고침</button></div><label class="hq-result-filter">파일 형식 <select id="homeArtifactsKind"><option value="">전체</option><option value="document">문서</option><option value="sheet">표·데이터</option><option value="image">이미지</option><option value="other">기타</option></select></label><div id="homeArtifactsList"></div><section id="homeArtifactPreview" hidden aria-label="결과물 미리보기"><header><h3 id="homeArtifactPreviewTitle">미리보기</h3><button type="button" class="btn btn--sm" id="homeArtifactPreviewClose">닫기</button></header><div id="homeArtifactPreviewBody"></div></section><details class="hq-results-upload"><summary>파일 등록</summary><form id="homeArtifactsUpload"><label>업무 번호 (선택)<input id="homeArtifactsTask" maxlength="40" autocomplete="off"></label><label>결과물 파일<input id="homeArtifactsFile" type="file" required></label><small>서버에 비공개로 저장합니다. 사례관리 원본·개인정보·기관 비공개 자료는 반입하지 마세요.</small><label><input id="homeArtifactsConfirm" type="checkbox" required> 등록할 파일의 공유 범위를 확인했습니다.</label><button type="button" class="btn btn--sm" id="homeArtifactsConnect">서버 연결 설정</button><button type="submit" class="btn btn--primary" id="homeArtifactsSubmit" disabled>비공개 등록</button></form></details></div></div></dialog>
-<dialog class="dlg hq-brief-detail" id="workspaceTaskDetail" aria-labelledby="workspaceTaskTitle"><div class="dlg__inner"><header class="dlg__head"><h2 id="workspaceTaskTitle">업무 상세</h2><button type="button" class="iconbtn" id="workspaceTaskClose" aria-label="닫기">✕</button></header><div class="dlg__body" id="workspaceTaskBody"></div><footer class="hq-brief-actions"><button type="button" class="btn" id="workspaceTaskBoard">업무 보드에서 보기</button></footer></div></dialog>
+<dialog id="homeArtifactsDialog" class="dlg hq-results-dialog" aria-labelledby="homeArtifactsTitle"><div class="dlg__inner"><header class="dlg__head"><h2 id="homeArtifactsTitle">자료실 · 결과물</h2><button type="button" class="iconbtn" id="homeArtifactsClose" aria-label="닫기">✕</button></header><div class="dlg__body"><p id="homeArtifactsStatus" role="status">서버 목록 확인 중</p><div class="hq-results-tools"><input id="homeArtifactsSearch" type="search" placeholder="파일명 · 업무 번호 검색" aria-label="결과물 검색"><button type="button" class="btn btn--sm" id="homeArtifactsRefresh">새로고침</button></div><label class="hq-result-filter">파일 형식 <select id="homeArtifactsKind"><option value="">전체</option><option value="document">문서</option><option value="sheet">표·데이터</option><option value="image">이미지</option><option value="other">기타</option></select></label><div class="hq-result-scope"><span id="homeArtifactsTaskFilter"></span><button type="button" class="btn btn--sm" id="homeArtifactsClearTask" hidden>전체 자료 보기</button></div><div id="homeArtifactsList"></div><section id="homeArtifactPreview" hidden aria-label="결과물 미리보기"><header><h3 id="homeArtifactPreviewTitle">미리보기</h3><button type="button" class="btn btn--sm" id="homeArtifactPreviewClose">닫기</button></header><div id="homeArtifactPreviewBody"></div></section><details class="hq-results-upload"><summary>파일 등록</summary><form id="homeArtifactsUpload"><label>업무 번호 (선택)<input id="homeArtifactsTask" maxlength="40" autocomplete="off"></label><label>결과물 파일<input id="homeArtifactsFile" type="file" required></label><small>서버에 비공개로 저장합니다. 사례관리 원본·개인정보·기관 비공개 자료는 반입하지 마세요.</small><label><input id="homeArtifactsConfirm" type="checkbox" required> 등록할 파일의 공유 범위를 확인했습니다.</label><button type="button" class="btn btn--sm" id="homeArtifactsConnect">서버 연결 설정</button><button type="submit" class="btn btn--primary" id="homeArtifactsSubmit" disabled>비공개 등록</button></form></details></div></div></dialog>
+<dialog class="dlg hq-brief-detail" id="workspaceTaskDetail" aria-labelledby="workspaceTaskTitle"><div class="dlg__inner"><header class="dlg__head"><h2 id="workspaceTaskTitle">업무 상세</h2><button type="button" class="iconbtn" id="workspaceTaskClose" aria-label="닫기">✕</button></header><div class="dlg__body" id="workspaceTaskBody"></div><footer class="hq-brief-actions"><button type="button" class="btn" id="workspaceTaskFiles">업무 결과물</button><button type="button" class="btn" id="workspaceTaskBoard">업무 보드에서 보기</button></footer></div></dialog>
 <dialog class="dlg hq-brief-detail" id="briefDetailDialog" aria-labelledby="briefDetailTitle">
   <div class="dlg__inner"><header class="dlg__head"><div><h2 id="briefDetailTitle">업무 상세</h2><p id="briefDetailStamp"></p></div><button type="button" class="iconbtn" id="briefDetailClose" aria-label="닫기">✕</button></header>
   <div class="dlg__body" id="briefDetailBody"></div>
@@ -953,7 +968,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=43-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/app.js?v=43-fresh"></script>
+<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/app.js?v=44-workflow2"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -966,5 +981,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=2-playability"></script><script src="js/hq-engine.js?v=42-compact"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=2-playability"></script><script src="js/hq-engine.js?v=42-compact"></script></body>
 </html>
