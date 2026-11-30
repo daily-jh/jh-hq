@@ -864,6 +864,17 @@
     }
   }
 
+  /** 같은 층의 다른 모델과 붙어 서지 않게 — 목적지 후보에서 다른 모델의 현재 자리를 뺀다. */
+  function modelSpotFree(r, spot, others) {
+    for (var i = 0; i < others.length; i++) {
+      var o = others[i];
+      if (o === r) continue;
+      var p = o.pos || o.home || o.seat;
+      if (!p) continue;
+      if (Math.abs(p.x - spot.x) < 0.05 && Math.abs(p.y - spot.y) < 0.06) return false;
+    }
+    return true;
+  }
   function maybeModelRoam(now) {
     if (!PLUSH.on || S.floor === 'building') return;
     if (!window.HQAutoRoam || window.HQPlushOffice.motionLevel() !== 'full') return;
@@ -871,8 +882,9 @@
     var roaming = 0;
     R.forEach(function (r) { if (r.floor === S.floor && r.roam && r.path) roaming++; });
     if (roaming >= 1) { ROAM.model.next = now + 4000; return; }
-    var pool = [];
-    R.forEach(function (r) { if (r.floor === S.floor && r.node && !r.node.hidden && !r.path) pool.push(r); });
+    var floorModels = [];
+    R.forEach(function (r) { if (r.floor === S.floor) floorModels.push(r); });
+    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path; });
     if (!pool.length) return;
     var r = pool[Math.floor(Math.random() * pool.length)];
     var spots = modelSpot(r);
@@ -880,9 +892,17 @@
     var home = r.home || { x: r.seat.x, y: r.seat.y };
     var cur = r.pos || home;
     var away = Math.abs(cur.x - home.x) > 0.01 || Math.abs(cur.y - home.y) > 0.01;
-    var dest;
-    if (away) dest = home;
-    else dest = spots[Math.floor(Math.random() * spots.length)];
+    var dest = null;
+    if (away && modelSpotFree(r, home, floorModels)) dest = home;
+    if (!dest) {
+      /* 같은 층 모델끼리는 쉼터를 번갈아 쓴다 — 두 모델이 같은 자리를 고를 수 없게 짝수/홀수로 나눈다. */
+      var slot = floorModels.indexOf(r) % 2;
+      var lane = spots.filter(function (s, i) { return (i % 2) === slot; });
+      if (!lane.length) lane = spots;
+      var free = lane.filter(function (s) { return modelSpotFree(r, s, floorModels); });
+      if (free.length) dest = free[Math.floor(Math.random() * free.length)];
+    }
+    if (!dest) { ROAM.model.next = now + 8000; return; }
     startModelWalk(r, dest);
     ROAM.model.next = now + 12000 + Math.random() * 10000;
   }
