@@ -10,7 +10,7 @@ var W=856,H=330;
 var furniture={
  '3f':[
  ['ceo-desk',116,141,219,186],['ceo-storage',57,47,259,72],
- ['meeting-table',345,130,428,207],['ops-desk-left',501,100,565,136],['ops-desk-right',579,100,647,136]
+ ['ceo-front-storage',119,272,205,284],['meeting-table',345,130,428,207],['ops-desk-left',501,100,565,136],['ops-desk-right',579,100,647,136]
  ],
  '2f':[
  ['server-top',57,46,150,82],['server-left',59,124,101,249],['server-desk',150,115,206,223],
@@ -20,7 +20,7 @@ var furniture={
  '1f':[
  ['archive-top',82,39,195,64],['archive-left',56,72,87,280],['archive-desk',140,134,175,216],
  ['archive-right',219,128,234,289],['strategy-table',308,128,390,200],
- ['cafe-counter',450,107,562,135],['cafe-table-left',480,207,501,231],['cafe-table-right',583,198,606,219],
+ ['cafe-top-storage',450,40,561,61],['cafe-counter',450,107,562,135],['cafe-table-left',480,207,501,231],['cafe-table-right',583,198,606,219],
  ['cafe-sofa-right',621,173,647,236],['cafe-sofa-bottom',557,255,618,281]
  ]};
 var divisions={'3f':[268,493,660],'2f':[268,556,660],'1f':[241,438,660]};
@@ -29,6 +29,9 @@ function obstacles(f){
  if(!furniture[f])return [];
  var result=[rect('north-boundary','wall',0,0,W,33),rect('west-boundary','wall',0,0,40,330),rect('east-boundary','wall',817,0,W,330)];
  divisions[f].forEach(function(x,i){result.push(rect('partition-'+i,'wall',x-3,32,x+3,285));});
+ // Physical elevator housing and stairs; visual lift transfer uses the existing separate shaft waypoint.
+ result.push(rect('lift-housing','wall',672,35,749,120));
+ result.push(rect('stair-core','wall',f==='3f'?757:742,120,797,f==='3f'?235:224));
  furniture[f].forEach(function(v){result.push(rect(v[0],'furniture',v[1],v[2],v[3],v[4]));});
  return result;
 }
