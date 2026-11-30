@@ -13,8 +13,28 @@ function classifier(tasks,messages){
  var byTask=new Map((tasks||[]).map(function(t){return [String(t.id),t];})),byMsg=new Map((messages||[]).map(function(m){return [String(m.id),m];}));
  return function classify(record){var visited=new Set();function walk(x,depth){if(!x||depth>12||visited.has(x))return false;visited.add(x);var s=String(x.title||x.text||'');if(/^\[개인 업무\]/.test(s))return false;if(category(s)==='system')return true;var task=byTask.get(String(x.taskId||x.task_id||''));if(task&&walk(task,depth+1))return true;var re=/\[(업무|회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g,m;while((m=re.exec(s)))if(walk((m[1]==='업무'?byTask:byMsg).get(m[2]),depth+1))return true;return false;}return walk(record,0)?'system':'personal';};
 }
-function personalText(text){return String(text||'').replace(/^\[개인 업무\]\s*/, '');}
-function personalPayload(text,target){var s=String(text||'').trim();if(!s)throw Error('메시지를 입력해 주세요.');var mention=target==='gemini'?'@제미나이':'@GPT';if(!/^@(?:GPT|지피티|제미나이|gemini)(?:\s|$)/i.test(s))s=mention+' '+s;s='[개인 업무] '+s;if(s.length>2000)throw Error('메시지는 2,000자 이내로 입력해 주세요.');return s;}
+var personalTargets=Object.freeze({
+ gpt:{account:'gpt',label:'GPT · 기본 담당'},gemini:{account:'gemini',label:'Gemini · 기본 담당'},all:{account:'all',label:'전체 호출 · GPT + Gemini'},
+ 'openai-general':{account:'gpt',model:'General',label:'General · 기획총괄'},
+ 'openai-astra':{account:'gpt',model:'Astra',label:'Astra · UX·디자인'},
+ 'openai-mini':{account:'gpt',model:'Mini',label:'Mini · 업무조정'},
+ 'gemini-pro':{account:'gemini',model:'Pro',label:'Pro · 심층리서치'},
+ 'gemini-flash':{account:'gemini',model:'Flash',label:'Flash · 데이터분석'},
+ 'gemini-lite':{account:'gemini',model:'Lite',label:'Lite · 전략지원'}
+});
+var mentionRe=/@(GPT|지피티|제미나이|gemini|전체|all|everyone|피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
+function personalText(text){return String(text||'').replace(/^\[개인 업무\]\s*/, '').replace(/^\[모델 요청: ([^\]\n]+)\]\s*/, '모델 지정 요청 · $1\n');}
+function personalPayload(text,target){
+ var s=String(text||'').trim(),choice=personalTargets[target];if(!s)throw Error('메시지를 입력해 주세요.');if(!choice)throw Error('담당 비서를 선택해 주세요.');
+ if(/^\[개인 업무\]/.test(s))s=s.replace(/^\[개인 업무\]\s*/,'');
+ var recipients=new Set(),all=false;var re=new RegExp(mentionRe.source,mentionRe.flags),m;
+ while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))all=true;else if(['gpt','지피티'].includes(k))recipients.add('gpt');else if(['제미나이','gemini'].includes(k))recipients.add('gemini');else throw Error('현재 개인 비서 호출은 GPT와 Gemini만 가능합니다. 다른 계정의 기존 기록은 열람할 수 있습니다.');}
+ if(choice.model&&(all||recipients.size>1||(recipients.size&& !recipients.has(choice.account))))throw Error('선택한 모델과 메시지의 호출 대상이 다릅니다. 담당 비서를 확인해 주세요.');
+ if(all||choice.account==='all'){s=s.replace(/@(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();if(!recipients.has('gpt'))s='@GPT '+s;if(!recipients.has('gemini'))s='@제미나이 '+s;}
+ else if(!recipients.size){s=(choice.account==='gemini'?'@제미나이':'@GPT')+' '+s;}
+ if(choice.model)s='[모델 요청: '+choice.model+'] '+s;
+ s='[개인 업무] '+s;if(s.length>2000)throw Error('메시지는 2,000자 이내로 입력해 주세요.');return s;
+}
 function tagged(text,scope,max){var s=String(text||'').trim();if(scope==='system'&&category(s)!=='system')s='[시스템 개편] '+s;if(s.length>max)throw Error('글자 수 제한('+max+'자)을 확인해 주세요.');return s;}
 function setup(options){
  if(cfg)return;cfg=options;var d=root.document;dialog=d.getElementById('hqWorkspaceDialog');host=d.getElementById('hqWorkspaceBody');menu=d.getElementById('hqWorkspaceMenu');
@@ -44,5 +64,5 @@ function close(){if(dialog&&dialog.open){restore();dialog.close();}}
 function scope(){return mode;}
 function active(){return current;}
 function isOpen(){return !!(dialog&&dialog.open);}
-return Object.freeze({category:category,include:include,classifier:classifier,personalText:personalText,personalPayload:personalPayload,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
+return Object.freeze({category:category,include:include,classifier:classifier,personalText:personalText,personalPayload:personalPayload,personalTargets:personalTargets,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
 });

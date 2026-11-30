@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="css/hq-chat.css?v=1">
 <link rel="stylesheet" href="css/hq-workflow-v31.css?v=2">
 <link rel="stylesheet" href="css/hq-readonly.css?v=1">
-<link rel="stylesheet" href="css/hq-workspace-v32.css?v=6">
+<link rel="stylesheet" href="css/hq-workspace-v32.css?v=7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -238,7 +238,12 @@
       <div id="homeChatLog" class="hq-personal-log" role="log" aria-label="개인 업무 대화" aria-live="polite"></div>
       <div id="homeChatFeedback" role="status" class="hq-personal-feedback"></div>
       <form id="homeChatForm" class="hq-personal-form">
-        <label class="hq-personal-target">담당 비서 <select id="homeChatTarget" aria-label="업무 담당 비서"><option value="gpt">GPT · 기본 담당</option><option value="gemini">Gemini</option></select></label>
+        <div class="hq-personal-routing"><label class="hq-personal-target">담당 비서 <select id="homeChatTarget" aria-label="업무 담당 비서">
+          <option value="all">전체 호출 · GPT + Gemini</option>
+          <optgroup label="GPT 계정"><option value="gpt" selected>GPT · 기본 담당</option><option value="openai-general">General · 기획총괄</option><option value="openai-astra">Astra · UX·디자인</option><option value="openai-mini">Mini · 업무조정</option></optgroup>
+          <optgroup label="Gemini 계정"><option value="gemini">Gemini · 기본 담당</option><option value="gemini-pro">Pro · 심층리서치</option><option value="gemini-flash">Flash · 데이터분석</option><option value="gemini-lite">Lite · 전략지원</option></optgroup>
+        </select></label><button type="button" class="btn btn--sm" id="homeChatAll" title="현재 업무 담당 GPT와 Gemini에게 함께 전달">@전체</button></div>
+        <small id="homeChatRouteNote" class="hq-personal-route-note">담당 계정으로 전달 · 실제 응답 별도 확인</small>
         <textarea id="homeChatInput" rows="3" maxlength="1900" placeholder="예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘." aria-label="개인 업무 지시"></textarea>
         <div class="hq-personal-send"><small>Enter 전송 · Shift+Enter 줄바꿈</small><button class="btn btn--primary" id="homeChatSend" type="submit">보내기</button></div>
       </form>
@@ -724,8 +729,8 @@
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
 <script src="js/quota.js?v=6-connection"></script>
-<script src="js/db.js?v=workflow-32-task-confirm"></script>
-<script src="js/readonly-guard.js?v=3-personal"></script>
+<script src="js/db.js?v=workflow-34-mentions"></script>
+<script src="js/readonly-guard.js?v=4-personal-model"></script>
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=6-workspace-qa"></script>
 <script src="js/notion-handoff.js?v=1"></script>
@@ -734,8 +739,8 @@
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
-<script src="js/hq-workspace-v32.js?v=6"></script>
-<script src="js/app.js?v=workflow-34-three-floor"></script>
+<script src="js/hq-workspace-v32.js?v=7-model-routing"></script>
+<script src="js/app.js?v=workflow-34-personal-model"></script>
 <script src="js/brief.js?v=3-detail"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
