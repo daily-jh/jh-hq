@@ -23,8 +23,8 @@
   var SENDER_LEGACY = '읽기 전용(공용키)';
   var SENDER_NOWRITE = '읽기 전용';
   var SETTINGS_HINT = '우상단 [AWS 비서실 서버] 설정창에서 역할 전용 키(JHQ_KEY_JIHUN 등)를 입력해 연결하세요. 공용키는 읽기 전용으로만 동작합니다.';
-  var LEGACY_DETAIL = '지금은 공용키 연결이라 보기만 됩니다. 쓰기(채팅·결재·업무 변경)가 필요하면 ' + SETTINGS_HINT;
-  var NOWRITE_DETAIL = '지금은 쓰기 권한이 없는 키로 연결되어 보기만 됩니다. 쓰기가 필요하면 ' + SETTINGS_HINT;
+  var LEGACY_DETAIL = '대표 전용 키로 연결하면 업무 지시와 수정이 가능합니다.';
+  var NOWRITE_DETAIL = '쓰기 권한이 있는 역할 키로 연결하세요.';
   var READONLY_PLACEHOLDER = '읽기 전용(공용키) — 쓰기 권한이 있는 역할 키로 연결하면 전송할 수 있습니다.';
   var WRITE_PLACEHOLDER = '@피클1 처럼 멘션해 지시하세요. Enter 전송 · Shift+Enter 줄바꿈';
 
