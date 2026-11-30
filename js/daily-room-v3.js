@@ -31,7 +31,7 @@
     : (typeof self !== 'undefined' ? self : this)), function (globalObj) {
   'use strict';
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var DEFAULT_POLL_MS = 15000;
 
   // 로드 환경(브라우저·웹워커·Node·스텁 DOM)에서 전역 객체를 찾는다.
@@ -61,7 +61,7 @@
     system: '시스템'
   };
   var ACTION_LABELS = { deadline: '마감 임박', decision: '결정 필요', handoff: '협업 인계' };
-  var OWNER_LABELS = { pickle1: '피클1', pickle2: '피클2', jihun: '대표' };
+  var OWNER_LABELS = { pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',gemini:'Gemini',notion:'노션' };
 
   // 서버 카탈로그(/contract)를 못 받았을 때 안내용으로만 쓰는 목록. 수치·현황은 넣지 않는다.
   var FALLBACK_CATEGORIES = [
@@ -287,6 +287,26 @@
     (doc.head || doc.documentElement).appendChild(style);
   }
 
+  // Owner updates one action via merge only. No replace, deletion or unverified success.
+  function actionPayload(action,status){
+    if(!action||!/^act_[A-Za-z0-9]{6,40}$/.test(String(action.action_id||'')))throw Error('업무 ID를 확인할 수 없습니다.');
+    var title=String(action.title||'').trim();if(!title||title.length>120)throw Error('업무 제목은 1~120자로 입력해 주세요.');
+    var kind=action.kind;if(['deadline','decision','handoff'].indexOf(kind)<0)throw Error('업무 유형을 확인해 주세요.');
+    if(['open','done'].indexOf(status)<0)throw Error('업무 상태를 확인해 주세요.');
+    var out={action_id:action.action_id,kind:kind,title:title,status:status,owner:action.owner||null,due_at:action.due_at||null,note:action.note||null};
+    if(kind==='handoff'){if(['gpt','gemini','notion'].indexOf(action.handoff_to)<0)throw Error('협업 대상을 선택해 주세요.');out.handoff_to=action.handoff_to;}
+    return out;
+  }
+  function actionMatches(saved,wanted){return !!(saved&&saved.action_id===wanted.action_id&&saved.status===wanted.status&&saved.title===wanted.title&&saved.kind===wanted.kind&&String(saved.owner||'')===String(wanted.owner||'')&&String(saved.due_at||'')===String(wanted.due_at||'')&&String(saved.note||'')===String(wanted.note||'')&&String(saved.handoff_to||'')===String(wanted.handoff_to||''));}
+  function saveAction(client,desired,existing){
+    return client.getSummary().then(function(latest){
+      if(!latest||!latest.summary||!latest.reader||latest.reader.role!=='owner'||!latest.reader.can_write_summary)throw Error('대표 전용 역할 키로 연결해야 업무를 관리할 수 있습니다.');
+      var list=latest.summary.actions||[],old=list.find(function(x){return x.action_id===desired.action_id;});
+      if(existing){if(!old)throw Error('업무가 변경되었습니다. 새로고침 후 다시 확인해 주세요.');if(!actionMatches(old,existing))throw Error('업무가 다른 곳에서 변경되었습니다. 새로고침 후 확인해 주세요.');}
+      else if(old){if(actionMatches(old,desired))return latest;throw Error('같은 업무 ID가 이미 있습니다. 새로고침 후 확인해 주세요.');}
+      return client.postSummary({mode:'merge',actions:[desired],note:latest.summary.note||'',generated_at:latest.summary.generated_at||undefined}).then(function(){return client.getSummary();});
+    }).then(function(result){var saved=result&&result.summary&&(result.summary.actions||[]).find(function(x){return x.action_id===desired.action_id;});if(!actionMatches(saved,desired))throw Error('서버에서 저장 결과를 확인하지 못했습니다. 다시 저장하기 전에 새로고침해 주세요.');return result;});
+  }
   function createDailyRoom(options) {
     options = options || {};
     var doc = options.document || (typeof document !== 'undefined' ? document : null);
@@ -310,7 +330,7 @@
     var el = null;
     var parts = null;
     var timer = null;
-    var destroyed=false,startPromise=null,refreshPromise=null,active=false;
+    var destroyed=false,startPromise=null,refreshPromise=null,active=false,actionDialog=null,actionBusy=false;
 
     function connectionLabel() {
       switch (state.connection) {
@@ -456,6 +476,7 @@
 
     function destroy() {
       destroyed = true;
+      if(actionDialog){actionDialog.remove();actionDialog=null;}
       stop();
       if (el && el.parentNode) el.parentNode.removeChild(el);
       el = null;
@@ -495,6 +516,7 @@
       return !!(state.reader && state.reader.can_write_summary);
     }
 
+    function canManageActions(){return state.connection==='live'&&!!(state.reader&&state.reader.role==='owner'&&state.reader.can_write_summary);}
     function buttonsDisabled() {
       return state.connection !== 'live' || !canWrite();
     }
@@ -563,7 +585,7 @@
             hooks = actionButton('노션에 인계', a, 'notion') + actionButton('GPT에 협업 요청', a, 'gpt');
           }
           return '<li class="hqd-action"><div class="hqd-action-main">' +
-            '<span class="hqd-action-title">' + esc(a.title) + '</span>' +
+            '<button type="button" class="hqd-action-title hqd-action-link" data-hqd-detail="'+esc(a.action_id)+'">'+esc(a.title)+'</button>' +
             '<span class="hqd-meta">' + (a.owner ? esc(OWNER_LABELS[a.owner] || a.owner) : '담당 미지정') +
             (a.due_at ? ' · ' + esc(dueLabel(a.due_at)) + ' (' + esc(a.due_at) + ')' : '') +
             '</span></div><div class="hqd-action-hooks">' + hooks + '</div></li>';
@@ -571,7 +593,35 @@
         return '<div class="hqd-section"><h4><span>' + esc(ACTION_LABELS[kind]) + '</span>' +
           '<span class="hqd-sub">' + items.length + '건</span></h4>' + list + '</div>';
       }).join('');
-      return body;
+      var done=actions.filter(function(a){return a.status==='done';});
+      var manage='<div class="hqd-manage"><div><b>일상업무 관리</b><small>마감·결정·인계 항목을 관리합니다.</small></div>'+(canManageActions()?'<button type="button" class="hqd-btn is-primary" data-hqd="add-action">＋ 업무 추가</button>':'<small>대표 역할 키로 연결하면 추가·완료 가능</small>')+'</div>';
+      var history=done.length?'<details class="hqd-done"><summary>완료 내역 '+done.length+'건</summary><ul class="hqd-actions">'+done.map(function(a){return '<li class="hqd-action"><button type="button" class="hqd-action-link" data-hqd-detail="'+esc(a.action_id)+'">'+esc(a.title)+'</button><small>완료</small></li>';}).join('')+'</ul></details>':'';
+      return manage+body+history;
+    }
+
+    function openActionDialog(action){
+      if(!doc||!doc.body)return;
+      if(!action&&!canManageActions())return;
+      if(actionDialog){if(actionDialog.open)actionDialog.close();actionDialog.remove();}
+      var dlg=doc.createElement('dialog');actionDialog=dlg;dlg.className='hqd-action-dialog';dlg.setAttribute('aria-label',action?'일상업무 상세':'일상업무 추가');
+      var editable=canManageActions(),existing=action?actionPayload(action,action.status):null;
+      var option=function(v,label,selected){return '<option value="'+esc(v)+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>';};
+      var ownerOptions=['jihun','gpt','gemini','notion','pickle1','pickle2'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
+      var safeDue=action&&action.due_at?String(action.due_at).slice(0,10):'';
+      var id='act_'+(globalObj.crypto&&globalObj.crypto.randomUUID?globalObj.crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2,14));
+      dlg.innerHTML='<div class="hqd-action-modal"><header><h2>'+esc(action?action.title:'새 일상업무')+'</h2><button type="button" class="hqd-btn" data-action-close>닫기 ✕</button></header>'+
+        (action?'<p class="hqd-action-info">'+esc(ACTION_LABELS[action.kind]||action.kind)+' · '+esc(action.status==='done'?'완료':'진행 필요')+' · '+esc(OWNER_LABELS[action.owner]||action.owner||'담당 미정')+'</p><dl><dt>마감</dt><dd>'+esc(action.due_at||'미지정')+'</dd><dt>메모</dt><dd>'+esc(action.note||'없음')+'</dd><dt>협업 대상</dt><dd>'+esc(OWNER_LABELS[action.handoff_to]||action.handoff_to||'없음')+'</dd></dl>':
+        '<form data-action-form><label>업무 제목<input name="title" maxlength="120" required placeholder="예: 이번 주 방문 예약 확인"></label><label>유형<select name="kind"><option value="deadline">마감 업무</option><option value="decision">확인·결정</option><option value="handoff">협업 인계</option></select></label><label>담당<select name="owner">'+option('','미지정',false)+ownerOptions+'</select></label><label>마감일<input name="due" type="date" value="'+esc(safeDue)+'"></label><label data-action-target hidden>협업 대상<select name="target"><option value="gpt">GPT</option><option value="gemini">Gemini</option><option value="notion">노션</option></select></label><label>메모<textarea name="note" maxlength="400" rows="3" placeholder="개인정보·인증키 입력 금지"></textarea></label><button type="submit" class="hqd-btn is-primary">서버에 추가</button></form>')+
+        '<p class="hqd-action-feedback" role="status"></p>'+(action&&editable?'<p class="hqd-action-info">완료 처리하면 진행 목록에서 빠지며 완료 내역에 남습니다. 원본 삭제가 아닙니다.</p><button type="button" class="hqd-btn is-primary" data-action-state="'+(action.status==='done'?'open':'done')+'">'+(action.status==='done'?'진행 목록으로 복원':'완료 처리 · 목록에서 제거')+'</button>':'')+'</div>';
+      doc.body.appendChild(dlg);
+      var feedback=dlg.querySelector('.hqd-action-feedback');
+      function submit(desired){if(actionBusy||destroyed||!canManageActions())return;actionBusy=true;Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=true;});feedback.textContent='서버 저장 및 재조회 중…';
+        saveAction(client,desired,existing).then(function(res){if(destroyed||actionDialog!==dlg)return;state.summary=res.summary;state.reader=res.reader||state.reader;state.notice=desired.status==='done'?'완료 내역으로 이동했습니다.':existing?'진행 목록으로 복원했습니다.':'일상업무가 추가되었습니다.';render();dlg.close();return refresh();}).catch(function(err){if(!destroyed&&actionDialog===dlg)feedback.textContent=String(err&&err.message||err);}).finally(function(){actionBusy=false;if(actionDialog===dlg)Array.from(dlg.querySelectorAll('button,input,select,textarea')).forEach(function(n){n.disabled=false;});});
+      }
+      dlg.querySelector('[data-action-close]').addEventListener('click',function(){if(!actionBusy)dlg.close();});dlg.addEventListener('cancel',function(ev){if(actionBusy)ev.preventDefault();});dlg.addEventListener('close',function(){if(actionDialog===dlg)actionDialog=null;dlg.remove();});
+      var form=dlg.querySelector('[data-action-form]');if(form){var kind=form.elements.kind;kind.addEventListener('change',function(){dlg.querySelector('[data-action-target]').hidden=kind.value!=='handoff';});form.addEventListener('submit',function(ev){ev.preventDefault();try{submit(actionPayload({action_id:id,title:form.elements.title.value,kind:kind.value,owner:form.elements.owner.value,due_at:form.elements.due.value,note:form.elements.note.value,handoff_to:form.elements.target.value},'open'));}catch(err){feedback.textContent=err.message;}});}
+      var change=dlg.querySelector('[data-action-state]');if(change)change.addEventListener('click',function(){try{submit(actionPayload(existing,change.dataset.actionState));}catch(err){feedback.textContent=err.message;}});
+      dlg.showModal();
     }
 
     function renderFeedList() {
@@ -780,7 +830,8 @@
     }
 
     function onClick(ev) {
-      var target = ev.target;
+      var target=ev.target;
+      var detailBtn=upToHost(target,'data-hqd-detail');if(detailBtn){var item=((state.summary&&state.summary.actions)||[]).find(function(a){return a.action_id===detailBtn.getAttribute('data-hqd-detail');});if(item)openActionDialog(item);return;}
       var handoffBtn = upToHost(target, 'data-hqd-handoff');
       if (handoffBtn) {
         if (handoffBtn.disabled) return;
@@ -796,6 +847,7 @@
       if (!own) return;
       var role = own.getAttribute('data-hqd');
       if (role === 'refresh') { if (!own.disabled) refresh(); }
+      else if(role==='add-action')openActionDialog(null);
       else if (role === 'send') submitReport();
     }
 
@@ -926,6 +978,7 @@
     mountTab: mountTab,
     dueLabel: dueLabel,
     DailyApiError: DailyApiError,
+    actionPayload:actionPayload,actionMatches:actionMatches,saveAction:saveAction,
     STATUS_LABELS: STATUS_LABELS,
     KIND_LABELS: KIND_LABELS,
     ACTION_LABELS: ACTION_LABELS,
