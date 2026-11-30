@@ -699,7 +699,7 @@
   function closeGameRoster(){D.gameRoster.hidden=true;D.gameRosterBtn.setAttribute('aria-expanded','false');fit();}
   function gameStaffRows(){
     var rows=[];A.forEach(function(a){var m=a.member;if(!m)return;rows.push({id:a.id,name:m.name||a.id,team:gameTeams[a.id]||'기타',floor:a.cur&&a.cur.floor||homeOf[a.id]&&homeOf[a.id].floor||'',status:m.scenePlaceholder||!S.roleLive?'상태 미확인':S.gameIntents[a.id]==='assigned'?'지시 접수 · 실행 미확인':STATUS_LABEL[m.status]||'상태 미확인'});});
-    R.forEach(function(r){rows.push({id:r.id,name:r.team.name,team:r.id.indexOf('claude.')===0?'개발·검수팀':r.team.team,floor:r.floor,status:(r.assignment?r.assignment.source:'시각적 역할')+' · '+Game.phaseLabel(r.npc.phase)});});
+    R.forEach(function(r){rows.push({id:r.id,name:r.team.name,team:r.team.team,floor:r.floor,status:(r.assignment?r.assignment.source:'시각적 역할')+' · '+Game.phaseLabel(r.npc.phase)});});
     return rows;
   }
   function updateGameRoster(){
