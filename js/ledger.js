@@ -357,7 +357,7 @@
   function sourceNote(kind, api) {
     var t = {
       local: '로컬 모드 · 서버 호출 없음',
-      unauthorized: '서버 401 인증 필요 · 키 종류(구 공용키/신 역할키) 확인 · 파일 카탈로그로 표시',
+      unauthorized: '서버 401 인증 필요 · 역할 키 필요(공용키는 읽기 전용) · 파일 카탈로그로 표시',
       forbidden: '서버 403 접근 거부 · 파일 카탈로그로 표시',
       missing: '서버 404 경로 없음(/api/reports 미구현) · 파일 카탈로그로 표시',
       error: '서버 연결 실패 · 파일 카탈로그로 표시',
@@ -586,6 +586,7 @@
   function submitDecision() {
     var p = S.pendingDecision;
     if (!p) return;
+    if (window.HQReadonlyGuard && HQReadonlyGuard.isReadOnly()) { toast(HQReadonlyGuard.blockedMessage()); return; }
     var item = findItem(p.id);
     if (!item) return;
     var reason = (D.decReason && D.decReason.value || '').trim();
@@ -716,6 +717,7 @@
   function submitApproval(e) {
     if (e) e.preventDefault();
     if (!D.form) return;
+    if (window.HQReadonlyGuard && HQReadonlyGuard.isReadOnly()) { toast(HQReadonlyGuard.blockedMessage()); return; }
     var title = (D.form.title.value || '').trim();
     if (!title) { toast('제목을 입력해 주세요'); D.form.title.focus(); return; }
     var author = D.form.author.value || ownerId();

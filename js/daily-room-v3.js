@@ -315,6 +315,7 @@
     function connectionLabel() {
       switch (state.connection) {
         case 'live': return '서버 연결됨';
+        case 'legacy': return '읽기 전용 · 공용키';
         case 'key': return '역할 키 필요';
         case 'forbidden': return '권한 없음';
         case 'offline': return state.reason === 'not_deployed' ? '서버 미적용' : '서버 미연결';
@@ -325,6 +326,7 @@
 
     function connectionClass() {
       if (state.connection === 'live') return 'is-live';
+      if (state.connection === 'legacy') return 'is-key';
       if (state.connection === 'key') return 'is-key';
       return 'is-off';
     }
@@ -355,6 +357,13 @@
       }
       // 이미 '보고창 미적용'으로 판정된 서버라면 401 하나로 키 문제로 뒤집지 않는다.
       if (state.reason === 'not_deployed' && err && err.status === 401) return;
+      // 공용키(legacy) — 서버가 role=legacy 로 알려 준 401 은 '키 오류'가 아니라 '읽기 전용 연결'이다.
+      if (err && (err.code === 'legacy_shared_key' || (err.payload && err.payload.role === 'legacy'))) {
+        state.connection = 'legacy';
+        state.reason = 'legacy';
+        state.error = '';
+        return;
+      }
       state.error = readableMessage(err);
       if (err && (err.status === 401 || err.code === 'legacy_shared_key_forbidden')) {
         state.connection = 'key';
@@ -399,7 +408,8 @@
         client.getSummary().then(function (res) {
           state.summary = res.summary || null;
           state.reader = res.reader || state.reader;
-          if (state.connection !== 'live') state.connection = 'live';
+          // legacy(공용키)는 조회가 성공해도 쓰기 신원이 아니다 — 배지를 '서버 연결됨'으로 바꾸지 않는다.
+          if (state.connection !== 'live' && state.connection !== 'legacy') state.connection = 'live';
         }).catch(function (err) { setError(err); }),
         client.getMessages({ since: state.since, limit: 50 }).then(function (res) {
           var incoming = res.messages || [];
@@ -426,7 +436,7 @@
         if (state.reason === 'not_deployed') { render(); return state; }
         return refresh();
       }).then(function () {
-        if (!timer && state.connection === 'live' && opts().pollMs !== 0) {
+        if (!timer && (state.connection === 'live' || state.connection === 'legacy') && opts().pollMs !== 0) {
           timer = setInterval(function () {
             if (doc && doc.hidden) return;
             refresh();
@@ -643,6 +653,11 @@
         return '<div class="hqd-banner">V3 서버에 연결되지 않았습니다. 아래 카테고리는 <b>안내용 목록</b>이며 ' +
           '실제 현황이 아닙니다. 연결되면 피클1·피클2 보고가 여기에 표시됩니다.' +
           (state.error ? ' <span class="hqd-sub">(' + esc(state.error) + ')</span>' : '') + '</div>';
+      }
+      if (state.connection === 'legacy') {
+        return '<div class="hqd-banner"><b>읽기 전용 · 공용키</b> — 지금은 보기만 됩니다. 보고 입력·인계 요청을 하려면 ' +
+          '우상단 <b>[AWS 비서실 서버] 설정창</b>에 역할 전용 키(<code>JHQ_KEY_JIHUN</code> 등)를 입력해 연결하세요. ' +
+          '공용키는 읽기 전용으로만 동작합니다.</div>';
       }
       if (state.error) {
         return '<div class="hqd-banner is-error">' + esc(state.error) +

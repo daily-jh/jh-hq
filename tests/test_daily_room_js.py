@@ -366,7 +366,9 @@ HARNESS = r"""
     var sharedHtml = sharedHost.children[0] ? String(sharedHost.children[0].innerHTML) : '';
     out.sharedKey = {
       connection: sharedTab.room.state.connection,
-      badge: sharedHtml.indexOf('서버 연결됨') >= 0,
+      // 공용키는 '서버 연결됨'이 아니라 읽기 전용임을 글자로 밝힌다(안 C).
+      readonlyLabel: sharedHtml.indexOf('읽기 전용 · 공용키') >= 0,
+      liveLabel: sharedHtml.indexOf('서버 연결됨') >= 0,
       headline: sharedHtml.indexOf('체험단 225건') >= 0,
       noCompose: sharedHtml.indexOf('data-hqd="text"') < 0,
       noKeyHint: sharedHtml.indexOf('역할 키(x-api-key)를 확인') < 0,
@@ -500,10 +502,11 @@ class DailyRoomJsTests(unittest.TestCase):
         self.assertTrue(legacy["noHtmlDump"])
 
     def test_legacy_shared_key_reads_without_reentering_a_key(self):
-        """공용키는 whoami 401 이지만 보고창 조회는 열린다 — 키 재입력 요구 없이 읽기 전용."""
+        """공용키는 whoami 401 이지만 보고창 조회는 열린다 — 키 재입력 없이 '읽기 전용 · 공용키'로 표시."""
         shared = self.out["sharedKey"]
-        self.assertEqual(shared["connection"], "live")
-        self.assertTrue(shared["badge"])
+        self.assertEqual(shared["connection"], "legacy")
+        self.assertTrue(shared["readonlyLabel"])
+        self.assertFalse(shared["liveLabel"])
         self.assertTrue(shared["headline"])
         self.assertTrue(shared["noCompose"])
         self.assertTrue(shared["noKeyHint"])

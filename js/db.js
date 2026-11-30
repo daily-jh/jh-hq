@@ -19,7 +19,8 @@
  *  ── 보안 ──
  *  API 키는 소스에 하드코딩하지 않습니다. 브라우저 설정 모달에서 입력한 값이
  *  이 브라우저의 localStorage(pickle-hq:config:v1)에만 저장됩니다.
- *  #api_url=...&api_key=... 형태로 들어오면 읽어서 저장한 뒤 주소창 해시를 지웁니다.
+ *  키는 주소 해시(#office_key=...)로 공유하지 말고 설정 모달에서 입력하세요
+ *  (해시 부트스트랩은 예전 링크 호환을 위해서만 남겨 둔다).
  * ---------------------------------------------------------------------------
  */
 (function (global) {
@@ -301,6 +302,8 @@
           var err = new Error('AWS API ' + method + ' ' + path + ' 실패 (' + res.status + ')' +
             (msg ? ' · ' + String(msg).replace(/\s+/g, ' ').slice(0, 140) : ''));
           err.status = res.status;
+          err.code = (data && typeof data === 'object' && data.error) ? String(data.error) : '';
+          err.body = (data && typeof data === 'object') ? data : null;
           throw err;
         }
         return data;
@@ -320,8 +323,8 @@
       }
       return { ok: true, detail: '비서실 서버 응답 확인 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t };
     }).catch(function (e) {
-      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류를 구분해 보세요. 기존 공개 도메인(:8787)은 구 공용키만 받고, 새 역할키(JHQ_KEY_*)는 :8788 라우팅 전이면 401입니다. 서버 교체 전이면 구 공용키로, 신 서버(:8788)에 붙였다면 역할키로 다시 시도하세요(오타·앞뒤 공백도 확인).' };
-      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 레거시(읽기 전용) 키로 쓰기를 시도하면 403입니다.' };
+      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류(역할 전용 키 / 공용키)와 앞뒤 공백을 확인하세요. 공용키는 읽기 전용이라 whoami·쓰기가 401 이고, 쓰기(채팅·결재·업무 변경)는 역할 키(JHQ_KEY_*)로만 됩니다.' };
+      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 공용키(읽기 전용)로 쓰기를 시도하면 403 입니다.' };
       if (e && e.status === 404) return { ok: false, detail: '경로 없음(404) — Base URL 뒤에 /api 가 붙는지 확인하세요.' };
       var msg = e && e.message ? e.message : String(e);
       if (/Failed to fetch|NetworkError|Load failed|네트워크/i.test(msg)) {
@@ -515,7 +518,13 @@
       return self._identity;
     }).catch(function (e) {
       if (e.status !== 401) throw e;
-      // Preserve old shared-key clients only when their legacy state read succeeds.
+      // v3 서버는 whoami 에서 공용키를 401 {error:'legacy_shared_key', role:'legacy'} 로 돌려준다.
+      // 그 응답을 보고 읽기 전용(legacy) 신원으로 바로 확정한다(화면이 정상 로그인처럼 보이지 않게).
+      if (e.code === 'legacy_shared_key' || (e.body && e.body.role === 'legacy')) {
+        self._identity = { actor: '', role: 'legacy', canWrite: false };
+        return self._identity;
+      }
+      // 구 서버 호환 — 예전 공용키는 whoami 401 뒤 /api/state 읽기만 성공한다.
       return self._request('GET', '/api/state').then(function () {
         self._identity = { actor: '', role: 'legacy', canWrite: false };
         return self._identity;
