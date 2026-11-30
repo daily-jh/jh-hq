@@ -72,7 +72,7 @@ async function load(force){
   if(!data||data.contract!==1||!Array.isArray(data.sessions))throw Error('회의 API 계약 미확인');
   identity=who;rows=data.sessions;supported=true;nextOffset=Number.isInteger(data.next_offset)?data.next_offset:null;total=Number.isInteger(data.total)?data.total:rows.length;status('서버 기록 '+(rows.length?offset+1:0)+'–'+(offset+rows.length)+' / '+total+'건 · '+new Date().toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'}));
  }catch(e){if(token===current()){supported=false;identity=null;rows=[];selected='';nextOffset=null;status(e.status===404?'독립 회의 API 미배포 또는 라우팅 미확인':e.status===401||e.status===403?'역할 키 권한 확인 필요':'독립 회의 연결 미확인');}}
- finally{busy=false;last=Date.now();if(token!==current())reset();else render();}
+ finally{busy=false;last=Date.now();if(token!==current()){reset();if(active())load(true);}else render();}
 }
 async function write(url,body){
  if(busy||!supported||!identity||!identity.canWrite||scope!==current())return false;
@@ -81,7 +81,7 @@ async function write(url,body){
   if(!data||!data.session)throw Error('저장 응답 미확인');
   var row=data.session;rows=[row].concat(rows.filter(x=>x.id!==row.id)).slice(0,30);selected=row.id;if(url===path)offset=0;status('서버 저장 확인');return true;
  }catch(e){if(token===current())status(e.status===409?'버전 변경 또는 회의 종료 · 서버 조회 후 재시도':'저장 실패 또는 응답 미확인 · 서버 조회 후 확인');return false;}
- finally{busy=false;last=Date.now();if(token!==current())reset();else render();}
+ finally{busy=false;last=Date.now();if(token!==current()){reset();if(active())load(true);}else render();}
 }
 async function createMeeting(){
  if(!identity||identity.role!=='owner')return;
@@ -106,7 +106,7 @@ async function exportMeeting(id){
   a.href=url;a.download='jhq-'+id+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
   status('전체 기록 파일 생성 · '+record.events.length+'건');
  }catch(e){if(token===current())status('전체 기록 조회 실패 · 서버 배포와 권한 확인');}
- finally{busy=false;if(token!==current())reset();else render();}
+ finally{busy=false;if(token!==current()){reset();if(active())load(true);}else render();}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
