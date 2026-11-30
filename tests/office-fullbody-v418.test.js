@@ -37,3 +37,12 @@ test('settled overview actor refreshes the state pose without restarting a route
  assert.ok(source.includes("if(!a.ov.route.length&&a.ov.signature===d.floor+'|'+d.seatId+'|'+d.state)setPose"));
  assert.ok(html.includes('v=418-fullbody'));
 });
+
+test('visual meeting room uses seated body art while chat and roster retain portraits',()=>{
+ const app=read('js/app.js'),line=app.split('\n').find(l=>l.includes('if(el.meetingPeople)'));
+ assert.ok(line.includes('meeting__body'));
+ assert.ok(line.includes('/rest/chair/01.webp'));
+ assert.ok(line.includes('assets/characters/claude/rest/sofa-01.webp'));
+ assert.ok(!line.includes('assets/avatars/'));
+ assert.ok(html.includes('img.meeting__body'));
+});
