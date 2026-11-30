@@ -27,6 +27,53 @@
     'gemini.research': 'gemini-pro',
     'gemini.strategy': 'gemini-lite'
   };
+  /* AI 모델 캐릭터 — 상위 계정의 "분신"이 아니라 자기 이름·성격·소개·좌석을 가진 독립 캐릭터.
+     roster 의 역할(계약·권한)은 그대로 두고, 화면에서만 모델 단위의 정체성을 준다.
+     여기의 account 는 "어느 계정의 API 권한으로 실행되는가"만 뜻한다(복제·병렬 실행 아님). */
+  var MODEL_CHARACTERS = {
+    'openai-general': {
+      name: 'General', role: '기획총괄', family: 'OpenAI', account: 'gpt', accent: '#e8b45a',
+      mood: '차분한 총괄형',
+      desc: '로드맵과 우선순위를 먼저 세우는 기획 파트너. 결정 전에 쟁점을 한 장으로 정리한다.',
+      standby: '우선순위표 정리 대기', busy: '기획안 다듬는 중', rest: '생각 정리하며 쉬는 중', meeting: '회의 안건 정리'
+    },
+    'openai-astra': {
+      name: 'Astra', role: 'UX·디자인', family: 'OpenAI', account: 'gpt', accent: '#9d8cf0',
+      mood: '감각적인 완벽주의',
+      desc: '화면 흐름과 디자인 기준을 다듬는 디자이너. 픽셀 하나도 그냥 지나치지 않는다.',
+      standby: '디자인 기준 정리 대기', busy: '시안 다듬는 중', rest: '화면 구경하며 쉬는 중', meeting: '디자인 리뷰'
+    },
+    'openai-mini': {
+      name: 'Mini', role: '업무조정', family: 'OpenAI', account: 'gpt', accent: '#7ec8a8',
+      mood: '부지런한 조율러',
+      desc: '무엇이든 빠짐없이 챙기는 조율러. 작업을 나누고 인계 메모를 손에서 놓지 않는다.',
+      standby: '인계 메모 정리 대기', busy: '작업 배분 중', rest: '커피 한 잔', meeting: '인계 사항 공유'
+    },
+    'gemini-flash': {
+      name: 'Flash', role: '데이터분석', family: 'Gemini', account: 'gemini', accent: '#f0a35e',
+      mood: '빠른 숫자형',
+      desc: '귀가 밝고 계산이 빠른 분석가. 비교표가 나오면 결론은 금방 정리된다.',
+      standby: '비교표 계산 대기', busy: '숫자 맞추는 중', rest: '라운지에서 한숨 돌리는 중', meeting: '지표 공유'
+    },
+    'gemini-pro': {
+      name: 'Pro', role: '심층리서치', family: 'Gemini', account: 'gemini', accent: '#8fb6f0',
+      mood: '집요한 탐구형',
+      desc: '한 우물을 깊게 파는 리서처. 출처가 없으면 말하지 않는다.',
+      standby: '출처 확인 대기', busy: '자료 파고드는 중', rest: '서가에서 책 넘기는 중', meeting: '조사 결과 보고'
+    },
+    'gemini-lite': {
+      name: 'Lite', role: '전략지원', family: 'Gemini', account: 'gemini', accent: '#c9a6e8',
+      mood: '가벼운 전략가',
+      desc: '가볍게 여러 안을 던지는 전략가. 좋은 안보다 먼저 리스크를 짚는다.',
+      standby: '선택지 정리 대기', busy: '시나리오 비교 중', rest: '창가에서 숨 고르는 중', meeting: '대안 정리'
+    }
+  };
+  /* 모델 캐릭터의 자율 산책 — 같은 층에서 자기 자리와 쉼터를 오간다(모션 자동에서만). */
+  var ROAM = {
+    next: 0,
+    reserved: {},        // 'floor:seat' → agentId (산책 예약)
+    model: { next: 0, busy: {}, at: {} }   // 모델 캐릭터 산책 스케줄
+  };
   var WALK_SPEED = 0.185;      // 화면 높이 / 초 (방 하나를 6~8초에 횡단)
   var STAND_MS = 380;
   var SIT_MS = 420;
@@ -54,6 +101,7 @@
     placeDirect: false,
     meetFocusUser: null,     // null = 자동(회의 인원 3명 이상), true/false = 사용자가 고정
     meetFocus: false,
+    selectedModel: null,     // 모델 캐릭터 상세(역할 id) — 선택 시 상세 패널에 소개를 띄운다
     stripSig: '',
     memberSig: {},           // memberId → 'status|task' (변화 감지)
     roleSig: {},             // roleId  → 'state|text'
@@ -315,6 +363,7 @@
   function applyMotionMode(mode) {
     if (!window.HQPlushOffice) return;
     window.HQPlushOffice.setMode(mode);
+    if (mode !== 'auto') resetRoam();
     if (D.root) D.root.dataset.motion = mode;
     if (D.motionBtn) {
       D.motionBtn.textContent = mode === 'off' ? '⏸ 모션 끔' : mode === 'low' ? '🐢 저모션' : '🎞 모션 자동';
@@ -511,12 +560,14 @@
         if (!character) return;
         var meta = rosterRole(rs.role);
         var parentId = rs.parent || (meta && meta.account && meta.account.id) || '';
+        var model = MODEL_CHARACTERS[character] || { name: character, role: '', account: parentId, desc: '', standby: '' };
         var node = document.createElement('button');
         node.type = 'button';
-        node.className = 'hq-role';
+        node.className = 'hq-role is-model';
         node.dataset.role = rs.role;
         node.dataset.floor = f;
         node.dataset.parent = parentId;
+        node.dataset.model = character;
         node.style.left = pct(rs.x);
         node.style.top = pct(rs.y);
         node.style.setProperty('--h', String(rs.height || 0.11));
@@ -532,7 +583,7 @@
         (function (parent, roleId) {
           node.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            if (parent) select(parent);
+            showModel(roleId);
           });
           function on(on) {
             var rr = R.get(roleId);
@@ -546,9 +597,10 @@
           node.addEventListener('blur', function () { on(false); });
         })(parentId, rs.role);
         R.set(rs.role, {
-          id: rs.role, seat: rs, floor: f, parent: parentId, character: character,
+          id: rs.role, seat: rs, floor: f, parent: parentId, character: character, model: model,
           node: node, chip: chip, dot: dot, chipText: chipText,
-          tag: tb, tagBox: tag, sub: ti, img: img, pose: '', text: '', state: '', hover: false
+          tag: tb, tagBox: tag, sub: ti, img: img, pose: '', text: '', state: '', hover: false,
+          home: { x: rs.x, y: rs.y }, pos: null, path: null, walkUntil: 0, roam: null
         });
       });
     });
@@ -591,31 +643,34 @@
   }
 
   function roleActivity(r, parent, matches) {
+    var m = r.model || {};
+    var standby = m.standby || ROLE_STANDBY[r.id] || (roleTitle(r) + ' · 모니터링');
     if (!parent || parent.status === 'offline' || parent.status === 'waiting') {
-      return { text: '연결대기 · 일준비', state: 'waiting' };
+      return { text: standby + ' · 연결 대기', state: 'waiting' };
     }
     var hit = matches && matches[r.id];
     if (hit) {
       var t = String(hit).replace(/\s+/g, ' ').trim();
-      return { text: '배정 · 「' + (t.length > 16 ? t.slice(0, 15) + '…' : t) + '」', state: 'waiting' };
+      return { text: '「' + (t.length > 16 ? t.slice(0, 15) + '…' : t) + '」 진행', state: 'waiting' };
     }
-    if (parent.status === 'meeting') return { text: '회의 자료 준비 · 대기', state: 'waiting' };
+    if (parent.status === 'meeting') return { text: m.meeting || '회의 자료 정리', state: 'meeting' };
     if (parent.status === 'idle' || parent.status === 'away') {
-      return { text: '복귀 대기 · ' + roleTitle(r), state: 'rest' };
+      return { text: m.rest || ('쉬는 중 · ' + roleTitle(r)), state: 'rest' };
     }
-    return { text: ROLE_STANDBY[r.id] || (roleTitle(r) + ' · 모니터링'), state: 'waiting' };
+    return { text: m.busy || standby, state: 'working' };
   }
 
   function roleTitle(r) {
+    var m = r.model || MODEL_CHARACTERS[r.character];
+    if (m && m.role) return m.role;
     var meta = rosterRole(r.id);
     return (meta && meta.role && meta.role.title) || (r.seat && r.seat.role) || r.id;
   }
 
   function rolePose(agent, state) {
-    if (state === 'rest') return 'rest/sofa-mug-01';
-    if (state === 'waiting') return 'idle/stand-front-01';
-    if (state === 'meeting') return 'idle/stand-tablet-01';
-    return 'working/desk-01';
+    /* 모델 캐릭터는 바닥에 서 있는 캐릭터다 — 앉은 자세(소파·의자)를 쓰지 않는다. */
+    if (state === 'rest' || state === 'meeting') return 'idle/stand-tablet-01';
+    return 'idle/stand-front-01';
   }
 
   function refreshRoles() {
@@ -624,39 +679,47 @@
     var matchCache = {};
     R.forEach(function (r) {
       var meta = rosterRole(r.id);
+      var m = r.model || {};
       var parent = byId[r.parent] || null;
       if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
       var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);
-      var title = (meta && meta.role && meta.role.title) || r.id;
-      var pose = rolePose(r.character, act.state);
-      var sp = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, pose, 0) : null;
-      if (sp) {
-        if (r.pose !== pose) { r.pose = pose; r.img.src = sp.url; }
-        r.img.hidden = false;
-        r.node.style.setProperty('--tpad', String(window.HQPlushOffice.contentTop(r.character, sp.key) || 0));
-      } else {
-        r.img.hidden = true;
+      var title = m.name || (meta && meta.role && meta.role.title) || r.id;
+      var walking = !!(r.path && r.path.length);
+      if (!walking) {
+        var pose = rolePose(r.character, act.state);
+        var sp = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, pose, 0) : null;
+        if (sp) {
+          if (r.pose !== pose) { r.pose = pose; r.img.src = sp.url; }
+          r.img.hidden = false;
+          r.node.style.setProperty('--tpad', String(window.HQPlushOffice.contentTop(r.character, sp.key) || 0));
+        } else {
+          r.img.hidden = true;
+        }
       }
       r.node.dataset.state = act.state;
       r.state = act.state;
       r.node.dataset.parentStatus = parent ? parent.status : 'offline';
-      r.node.classList.toggle('is-waiting', act.state === 'waiting');
+      /* 대기 상태라도 캐릭터는 선명한 실체로 보여 준다(반투명 분신 금지). */
+      r.node.classList.remove('is-waiting');
       if (r.text !== act.text) {
         r.text = act.text;
         r.chipText.textContent = act.text;
         r.chip.classList.add('is-flash');
         (function (chip) { setTimeout(function () { chip.classList.remove('is-flash'); }, 1600); })(r.chip);
       }
-      r.tag.textContent = title + (act.state === 'waiting' ? ' · 대기' : '');
-      r.sub.textContent = (meta && meta.account && meta.account.name) || r.parent;
+      /* 이름표 — 자기 이름과 자기 직무. 상위 계정은 마우스를 올렸을 때만 보여 준다. */
+      r.tag.textContent = title;
+      r.sub.textContent = (m.role || '') + (m.family ? ' · ' + m.family + ' 모델' : '');
       r.chip.dataset.state = act.state;
-      r.node.setAttribute('aria-label', title + ' · ' + act.text +
-        ' · ' + ((meta && meta.account && meta.account.name) || r.parent) + '님의 역할 분신');
-      r.node.title = title + ' · ' + act.text + '\n' +
-        '모델 후보 캐릭터(' + r.character + ') · ' +
-        ((S.roster && S.roster.rules && S.roster.rules.kind) || '가상 역할은 상위 계정에 종속된 전문 역할입니다.');
+      var modelDesc = m.desc || '';
+      r.node.setAttribute('aria-label', title + ' · ' + (m.role || '') +
+        (modelDesc ? ' — ' + modelDesc : '') + ' · ' + act.text);
+      r.node.title = title + ' · ' + (m.role || '') + '\n' + modelDesc +
+        (modelDesc ? '\n' : '') + '지금: ' + act.text +
+        '\n배정 계정: ' + ((meta && meta.account && meta.account.name) || r.parent) + ' (' + (m.family || '') + ' 모델)';
       S.roleSig[r.id] = act.state + '|' + act.text;
     });
+    if (S.selectedModel) renderModelDetail();
   }
 
   /** 현재 층의 역할 분신만 보인다. 사옥(전체 보기)에서는 각 층 밴드 안에 작게 배치한다. */
@@ -671,8 +734,9 @@
       if (onFloor) {
         r.node.hidden = false;
         r.node.classList.remove('is-building');
-        r.node.style.left = pct(r.seat.x);
-        r.node.style.top = pct(r.seat.y);
+        var p = r.pos || { x: r.seat.x, y: r.seat.y };
+        r.node.style.left = pct(p.x);
+        r.node.style.top = pct(p.y);
         r.node.style.setProperty('--h', String(r.seat.height || 0.11));
       } else if (onBuilding) {
         var b = BAND[r.floor];
@@ -689,7 +753,162 @@
     scheduleChips();
   }
 
-  /* ─────────────────── 상태 칩 (지금 하는 일 한 줄) ─────────────────── */
+  /* ─────────────────── 모델 캐릭터 소개 카드 ─────────────────── */
+  function showModel(roleId) {
+    var r = R.get(roleId);
+    if (!r) return;
+    S.selectedModel = roleId;
+    S.selected = null;
+    A.forEach(function (a) { a.node.classList.remove('is-selected'); });
+    R.forEach(function (x) { x.node.classList.toggle('is-selected', x.id === roleId); });
+    renderModelDetail();
+    announce((r.model && r.model.name ? r.model.name : roleId) + ' · ' +
+      (r.model ? r.model.role : '') + ' 모델 캐릭터 상세');
+    if (opts.onSelect) opts.onSelect(null);
+  }
+
+  function renderModelDetail() {
+    var r = S.selectedModel ? R.get(S.selectedModel) : null;
+    if (!r || !D.detail) return;
+    var m = r.model || {};
+    var meta = rosterRole(r.id);
+    var parentName = (meta && meta.account && meta.account.name) || r.parent;
+    var portrait = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, 'portrait', 0) : null;
+    var where = (S.layouts[r.floor] || {}).title || (r.floor === '1f' ? '1F 업무지원본부' : r.floor);
+    var spot = r.roam && r.roam.at && r.roam.at.label ? ' · ' + r.roam.at.label + ' 쪽' : ' · 모델 자리';
+    D.detail.hidden = false;
+    D.detail.innerHTML =
+      '<div class="hq-detail__who">' +
+        (portrait ? '<span class="hq-detail__portrait"><img src="' + esc(portrait.url) + '" alt="" aria-hidden="true"></span>' : '') +
+        '<b>' + esc(m.name || r.id) + '</b><i>' + esc(m.role || '') + ' · ' + esc(m.family || '') + ' 모델</i>' +
+        '<em>독립 모델 캐릭터</em></div>' +
+      '<p class="hq-detail__task">' + esc(m.desc || '') + '</p>' +
+      '<div class="hq-detail__meta"><span>🗣 ' + esc(m.mood || '') + '</span>' +
+        '<span>🏢 ' + esc(where) + esc(spot) + '</span>' +
+        '<span>🔑 ' + esc(parentName) + ' 계정 권한으로 실행</span></div>' +
+      '<p class="hq-detail__task hq-detail__task--now">지금 · ' + esc(r.text || '') + '</p>' +
+      '<div class="hq-detail__acts">' +
+        '<button type="button" class="btn btn--sm" data-model-account="' + esc(r.parent) + '">' + esc(parentName) + ' 계정 보기</button>' +
+        '<button type="button" class="btn btn--sm btn--ghost" data-model-close>닫기</button>' +
+      '</div>';
+    D.detail.querySelector('[data-model-account]').addEventListener('click', function () {
+      S.selectedModel = null;
+      R.forEach(function (x) { x.node.classList.remove('is-selected'); });
+      select(r.parent);
+    });
+    D.detail.querySelector('[data-model-close]').addEventListener('click', function () {
+      S.selectedModel = null;
+      R.forEach(function (x) { x.node.classList.remove('is-selected'); });
+      renderDetail();
+    });
+    document.documentElement.classList.toggle('hq-sheet-open', !D.detail.hidden);
+  }
+
+  /* ──────────────── 모델 캐릭터 산책 (같은 층 · 좌석 이동) ──────────────── */
+  function modelSpot(r) {
+    var L = S.layouts[r.floor];
+    var spots = (L && L.modelSpots) || [];
+    return spots.length ? spots : null;
+  }
+
+  function startModelWalk(r, spot) {
+    var L = S.layouts[r.floor];
+    if (!L || !spot) return;
+    var from = r.pos || { x: r.seat.x, y: r.seat.y };
+    var node = nearestNode(L, spot);
+    var pts = node ? shortestPath(L, from, node.id) : null;
+    var path = pts ? pts.slice() : [];
+    path.push({ x: spot.x, y: spot.y });
+    path.unshift({ x: from.x, y: from.y });
+    r.pos = { x: from.x, y: from.y };
+    r.path = path;
+    r.roam = { at: spot, phase: 'to', until: nowMs() + 12000 };
+    r.node.classList.add('is-walking');
+    r.node.dataset.roam = 'walk';
+  }
+
+  function stepRole(r, dt) {
+    if (!r.path || !r.path.length) return;
+    var ar = aspectOf(r.floor);
+    var step = WALK_SPEED * 0.72 * dt;   // 모델은 조금 천천히
+    while (step > 0 && r.path.length) {
+      var nxt = r.path[0];
+      var dx = (nxt.x - r.pos.x) * ar, dy = nxt.y - r.pos.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6) { r.path.shift(); continue; }
+      if (d <= step) { r.pos = { x: nxt.x, y: nxt.y }; r.path.shift(); step -= d; }
+      else { var k = step / d; r.pos = { x: r.pos.x + (dx / ar) * k, y: r.pos.y + dy * k }; step = 0; }
+    }
+    var look = r.path.length ? r.path[0] : null;
+    if (look) {
+      var pose = (window.HQAutoRoam ? window.HQAutoRoam.walkPose(look.x - r.pos.x, look.y - r.pos.y, ar) : 'walk/walk-front-01');
+      var H = window.HQPlushOffice;
+      var rr = (PLUSH.on && H) ? H.resolve(r.character, pose) : null;
+      if (rr) {
+        if (r.pose !== pose) { r.pose = pose; r.walkStart = nowMs(); }
+        if (!r.walkStart) r.walkStart = nowMs();
+        var url = rr.seq[H.frameIndex(rr, nowMs() - r.walkStart) || 0];
+        if (url && r.img.getAttribute('src') !== url) r.img.src = url;
+      }
+    }
+    r.node.style.left = pct(r.pos.x);
+    r.node.style.top = pct(r.pos.y);
+    var now = nowMs();
+    if (!r.chipTick || now - r.chipTick > 220) { r.chipTick = now; scheduleChips(); }
+    if (!r.path.length) {
+      r.node.classList.remove('is-walking');
+      r.node.dataset.roam = 'here';
+      r.pose = '';
+      r.walkStart = 0;
+      refreshRoles();
+    }
+  }
+
+  /** 같은 층의 다른 모델과 붙어 서지 않게 — 목적지 후보에서 다른 모델의 현재 자리를 뺀다. */
+  function modelSpotFree(r, spot, others) {
+    for (var i = 0; i < others.length; i++) {
+      var o = others[i];
+      if (o === r) continue;
+      var p = o.pos || o.home || o.seat;
+      if (!p) continue;
+      if (Math.abs(p.x - spot.x) < 0.05 && Math.abs(p.y - spot.y) < 0.06) return false;
+    }
+    return true;
+  }
+  function maybeModelRoam(now) {
+    if (!PLUSH.on || S.floor === 'building') return;
+    if (!window.HQAutoRoam || window.HQPlushOffice.motionLevel() !== 'full') return;
+    /* 모델도 처음 8초는 자기 자리에 서 있고, 그 뒤에 층 안 산책을 시작한다. */
+    if (!ROAM.model.next) { ROAM.model.next = now + 8000; return; }
+    if (now < ROAM.model.next) return;
+    var roaming = 0;
+    R.forEach(function (r) { if (r.floor === S.floor && r.roam && r.path) roaming++; });
+    if (roaming >= 1) { ROAM.model.next = now + 4000; return; }
+    var floorModels = [];
+    R.forEach(function (r) { if (r.floor === S.floor) floorModels.push(r); });
+    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path; });
+    if (!pool.length) return;
+    var r = pool[Math.floor(Math.random() * pool.length)];
+    var spots = modelSpot(r);
+    if (!spots || !spots.length) return;
+    var home = r.home || { x: r.seat.x, y: r.seat.y };
+    var cur = r.pos || home;
+    var away = Math.abs(cur.x - home.x) > 0.01 || Math.abs(cur.y - home.y) > 0.01;
+    var dest = null;
+    if (away && modelSpotFree(r, home, floorModels)) dest = home;
+    if (!dest) {
+      /* 같은 층 모델끼리는 쉼터를 번갈아 쓴다 — 두 모델이 같은 자리를 고를 수 없게 짝수/홀수로 나눈다. */
+      var slot = floorModels.indexOf(r) % 2;
+      var lane = spots.filter(function (s, i) { return (i % 2) === slot; });
+      if (!lane.length) lane = spots;
+      var free = lane.filter(function (s) { return modelSpotFree(r, s, floorModels); });
+      if (free.length) dest = free[Math.floor(Math.random() * free.length)];
+    }
+    if (!dest) { ROAM.model.next = now + 8000; return; }
+    startModelWalk(r, dest);
+    ROAM.model.next = now + 12000 + Math.random() * 10000;
+  }
+
   function shortTask(text, max) {
     var t = String(text || '').replace(/\s+/g, ' ').trim();
     if (!t) return '';
@@ -1058,7 +1277,8 @@
       if (!L) return [];
       var used = taken[floorId] || {};
       return (L.seats || []).filter(function (s) {
-        return s.kind === kind && !used[s.id] && !s.owner;
+        /* 산책 예약석은 비워 둔다 — 배치(allocate)와 산책이 같은 좌석을 동시에 노리지 않게. */
+        return s.kind === kind && !used[s.id] && !s.owner && !ROAM.reserved[s.id];
       });
     }
     var list = (members || []).slice().sort(function (a, b) {
@@ -1433,6 +1653,7 @@
           return;
         }
         delete a.node.dataset.routeBlocked;
+        a.walkGuard = null;
         var arr = pts.slice();
         arr.push({ x: seat.groundX, y: seat.groundY });
         arr.unshift({ x: a.pos.x, y: a.pos.y });
@@ -1455,16 +1676,39 @@
       }
       var look = a.path.length ? a.path[0] : null;
       if (look) {
-        var vx = (look.x - a.pos.x) * ar, vy = look.y - a.pos.y;
-        /* 4방향 걷기 — 좌우는 좌향·우향 원본 아트를 그대로 쓴다(미러 flip 없음).
-           좌향 아트가 별도 렌더라 가방·광원이 뒤집히지 않는다(인계 보고서 §4.2-5). */
-        setFlip(a, false);
-        if (Math.abs(vy) > Math.abs(vx) * 0.85) {
-          setPose(a, vy > 0 ? 'walk/walk-front-01' : 'walk/walk-back-01');
-        } else {
-          setPose(a, vx < 0 ? 'walk/walk-left-01' : 'walk/walk-right-01');
+        /* 4방향 걷기 — 실제로 걷는 방향 벡터로 프레임을 고른다.
+           가까운 웨이포인트 하나 때문에 방향이 튀지 않게, 남은 점이 매우 가까우면 다음 점을 본다. */
+        var mx = look.x - a.pos.x, my = look.y - a.pos.y;
+        if (a.path.length > 1 && (Math.abs(mx) * ar + Math.abs(my)) < 0.012) {
+          mx = a.path[1].x - a.pos.x; my = a.path[1].y - a.pos.y;
         }
+        setFlip(a, false);
+        setPose(a, window.HQAutoRoam
+          ? window.HQAutoRoam.walkPose(mx, my, ar)
+          : (Math.abs(my) > Math.abs(mx) * 0.85 ? (my > 0 ? 'walk/walk-front-01' : 'walk/walk-back-01') : (mx < 0 ? 'walk/walk-left-01' : 'walk/walk-right-01')));
         a.node.classList.add('is-walking');
+      }
+      /* 진행이 막혔는지 감시 — 제자리 걷기(헛걸음)를 2.5초 안에 잡아 경로를 다시 잡거나 멈춘다. */
+      var guard = a.walkGuard || (a.walkGuard = { x: a.pos.x, y: a.pos.y, t: nowMs(), retried: false, tries: 0 });
+      if (Math.abs(a.pos.x - guard.x) > 1e-4 || Math.abs(a.pos.y - guard.y) > 1e-4) {
+        guard.x = a.pos.x; guard.y = a.pos.y; guard.t = nowMs(); guard.retried = false;
+      } else if (nowMs() - guard.t > 2500) {
+        guard.t = nowMs();
+        guard.tries = (guard.tries || 0) + 1;
+        if (!guard.retried) {
+          guard.retried = true;
+          a.path = null;                       // 경로를 다시 계산해 본다
+        } else {
+          a.queue = [];
+          a.path = null;
+          a.walkGuard = null;
+          a.seated = false;
+          a.cur = { floor: a.cur.floor, seatId: null, state: 'idle' };
+          a.node.classList.remove('is-walking');
+          setPose(a, 'idle/stand-front-01');
+          if (guard.tries >= 3) a.node.dataset.routeBlocked = 'true';
+          return;
+        }
       }
       if (!a.path.length) {
         a.node.classList.remove('is-walking');
@@ -1486,6 +1730,15 @@
       if (occupied) {
         a.node.dataset.seatWaiting = 'true';
         setPose(a, 'idle/stand-front-01');
+        /* 다른 사람이 비우지 않으면 영원히 서 있을 수 없다 — 3초 뒤 포기하고 다음 계획을 기다린다. */
+        job.wait = (job.wait || 0) + dt * 1000;
+        if (job.wait > 3000) {
+          a.queue.shift();
+          a.node.classList.remove('is-walking');
+          a.seated = false;
+          a.cur = { floor: a.target.floor, seatId: null, state: 'idle' };
+          delete a.node.dataset.seatWaiting;
+        }
         return;
       }
       delete a.node.dataset.seatWaiting;
@@ -1525,6 +1778,106 @@
     }
   }
 
+  /* ──────────────── 계정 캐릭터 자율 산책 ──────────────── */
+  function roamCandidates() {
+    var occ = {};
+    A.forEach(function (a) {
+      if (a.cur && a.cur.seatId && a.cur.floor === S.floor) occ[a.cur.seatId] = a.id;
+      if (a.target && a.target.seatId && a.target.floor === S.floor) occ[a.target.seatId] = a.id;
+    });
+    var agents = [];
+    A.forEach(function (a) {
+      if (!a.member || a.cur.floor !== S.floor) return;
+      agents.push({
+        id: a.id, status: a.member.status, seated: a.seated,
+        queue: a.queue ? a.queue.length : 0, trans: !!a.trans, roam: !!a.roam,
+        seatKind: a.node.dataset.seatKind || '', evidence: a.evidence,
+        seatId: a.cur.seatId
+      });
+    });
+    return { agents: agents, occupied: occ };
+  }
+
+  function roamCount() {
+    var n = 0;
+    A.forEach(function (a) { if (a.roam) n++; });
+    return n;
+  }
+
+  function maybeAutoRoam(now) {
+    if (!PLUSH.on || !window.HQAutoRoam) return;
+    if (S.floor === 'building' || S.placeDirect) return;
+    if (!window.HQPlushOffice || window.HQPlushOffice.motionLevel() !== 'full') return;
+    /* 첫 화면은 각자 제자리에 앉은 모습으로 시작한다 — 5초 뒤부터 산책이 시작된다. */
+    if (!ROAM.next) { ROAM.next = now + 5000; return; }
+    if (now < ROAM.next) return;
+    var snap = roamCandidates();
+    var L = S.layouts[S.floor];
+    var pick = window.HQAutoRoam.pick({
+      agents: snap.agents, seats: (L && L.seats) || [],
+      occupied: snap.occupied, reserved: ROAM.reserved,
+      roaming: roamCount(), rand: Math.random
+    });
+    var delay = window.HQAutoRoam.nextDelay(Math.random());
+    if (!pick) { ROAM.next = now + Math.min(delay, 6000); return; }
+    var a = A.get(pick.agentId);
+    var seat = a ? seatOf(S.floor, pick.seatId) : null;
+    if (!a || !seat) { ROAM.next = now + 5000; return; }
+    ROAM.reserved[pick.seatId] = a.id;
+    a.roam = { floor: S.floor, seatId: pick.seatId, phase: 'to', label: pick.label, until: now + 22000 };
+    a.node.dataset.roam = 'walk';
+    a.node.classList.add('is-roaming');
+    plan(a, { floor: S.floor, seatId: pick.seatId, state: 'rest' });
+    ROAM.next = now + delay;
+  }
+
+  function endRoam(a, cancel) {
+    if (!a || !a.roam) return;
+    delete ROAM.reserved[a.roam.seatId];
+    a.roam = null;
+    delete a.node.dataset.roam;
+    a.node.classList.remove('is-roaming');
+    if (cancel) return;
+    if (a.homeDesired) plan(a, a.homeDesired);
+  }
+
+  function tickRoam(now) {
+    A.forEach(function (a) {
+      var r = a.roam;
+      if (!r) return;
+      var settled = a.seated && a.cur.seatId === r.seatId && (!a.queue || !a.queue.length) && !a.trans;
+      if (r.phase === 'to') {
+        if (settled) {
+          r.phase = 'there';
+          r.until = now + window.HQAutoRoam.dwell(Math.random());
+          a.node.dataset.roam = 'here';
+        } else if (now > r.until) {
+          endRoam(a, true);          // 길을 찾지 못했다 — 산책 취소, 다음 동기화에서 데스크로
+        }
+        return;
+      }
+      if (settled && now >= r.until) endRoam(a, false);
+    });
+  }
+
+  function resetRoam() {
+    ROAM.reserved = {};
+    ROAM.next = 0;
+    ROAM.model.next = 0;
+    A.forEach(function (a) {
+      a.roam = null;
+      delete a.node.dataset.roam;
+      a.node.classList.remove('is-roaming');
+    });
+    R.forEach(function (r) {
+      r.path = null;
+      r.roam = null;
+      r.pos = null;
+      r.node.classList.remove('is-walking');
+      delete r.node.dataset.roam;
+    });
+  }
+
   function frame(ts) {
     raf = requestAnimationFrame(frame);
     if (document.hidden) { lastTs = ts; return; }
@@ -1548,6 +1901,11 @@
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
       }
     });
+    R.forEach(function (r) { if (r.path && r.path.length) stepRole(r, dt); });
+    var now = nowMs();
+    maybeAutoRoam(now);
+    tickRoam(now);
+    maybeModelRoam(now);
   }
 
   /* ─────────────────────── 상태 → DOM (diff) ─────────────────────── */
@@ -1577,6 +1935,18 @@
       a.evidenceState = (ev && ev.verified) ? ev.state : '';
       a.node.dataset.evidence = a.evidence;
       a.node.dataset.evidenceState = a.evidenceState;
+      /* ── 자율 산책 상태 유지/해제 ──
+         실제 업무·회의·승인, 모션 끔/저모션, 오프라인이 되면 산책을 즉시 끝내고 제자리로 돌린다. */
+      a.homeDesired = d;
+      var roamOff = !PLUSH.on || !window.HQPlushOffice || window.HQPlushOffice.motionLevel() !== 'full' ||
+        m.status === 'meeting' || m.status === 'approval' || m.status === 'reporting' || m.status === 'review' ||
+        m.status === 'offline' || m.status === 'waiting' || a.evidence === 'verified';
+      if (a.roam && roamOff) endRoam(a, true);
+      if (a.roam) {
+        var rs = seatOf(a.roam.floor, a.roam.seatId);
+        if (rs) d = { floor: a.roam.floor, seatId: rs.id, state: 'rest' };
+        else endRoam(a, true);
+      }
 
       if (building) {
         a.node.style.setProperty('--ldx', '0%');
@@ -1585,7 +1955,7 @@
         slideLayer(a, false);
         var spot = buildingSpot(m, d, poolUsed);
         a.node.classList.remove('is-away', 'is-walking');
-        a.node.classList.add('is-glide');
+        a.node.classList.remove('is-glide');   // 사옥 조감도에서 가구·벽을 지나 미끄러지지 않게 한다
         a.node.dataset.building = '1';
         a.node.style.setProperty('--h', spot.height);
         applySeatContact(a.node, null);
@@ -1670,6 +2040,10 @@
       /* ── 상태 칩: 지금 하는 일 한 줄 + 상태 색 점 ── */
       var cs = chipStateOf(m);
       var ct = chipTextOf(m);
+      if (a.roam) {
+        cs = 'rest';
+        ct = (a.roam.phase === 'there' ? '☕ ' : '🚶 ') + (a.roam.label || '산책');
+      }
       /* 검증된 업무 이벤트가 있으면 칩 상태도 그 이벤트를 따른다(✔ = verified, 없으면 장식 동작) */
       if (a.evidence === 'verified') {
         if (a.evidenceState === 'review') cs = 'review';
@@ -1777,6 +2151,7 @@
 
   /* ─────────────────────── 상세 패널 ─────────────────────── */
   function renderDetail() {
+    if (S.selectedModel) { renderModelDetail(); return; }
     var m = S.members.filter(function (x) { return x.id === S.selected; })[0];
     if (!m) { D.detail.hidden = true; document.documentElement.classList.remove('hq-sheet-open'); return; }
     document.documentElement.classList.add('hq-sheet-open');
@@ -1815,6 +2190,8 @@
     if (S.floor === id) return;
     S.floor = id;
     S.placeDirect = true;
+    S.selectedModel = null;
+    resetRoam();
     applyLayout(id);
     A.forEach(function (a) { a.node.remove(); });
     A.clear();
@@ -1851,6 +2228,8 @@
   }
 
   function select(id) {
+    S.selectedModel = null;
+    R.forEach(function (x) { x.node.classList.remove('is-selected'); });
     S.selected = id || null;
     A.forEach(function (a) { a.node.classList.toggle('is-selected', a.id === S.selected); });
     syncActors();
@@ -2054,6 +2433,36 @@
     },
     /** QA용 — 역할 캐릭터 배정표와 중복 검사(1캐릭터 = 화면 1마리) */
     _roleCharacters: function () { return ROLE_CHARACTER; },
+    /** 모델 캐릭터 정체성 표(이름·직무·소개·성격·배정 계정) */
+    models: function () { return MODEL_CHARACTERS; },
+    /** 선택된 모델 캐릭터 상세 열기 */
+    showModel: showModel,
+    /** QA용 — 지금 화면의 모델 캐릭터 위치·상태(산책 포함) */
+    _modelRuntime: function () {
+      var out = [];
+      R.forEach(function (r) {
+        out.push({
+          role: r.id, model: r.character, name: (r.model && r.model.name) || '',
+          floor: r.floor, hidden: !!r.node.hidden, state: r.state, text: r.text,
+          x: r.pos ? r.pos.x : r.seat.x, y: r.pos ? r.pos.y : r.seat.y,
+          roaming: !!r.path, opacity: r.img ? getComputedStyle(r.img).opacity : null
+        });
+      });
+      return out;
+    },
+    /** QA용 — 자율 산책 상태(계정 캐릭터) */
+    _roam: function () {
+      var out = [];
+      A.forEach(function (a) {
+        out.push({
+          id: a.id, floor: a.cur.floor, seat: a.cur.seatId, state: a.cur.state,
+          roam: a.roam ? { seatId: a.roam.seatId, phase: a.roam.phase, label: a.roam.label } : null,
+          x: a.pos ? a.pos.x : null, y: a.pos ? a.pos.y : null,
+          queue: a.queue.map(function (q) { return q.type; })
+        });
+      });
+      return out;
+    },
     _agents: function () { return AGENTS; },
     _duplicateCharacters: duplicateCharacters,
     _debug: function () {

@@ -710,7 +710,7 @@
    {
     "id": "reception",
     "x": 0.33,
-    "y": 0.7
+    "y": 0.672
    },
    {
     "id": "eastHall",
@@ -730,12 +730,12 @@
    {
     "id": "lounge",
     "x": 0.74,
-    "y": 0.69
+    "y": 0.668
    },
    {
     "id": "rest4",
     "x": 0.816,
-    "y": 0.7
+    "y": 0.678
    }
   ],
   "edges": [
@@ -801,13 +801,6 @@
    "height": 0.125
   },
   {
-   "role": "gemini.analysis",
-   "parent": "gemini",
-   "x": 0.298,
-   "y": 0.248,
-   "height": 0.125
-  },
-  {
    "role": "notion.docs",
    "parent": "notion",
    "x": 0.19,
@@ -817,16 +810,16 @@
   {
    "role": "gemini.research",
    "parent": "gemini",
-   "x": 0.252,
-   "y": 0.33,
-   "height": 0.125
+   "x": 0.44,
+   "y": 0.63,
+   "height": 0.17
   },
   {
    "role": "gemini.strategy",
    "parent": "gemini",
-   "x": 0.312,
-   "y": 0.33,
-   "height": 0.125
+   "x": 0.62,
+   "y": 0.6,
+   "height": 0.17
   }
  ],
  "pins": [
@@ -875,5 +868,27 @@
  "entry": {
   "x": 0.485,
   "y": 0.7
- }
+ },
+ "modelSpots": [
+  {
+   "x": 0.485,
+   "y": 0.7,
+   "label": "로비"
+  },
+  {
+   "x": 0.33,
+   "y": 0.672,
+   "label": "리셉션 앞"
+  },
+  {
+   "x": 0.73,
+   "y": 0.452,
+   "label": "카페 앞"
+  },
+  {
+   "x": 0.4,
+   "y": 0.6,
+   "label": "문서실 앞"
+  }
+ ]
 }

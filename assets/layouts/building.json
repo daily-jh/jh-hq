@@ -1,222 +1,228 @@
 {
-  "id": "building",
-  "label": "전체 사옥",
-  "title": "JH-HQ 합동 비서실 · 3층 사옥",
-  "imageSize": {
-    "w": 1672,
-    "h": 941
+ "id": "building",
+ "label": "전체 사옥",
+ "title": "JH-HQ 합동 비서실 · 3층 사옥",
+ "imageSize": {
+  "w": 1448,
+  "h": 1086
+ },
+ "backgrounds": {
+  "day": "assets/plush-v3/floors/building_day.webp",
+  "night": "assets/plush-v3/floors/building_night.webp"
+ },
+ "zones": [],
+ "seats": [],
+ "roleSeats": [],
+ "waypoints": {
+  "nodes": [],
+  "edges": []
+ },
+ "obstacles": [],
+ "bands": [
+  {
+   "floor": "3f",
+   "label": "3F 경영전략",
+   "x": 0.015,
+   "y": 0.145,
+   "w": 0.16,
+   "h": 0.075,
+   "cardX": 0.014,
+   "cardY": 0.145,
+   "cardW": 0.158
   },
-  "backgrounds": {
-    "day": "assets/office/backgrounds/building/day.webp",
-    "night": "assets/office/backgrounds/building/night.webp"
+  {
+   "floor": "2f",
+   "label": "2F 기술혁신",
+   "x": 0.015,
+   "y": 0.395,
+   "w": 0.16,
+   "h": 0.075,
+   "cardX": 0.014,
+   "cardY": 0.395,
+   "cardW": 0.158
   },
-  "zones": [],
-  "seats": [],
-  "roleSeats": [],
-  "waypoints": {
-    "nodes": [],
-    "edges": []
+  {
+   "floor": "1f",
+   "label": "1F 업무지원",
+   "x": 0.015,
+   "y": 0.645,
+   "w": 0.16,
+   "h": 0.075,
+   "cardX": 0.014,
+   "cardY": 0.645,
+   "cardW": 0.158
+  }
+ ],
+ "memberSpots": [
+  {
+   "member": "jihun",
+   "x": 0.232,
+   "y": 0.243,
+   "height": 0.048
   },
-  "obstacles": [],
-  "bands": [
-    {
-      "floor": "3f",
-      "label": "3F 경영전략본부",
-      "x": 0.012,
-      "y": 0.155,
-      "w": 0.105,
-      "h": 0.125,
-      "cardX": 0.013,
-      "cardY": 0.315,
-      "cardW": 0.145
-    },
-    {
-      "floor": "2f",
-      "label": "2F 기술혁신본부",
-      "x": 0.012,
-      "y": 0.505,
-      "w": 0.105,
-      "h": 0.125,
-      "cardX": 0.013,
-      "cardY": 0.6,
-      "cardW": 0.145
-    },
-    {
-      "floor": "1f",
-      "label": "1F 업무지원본부",
-      "x": 0.012,
-      "y": 0.795,
-      "w": 0.105,
-      "h": 0.125,
-      "cardX": 0.013,
-      "cardY": 0.81,
-      "cardW": 0.145
-    }
-  ],
-  "memberSpots": [
-    {
-      "member": "jihun",
-      "x": 0.23,
-      "y": 0.312,
-      "height": 0.06
-    },
-    {
-      "member": "gpt",
-      "x": 0.437,
-      "y": 0.302,
-      "height": 0.06
-    },
-    {
-      "member": "pickle1",
-      "x": 0.205,
-      "y": 0.63,
-      "height": 0.056
-    },
-    {
-      "member": "pickle2",
-      "x": 0.372,
-      "y": 0.622,
-      "height": 0.056
-    },
-    {
-      "member": "claude",
-      "x": 0.523,
-      "y": 0.628,
-      "height": 0.056
-    },
-    {
-      "member": "notion",
-      "x": 0.76,
-      "y": 0.968,
-      "height": 0.052
-    },
-    {
-      "member": "gemini",
-      "x": 0.905,
-      "y": 0.964,
-      "height": 0.052
-    }
-  ],
-  "meetingSpots": [
-    {
-      "x": 0.788,
-      "y": 0.279,
-      "height": 0.04
-    },
-    {
-      "x": 0.824,
-      "y": 0.278,
-      "height": 0.04
-    },
-    {
-      "x": 0.86,
-      "y": 0.277,
-      "height": 0.04
-    },
-    {
-      "x": 0.896,
-      "y": 0.279,
-      "height": 0.04
-    },
-    {
-      "x": 0.806,
-      "y": 0.33,
-      "height": 0.042
-    },
-    {
-      "x": 0.842,
-      "y": 0.332,
-      "height": 0.042
-    },
-    {
-      "x": 0.878,
-      "y": 0.331,
-      "height": 0.042
-    }
-  ],
-  "restSpots": [
-    {
-      "x": 0.62,
-      "y": 0.94,
-      "height": 0.048
-    },
-    {
-      "x": 0.642,
-      "y": 0.945,
-      "height": 0.048
-    },
-    {
-      "x": 0.66,
-      "y": 0.95,
-      "height": 0.048
-    }
-  ],
-  "pins": [
-    {
-      "id": "b.approval",
-      "icon": "🗳️",
-      "label": "결재함",
-      "metric": "approval",
-      "x": 0.345,
-      "y": 0.2,
-      "target": {
-        "view": "approval"
-      }
-    },
-    {
-      "id": "b.ops",
-      "icon": "🧭",
-      "label": "운영총괄",
-      "metric": "doing:gpt",
-      "x": 0.5,
-      "y": 0.2,
-      "target": {
-        "floor": "3f"
-      }
-    },
-    {
-      "id": "b.meet",
-      "icon": "🗣️",
-      "label": "대회의실",
-      "metric": "meeting",
-      "x": 0.865,
-      "y": 0.295,
-      "target": {
-        "floor": "3f"
-      }
-    },
-    {
-      "id": "b.system",
-      "icon": "🛠️",
-      "label": "시스템실",
-      "metric": "doing:pickle1",
-      "x": 0.345,
-      "y": 0.48,
-      "target": {
-        "floor": "2f"
-      }
-    },
-    {
-      "id": "b.qa",
-      "icon": "🧪",
-      "label": "QA·개발",
-      "metric": "doing:2f",
-      "x": 0.5,
-      "y": 0.48,
-      "target": {
-        "floor": "2f"
-      }
-    },
-    {
-      "id": "b.docs",
-      "icon": "🗂️",
-      "label": "문서·전략",
-      "metric": "doing:1f",
-      "x": 0.345,
-      "y": 0.765,
-      "target": {
-        "floor": "1f"
-      }
-    }
-  ]
+  {
+   "member": "gpt",
+   "x": 0.395,
+   "y": 0.243,
+   "height": 0.048
+  },
+  {
+   "member": "pickle1",
+   "x": 0.3,
+   "y": 0.5,
+   "height": 0.046
+  },
+  {
+   "member": "pickle2",
+   "x": 0.52,
+   "y": 0.5,
+   "height": 0.046
+  },
+  {
+   "member": "claude",
+   "x": 0.672,
+   "y": 0.5,
+   "height": 0.046
+  },
+  {
+   "member": "notion",
+   "x": 0.255,
+   "y": 0.772,
+   "height": 0.05
+  },
+  {
+   "member": "gemini",
+   "x": 0.72,
+   "y": 0.772,
+   "height": 0.05
+  }
+ ],
+ "meetingSpots": [
+  {
+   "x": 0.852,
+   "y": 0.208,
+   "height": 0.038
+  },
+  {
+   "x": 0.878,
+   "y": 0.197,
+   "height": 0.038
+  },
+  {
+   "x": 0.904,
+   "y": 0.208,
+   "height": 0.038
+  },
+  {
+   "x": 0.86,
+   "y": 0.232,
+   "height": 0.038
+  },
+  {
+   "x": 0.886,
+   "y": 0.236,
+   "height": 0.038
+  },
+  {
+   "x": 0.912,
+   "y": 0.232,
+   "height": 0.038
+  }
+ ],
+ "restSpots": [
+  {
+   "x": 0.52,
+   "y": 0.78,
+   "height": 0.045
+  },
+  {
+   "x": 0.596,
+   "y": 0.78,
+   "height": 0.045
+  },
+  {
+   "x": 0.664,
+   "y": 0.782,
+   "height": 0.045
+  }
+ ],
+ "pins": [
+  {
+   "id": "b.approval",
+   "icon": "🗳️",
+   "label": "결재함",
+   "metric": "approval",
+   "x": 0.175,
+   "y": 0.093,
+   "target": {
+    "view": "approval"
+   }
+  },
+  {
+   "id": "b.ops",
+   "icon": "🧭",
+   "label": "운영총괄",
+   "metric": "doing:gpt",
+   "x": 0.47,
+   "y": 0.093,
+   "target": {
+    "floor": "3f"
+   }
+  },
+  {
+   "id": "b.meet",
+   "icon": "🗣️",
+   "label": "대회의실",
+   "metric": "meeting",
+   "x": 0.885,
+   "y": 0.093,
+   "target": {
+    "floor": "3f"
+   }
+  },
+  {
+   "id": "b.system",
+   "icon": "🛠️",
+   "label": "시스템실",
+   "metric": "doing:pickle1",
+   "x": 0.165,
+   "y": 0.323,
+   "target": {
+    "floor": "2f"
+   }
+  },
+  {
+   "id": "b.qa",
+   "icon": "🧪",
+   "label": "QA·개발",
+   "metric": "doing:2f",
+   "x": 0.47,
+   "y": 0.323,
+   "target": {
+    "floor": "2f"
+   }
+  },
+  {
+   "id": "b.docs",
+   "icon": "🗂️",
+   "label": "문서·자료",
+   "metric": "doing:1f",
+   "x": 0.145,
+   "y": 0.593,
+   "target": {
+    "floor": "1f"
+   }
+  },
+  {
+   "id": "b.cafe",
+   "icon": "☕",
+   "label": "카페",
+   "metric": "doing:1f",
+   "x": 0.3,
+   "y": 0.593,
+   "target": {
+    "floor": "1f"
+   }
+  }
+ ]
 }
