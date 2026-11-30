@@ -8,7 +8,7 @@ function el(tag,parent,text){var n=document.createElement(tag);if(text)n.textCon
 function button(parent,text,fn){var b=el('button',parent,text);b.type='button';b.className='btn btn--sm';b.addEventListener('click',fn);return b;}
 function status(text){host.querySelector('[data-ms-status]').textContent=text;}
 function active(){return host&&host.getClientRects().length>0&&!document.hidden&&host.open;}
-function reset(){scope=current();rows=[];selected='';identity=null;supported=false;last=0;lastData='';createToken='';createSignature='';render();}
+function reset(){scope=current();rows=[];selected='';identity=null;supported=false;last=0;lastData='';createToken='';createSignature='';if(host){host.querySelector('[data-ms-title]').value='';host.querySelectorAll('[data-ms-invite]').forEach(function(n){n.checked=false;});var area=host.querySelector('[data-ms-content]');area.textContent='';area._sig=null;area._session='';area._actor=null;status('조회 전');}render();}
 function setup(){
  host=document.getElementById('hqIndependentMeeting');if(!host)return;
  el('summary',host,'독립 서버 회의 · 입실·발언·결과');
