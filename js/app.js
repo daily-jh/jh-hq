@@ -1469,8 +1469,8 @@
     if(readOnlyBlocked())return;
     if(taskSending){toast('업무 저장 중입니다.');return;}
     taskSending=true;
-    var buttons=$$('#taskForm button[type="submit"],#taskForm2 button[type="submit"]');
-    buttons.forEach(function(b){b.disabled=true;});
+    var buttons=$$('#taskForm button[type="submit"],#taskForm2 button[type="submit"],#board [data-act="next"],#board [data-act="back"],#boardWide [data-act="next"],#boardWide [data-act="back"]');
+    var prior=buttons.map(function(b){return b.disabled;});buttons.forEach(function(b){b.disabled=true;});
     HQDB.mutateOfficeTask(id,data).then(function(task){
       if(!task)return;
       state.tasks=state.tasks.filter(function(t){return String(t.id)!==String(task.id);}).concat([task]);
@@ -1479,7 +1479,8 @@
       if(onSuccess)onSuccess(task);
       toast('서버 업무 #'+task.id+' 저장 완료');
     }).catch(function(e){toast(String(e&&e.message||e));}).finally(function(){
-      taskSending=false;buttons.forEach(function(b){b.disabled=false;});
+      taskSending=false;buttons.forEach(function(b,i){b.disabled=prior[i];});
+      if(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly())applyReadonlyGuard({role:'legacy',canWrite:false});
     });
   }
   function routingFor(title,select){
@@ -1761,6 +1762,8 @@
         renderAll();
         syncOfficeSender();
         if(window.HQReceipts)HQReceipts.close();
+        if(dailyTab&&dailySig!==currentAuditScope()){dailyTab.destroy();dailyTab=null;dailySig='';}
+        if(ui.view==='daily')mountDailyRoom();
         if(window.HQLedger&&HQLedger.reload)HQLedger.reload();
         pollServerAudit();
         toast(cfg.mode === 'local' ? '로컬 데모 모드로 전환했습니다'
@@ -1933,7 +1936,8 @@
       }
       return null;
     }
-    var sig = dailyApiBase() + '|' + (dailyKey() ? 'key' : 'nokey');
+    var sig=currentAuditScope();
+    if(!sig){if(dailyTab){dailyTab.destroy();dailyTab=null;dailySig='';}host.textContent='일상업무 보고는 AWS 비서실 연결 후 이용할 수 있습니다.';return null;}
     if (dailyTab && sig !== dailySig) {
       /* 설정에서 서버·키를 바꿨으면 새 설정으로 다시 붙인다 */
       try { dailyTab.destroy(); } catch (e) {}
@@ -1941,9 +1945,10 @@
       dailyTab = null;
     }
     if (!dailyTab) {
+      host.textContent='';var mountedKey=dailyKey();
       dailyTab = window.HQDailyRoom.mountTab(host, {
         apiBase: dailyApiBase(),
-        getKey: dailyKey,
+        getKey: function(){return mountedKey;},
         pollMs: 30000
       });
       dailySig = sig;

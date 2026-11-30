@@ -310,7 +310,7 @@
     var el = null;
     var parts = null;
     var timer = null;
-    var destroyed = false;
+    var destroyed=false,startPromise=null,refreshPromise=null,active=false;
 
     function connectionLabel() {
       switch (state.connection) {
@@ -371,11 +371,11 @@
       } else if (err && err.status === 403) {
         state.connection = 'forbidden';
         state.reason = 'forbidden';
-      }
+      } else {state.connection='offline';state.reason='request_failed';}
     }
 
     function probe() {
-      state.connection = 'loading';
+      state.connection='loading';state.reader=null;render();
       return client.whoami().then(function (who) {
         state.reader = who;
         state.connection = 'live';
@@ -398,8 +398,9 @@
     }
 
     function refresh() {
-      if (destroyed) return Promise.resolve();
-      state.loading = true;
+      if(destroyed)return Promise.resolve();
+      if(refreshPromise)return refreshPromise;
+      state.loading=true;
       render();
       var jobs = [
         (state.contract ? Promise.resolve() : client.contract().then(function (c) {
@@ -420,33 +421,35 @@
           state.reader = res.reader || state.reader;
         }).catch(function (err) { setError(err); })
       ];
-      return Promise.all(jobs).then(function () {
+      refreshPromise=Promise.all(jobs).then(function () {
         state.loading = false;
         state.lastSync = Date.now();
         if (state.connection === 'live') { state.error = ''; state.reason = ''; }
         render();
-      });
+      }).finally(function(){refreshPromise=null;});return refreshPromise;
     }
 
     function start() {
-      if (destroyed) return Promise.resolve();
+      if(destroyed)return Promise.resolve();
+      active=true;if(startPromise)return startPromise;
       injectStyles(doc);
-      return probe().then(function () {
+      startPromise=probe().then(function () {
         // 서버에 보고창 API 자체가 없으면(404) 더 두드리지 않고 안내 화면만 유지한다.
         if (state.reason === 'not_deployed') { render(); return state; }
         return refresh();
       }).then(function () {
-        if (!timer && (state.connection === 'live' || state.connection === 'legacy') && opts().pollMs !== 0) {
+        if(active&&!destroyed&&!timer&&opts().pollMs!==0) {
           timer = setInterval(function () {
             if (doc && doc.hidden) return;
-            refresh();
+            if(state.connection==='live'||state.connection==='legacy')refresh();else start();
           }, state.pollMs);
         }
         return state;
-      });
+      }).finally(function(){startPromise=null;});return startPromise;
     }
 
     function stop() {
+      active=false;
       if (timer) clearInterval(timer);
       timer = null;
     }

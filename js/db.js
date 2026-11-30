@@ -271,6 +271,7 @@
     this._rawRoom = {};        // uiRoom -> 서버 표기
     this._rawStatus = {};      // uiStatus -> 서버 표기
     this._rawTaskStatus = {};  // uiTaskStatus -> 서버 표기
+    this._taskDialect=null;this._taskEpoch=0;
     this._memberIdOf = null;
     this._sentMsg = {};        // 한 번 보낸 메시지 id (중복 POST 방지)
     this._sentTask = {};
@@ -371,14 +372,14 @@
     var hit = OFFICE_TASK_ALIAS[officeKey(raw)];
     if (hit) {
       this._rawTaskStatus[hit] = String(raw).trim() || hit;
-      if (hasKo(raw)) this._ko = true;
+      if(this._taskDialect==null)this._taskDialect=hasKo(raw)?'ko':'en';
       return hit;
     }
     return 'todo';
   };
   OfficeApiAdapter.prototype._toRawTaskStatus = function (uiStatus) {
     if (this._rawTaskStatus[uiStatus]) return this._rawTaskStatus[uiStatus];
-    return this._ko ? (OFFICE_KO.task[uiStatus] || uiStatus) : uiStatus;
+    return this._taskDialect==='ko' ? (OFFICE_KO.task[uiStatus] || uiStatus) : uiStatus;
   };
 
   OfficeApiAdapter.prototype._toMessage = function (m) {
@@ -556,24 +557,29 @@
   };
 
   // Explicit task mutation: no optimistic IDs or whole-document diff.
-  OfficeApiAdapter.prototype.mutateTask = function (id, data) {
-    var self = this;
-    return self._resolveIdentity().then(function (identity) {
-      if (!identity.canWrite) throw new Error('읽기 전용 계정입니다.');
-      if (!id && (!data.assigneeId || !self._serverAgents || !self._serverAgents[data.assigneeId] || data.assigneeId === 'claude'))
-        throw new Error('현재 운영 명부의 배정 가능 담당자를 선택하세요.');
-      var path = id ? '/api/tasks/' + encodeURIComponent(id) : '/api/tasks';
-      return self._request(id ? 'PATCH' : 'POST', path, id ? {status:self._toRawTaskStatus(data.status)} : self._toBackendTask(data));
+  OfficeApiAdapter.prototype.mutateTask = function(id,data){
+    var self=this,requested=data.status||'todo';
+    return self._resolveIdentity().then(function(identity){
+      if(!identity.canWrite)throw Error('읽기 전용 계정입니다.');
+      if(!id&&(!data.assigneeId||!self._serverAgents||!self._serverAgents[data.assigneeId]||data.assigneeId==='claude'))throw Error('현재 운영 명부의 배정 가능 담당자를 선택하세요.');
+      return self._request(id?'PATCH':'POST',id?'/api/tasks/'+encodeURIComponent(id):'/api/tasks',id?{status:self._toRawTaskStatus(requested)}:self._toBackendTask(data));
     }).then(function(raw){
-      raw = raw && (raw.task || raw);
-      if (!raw || raw.id == null || (id && String(raw.id)!==String(id))) throw new Error('서버 업무 ID 확인 실패. 재시도 전 작업실을 새로 확인하세요.');
-      var task = {id:String(raw.id),title:String(raw.title || data.title || '업무'),status:self._taskStatusId(raw.status || data.status),assigneeId:String(raw.assignee || raw.assigneeId || data.assigneeId || ''),priority:String(raw.priority || ''),createdAt:raw.created_at || raw.createdAt || nowIso(),updatedAt:raw.updated_at || raw.updatedAt || nowIso()};
-      if (self._lastRemote) {
-        self._lastRemote.tasks = (self._lastRemote.tasks || []).filter(function(t){return String(t.id)!==task.id;}).concat([task]);
-      }
-      self._refreshSoon();
-      return task;
-    });
+      raw=raw&&(raw.task||raw);
+      if(!raw||raw.id==null||(id&&String(raw.id)!==String(id)))throw Error('서버 업무 ID 확인 실패. 재시도 전 작업실을 확인하세요.');
+      var taskId=String(raw.id);
+      // A PATCH response alone is not proof that /api/state persisted the change.
+      self._taskEpoch=(self._taskEpoch||0)+1;
+      return self._request('GET','/api/state').then(function(snapshot){
+        var list=snapshot&&snapshot.tasks;
+        if(!Array.isArray(list))throw Error('업무 저장 결과 재조회 실패');
+        var confirmed=list.find(function(t){return t&&String(t.id)===taskId;});
+        if(!confirmed||OFFICE_TASK_ALIAS[officeKey(confirmed.status)]!==requested)throw Error('서버 업무 상태가 저장되지 않았습니다. 재시도 전 작업실을 확인하세요.');
+        var task={id:taskId,title:String(confirmed.title||raw.title||data.title||'업무'),status:self._taskStatusId(confirmed.status),assigneeId:self._memberIdOf?self._memberIdOf(confirmed.assignee||confirmed.assigneeId||''):String(confirmed.assignee||confirmed.assigneeId||''),priority:String(confirmed.priority||''),createdAt:confirmed.created_at||confirmed.createdAt||nowIso(),updatedAt:confirmed.updated_at||confirmed.updatedAt||nowIso()};
+        self._taskEpoch++;
+        if(self._lastRemote)self._lastRemote.tasks=(self._lastRemote.tasks||[]).filter(function(t){return String(t.id)!==task.id;}).concat([task]);
+        self._refreshSoon();return task;
+      });
+    }).catch(function(e){self._refreshSoon();throw e;});
   };
 
   OfficeApiAdapter.prototype._toBackendMessage = function (m, doc) {
@@ -739,9 +745,10 @@
   };
 
   OfficeApiAdapter.prototype._fetchFull = function () {
-    var self = this;
-    return this._request('GET', '/api/state').then(function (data) {
-      var doc = self._docFromState(data || {});
+    var self=this,epoch=this._taskEpoch||0;
+    return this._request('GET','/api/state').then(function(data){
+      if(epoch!==(self._taskEpoch||0))return null;
+      var doc=self._docFromState(data||{});
       self._lastRemote = clone(doc);
       self._rememberMsgWatermark(doc);
       return doc;
