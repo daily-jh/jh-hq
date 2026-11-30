@@ -664,7 +664,7 @@
         (modelDesc ? ' — ' + modelDesc : '') + ' · ' + act.text);
       r.node.title = title + ' · ' + (m.role || '') + '\n' + modelDesc +
         (modelDesc ? '\n' : '') + '지금: ' + act.text +
-        '\n배정 계정: ' + ((meta && meta.account && meta.account.name) || r.parent) + ' (' + (m.family || '') + ' 모델)';
+        '\n배정 계정: ' + ((meta && meta.account && meta.account.name) || r.parent) + ' (' + (m.family || '') + ')';
       S.roleSig[r.id] = act.state + '|' + act.text;
     });
     if (S.selectedModel) renderModelDetail();
@@ -734,7 +734,7 @@
     D.detail.innerHTML =
       '<div class="hq-detail__who">' +
         (portrait ? '<span class="hq-detail__portrait"><img src="' + esc(portrait.url) + '" alt="" aria-hidden="true"></span>' : '') +
-        '<b>' + esc(m.name || r.id) + '</b><i>' + esc(m.role || '') + ' · ' + esc(m.family || '') + ' 모델</i>' +
+        '<b>' + esc(m.name || r.id) + '</b><i>' + esc(m.role || '') + ' · 하위 역할</i>' +
         '<em>독립 업무 역할 · '+esc(r.assignment?r.assignment.source:'실행 미확인')+'</em></div>' +
       '<p class="hq-detail__task">' + esc(m.desc || '') + '</p>' +
       '<div class="hq-detail__meta"><span>🗣 ' + esc(m.mood || '') + '</span>' +
