@@ -1706,6 +1706,7 @@
       return (cfg.mode==='office_api'?Promise.resolve():HQDB.save(state)).then(function () {
         el.dbDialog.close();
         renderAll();
+        if(window.HQLedger&&HQLedger.reload)HQLedger.reload();
         pollServerAudit();
         toast(cfg.mode === 'local' ? '로컬 데모 모드로 전환했습니다'
           : cfg.mode === 'office_api' ? 'AWS 비서실 서버에 연결했습니다'

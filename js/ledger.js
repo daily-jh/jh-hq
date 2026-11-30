@@ -21,7 +21,7 @@
     ws: null, wsErr: '',
     api: { state: 'idle', status: 0, detail: '', at: null },
     local: { seq: 1, items: [], read: {} },
-    reports: [],
+    reports: [], serverReports: [], serverActor: null, scope: null, generation: 0,
     cat: '전체',
     q: '',
     selReport: null,
@@ -99,19 +99,25 @@
 
   /* ── 불러오기 ─────────────────────────────────────────── */
   function probeServer() {
+    var generation=S.generation,scope=ledgerScope();
     var mode = window.HQDB && HQDB.getMode ? HQDB.getMode() : 'local';
     if (mode !== 'office_api' || !HQDB.officeRequest) {
       S.api = { state: 'local', status: 0, detail: '로컬 데모 모드 — 서버 /api/reports 를 호출하지 않았습니다.', at: nowIso() };
       return Promise.resolve([]);
     }
     return HQDB.officeRequest('GET', '/api/reports?limit=100').then(function (data) {
+      if(generation!==S.generation||scope!==ledgerScope())return [];
       S.api = { state: 'ok', status: 200, detail: '서버 응답 수신', at: nowIso() };
       HQDB.officeRequest('GET', '/api/whoami').then(function (who) {
-        if (who && who.actor) { S.serverActor = { actor: who.actor, role: who.role || 'agent' }; refreshActors(members(), ownerId()); }
-      }).catch(function () {});
+        if(generation!==S.generation||scope!==ledgerScope())return;
+        S.serverActor=who&&who.actor&&['owner','agent'].includes(who.role)?{actor:who.actor,role:who.role}:null;
+        refreshActors(members(),ownerId());
+      }).catch(function(){if(generation===S.generation&&scope===ledgerScope()){S.serverActor=null;refreshActors(members(),ownerId());}});
       var list = Array.isArray(data) ? data : (data && (data.reports || data.items)) || [];
-      return list.map(fromServer);
+      return list.map(fromServer).filter(Boolean);
     }).catch(function (err) {
+      if(generation!==S.generation||scope!==ledgerScope())return [];
+      S.serverActor=null;
       var st = err && err.status;
       S.api = {
         state: st === 401 ? 'unauthorized' : st === 403 ? 'forbidden' : st === 404 ? 'missing' : 'error',
@@ -155,12 +161,15 @@
   }
 
   function load() {
+    resetScope();
+    var generation=++S.generation,scope=ledgerScope();
     loadLocal();
     var ws = fetch(WS_URL, { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('workspace index ' + r.status);
       return r.json();
     }).catch(function (e) { S.wsErr = e.message || String(e); return null; });
     return Promise.all([ws, probeServer()]).then(function (res) {
+      if(generation!==S.generation||scope!==ledgerScope())return;
       S.ws = res[0];
       S.serverReports = res[1] || [];
       render();
@@ -545,6 +554,7 @@
     return it;
   }
   function guardQa(item) {
+    if(ledgerScope()&&(!S.serverActor||S.scope!==ledgerScope()))return '서버 역할 인증을 확인해 주세요.';
     if (S.actor === item.authorId) return '403 · 작성자는 자기 산출물의 QA 를 할 수 없습니다. 검수자(' +
       ((memberOf(item.reviewerId) || {}).name || item.reviewerId || '미정') + ')가 검수합니다.';
     if (!item.reviewerId) return '검수자가 지정되지 않은 안건입니다. 검수자를 먼저 지정해 주세요.';
@@ -552,6 +562,7 @@
     return '';
   }
   function guardApprove(item) {
+    if(ledgerScope()&&(!S.serverActor||S.scope!==ledgerScope()||S.serverActor.role!=='owner'))return '서버 대표 역할 인증이 필요합니다.';
     if (!isOwnerActor()) return '403 · 최종 승인은 대표(김지훈)만 할 수 있습니다. 현재 행위자: ' + actorName();
     if (!(item.qa && item.qa.state === 'passed')) return '422 · 독립 QA 를 통과해야 결재할 수 있습니다.';
     if (item.status === 'approved' || item.status === 'archived') return '409 · 이미 승인된 버전입니다. 새 버전을 상신해 주세요.';
@@ -744,6 +755,7 @@
     };
     if(ledgerScope()&&S.api.state!=='ok'){toast('서버 보고 API 미연결 · 초안을 보존합니다.');return;}
     if (S.api.state === 'ok' && HQDB.officeRequest) {
+      if(!S.serverActor||S.scope!==ledgerScope()){toast('서버 역할 인증을 확인해 주세요.');return;}
       if(!D.form.taskId.value.trim()){toast('운영 상신은 실제 업무 ID를 입력해 주세요.');return;}
       HQDB.officeRequest('POST', '/api/reports', payload).then(function (res) {
         var rep = res && (res.report || res);
@@ -792,6 +804,7 @@
 
   /* 카탈로그가 준비되면 상신 폼의 첨부 목록을 먼저 채운 뒤 그린다 */
   function render() {
+    resetScope();
     fillAttachOptions();
     renderCore();
     /* 결재·보고가 바뀌면 사옥 퀵 핀과 브리핑의 실시간 카운트도 같은 순간에 맞춘다 */
@@ -906,7 +919,7 @@
         : (has(S.actor) ? S.actor : (has(owner) ? owner : (list[0] || {}).id || 'jihun'));
       D.actor.innerHTML = opts;
       D.actor.value = keep;
-      D.actor.disabled = !!S.serverActor;
+      D.actor.disabled = !!ledgerScope()||!!S.serverActor;
       S.actor = keep;
       if (D.actorHint) D.actorHint.textContent = actorHint();
     }
@@ -930,6 +943,7 @@
       var sm = memberOf(S.serverActor.actor);
       return '서버 인증: ' + (sm ? sm.name : S.serverActor.actor) + ' (' + (S.serverActor.role === 'owner' ? '대표 · 승인 가능' : '에이전트') + ') · 화면의 행위자 전환은 로컬 시험용이며, 서버 권한은 API 키로 판정합니다.';
     }
+    if(ledgerScope())return '서버 역할 인증 미확인 · 결재·검수 작업은 차단됩니다.';
     return S.actor === ownerId()
       ? '현재 행위자: ' + owner + ' (대표) · 승인·반려 가능. 작성자 자체 QA 는 차단됩니다.'
       : '현재 행위자: ' + actorName() + ' · 승인 시 403 안내가 뜹니다(대표만 승인). 검수자라면 QA 를 수행할 수 있습니다.';
@@ -959,17 +973,24 @@
     D.form.title.focus();toast('업무 연결 결재 초안 · 아직 상신되지 않았습니다.');
   }
   function ledgerScope(){return window.HQDB&&HQDB.getMode&&HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';}
+  function resetScope(){
+    var scope=ledgerScope();if(S.scope===scope)return;
+    S.scope=scope;S.generation++;S.serverReports=[];S.serverActor=null;S.selReport=null;S.pendingDecision=null;S.linkTask=null;S.api={state:scope?'idle':'local',status:0,detail:'연결 변경 · 보고 재조회 필요',at:null};
+    if(D.decDialog&&D.decDialog.open)D.decDialog.close();
+    refreshActors._sig=null;refreshActors(members(),ownerId());
+  }
   function openLinkedReport(rawId){
+    resetScope();
     var id=String(rawId||'');if(!id)return;
     var known=(S.serverReports||[]).find(function(r){return r.rawId===id;});
     function show(r){S.linkTask=null;S.cat='전체';S.q='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports');openReport(r.id);}
     if(known){show(known);return;}
-    var scope=ledgerScope();if(!scope){toast('서버 연결이 필요합니다.');return;}
+    var scope=ledgerScope(),generation=S.generation;if(!scope){toast('서버 연결이 필요합니다.');return;}
     HQDB.officeRequest('GET','/api/reports/'+encodeURIComponent(id)).then(function(res){
-      if(scope!==ledgerScope())return;
+      if(scope!==ledgerScope()||generation!==S.generation)return;
       var raw=res&&(res.report||res);if(!raw||String(raw.id)!==id)throw new Error('보고 ID 확인 실패');
       upsertServer(raw);show(fromServer(raw));
-    }).catch(function(e){if(scope===ledgerScope())toast('보고 조회 실패 · '+String(e.message||e));});
+    }).catch(function(e){if(scope===ledgerScope()&&generation===S.generation)toast('보고 조회 실패 · '+String(e.message||e));});
   }
   function openReport(id) {
     S.selReport = id;
