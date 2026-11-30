@@ -96,6 +96,9 @@
  #viewMap .stage__foot{max-height:56px}
 }
 </style>
+<style>
+.hq-notion-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--line);flex:0 0 auto}.hq-notion-links .btn{text-decoration:none;display:inline-flex;align-items:center;min-height:32px}.hq-notion-label{font-weight:800;font-size:12px}.hq-notion-links small{color:var(--muted);font-size:11px}.hq-home-actions>a.btn{text-decoration:none;display:inline-flex;align-items:center}.hq-notion-settings{width:min(520px,94vw);max-width:94vw;box-sizing:border-box}.hq-notion-settings input{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--bg-2);margin:8px 0}.hq-notion-settings p{font-size:12px;color:var(--muted);line-height:1.5}.hq-notion-settings input[aria-invalid="true"]{border-color:#d35b55}.hq-notion-settings #hqNotionFeedback{color:#bd5049;min-height:1.5em}.hq-notion-settings .dlg__inner{max-width:100%}.hq-notion-settings::backdrop{background:#0006}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #348bbb;outline-offset:2px}.btn:disabled{cursor:not-allowed;opacity:.55}#hqWorkspaceDialog[data-ws-mode="system"] .hq-notion-links{display:none}@media(max-width:600px){.hq-notion-links .btn{min-height:44px}.hq-notion-settings .btn{min-height:44px}}
+</style>
 </head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -207,7 +210,7 @@
       <button type="button" class="btn btn--sm" data-home-ws="work">내 업무 <b id="hqPersonalCount">–</b></button>
       <button type="button" class="btn btn--sm" data-home-ws="daily">일상 보고</button>
       <button type="button" class="btn btn--sm" data-home-ws="reports">보고·자료</button>
-      <button type="button" class="btn btn--sm hq-dev-open" data-home-ws="system">시스템 개편 작업실 <b id="hqSystemCount">–</b></button>
+      <a class="btn btn--sm" data-notion-open href="https://app.notion.com/p/41d2747d09b881789415eadbeb236814" target="_blank" rel="noopener noreferrer">노션 ↗</a><button type="button" class="btn btn--sm hq-dev-open" data-home-ws="system">시스템 개편 작업실 <b id="hqSystemCount">–</b></button>
     </div>
   </section>
 
@@ -626,11 +629,13 @@
     <button type="button" class="btn btn--sm" id="hqWorkspaceAll">전체 기록 보기</button>
     <button type="button" class="btn btn--sm" id="hqWorkspaceSettings" data-group="system">서버 설정</button>
   </div>
+<nav class="hq-notion-links" aria-label="개인 노션 바로가기"><span class="hq-notion-label">Notion</span><a class="btn btn--sm" data-notion-open href="https://app.notion.com/p/41d2747d09b881789415eadbeb236814" target="_blank" rel="noopener noreferrer">작업실 ↗</a><a class="btn btn--sm" href="https://app.notion.com/p/41d2747d09b881e391aac54806cee298" target="_blank" rel="noopener noreferrer">일잘러 ↗</a><a class="btn btn--sm" href="https://app.notion.com/p/4202747d09b881b3b6eae31c1818c936" target="_blank" rel="noopener noreferrer">일상러 ↗</a><a class="btn btn--sm" href="https://app.notion.com/p/4202747d09b881c6a70af60b19abc179" target="_blank" rel="noopener noreferrer">블로그 ↗</a><button type="button" class="btn btn--sm" data-notion-settings aria-label="노션 작업실 주소 설정">주소 설정</button><small data-notion-state></small></nav>
   <p class="hq-ws-scope" id="hqWorkspaceScope">업무·채팅 분류는 표시 필터이며 서버 권한과 별개입니다.</p>
   <div id="hqWorkspaceIntro" class="hq-ws-intro">위 메뉴를 눌러 필요한 정보와 작업을 바로 여세요. 메인 오피스 화면은 유지됩니다.</div>
   <div id="hqWorkspaceBody" hidden></div>
 </dialog>
 
+<dialog id="hqNotionSettings" class="dlg hq-notion-settings" aria-labelledby="hqNotionSettingsTitle"><form id="hqNotionForm" class="dlg__inner" novalidate><header class="dlg__head"><h2 id="hqNotionSettingsTitle">개인 노션 작업실 설정</h2><button type="button" class="iconbtn" data-notion-cancel aria-label="닫기">✕</button></header><div class="dlg__body"><label for="hqNotionUrl">노션 작업실 주소</label><input id="hqNotionUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://app.notion.com/p/…" aria-describedby="hqNotionHelp hqNotionFeedback"><p id="hqNotionHelp">주소는 이 브라우저에만 저장됩니다. 주소 등록은 노션 로그인이나 접근권한 확인을 뜻하지 않습니다. 비공개 자료는 노션의 기존 권한을 따릅니다.</p><p id="hqNotionFeedback" role="status" aria-live="polite"></p></div><footer class="hq-brief-actions"><button type="button" class="btn" data-notion-reset>기본 TASK 복원</button><button type="submit" class="btn btn--primary">저장</button></footer></form></dialog>
 <button class="chatjump" id="chatJump" type="button" aria-label="합동 비서실 채팅으로 이동">
   <span aria-hidden="true">💬</span><b>비서실 채팅</b><i id="chatJumpN">0</i>
 </button>
@@ -785,13 +790,13 @@
 <script src="js/readonly-guard.js?v=6-multi"></script>
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=6-workspace-qa"></script>
-<script src="js/notion-handoff.js?v=1"></script>
+<script src="js/notion-handoff.js?v=2-v36"></script>
 <script src="js/daily-room-v3.js?v=daily-room-5-links"></script>
 <script src="js/hq-auto-route-v32.js?v=1"></script>
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
-<script src="js/hq-workspace-v32.js?v=10-task-links"></script>
+<script src="js/hq-workspace-v32.js?v=11-notion-routing"></script>
 <script src="js/app.js?v=workflow-34-multi-links"></script>
 <script src="js/brief.js?v=4-links"></script>
 <script>
