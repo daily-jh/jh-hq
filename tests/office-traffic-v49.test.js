@@ -58,3 +58,27 @@ test('recovery progresses along a checked track to the original destination',()=
  }
  assert.ok(Math.abs(prev.x-dest.x)<1e-9&&Math.abs(prev.y-dest.y)<1e-9);
 });
+
+for(const ar of [1.8,2.5])for(const dt of [.016,.033,.1]){
+ test('two moving actors pass: '+ar+'/'+dt,()=>{
+  const a={p:p(.25),dest:p(.75)},b={p:p(.75),dest:p(.25)};
+  for(const r of [a,b]){r.track=G.pathTrack(r.p,[r.dest],ar);r.elapsed=0;r.duration=r.track.length/.32;}
+  let recovered=0;
+  for(let i=1;i<Math.ceil(30/dt);i++){
+   for(const [r,o] of [[a,b],[b,a]]){
+    if(r.elapsed>=r.duration)continue;
+    let next=G.sample(r.track,Math.min(1,(r.elapsed+dt)/r.duration)),blocked=!N.mayStep(r.p,next,[o.p],ar,R);
+    r.clock=N.recoveryClock(r.clock,blocked,i*dt*1000);
+    if(blocked&&r.clock.attempt){
+     const route=N.trafficPath(r.p,N.remaining(r.track,r.elapsed,r.duration),[o.p],[],ar,R,band);
+     if(route&&route.changed){r.track=G.pathTrack(r.p,route.points,ar);r.elapsed=0;r.duration=r.track.length/.32;recovered++;next=G.sample(r.track,Math.min(1,dt/r.duration));blocked=!N.mayStep(r.p,next,[o.p],ar,R);}
+    }
+    if(!blocked){r.p=next;r.elapsed=Math.min(r.duration,r.elapsed+dt);}
+    assert.ok(Math.hypot((a.p.x-b.p.x)*ar,a.p.y-b.p.y)>=R-1e-9);
+   }
+   if(a.elapsed>=a.duration&&b.elapsed>=b.duration)break;
+  }
+  assert.ok(recovered>0&&a.elapsed>=a.duration&&b.elapsed>=b.duration);
+  assert.ok(Math.abs(a.p.x-a.dest.x)<1e-9&&Math.abs(b.p.x-b.dest.x)<1e-9);
+ });
+}
