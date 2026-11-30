@@ -6,6 +6,7 @@ function category(text){
  var s=String(text||'').trim();
  if(/^\[개인 업무\]/.test(s))return 'personal';
  if(/^\[시스템 개편\]/.test(s))return 'system';
+ if(/^\[회의 요청\]/.test(s)&&/디자인 고도화|시스템 개편|버전 상신|V3\.6|3\.6버전/i.test(s))return 'system';
  return /\[(?:시스템 개편|시스템 개발|V3(?:\.\d+)?(?:[- ·]|\])|PR\s*#\d+\s*(?:사용성|독립 QA|개편|검수)|#\d+\s*(?:Gemini 보고 반영|독립 QA 수용|V3\.2 보고)|대표 긴급 UI 개편 반영|GPT 공동개발 협의|QA\]|대표 수동 배포 지시|수동 병합·배포 결과|GPT 후속 분류 개선|AUTO-PILOT|대표 신규 지시 · 토큰 절약형|대표 지시 #387 보완|GPT 후속 작업 묶음)/i.test(s)?'system':'personal';
 }
 function include(text,scope){return scope==='all'||category(text)===scope;}
@@ -59,7 +60,7 @@ function taskLinks(item){
  ['url','link','source_url','sourceUrl','notion_url','notionUrl'].forEach(function(k){add(item&&item[k]);});
  if(item&&Array.isArray(item.links))item.links.forEach(function(x){if(typeof x==='string')add(x);else if(x)add(x.url||x.href,x.label||x.title);});
  ['title','note','description','text','next_action'].forEach(function(k){var value=String(item&&item[k]||'');(value.match(/https:\/\/[^\s<>"'\]\)]+/g)||[]).forEach(function(url){add(url.replace(/[.,;]+$/,''));});});
- if(!links.length){var title=String(item&&(item.title||item.label)||'');var blog=/체험단|블로그|후기|소담골|금동주막|호텔스테이|우린탕|리뷰|캠페인/.test(title);links.push({url:blog?'https://app.notion.com/p/4202747d09b881c6a70af60b19abc179':'https://app.notion.com/p/41d2747d09b881789415eadbeb236814',label:blog?'Notion 블로그 작업 공간':'Notion TASK (개별 링크 미등록)',fallback:true});}
+ if(!links.length){var title=String(item&&(item.title||item.label)||'');var blog=/체험단|블로그|후기|소담골|금동주막|호텔스테이|우린탕|리뷰|캠페인/.test(title),life=/여행|캠핑|사진|커피|항공권|숙소|일상러/.test(title);var hub=blog?['https://app.notion.com/p/4202747d09b881c6a70af60b19abc179','블로그 작업 공간']:life?['https://app.notion.com/p/4202747d09b881b3b6eae31c1818c936','일상러']:['https://app.notion.com/p/41d2747d09b881789415eadbeb236814','TASK'];links.push({url:hub[0],label:'Notion '+hub[1]+' (개별 링크 미등록)',fallback:true});}
  return links;
 }
 function tagged(text,scope,max){var s=String(text||'').trim();if(scope==='system'&&category(s)!=='system')s='[시스템 개편] '+s;if(s.length>max)throw Error('글자 수 제한('+max+'자)을 확인해 주세요.');return s;}
@@ -75,7 +76,7 @@ function outside(e){if(e.target!==dialog)return false;var r=dialog.getBoundingCl
 function restore(){if(activeNode&&placeholder&&placeholder.parentNode){placeholder.parentNode.insertBefore(activeNode,placeholder);placeholder.remove();activeNode.hidden=!['viewDaily','homePersonalChat'].includes(activeNode.id);}activeNode=null;placeholder=null;}
 function open(name,scope){
  if(!cfg||!dialog)return;
- if(scope==='system'||scope==='personal'||scope==='all')mode=scope;
+ if(scope==='system'||scope==='personal'||scope==='all')mode=scope;dialog.dataset.wsMode=mode;
  if(!dialog.open){origin=root.document.activeElement;scrollSnapshot={x:root.scrollX||0,y:root.scrollY||0};}
  if(current!==name){restore();current=name;}
  var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={personalChat:'개인 비서 대화',work:'업무 보드',chat:'개발 협의 채팅',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'보고·자료실',meeting:'회의실',daily:'일상업무 보고',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
