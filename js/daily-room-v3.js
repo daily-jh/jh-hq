@@ -434,7 +434,7 @@
           state.reader = res.reader || state.reader;
           // legacy(공용키)는 조회가 성공해도 쓰기 신원이 아니다 — 배지를 '서버 연결됨'으로 바꾸지 않는다.
           if (state.connection !== 'live' && state.connection !== 'legacy') state.connection = 'live';
-        }).catch(function (err) { state.summaryOk=false;state.summaryCheckedAt=Date.now();setError(err); }),
+        }).catch(function (err) { state.summaryOk=false;state.summary=null;state.summaryCheckedAt=Date.now();setError(err); }),
         client.getMessages({ since: state.since, limit: 50 }).then(function (res) {
           var incoming = res.messages || [];
           state.messages = state.messages.concat(incoming).filter(function (m, i, all) {
@@ -519,7 +519,7 @@
       return !!(state.reader && state.reader.can_write_summary);
     }
 
-    function canManageActions(){return state.connection==='live'&&!!(state.reader&&state.reader.role==='owner'&&state.reader.can_write_summary);}
+    function canManageActions(){return state.summaryOk&&state.connection==='live'&&!!(state.reader&&state.reader.role==='owner'&&state.reader.can_write_summary);}
     function buttonsDisabled() {
       return state.connection !== 'live' || !canWrite();
     }
@@ -572,6 +572,7 @@
 
     function relatedLinks(a,first){var W=globalObj.HQWorkspace;if(!W||!W.taskLinks)return '';var ls=W.taskLinks(a);if(first)ls=ls.slice(0,1);return '<div class="hq-task-links">'+ls.map(function(l){return '<a class="hq-task-link"'+(l.workspaceFallback?' data-notion-open':'')+' href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+' ↗</a>';}).join('')+'</div>';}
     function renderActions() {
+      if(!state.summaryOk)return '<p class="hqd-empty">일상업무 목록 미확인 · 새로고침 후 확인하세요.</p>';
       var actions = (state.summary && state.summary.actions) || [];
       var open = actions.filter(function (a) { return a.status === 'open'; });
       var groups = ['deadline', 'decision', 'handoff'];
