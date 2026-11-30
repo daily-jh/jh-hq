@@ -241,6 +241,10 @@
     D.tourStatus=el('span','hq-tour-status',D.tools);D.tourStatus.setAttribute('role','status');D.tourStatus.hidden=true;
     D.gameBtn=el('button','hq-motion hq-game-auto',D.tools);D.gameBtn.type='button';D.gameBtn.textContent='자율 행동 켜짐';D.gameBtn.setAttribute('aria-pressed','true');D.gameBtn.title='휴식·방문 연출만 제어합니다. AI 호출 및 실제 업무와 무관합니다.';D.gameBtn.addEventListener('click',function(){S.gameAuto=!S.gameAuto;D.gameBtn.setAttribute('aria-pressed',String(S.gameAuto));D.gameBtn.textContent=S.gameAuto?'자율 행동 켜짐':'자율 행동 꺼짐';if(!S.gameAuto){S.gameRest=null;if(S.overviewTrip&&!S.overviewTrip.manual)S.overviewTrip=null;if(S.ready)syncActors();}S.overviewNext=nowMs()+8000;});
     D.clock = el('span', 'hq-tools__clock', D.tools);
+    D.advancedToggle=el('button','hq-motion hq-advanced-toggle',D.tools);D.advancedToggle.type='button';D.advancedToggle.textContent='보기 설정';D.advancedToggle.setAttribute('aria-expanded','false');
+    D.advanced=el('div','hq-advanced',D.tools);D.advanced.hidden=true;
+    [D.moodWrap,D.motionBtn,D.modelToggle,D.tourBtn,D.tourStatus,D.gameBtn,D.clock].forEach(function(n){if(n)D.advanced.appendChild(n);});
+    D.advancedToggle.addEventListener('click',function(){D.advanced.hidden=!D.advanced.hidden;D.advancedToggle.setAttribute('aria-expanded',String(!D.advanced.hidden));fit();});
 
     D.gameHud=el('div','hq-game-hud',D.root);
     D.gameSummary=el('span','hq-game-summary',D.gameHud);D.gameSummary.textContent='사옥 시뮬레이션 · 업무 상태는 서버 기준';
@@ -351,7 +355,7 @@
     if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
     if(art){D.objects.textContent='';}else renderObjects(L);
     D.stage.dataset.floor = floorId;var titlePill=document.getElementById('hqOfficeViewPill');if(titlePill)titlePill.textContent=floorId!=='building'?floorId.toUpperCase()+' · 3D':S.artView==='plan'?'전체 평면도':S.artView==='section'?'전체 사옥':S.artView.toUpperCase()+' · 평면도';
-    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=false;D.tourBtn.hidden=false;D.tourStatus.hidden=false;if(!S.overviewTrip)tourNotice('층간 이동은 화면 연출입니다.');
+    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=false;D.tourBtn.hidden=false;D.tourStatus.hidden=false;if(!S.overviewTrip)D.tourStatus.hidden=true;
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on=floorId==='building'?b.dataset.artView===S.artView:b.dataset.artView===floorId;
       b.classList.toggle('is-on', on);
@@ -683,7 +687,7 @@
   function updateGameHud(){
     if(!D.gameHud)return;var accounts=Object.keys(S.gameIntents||{}),working=accounts.filter(function(id){return S.gameIntents[id]==='working';}).length,assigned=accounts.length-working;
     var idle=S.gameRest?' · 하위 직원 휴식 연출':S.overviewTrip?' · 층간 방문 연출':'';
-    var text='캐릭터 '+(A.size+R.size)+'명 · '+(S.roleLive?'진행 등록 '+working+'계정 · 지시 접수 '+assigned+'계정':'서버 업무 미확인')+idle;
+    var text='캐릭터 '+(A.size+R.size)+'명 · '+(S.roleLive&&S.members.some(function(m){return !m.scenePlaceholder;})?'진행 '+working+' · 지시 '+assigned:'서버 업무 미확인')+idle;
     if(D.gameSummary&&D.gameSummary.textContent!==text)D.gameSummary.textContent=text;updateGameRoster();
   }
   function gameSpacing(now){

@@ -7,5 +7,10 @@ function refs(text){var out=[],seen=new Set(),re=/\[회신 #([A-Za-z0-9._:-]{1,1
 function replyIndex(messages){var out=Object.create(null);(messages||[]).forEach(function(m){refs(m.text).forEach(function(id){if(String(m.id)!==id)(out[id]||(out[id]=[])).push(m);});});return out;}
 function meetingItems(messages){var all=messages||[],ids=new Set();all.forEach(function(m){if(m.room==='strategy'||/\[회의 요청\]/.test(String(m.text||'')))ids.add(String(m.id));});return all.filter(function(m){return ids.has(String(m.id))||refs(m.text).some(function(id){return ids.has(id);});}).slice(-30);}
 function draft(kind,id,mention,title){var prefix=(mention?mention+' ':'')+'[업무 #'+String(id)+'] ';var t=String(title||'').replace(/\s+/g,' ').trim().slice(0,90);if(kind==='meeting')return prefix+'[회의 요청] '+t+'\n협의 안건: \n참여 요청 대상: \n회신 요청: ';if(kind==='handoff')return prefix+'[업무 인계] '+t+'\n인계 대상(@멘션): \n완료 사항: \n남은 작업·자료: ';throw Error('unknown collaboration kind');}
-return Object.freeze({dayKey:dayKey,dayLabel:dayLabel,refs:refs,replyIndex:replyIndex,meetingItems:meetingItems,draft:draft});
+function meetingScene(members,messages,now,known,demo){
+ var people=(members||[]).filter(m=>m&&m.id&&!m.scenePlaceholder),log=meetingItems(messages),actual=known?people.filter(m=>m.status==='meeting'):[],speakers=[];
+ if(known)log.slice().reverse().forEach(m=>{var age=now-Date.parse(m.at);if(age>=0&&age<=300000&&m.authorId&&m.authorId!=='system'&&!speakers.some(x=>x.id===m.authorId)){speakers.push({id:m.authorId,text:String(m.text||'').slice(0,160),at:m.at});}});
+ return {attendees:actual,speakers:speakers.slice(0,6),count:known?actual.length:null,demo:!!demo,known:!!known,log:log};
+}
+return Object.freeze({dayKey,dayLabel,refs,replyIndex,meetingItems,draft,meetingScene});
 });
