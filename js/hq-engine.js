@@ -407,7 +407,7 @@
     var art=S.floor==='building'&&window.HQOfficeArt&&HQOfficeArt.views[S.artView];D.frame.style.setProperty('--ar',((art?art.w/art.h:L.imageSize.w/L.imageSize.h)).toFixed(5));D.stage.dataset.artView=art?S.artView:'legacy';applyPlanSize();D.legacyBtn.hidden=S.floor==='building'&&!HQOfficeArt.floors.includes(S.artView);D.legacyBtn.textContent=S.floor==='building'?'기존 3D 보기':'층별 평면도';
     if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
     if(art){D.objects.textContent='';}else renderObjects(L);
-    D.stage.dataset.floor = floorId;
+    D.stage.dataset.floor = floorId;var titlePill=document.getElementById('hqOfficeViewPill');if(titlePill)titlePill.textContent=floorId!=='building'?floorId.toUpperCase()+' · 3D':S.artView==='plan'?'전체 평면도':S.artView==='section'?'전체 사옥':S.artView.toUpperCase()+' · 평면도';
     D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building'||HQOfficeArt.floors.includes(S.artView);D.tourStatus.hidden=D.tourBtn.hidden;if(floorId==='building')tourNotice('층간 이동은 화면 연출입니다.');
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on=floorId==='building'?b.dataset.artView===S.artView:b.dataset.artView===floorId;
@@ -1113,7 +1113,7 @@
   }
 
 
-  function applyPlanSize(){var plan=S.floor==='building'&&S.artView==='plan',large=plan&&S.planLarge;D.stage.dataset.planLarge=large?'1':'0';D.root.dataset.planLarge=large?'1':'0';D.planSize.hidden=!plan;D.planSize.textContent=large?'전체 맞춤':'평면도 확대';D.planSize.setAttribute('aria-pressed',String(large));D.stage.scrollTop=0;D.stage.scrollLeft=0;}
+  function applyPlanSize(){var plan=S.floor==='building'&&S.artView==='plan',large=plan&&S.planLarge;D.stage.dataset.planLarge=large?'1':'0';D.root.dataset.planLarge=large?'1':'0';D.planSize.hidden=!plan;D.planSize.textContent=large?'전체 맞춤':'평면도 확대';D.planSize.setAttribute('aria-pressed',String(large));D.planSize.setAttribute('aria-label','평면도 확대 모드');D.planSize.title=large?'확대 중 · 누르면 전체 맞춤':'전체 맞춤 중 · 누르면 확대';D.stage.scrollTop=0;D.stage.scrollLeft=0;}
   function fit() {
     if (!D.stage || !D.frame) return;
     var L = S.layouts[S.floor];
