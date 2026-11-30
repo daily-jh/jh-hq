@@ -632,9 +632,9 @@
   function placeRoles(floorId){R.forEach(projectTeamRole);scheduleChips();}
   function paintTeamRole(r,now){
     if(!r||!r.img)return;
-    var moving=!!r.npc.tracks&&!(r.journey&&r.journey.lift);
+    var moving=!!r.npc.tracks&&!(r.journey&&r.journey.lift)&&!r.trafficWaiting;
     var H=window.HQPlushOffice,full=!!(H&&H.motionLevel()==='full');
-    var phase=Game.journeyPhase(r.journey),event=S.workflowEvent,side=HQOfficeEvents.participant(event,r.parent),chosen=side&&HQTeamRoles.choose(r.parent,event.text),pose=moving&&full?'walk/walk-front-01':HQOfficeEvents.pose(r.state,phase,r.assignment,chosen&&chosen.id===r.id?event:null,side,now-(r.restStart||now));
+    var phase=Game.journeyPhase(r.journey),event=S.workflowEvent,side=HQOfficeEvents.participant(event,r.parent),chosen=side&&HQTeamRoles.choose(r.parent,event.text),pose=moving&&full?(r.walkDirection||'walk/front'):r.trafficWaiting?'idle/front':HQOfficeEvents.pose(r.state,phase,r.assignment,chosen&&chosen.id===r.id?event:null,side,now-(r.restStart||now));
     if(phase==='rest'&&!r.restStart)r.restStart=now;else if(phase!=='rest')r.restStart=0;
     if(r.pose!==pose){r.pose=pose;r.poseStart=now;r.resolved=PLUSH.on&&H?H.resolve(r.character,pose):null;}
     var resolved=r.resolved,seq=resolved&&resolved.seq;
@@ -649,7 +649,7 @@
     if(!Game.valid(from)||!Game.valid(to))return null;
     if(Math.hypot(from.x-to.x,from.y-to.y)<.00001)return [to];
     if(view==='plan'){var path=HQOfficeArt.route({floor:floor,local:from},{floor:floor,local:to});return path&&path.map(function(p){return p.local;});}
-    var L=S.layouts[floor],n=L&&nearestNode(L,to),pts=n&&shortestPath(L,from,n.id);return pts?pts.concat([to]):null;
+    var L=S.layouts[floor],n=L&&nearestNode(L,to),pts=n&&shortestPath(L,from,n.id);return pts?HQOfficeNav.repair(from,pts.concat([to]),L.obstacles,L.imageSize.w/L.imageSize.h):null;
   }
   function rolePortals(){
     var out={};HQOfficeArt.floors.forEach(function(f){var L=S.layouts[f];if(!L)return;var nodes=(L.waypoints&&L.waypoints.nodes)||[],entry=Game.valid(L.entry)?L.entry:nodes.find(function(n){return n.id==='door';});if(Game.valid(entry))out[f]={plan:{x:HQOfficeArt.shaft,y:.77},legacy:{x:entry.x,y:entry.y}};});return out;
@@ -659,11 +659,35 @@
     var targets=goal==='work'?{floor:t.floor,plan:t.planWork,legacy:t.work}:(goal==='rest'||goal==='handoff')&&rest?rest.targets:{floor:t.floor,plan:t.planHome,legacy:t.home};
     Game.routeJourney(r.journey,goal,targets,rolePortals(),rolePath);
   }
+  function roleTraffic(r,dt,motion){
+    if(motion!=='full'||!r.npc.tracks||r.journey.lift)return false;
+    var fraction=Math.min(1,(r.npc.elapsed+Math.max(0,Math.min(.1,dt)))/Math.max(.001,r.npc.duration));
+    // Test both coordinate systems so changing the camera cannot change logical traffic.
+    return ['plan','legacy'].some(function(view){
+      var p=r.npc.positions[view],next=Game.sample(r.npc.tracks[view],fraction),others=[];
+      R.forEach(function(x){if(x!==r&&x.floor===r.floor&&!x.journey.lift)others.push(x.npc.positions[view]);});
+      A.forEach(function(a){
+        if(!a.cur||a.cur.floor!==r.floor||!a.pos||a.node.dataset.travel==='lift')return;
+        var st=a.cur.seatId&&seatOf(r.floor,a.cur.seatId);
+        if(S.floor==='building'&&a.ov&&a.ov.floor===r.floor&&a.ov.route.length){
+          if(view==='plan'){var q=HQOfficeArt.local(r.floor,a.pos);if(Game.valid(q))others.push(q);}return;
+        }
+        if(view==='legacy'&&S.floor===r.floor&&Game.valid(a.pos)){others.push(a.pos);return;}
+        if(st){var q=view==='plan'?HQOfficeArt.seatPoint(r.floor,a.cur.seatId):{x:st.anchorX,y:st.anchorY};if(Game.valid(q))others.push(q);}
+      });
+      return !HQOfficeNav.mayStep(p,next,others,view==='plan'?2.5:1.8,.026);
+    });
+  }
   function stepTeamRoles(dt){
-    var now=nowMs(),H=window.HQPlushOffice,motion=H?H.motionLevel():'off',portals=rolePortals();
-    R.forEach(function(r){
-      if(Game.stepJourney(r.journey,dt,motion,portals,rolePath)){var before=r.floor;r.floor=r.journey.floor;projectTeamRole(r);if(before!==r.floor&&S.selectedModel===r.id)renderModelDetail();}
-      r.node.classList.toggle('is-walking',!!r.npc.tracks&&!r.journey.lift);
+    var now=nowMs(),H=window.HQPlushOffice,motion=H?H.motionLevel():'off',portals=rolePortals(),view=S.floor==='building'?'plan':'legacy';
+    // Assigned work has first opportunity to move; each following actor sees updated positions.
+    Array.from(R.values()).sort(function(a,b){return Number(!!b.assignment)-Number(!!a.assignment)||a.id.localeCompare(b.id);}).forEach(function(r){
+      var prev=r.npc.positions[view],before=r.floor;
+      r.trafficWaiting=roleTraffic(r,dt,motion);
+      if(!r.trafficWaiting&&Game.stepJourney(r.journey,dt,motion,portals,rolePath)){r.floor=r.journey.floor;projectTeamRole(r);if(before!==r.floor&&S.selectedModel===r.id)renderModelDetail();}
+      if(!r.trafficWaiting&&before===r.floor){var d=HQOfficeNav.direction(prev,r.npc.positions[view],view==='plan'?2.5:1.8);if(d)r.walkDirection=d;}
+      r.node.classList.toggle('is-walking',!!r.npc.tracks&&!r.journey.lift&&!r.trafficWaiting);
+      r.node.dataset.traffic=r.trafficWaiting?'yield':'';
       r.node.dataset.gamePhase=Game.journeyPhase(r.journey);
       if(!r.node.hidden)paintTeamRole(r,now);
     });
@@ -746,7 +770,7 @@
   function closeGameRoster(){D.gameRoster.hidden=true;D.gameRosterBtn.setAttribute('aria-expanded','false');fit();}
   function gameStaffRows(){
     var rows=[];A.forEach(function(a){var m=a.member;if(!m)return;rows.push({id:a.id,name:m.name||a.id,team:gameTeams[a.id]||'기타',floor:a.cur&&a.cur.floor||homeOf[a.id]&&homeOf[a.id].floor||'',status:m.scenePlaceholder||!S.roleLive?'상태 미확인':S.gameIntents[a.id]==='assigned'?'지시 접수 · 실행 미확인':STATUS_LABEL[m.status]||'상태 미확인'});});
-    R.forEach(function(r){rows.push({id:r.id,name:r.team.name,team:r.team.team,floor:r.floor,status:(r.assignment?r.assignment.source:'시각적 역할')+' · '+Game.phaseLabel(Game.journeyPhase(r.journey))});});
+    R.forEach(function(r){rows.push({id:r.id,name:r.team.name,team:r.team.team,floor:r.floor,status:(r.assignment?r.assignment.source:'시각적 역할')+' · '+(r.trafficWaiting?'통로 양보 중':Game.phaseLabel(Game.journeyPhase(r.journey)))});});
     return rows;
   }
   function updateGameRoster(){
@@ -818,7 +842,7 @@
     var parentName = (meta && meta.account && meta.account.name) || r.parent;
     var portrait = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, 'portrait', 0) : null;
     var where = (S.layouts[r.floor] || {}).title || (r.floor === '1f' ? '1F 업무지원본부' : r.floor);
-    var spot = ' · '+Game.phaseLabel(Game.journeyPhase(r.journey));
+    var spot = ' · '+(r.trafficWaiting?'통로 양보 중':Game.phaseLabel(Game.journeyPhase(r.journey)));
     D.detail.hidden = false;document.documentElement.classList.add('hq-sheet-open');
     D.detail.innerHTML =
       '<div class="hq-detail__who">' +
@@ -1600,10 +1624,9 @@
         }
         delete a.node.dataset.routeBlocked;
         a.walkGuard = null;
-        var arr = pts.slice();
-        arr.push({ x: seat.groundX, y: seat.groundY });
-        arr.unshift({ x: a.pos.x, y: a.pos.y });
-        a.path = arr;
+        var arr=HQOfficeNav.repair(a.pos,pts.concat([{x:seat.groundX,y:seat.groundY}]),L.obstacles,L.imageSize.w/L.imageSize.h);
+        if(!arr){a.queue=[];a.path=null;a.seated=false;a.cur={floor:a.cur.floor,seatId:null,state:'idle'};a.node.classList.remove('is-walking');a.node.dataset.routeBlocked='true';setPose(a,'idle/stand-front-01');return;}
+        a.path=arr;
         a.cur.state = stateName(a.target || { state: 'working' });
       }
       var ar = aspectOf(a.cur.floor);
