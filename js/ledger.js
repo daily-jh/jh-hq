@@ -534,7 +534,7 @@
           '<li><b>흐름</b> 01 접수 → 02 진행 → 03 결재함 → 04 보관. 신규 업무는 <code>task_id</code> 하나로 버전을 연결합니다.</li>' +
           '<li><b>공개 저장소</b> ' + esc(sec.publicRepo || '비공개 원본은 공개 GitHub 에 올리지 않습니다.') + '</li>' +
           '<li><b>Google 계정</b> ' + esc(sec.googleAccount || '개인 계정 3daily89@gmail.com 만 허용, 기관 계정 금지.') + '</li>' +
-          '<li><b>업로드</b> ' + esc(sec.upload || '서버 업로드 API 미구현.') + ' <a href="docs/aws-server-upgrade-guide.md" target="_blank" rel="noopener">서버 업그레이드 가이드</a></li>' +
+          '<li><b>업로드</b> ' + esc(sec.upload || '서버 업로드 API 미구현.') + ' <a href="https://github.com/daily-jh/jh-hq/blob/main/docs/aws-server-upgrade-guide.md" target="_blank" rel="noopener noreferrer">서버 업그레이드 가이드</a></li>' +
           '<li><b>화면 상태</b> 업로드 버튼은 서버 <code>/api/artifacts</code> 가 생기기 전까지 비활성입니다(거짓 성공 방지).</li>' +
         '</ul>' +
         '<button type="button" class="btn btn--sm" disabled aria-disabled="true" title="서버 /api/artifacts 업로드 API가 아직 없습니다">파일 업로드 (서버 준비 후)</button>' +
