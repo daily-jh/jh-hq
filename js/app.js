@@ -511,7 +511,7 @@
   function normalize(doc) {
     var existing = {};
     var filtered = (doc.members || []).filter(function (m) {
-      if (!m || LEGACY_FAKE_IDS[m.id]) return false;
+      if(!m||LEGACY_FAKE_IDS[m.id]||existing[m.id])return false;
       existing[m.id] = 1;
       return true;
     });

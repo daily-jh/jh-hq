@@ -106,7 +106,7 @@
     stripSig: '',
     memberSig: {},           // memberId → 'status|task' (변화 감지)
     roleSig: {},             // roleId  → 'state|text'
-    chipTick: 0
+    chipTick:0,overviewNext:0,overviewTrip:null,showModels:false
   };
   var D = {};
   var A = new Map();          // memberId → actor runtime
@@ -308,6 +308,7 @@
       applyMotionMode(next);
       announce(next === 'off' ? '모션 끔' : next === 'low' ? '저모션' : '모션 자동');
     });
+    D.modelToggle=el('button','hq-motion hq-model-toggle',D.tools);D.modelToggle.type='button';D.modelToggle.textContent='모델 보기';D.modelToggle.setAttribute('aria-pressed','false');D.modelToggle.addEventListener('click',function(){S.showModels=!S.showModels;D.modelToggle.textContent=S.showModels?'모델 숨기기':'모델 보기';D.modelToggle.setAttribute('aria-pressed',String(S.showModels));if(!S.showModels&&S.selectedModel){S.selectedModel=null;renderDetail();}placeRoles(S.floor);scheduleChips();});
     D.clock = el('span', 'hq-tools__clock', D.tools);
 
     D.stage = el('div', 'hq-stage', D.root);
@@ -320,6 +321,7 @@
     D.bgDay.alt = ''; D.bgDay.draggable = false;
     D.bgNight = el('img', 'hq-bg hq-bg--night', D.frame);
     D.bgNight.alt = ''; D.bgNight.draggable = false;
+    D.overview=el('div','hq-three-floor-plan',D.frame);D.overview.hidden=true;
 
     D.overlay = el('div', 'hq-overlay', D.frame);
     D.roles = el('div', 'hq-roles', D.frame);
@@ -411,6 +413,7 @@
     D.bgNight.src = L.backgrounds.night;
     renderObjects(L);
     D.stage.dataset.floor = floorId;
+    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
       var on = b.dataset.floor === floorId;
       b.classList.toggle('is-on', on);
@@ -432,9 +435,9 @@
 
     D.overlay.textContent = '';
     labelNodes = [];
-    if (floorId === 'building') buildBuildingCards(L);
+    if(floorId==='building')buildOverviewButtons();
     D.meetBtn.hidden = floorId !== '3f';
-    buildPins(floorId);
+    buildPins(floorId);if(floorId==='building'){P.clear();D.pins.textContent='';}
     placeRoles(floorId);
     fit();
     updateMeetingFocus();
@@ -558,7 +561,7 @@
         var character = ROLE_CHARACTER[rs.role];
         /* 캐릭터가 배정되지 않은 역할은 그리지 않는다 — 상위 계정 캐릭터를 복제해
            같은 그림을 여러 마리 띄우던 동작(새끼치기)은 여기서 끝난다. */
-        if (!character) return;
+        if(!character||R.has(rs.role)||Array.from(R.values()).some(x=>x.character===character))return;
         var meta = rosterRole(rs.role);
         var parentId = rs.parent || (meta && meta.account && meta.account.id) || '';
         var model = MODEL_CHARACTERS[character] || { name: character, role: '', account: parentId, desc: '', standby: '' };
@@ -726,6 +729,7 @@
     R.forEach(function (r) {
       var onFloor = r.floor === floorId;
       var onBuilding = floorId === 'building';
+      if(!S.showModels||onBuilding){r.node.hidden=true;return;}
       if (onFloor) {
         r.node.hidden = false;
         r.node.classList.remove('is-building');
@@ -1119,8 +1123,7 @@
     var ar = L.imageSize.w / L.imageSize.h;
     var W = D.stage.clientWidth, H = D.stage.clientHeight;
     if (!W || !H) return;
-    var w = W, h = W / ar;
-    if (h > H) { h = H; w = H * ar; }
+    var w=W,h=H;if(S.floor!=='building'){h=W/ar;if(h>H){h=H;w=H*ar;}}
     var fw = Math.round(w), fh = Math.round(h);
     if(D.frame.style.width===fw+'px'&&D.frame.style.height===fh+'px'&&D.frame.dataset.fitFloor===S.floor)return;
     D.frame.dataset.fitFloor=S.floor;D.frame.style.width=fw+'px';
@@ -1900,7 +1903,7 @@
       }
     });
     R.forEach(function (r) { if (r.path && r.path.length) stepRole(r, dt); });
-    var now = nowMs();
+    var now=nowMs();if(S.floor==='building'){stepOverview(dt,now);maybeOverviewTrip(now);}
     maybeAutoRoam(now);
     tickRoam(now);
     maybeModelRoam(now);
@@ -1947,27 +1950,8 @@
         else endRoam(a, true);
       }
 
-      if (building) {
-        a.node.style.setProperty('--ldx', '0%');
-        a.node.style.setProperty('--ldy', '0');
-        a.node.dataset.seatKind = '';
-        slideLayer(a, false);
-        var spot = buildingSpot(m, d, poolUsed);
-        a.node.classList.remove('is-away', 'is-walking');
-        a.node.classList.remove('is-glide');   // 사옥 조감도에서 가구·벽을 지나 미끄러지지 않게 한다
-        a.node.dataset.building = '1';
-        a.node.style.setProperty('--h', spot.height);
-        applySeatContact(a.node, null);
-        if (a.cur.floor !== 'building' || !a.pos) {
-          a.queue = []; a.path = null;
-          setPos(a, spot.x, spot.y);
-        } else {
-          setPos(a, spot.x, spot.y);
-        }
-        a.cur = { floor: 'building', seatId: spot.idx, state: d.state };
-        a.desired = d;
-        setPose(a, poseFor(m.id, null, 'idle'));
-        a.node.dataset.state = d.state;
+      if(building){
+        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-away','is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h','.083');applySeatContact(a.node,null);syncOverviewActor(a,d);
       } else {
         a.node.classList.remove('is-glide');
         a.node.dataset.building = '';
@@ -2104,6 +2088,22 @@
     if (opts.onSynced) { try { opts.onSynced(); } catch (e) {} }
   }
 
+  function renderThreeFloorPlan(){
+    var H=HQBuildingMotion,groups={'3f':[['대표실',.03,.08,.28,.38],['운영총괄·협업',.29,.50,.38,.45],['대회의실',.67,.06,.30,.39],['라운지',.68,.49,.29,.46]],'2f':[['시스템실',.03,.08,.30,.45],['협업 회의실',.32,.12,.29,.55],['QA 검수실',.63,.05,.34,.44],['기술개발·라운지',.57,.53,.40,.42]],'1f':[['문서·자료실',.03,.08,.25,.44],['전략·조사실',.28,.08,.23,.44],['리셉션',.18,.53,.34,.42],['카페',.61,.04,.36,.45],['휴식 라운지',.60,.51,.37,.45]]};
+    var colors=['#e6f0e5','#e6edf9','#f3eadd','#e4efed','#eee7f4'],html='<svg class="hq-plan-svg" viewBox="0 0 1000 660" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="660" rx="12" fill="#eef3ef"/>';
+    H.floors.forEach(function(f,i){var l=S.layouts[f],g=H.geometry,yy=(g.top+i*g.band)*660,hh=g.depth*660;html+='<rect x="12" y="'+(yy-12)+'" width="976" height="'+(hh+24)+'" rx="14" fill="#fff" stroke="#d7e0d6"/><rect x="140" y="'+yy+'" width="830" height="'+hh+'" rx="9" fill="#f8faf6" stroke="#c7d4cb"/>';
+      groups[f].forEach(function(z,j){var p=H.project(f,{x:z[1],y:z[2]}),x=p.x*1000,y=p.y*660;html+='<rect x="'+x+'" y="'+y+'" width="'+z[3]*830+'" height="'+z[4]*hh+'" rx="6" fill="'+colors[j%colors.length]+'" stroke="#c6d4c8"/><text x="'+(x+9)+'" y="'+(y+14)+'" fill="#476458" font-size="12" font-weight="600">'+esc(z[0])+'</text>';});
+      if(l){var nm=nodeMap(l);(l.waypoints.edges||[]).forEach(function(edge){if(!nm[edge[0]]||!nm[edge[1]])return;var p=H.project(f,nm[edge[0]]),q=H.project(f,nm[edge[1]]);html+='<path d="M'+p.x*1000+' '+p.y*660+'L'+q.x*1000+' '+q.y*660+'" stroke="#a6c3af" stroke-width="1.4" stroke-dasharray="4 4" fill="none"/>';});l.seats.forEach(function(seat){var p=H.project(f,H.targetPoint(l,seat));html+='<circle cx="'+p.x*1000+'" cy="'+p.y*660+'" r="4" fill="#c3d4c8" stroke="#90ad9c"/>';});var ep=H.project(f,H.entry(l));html+='<circle cx="'+ep.x*1000+'" cy="'+ep.y*660+'" r="9" fill="#fdf8ea" stroke="#839d8d" stroke-width="2"/><path d="M'+ep.x*1000+' '+ep.y*660+'H'+H.shaft*1000+'" stroke="#789c88" stroke-width="2" stroke-dasharray="3 3"/>';}
+    });html+='<path d="M'+H.shaft*1000+' 48V620" stroke="#739a87" stroke-width="3" stroke-dasharray="6 7" opacity=".5"/><rect x="'+(H.shaft*1000-27)+'" y="6" width="54" height="19" rx="9" fill="#467961"/><text x="'+H.shaft*1000+'" y="19" fill="white" font-size="10" text-anchor="middle">LIFT ↕</text></svg>';D.overview.innerHTML=html;
+  }
+  function buildOverviewButtons(){var H=HQBuildingMotion,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.floors.forEach(function(f,i){var b=el('button','hq-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.top=pct(H.geometry.top+i*H.geometry.band);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 상세 3D 보기');el('strong','',b).textContent=f.toUpperCase();el('span','',b).textContent=names[f];var meta=el('small','',b),line=el('small','',b);line.hidden=true;el('em','',b).textContent='3D 보기 ›';b.addEventListener('click',function(){setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-overview-legend',D.overlay).textContent='계정 1인 1캐릭터 · 점선 이동 경로 · 층간 이동은 화면 연출';}
+  function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),local=H.targetPoint(l,seat),p=H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,d.state));}
+  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig)return;if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
+  function overviewIdle(a){return a&&a.member&&['gpt','gemini'].includes(a.id)&&['online','idle','away'].includes(a.member.status)&&a.evidence!=='verified';}
+  function syncOverviewActor(a,d){a.homeDesired=d;a.desired=d;if(!a.ov){overviewSnap(a,d);return;}if(S.overviewTrip&&S.overviewTrip.id===a.id){if(overviewIdle(a)&&window.HQPlushOffice&&HQPlushOffice.motionLevel()==='full'){d=S.overviewTrip.returning?a.homeDesired:S.overviewTrip.target;}else S.overviewTrip=null;}overviewRoute(a,d);}
+  function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}});
+    var t=S.overviewTrip;if(!t)return;var a=A.get(t.id);if(!a||!overviewIdle(a)||!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'){if(a)overviewRoute(a,a.homeDesired);S.overviewTrip=null;return;}if(a.ov&&!a.ov.route.length){if(t.returning){S.overviewTrip=null;S.overviewNext=now+15000;}else if(!t.until)t.until=now+6000;else if(now>=t.until){t.returning=true;overviewRoute(a,a.homeDesired);}}}
+  function maybeOverviewTrip(now){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;var pool=Array.from(A.values()).filter(a=>overviewIdle(a)&&a.ov&&!a.ov.route.length);if(!pool.length){S.overviewNext=now+8000;return;}var a=pool[Math.floor(Math.random()*pool.length)],used=Array.from(A.values()).map(x=>x.ov&&x.ov.dest.seatId).filter(Boolean),target=HQBuildingMotion.restTarget(S.layouts,a.ov.floor,used);if(!target){S.overviewNext=now+8000;return;}S.overviewTrip={id:a.id,target:target,returning:false,until:0};overviewRoute(a,target);}
   function buildingSpot(m, d, poolUsed) {
     var L = S.layouts.building;
     if (d.state === 'meeting' && (L.meetingSpots || []).length) {
@@ -2130,7 +2130,7 @@
   function updateBuildingCards(alloc) {
     labelNodes.forEach(function (l) {
       var members = S.members.filter(function (m) {
-        var d = alloc[m.id];
+        var actor=A.get(m.id),d=actor&&actor.ov?{floor:actor.ov.floor}:alloc[m.id];
         return d && (d.floor === l.floor);
       });
       var active = members.filter(function (m) {
@@ -2154,10 +2154,11 @@
     if (!m) { D.detail.hidden = true; document.documentElement.classList.remove('hq-sheet-open'); return; }
     document.documentElement.classList.add('hq-sheet-open');
     var a = A.get(m.id);
-    var seat = a && a.cur.seatId && S.floor !== 'building' ? seatOf(a.cur.floor, a.cur.seatId) : null;
+    var seat=a&&a.cur.seatId?seatOf(a.cur.floor,a.cur.seatId):null;
     var where = seat ? seat.label
       : (a && a.target && a.target.seatId ? '이동 중 · ' + (S.layouts[a.target.floor] || {}).title
         : (homeOf[m.id] ? (S.layouts[homeOf[m.id].floor] || {}).title : '사옥'));
+    if(S.floor==='building'&&a&&a.ov&&a.ov.route.length)where='층간·층내 이동 · 화면 연출';
     var label = STATUS_LABEL[m.status] || '—';
     D.detail.hidden = false;
     D.detail.innerHTML =
@@ -2186,7 +2187,7 @@
   function setFloor(id) {
     if (FLOORS.indexOf(id) < 0) id = '3f';
     if (S.floor === id) return;
-    S.floor = id;
+    S.floor=id;S.overviewTrip=null;S.overviewNext=0;
     S.placeDirect = true;
     S.selectedModel = null;
     resetRoam();
@@ -2247,7 +2248,7 @@
   }
 
   function sync(members, tasks) {
-    S.members = members || [];
+    S.members=HQBuildingMotion.uniqueMembers(members);
     if (tasks) S.tasks = tasks;
     if (!S.ready) return;
     syncActors();
@@ -2378,8 +2379,9 @@
   function where(id) {
     var a = A.get(id);
     if (!a) return null;
-    if (S.floor === 'building') {
-      var d = a.desired || {};
+    if(S.floor==='building'){
+      if(a.ov&&a.ov.route.length)return a.node.dataset.travel==='lift'?'층간 이동 · 화면 연출':'이동 중 · 화면 연출';
+      var d=a.ov?{floor:a.ov.floor}:a.desired||{};
       var L = S.layouts[d.floor];
       return L ? L.title : '사옥';
     }
