@@ -2038,6 +2038,11 @@
           },
           "result": {
             "type": "string"
+          },
+          "event_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "서버 저장 전체 이벤트 수; 목록 응답은 최근 50건만 포함"
           }
         }
       }
