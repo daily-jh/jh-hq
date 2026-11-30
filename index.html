@@ -253,7 +253,7 @@
       </section>
       <div class="stage__head">
         <div class="stage__title">
-          <h1>본사 오피스 <span class="hpill">3층</span></h1>
+          <h1>본사 오피스 <span class="hpill" id="hqOfficeViewPill">전체 평면도</span></h1>
           <p>HEADQUARTERS · 3F–1F</p>
         </div>
         <div class="stage__tools">
@@ -786,10 +786,10 @@
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
 <script src="js/quota.js?v=6-connection"></script>
-<script src="js/db.js?v=workflow-34-all-accounts"></script>
-<script src="js/readonly-guard.js?v=6-multi"></script>
+<script src="js/db.js?v=36-identity"></script>
+<script src="js/readonly-guard.js?v=7-picker"></script>
 <script src="js/org.js?v=2-connection"></script>
-<script src="js/ledger.js?v=6-workspace-qa"></script>
+<script src="js/ledger.js?v=7-verified-count"></script>
 <script src="js/notion-handoff.js?v=2-v36"></script>
 <script src="js/daily-room-v3.js?v=daily-room-5-links"></script>
 <script src="js/hq-auto-route-v32.js?v=1"></script>
@@ -797,7 +797,7 @@
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
 <script src="js/hq-workspace-v32.js?v=11-notion-routing"></script>
-<script src="js/app.js?v=workflow-34-multi-links"></script>
+<script src="js/app.js?v=36-backoff"></script>
 <script src="js/brief.js?v=4-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -810,5 +810,5 @@
 <script src="js/hq-roam-v31.js?v=1-living"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-engine.js?v=21-restore-3d-floors"></script></body>
+<script src="js/hq-engine.js?v=22-view-label"></script></body>
 </html>
