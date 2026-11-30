@@ -543,13 +543,9 @@
             ? '아직 이 카테고리 보고가 없습니다.' : '서버 미연결 — 실제 현황이 아닙니다.') +
           '</div></div>';
       }
-      var metrics = reported.metrics || {};
-      var metricKeys = Object.keys(metrics).slice(0, 6);
-      var metricHtml = metricKeys.length
-        ? '<div class="hqd-metrics">' + metricKeys.map(function (k) {
-          return '<span class="hqd-metric">' + esc(k) + ' ' + esc(metrics[k]) + '</span>';
-        }).join('') + '</div>'
-        : '';
+      var dictionary=globalObj.HQMobileStatus;
+      var metrics=dictionary&&dictionary.metricsForDisplay?dictionary.metricsForDisplay(reported.metrics).slice(0,6):[];
+      var metricHtml=metrics.length?'<div class="hqd-metrics">'+metrics.map(function(m){return '<span class="hqd-metric">'+esc(m.label)+' '+esc(m.value)+'</span>';}).join('')+'</div>':'';
       return '<div class="hqd-card" data-category="' + esc(reported.key) + '">' +
         '<div class="hqd-card-top"><span class="hqd-cat">' + esc(reported.label || category.label) +
         '</span><span class="hqd-status" data-s="' + esc(reported.status) + '">' +
