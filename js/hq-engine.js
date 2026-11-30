@@ -1514,6 +1514,7 @@
   }
   /** 실제 업무 이벤트(verified) 판정 — js/hq-evidence-v31.js 가 단일 출처. */
   function evidenceOf(m) {
+    if(!m||m.scenePlaceholder)return null;
     var H = window.HQEvidence;
     if (!H || typeof H.classify !== 'function') return null;
     try { return H.classify(m, S.events || [], Date.now(), EVIDENCE_MAX_AGE); } catch (e) { return null; }
@@ -2178,7 +2179,8 @@
         return m.status === 'busy' || m.status === 'meeting';
       });
       var appr = members.filter(function (m) { return m.status === 'approval'; });
-      l.meta.textContent = members.length + '명 · 업무 ' + active.length +
+      var unknown=members.filter(function(m){return m.scenePlaceholder;}).length;
+      l.meta.textContent = members.length + '석 배치 · 업무 ' + active.length +(unknown?' · 미확인 '+unknown:'') +
         (appr.length ? ' · 결재 대기 ' + appr.length : '');
       var top = members.filter(function (m) { return m.task; }).slice(0, 2).map(function (m) {
         var t = String(m.task);
@@ -2210,8 +2212,8 @@
       '<div class="hq-detail__meta"><span>📍 ' + esc(where) + '</span>' +
         '<span>🕒 ' + esc(relTime(m.updatedAt)) + '</span></div>' +
       '<div class="hq-detail__acts">' +
-        '<button type="button" class="btn btn--sm" data-act="edit">상태·업무 편집</button>' +
-        '<button type="button" class="btn btn--sm btn--ghost" data-act="mention">채팅에서 부르기</button>' +
+        '<button type="button" class="btn btn--sm" data-act="edit"'+(m.scenePlaceholder?' disabled title="서버 상태 미확인"':'')+'>상태·업무 편집</button>' +
+        '<button type="button" class="btn btn--sm btn--ghost" data-act="mention"'+(m.scenePlaceholder?' disabled title="서버 상태 미확인"':'')+'>채팅에서 부르기</button>' +
         '<button type="button" class="btn btn--sm btn--ghost" data-act="close">닫기</button>' +
       '</div>';
     D.detail.querySelector('[data-act="edit"]').addEventListener('click', function () {
