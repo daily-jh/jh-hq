@@ -1089,7 +1089,7 @@
     var art=S.floor==='building'&&window.HQOfficeArt&&HQOfficeArt.views[S.artView],ar=art?art.w/art.h:L.imageSize.w/L.imageSize.h;
     var W = D.stage.clientWidth, H = D.stage.clientHeight;
     if (!W || !H) return;
-    var large=S.floor==='building'&&S.artView==='plan'&&S.planLarge,mobile=typeof window.matchMedia==='function'&&window.matchMedia('(max-width:760px)').matches;var w=large&&mobile?Math.max(560,Math.round(W*1.65)):W,h=w/ar;if(!large&&h>H){h=H;w=H*ar;}var fitKey=S.floor+'|'+S.artView+'|'+large+'|'+mobile;
+    var large=S.floor==='building'&&S.artView==='plan'&&S.planLarge,mobile=typeof window.matchMedia==='function'&&window.matchMedia('(max-width:1050px)').matches;var w=large&&mobile?Math.max(560,Math.round(W*1.65)):W,h=w/ar;if(!large&&h>H){h=H;w=H*ar;}var fitKey=S.floor+'|'+S.artView+'|'+large+'|'+mobile;
     var fw = Math.round(w), fh = Math.round(h);
     if(D.frame.style.width===fw+'px'&&D.frame.style.height===fh+'px'&&D.frame.dataset.fitFloor===fitKey)return;
     D.frame.dataset.fitFloor=fitKey;D.frame.style.width=fw+'px';
