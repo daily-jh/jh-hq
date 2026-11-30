@@ -114,7 +114,20 @@
   function isMobile() {
     try { return window.matchMedia(MOBILE_MQ).matches; } catch (e) { return false; }
   }
+  // Canonical full-body idle fallback. Claude retains its original distinct legacy art.
+  function bodyIdle(agent){return agent==='claude'?'assets/characters/claude/idle/stand-front-01.webp':'assets/plush-v3/characters/'+agent+'/idle/front/01.webp';}
+  function overviewBodyHeight(view){return HQOfficeArt.floors.includes(view)?'.21':view==='section'?'.10':'.080';}
+  function legacyClaudePose(pose){
+    if(/^(walk\/walk-(?:left|right|front)-01|walk\/walk-side-01)$/.test(pose))return 'walk/walk-side-01';
+    if(pose==='walk/walk-back-01')return pose;
+    if(/review|handoff/.test(pose))return 'idle/stand-tablet-01';
+    if(/sofa-mug/.test(pose))return 'rest/sofa-mug-01';
+    if(/^rest\//.test(pose))return 'rest/sofa-01';
+    if(pose==='working/present-01'||pose==='working/desk-01'||pose==='idle/stand-tablet-01')return pose;
+    return 'idle/stand-front-01';
+  }
   function spriteUrl(agent, pose) {
+    if(agent==='claude')return 'assets/characters/claude/'+legacyClaudePose(pose)+'.webp';
     /* V3.0 플뤄시 아트: 카탈로그에 있으면 새 프레임, 없으면(Claude) 기존 원화 */
     if (PLUSH.on && window.HQPlushOffice) {
       var sp = window.HQPlushOffice.sprite(agent, pose, 0);
@@ -511,8 +524,7 @@
         var img = el('img', 'hq-role__img', node);
         img.alt = ''; img.draggable = false; img.decoding = 'async';
         var fallback=el('span','hq-role__fallback',node);fallback.textContent=rs.team.name.slice(0,2);fallback.hidden=true;
-        img.addEventListener('error',function(){node.classList.add('sprite-error');img.hidden=true;fallback.hidden=false;});
-        img.addEventListener('load',function(){node.classList.remove('sprite-error');fallback.hidden=true;img.hidden=false;});
+        bindBodySprite(img,node,fallback,character);
         (function (parent, roleId) {
           node.addEventListener('click', function (ev) {
             ev.stopPropagation();
@@ -607,7 +619,7 @@
     r.node.hidden=!S.showModels||(!building&&r.floor!==S.floor)||(building&&pos.visible===false);
     r.node.classList.toggle('is-building',building);
     r.node.style.left=pct(pos.x);r.node.style.top=pct(pos.y);r.screenPos=pos;
-    r.node.style.setProperty('--h',building?(S.artView==='section'?'.075':'.065'):'.145');
+    r.node.style.setProperty('--h',building?overviewBodyHeight(S.artView):'.145');
     r.node.classList.remove('is-overlap');
   }
   function placeRoles(floorId){R.forEach(projectTeamRole);scheduleChips();}
@@ -623,7 +635,7 @@
       'assets/plush-v3/characters/'+r.character+'/idle/front/01.webp';
     if(r.img._wanted!==url)stableSprite(r.img,url);
     var hasImage=!!r.img.getAttribute('src')&&!r.node.classList.contains('sprite-error');
-    r.img.hidden=!hasImage;r.fallback.hidden=hasImage;
+    r.img.hidden=!hasImage;r.fallback.hidden=hasImage||!r.node.classList.contains('sprite-error');
     if(resolved&&H&&r.lastPadPose!==resolved.key){r.lastPadPose=resolved.key;r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));}
   }
   function rolePath(floor,view,from,to){
@@ -1408,7 +1420,7 @@
     var img = el('img', 'hq-actor__img', bob);
     img.alt = ''; img.draggable = false; img.decoding = 'async';
     var fallback=el('span','hq-actor__fallback',node);fallback.textContent=String(id).slice(0,2).toUpperCase();fallback.hidden=!!AGENTS[id];
-    if(AGENTS[id]){var face=el('img','hq-actor__face',node);face.alt='';face.draggable=false;face.decoding='async';face.addEventListener('error',function(){face.hidden=true;fallback.hidden=false;node.classList.add('face-error');});face.src='assets/avatars/'+id+'.png?v=2';img.addEventListener('error',function(){node.classList.add('sprite-error');});img.addEventListener('load',function(){node.classList.remove('sprite-error');});}
+    if(AGENTS[id])bindBodySprite(img,node,fallback,id);
     var tag = el('span', 'hq-actor__tag', node);
     var tb = el('b', '', tag);
     var ti = el('i', '', tag);
@@ -1450,7 +1462,13 @@
     try { return window.performance && performance.now ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
   }
   var spriteCache=new Map();
-  function stableSprite(img,url){if(!img||!url)return;var current=img.getAttribute('src');if(current===url){img._wanted=url;return;}img._wanted=url;var entry=spriteCache.get(url);if(entry&&entry.ready){img.src=url;return;}if(!entry){var preload=new Image();entry={ready:false,image:preload,waiting:new Set()};spriteCache.set(url,entry);preload.onload=function(){var done=function(){entry.ready=true;entry.waiting.forEach(function(node){if(node._wanted===url&&node.getAttribute('src')!==url)node.src=url;});entry.waiting.clear();};if(preload.decode)preload.decode().then(done,done);else done();};preload.onerror=function(){entry.waiting.forEach(function(node){if(node._wanted===url&&!node.getAttribute('src'))node.dispatchEvent(new Event('error'));});entry.waiting.clear();spriteCache.delete(url);};preload.src=url;}entry.waiting.add(img);}
+  var spriteFailures=new Set();
+  function bindBodySprite(img,node,fallback,id){
+    img._bodyIdle=bodyIdle(id);
+    img.addEventListener('error',function(){var idle=img._bodyIdle;if(idle&&img._wanted!==idle&&!spriteFailures.has(idle)){stableSprite(img,idle);return;}node.classList.add('sprite-error');img.hidden=true;fallback.hidden=false;});
+    img.addEventListener('load',function(){node.classList.remove('sprite-error');img.hidden=false;fallback.hidden=true;});
+  }
+  function stableSprite(img,url){if(!img||!url)return;if(spriteFailures.has(url)){if(img._bodyIdle&&url!==img._bodyIdle&&!spriteFailures.has(img._bodyIdle))url=img._bodyIdle;else return;}var current=img.getAttribute('src');if(current===url){img._wanted=url;return;}img._wanted=url;var entry=spriteCache.get(url);if(entry&&entry.ready){img.src=url;return;}if(!entry){var preload=new Image();entry={ready:false,image:preload,waiting:new Set()};spriteCache.set(url,entry);preload.onload=function(){var done=function(){entry.ready=true;entry.waiting.forEach(function(node){if(node._wanted===url&&node.getAttribute('src')!==url)node.src=url;});entry.waiting.clear();};if(preload.decode)preload.decode().then(done,done);else done();};preload.onerror=function(){spriteFailures.add(url);entry.waiting.forEach(function(node){if(node._wanted===url&&!node.getAttribute('src'))node.dispatchEvent(new Event('error'));});entry.waiting.clear();spriteCache.delete(url);};preload.src=url;}entry.waiting.add(img);}
   function setPose(a, pose) {
     if (a.curPose === pose) return;
     a.curPose = pose;
@@ -1957,7 +1975,7 @@
       }
 
       if(building){
-        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',HQOfficeArt.floors.includes(S.artView)?'.21':S.artView==='section'?'.10':'.072');applySeatContact(a.node,null);syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
+        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',overviewBodyHeight(S.artView));applySeatContact(a.node,null);syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
       } else {
         a.node.classList.remove('is-glide');
         a.node.dataset.building = '';
@@ -2127,7 +2145,7 @@
   function visitEligible(m){if(!S.roleLive)return false;var e=m&&evidenceOf(m);return Game.mayVisit(m,m&&S.gameIntents[m.id],!!(e&&e.verified));}
   function overviewIdle(a){return !!(a&&visitEligible(a.member));}
   function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=false;}announce(text);}
-  function syncOverviewActor(a,d){a.desired=d;if(!a.ov){overviewSnap(a,d);return;}overviewRoute(a,d);}
+  function syncOverviewActor(a,d){a.desired=d;if(!a.ov){overviewSnap(a,d);return;}overviewRoute(a,d);if(!a.ov.route.length&&a.ov.signature===d.floor+'|'+d.seatId+'|'+d.state)setPose(a,seatPose(a.id,seatOf(d.floor,d.seatId),poseState(a,d.state)));}
   function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){HQOfficeRuntime.release(liftQueue,a.id);overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';if(lift&&HQOfficeRuntime.status(liftQueue,a.id)!=='ride'){a.node.dataset.travel='lift-wait';a.node.classList.remove('is-walking');delete a.node.dataset.traffic;setPose(a,'idle/stand-front-01');break;}a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(!lift&&dist>.0001){var k=Math.min(1,step/dist),from=HQOfficeArt.local(ov.floor,a.pos),next=HQOfficeArt.local(ov.floor,{x:a.pos.x+dx*k,y:a.pos.y+dy*k});var count=0;while(count<ov.route.length&&ov.route[count].kind!=='lift'&&ov.route[count].floor===ov.floor)count++;var traffic=upperTraffic(a,from,next,ov.floor,'plan',ov.route.slice(0,count).map(function(p){return p.local;}),now);if(traffic!==null){if(traffic){var last=ov.route[count-1];ov.route=traffic.map(function(p,i){var w=HQOfficeArt.world(ov.floor,p);w.local=p;w.kind=i===traffic.length-1?last.kind:'walk';return w;}).concat(ov.route.slice(count));}a.node.classList.remove('is-walking');setPose(a,'idle/stand-front-01');break;}a.node.classList.add('is-walking');}if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();if(lift)HQOfficeRuntime.release(liftQueue,a.id);step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}}); }
   // Shared trip state belongs to the office, not to the selected view.
   function tickSharedVisit(now){

@@ -43,19 +43,8 @@
 <style>.notion-handoff{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}.notion-handoff button,.notion-handoff a{display:inline-flex;align-items:center;min-height:40px;padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.notion-handoff small,.notion-handoff-status{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.5}.mention--notion{color:#8764b3}.mention--gemini{color:#426fa5}@media(max-width:760px){.notion-handoff button,.notion-handoff a,#notionWorkspaceSet{min-height:44px}}</style>
 <style>
 
-/* V3.5: compact main dashboard / single-plan portrait markers */
-#viewMap .hq-stage[data-floor="building"] .hq-actor__face{position:absolute;display:block;width:var(--face-size);height:var(--face-size);left:0;top:0;transform:translate(-50%,-50%);object-fit:cover;border-radius:50%;box-sizing:border-box;border:2px solid #fff;background:#f6f5ef;box-shadow:0 2px 5px #24392a55;pointer-events:auto}
-.hq-actor__face{display:none}
-#viewMap .hq-stage[data-floor="building"] .hq-actor{--face-size:clamp(22px,calc(var(--sh)*.072),44px)}
-#viewMap .hq-stage[data-art-view="1f"] .hq-actor,#viewMap .hq-stage[data-art-view="2f"] .hq-actor,#viewMap .hq-stage[data-art-view="3f"] .hq-actor{--face-size:clamp(26px,calc(var(--sh)*.13),46px)}
-#viewMap .hq-stage[data-floor="building"] .hq-actor__img,#viewMap .hq-stage[data-floor="building"] .hq-actor__shadow{display:none!important}
-#viewMap .hq-stage[data-floor="building"] .hq-actor__tag{display:none!important;bottom:auto;top:calc(var(--face-size)/2 + 2px);left:0}
+/* Compact main dashboard; map character styles are unified below. */
 #viewMap .hq-stage[data-floor="building"] .hq-actor:hover .hq-actor__tag,#viewMap .hq-stage[data-floor="building"] .hq-actor.is-selected .hq-actor__tag,#viewMap .hq-stage[data-floor="building"] .hq-actor:focus-visible .hq-actor__tag{display:flex!important}
-#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="busy"] .hq-actor__face{border-color:#e9b94f}
-#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="meeting"] .hq-actor__face{border-color:#7aa7ff}
-#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="approval"] .hq-actor__face{border-color:#f08080}
-#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="online"] .hq-actor__face{border-color:#59b78b}
-#viewMap .hq-stage[data-floor="building"] .hq-actor.is-selected .hq-actor__face,#viewMap .hq-stage[data-floor="building"] .hq-actor:focus-visible .hq-actor__face{outline:2px solid #397da0;outline-offset:2px}
 #viewMap .hq-three-floor-plan{overflow:hidden}
 #viewMap .hq-stage{min-height:0}
 #viewMap .stage__head{padding-bottom:4px;align-items:center}
@@ -87,12 +76,10 @@
  #viewMap #hqScene{min-height:clamp(420px,72dvh,760px)}
  #viewMap .hq-stage[data-art-view="plan"]{min-height:clamp(390px,68dvh,680px)}
  #viewMap .hq-stage[data-art-view="1f"],#viewMap .hq-stage[data-art-view="2f"],#viewMap .hq-stage[data-art-view="3f"]{min-height:200px}
- #viewMap .hq-stage[data-floor="building"] .hq-actor{--face-size:clamp(20px,calc(var(--sh)*.072),38px)}
 }
 @media(max-width:600px){
  #viewMap .hq-tabs{max-width:100%;overflow-x:auto;scrollbar-width:thin}
  #viewMap .hq-tab{padding:6px;font-size:10px}
- #viewMap .hq-stage[data-floor="building"] .hq-actor__face{border-width:1.5px}
  #viewMap .legend{display:none}
  #viewMap .stage__foot{max-height:56px}
 }
@@ -152,12 +139,10 @@
 /* The office roster must not disappear when live connectivity or sprite assets fail. */
 #viewMap .hq-stage[data-floor="building"] .hq-actors{z-index:4}
 #viewMap .hq-stage[data-floor="building"] .hq-actor:not(.is-away){opacity:1}
-#viewMap .hq-stage[data-floor="building"] .hq-actor__face[hidden]{display:none!important}
 #viewMap .hq-actor__fallback{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#e5ece6;color:#254735;font-size:10px;font-weight:800;box-shadow:0 2px 6px #234a3555}
 #viewMap .hq-actor__fallback[hidden]{display:none}
-#viewMap .hq-stage:not([data-floor="building"]) .hq-actor.sprite-error .hq-actor__face:not([hidden]){display:block;position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:36px;height:36px;object-fit:cover;border:2px solid #fff;border-radius:50%;background:#f6f5ef}
 #viewMap .hq-stage:not([data-floor="building"]) .hq-actor.sprite-error .hq-actor__img{visibility:hidden}
-#viewMap .hq-actor[data-placeholder="1"] .hq-actor__face,#viewMap .hq-actor[data-placeholder="1"] .hq-actor__fallback{border-color:#9ca3af}
+#viewMap .hq-actor[data-placeholder="1"] .hq-actor__fallback{border-color:#9ca3af}
 #viewMap .hq-actor[data-placeholder="1"] .hq-actor__tag::after{content:" · 미확인";color:#64748b;font-size:9px}
 </style><style>
 #viewMap .hq-stage[data-floor="building"] .hq-roles{display:block;z-index:5}
@@ -214,7 +199,6 @@
 #viewMap .hq-advanced[hidden],#viewMap .hq-advanced>*[hidden]{display:none!important}
 #viewMap .hq-advanced{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}
 #viewMap .hq-tools{flex-wrap:wrap;gap:4px}#viewMap .hq-advanced-toggle{font-size:11px}
-#viewMap .hq-stage[data-floor="building"] .hq-actor__face{width:clamp(26px,calc(var(--sh)*.049),48px)!important;height:clamp(26px,calc(var(--sh)*.049),48px)!important}
 #hqWorkspaceScope[hidden]{display:none!important}
 @media(max-width:760px){
 #hqWorkspaceDialog .hq-ws-menu{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;scrollbar-width:thin;gap:4px;padding:5px 8px}
@@ -276,8 +260,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 #viewMap .hq-workflow-line[hidden]{display:none!important}
 #viewMap .hq-workflow-line span{min-width:0;overflow-wrap:anywhere}
 #viewMap .hq-workflow-line button{flex:0 0 auto}
-#viewMap .hq-actor[data-workflow="sender"] .hq-actor__face,#viewMap .hq-role[data-workflow="sender"] .hq-role__img,#viewMap .hq-actor[data-workflow="sender"] .hq-actor__img{filter:drop-shadow(0 0 4px #b58a46)}
-#viewMap .hq-actor[data-workflow="receiver"] .hq-actor__face,#viewMap .hq-role[data-workflow="receiver"] .hq-role__img,#viewMap .hq-actor[data-workflow="receiver"] .hq-actor__img{filter:drop-shadow(0 0 4px #488f89)}
+#viewMap .hq-role[data-workflow="sender"] .hq-role__img,#viewMap .hq-actor[data-workflow="sender"] .hq-actor__img{filter:drop-shadow(0 0 4px #b58a46)}
+#viewMap .hq-role[data-workflow="receiver"] .hq-role__img,#viewMap .hq-actor[data-workflow="receiver"] .hq-actor__img{filter:drop-shadow(0 0 4px #488f89)}
 </style><style>
 #viewMap .hq-role[data-traffic="yield"] .hq-role__tag{border-color:#b1a47e}
 #viewMap .hq-role[data-traffic="yield"] .hq-role__tag::after{content:"양보";font-size:9px;color:#725b35}
@@ -351,7 +335,34 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 .hq-native-log{max-height:32dvh}
 }
 @media(prefers-reduced-motion:reduce){#viewMap .hq-role,#viewMap .hq-actor{animation:none!important}}
-</style></head>
+</style><style id="hq-fullbody-v418">
+#viewMeeting .meeting__seat img.meeting__body{width:52px;height:52px;object-fit:contain;border:0;border-radius:0;background:transparent;filter:drop-shadow(0 1px 2px #40534555)}
+@media(max-width:760px){#viewMeeting .meeting__seat img.meeting__body{width:46px;height:46px}}
+/* Office scene = full-body sprites. Face portraits belong to roster/chat only. */
+#viewMap .hq-stage[data-floor="building"] .hq-actor__img:not([hidden]),
+#viewMap .hq-stage[data-floor="building"] .hq-role__img:not([hidden]){display:block!important;max-width:none!important;max-height:none;height:calc(var(--sh)*var(--h,.08));width:auto;object-fit:contain;pointer-events:auto}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__img[hidden],
+#viewMap .hq-stage[data-floor="building"] .hq-role__img[hidden]{display:none!important}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__img{bottom:calc(var(--sh)*var(--h,.08)*(-.0625))}
+#viewMap .hq-stage[data-floor="building"] .hq-role__img{bottom:calc(var(--sh)*var(--h,.08)*(-.0625))}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__shadow{display:block;opacity:.45}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__tag,
+#viewMap .hq-stage[data-floor="building"] .hq-role.is-building .hq-role__tag{display:none!important;top:auto;bottom:calc(var(--sh)*var(--h,.08)*(1 - var(--tpad,0) - .0625) + 2px);left:0}
+#viewMap .hq-stage[data-floor="building"] :is(.hq-actor,.hq-role):is(:hover,:focus-visible,.is-selected) :is(.hq-actor__tag,.hq-role__tag),
+#viewMap .hq-stage[data-floor="building"] :is(.hq-actor,.hq-role):is([data-travel="lift"],[data-travel="lift-wait"],[data-traffic="yield"]) :is(.hq-actor__tag,.hq-role__tag){display:flex!important}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="busy"]:not([data-placeholder="1"]) .hq-actor__img{filter:drop-shadow(0 1px 3px #c49a45aa)}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="meeting"]:not([data-placeholder="1"]) .hq-actor__img{filter:drop-shadow(0 1px 3px #548fc5aa)}
+#viewMap .hq-stage[data-floor="building"] .hq-actor[data-status="approval"]:not([data-placeholder="1"]) .hq-actor__img{filter:drop-shadow(0 1px 3px #c36a58aa)}
+#viewMap .hq-stage[data-floor="building"] .hq-actor.is-selected .hq-actor__img,
+#viewMap .hq-stage[data-floor="building"] .hq-role.is-selected .hq-role__img{filter:drop-shadow(0 0 4px #73bd91)}
+#viewMap .hq-actor[data-placeholder="1"] .hq-actor__bob,
+#viewMap .hq-actor[data-travel="lift-wait"] .hq-actor__bob,
+#viewMap .hq-actor[data-traffic="yield"] .hq-actor__bob{animation:none!important}
+#viewMap .hq-actor.sprite-error .hq-actor__img{visibility:hidden}
+#viewMap .hq-actor__fallback[hidden],#viewMap .hq-role__fallback[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#viewMap .hq-actor__bob{animation:none!important}}
+</style>
+</head>
 <body>
 <div class="app" id="app" data-view="map">
 
@@ -1064,7 +1075,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=43-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/app.js?v=417-roles"></script>
+<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/app.js?v=418-fullbody"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1077,5 +1088,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=416-audit"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=418-fullbody"></script></body>
 </html>
