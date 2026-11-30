@@ -924,7 +924,7 @@
   function renderMemberSelects() {
     var assignable = state.members.filter(function(m){return ['jihun','gpt','pickle1','pickle2','notion','gemini'].indexOf(m.id)>=0 || (HQDB.getMode()==='local' && m.id==='claude');});
     var sig = HQDB.getMode()+'|'+state.members.map(function (m) { return m.id + ':' + m.name; }).join('|');
-    if (sig === ui.senderSig) return;
+    if (sig === ui.senderSig) {refreshRoutingPreview();return;}
     ui.senderSig = sig;
 
     if (el.senderSelect) {
@@ -935,15 +935,18 @@
       syncOfficeSender();
     }
     if (el.taskAssignee) {
-      el.taskAssignee.innerHTML = assignable.map(function (m) {
+      var keepAssignee=el.taskAssignee.value;
+      el.taskAssignee.innerHTML = '<option value="__auto__">자동 담당 분류</option>' + assignable.map(function (m) {
         return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>';
       }).join('');
-      if (findMember(ui.lastAssignee)) el.taskAssignee.value = ui.lastAssignee;
+      el.taskAssignee.value=assignable.some(function(m){return m.id===keepAssignee;})?keepAssignee:'__auto__';
     }
     if (el.taskAssignee2) {
+      var keepAssignee2=el.taskAssignee2.value;
       el.taskAssignee2.innerHTML = el.taskAssignee ? el.taskAssignee.innerHTML : '';
-      if (findMember(ui.lastAssignee)) el.taskAssignee2.value = ui.lastAssignee;
+      el.taskAssignee2.value=assignable.some(function(m){return m.id===keepAssignee2;})?keepAssignee2:'__auto__';
     }
+    refreshRoutingPreview();
     if (window.HQLedger && HQLedger.refreshActors) HQLedger.refreshActors(state.members, OWNER_ID);
     if (el.memoSender) {
       var keep = el.memoSender.value;
@@ -1161,6 +1164,7 @@
         setView('work');
         if(el.taskTitle2.value.trim()){toast('기존 업무 초안을 먼저 저장하거나 지워 주세요.');return;}
         el.taskTitle2.value=('[메시지 #'+msg.id+'] '+String(msg.text||'').replace(/\s+/g,' ')).slice(0,120);
+        refreshRoutingPreview();
         el.taskTitle2.focus();
         toast('업무 초안 생성 · 담당자를 선택하고 업무 추가를 누르세요.');
       }
@@ -1202,7 +1206,8 @@
       e.preventDefault();
       addTask(el.taskTitle, el.taskAssignee);
     });
-    el.taskAssignee.addEventListener('change', function () { ui.lastAssignee = el.taskAssignee.value; });
+    el.taskAssignee.addEventListener('change', refreshRoutingPreview);
+    el.taskTitle.addEventListener('input', refreshRoutingPreview);
     if (el.taskForm2) {
       el.taskForm2.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -1210,7 +1215,8 @@
       });
     }
     if (el.taskAssignee2) {
-      el.taskAssignee2.addEventListener('change', function () { ui.lastAssignee = el.taskAssignee2.value; });
+      el.taskAssignee2.addEventListener('change', refreshRoutingPreview);
+      el.taskTitle2.addEventListener('input', refreshRoutingPreview);
     }
 
     bindBoardEvents(el.board);
@@ -1394,7 +1400,7 @@
   function mutateLiveTask(id,data,onSuccess) {
     if(taskSending){toast('업무 저장 중입니다.');return;}
     taskSending=true;
-    var buttons=$('#taskForm button[type="submit"],#taskForm2 button[type="submit"]');
+    var buttons=$$('#taskForm button[type="submit"],#taskForm2 button[type="submit"]');
     buttons.forEach(function(b){b.disabled=true;});
     HQDB.mutateOfficeTask(id,data).then(function(task){
       if(!task)return;
@@ -1407,6 +1413,20 @@
       taskSending=false;buttons.forEach(function(b){b.disabled=false;});
     });
   }
+  function routingFor(title,select){
+    if(!window.HQAutoRoute||!state||!select)return {state:'unavailable'};
+    return HQAutoRoute.classify(title,state.members,Array.from(select.options).map(function(o){return o.value;}));
+  }
+  function refreshRoutingPreview(){
+    [[el.taskTitle,el.taskAssignee],[el.taskTitle2,el.taskAssignee2]].forEach(function(pair){
+      var title=pair[0],select=pair[1];if(!title||!select)return;
+      var option=Array.from(select.options).find(function(o){return o.value==='__auto__';});
+      if(!option)return;
+      var route=routingFor(title.value,select),member=route.account&&findMember(route.account);
+      option.textContent=route.state==='suggested'?'자동 · '+(member?member.name:route.account)+' / '+route.label:route.state==='unavailable'?'자동 · 담당 확인 필요':'자동 담당 분류';
+      select.title='계정 배정만 수행합니다. 모델 실행 및 비용 승인과는 별개입니다.';
+    });
+  }
   function addTask(titleEl, assignEl) {
     titleEl = titleEl || el.taskTitle;
     assignEl = assignEl || el.taskAssignee;
@@ -1414,10 +1434,17 @@
     var title = titleEl.value.trim();
     if (!title) { titleEl.focus(); return; }
     var assigneeId = assignEl ? assignEl.value : '';
+    if(assigneeId==='__auto__'){
+      var route=routingFor(title,assignEl);
+      if(route.state!=='suggested'){toast('자동 배정 가능한 담당 계정을 확인하지 못했습니다. 담당자를 직접 선택해 주세요.');return;}
+      assigneeId=route.account;
+    }
+    if(!assigneeId){toast('담당자를 선택해 주세요.');return;}
     if (HQDB.getMode()==='office_api') {
       mutateLiveTask(null,{title:title,assigneeId:assigneeId,status:'todo'},function(){
         ui.lastAssignee=assigneeId;
         if(titleEl.value.trim()===title)titleEl.value='';
+        refreshRoutingPreview();
         titleEl.focus();
       });
       return;
@@ -1429,6 +1456,7 @@
     });
     ui.lastAssignee = assigneeId;
     titleEl.value = '';
+    refreshRoutingPreview();
     titleEl.focus();
     toast('업무를 추가했습니다');
   }
