@@ -2104,18 +2104,18 @@
     if(el.meetPeopleN)el.meetPeopleN.textContent=known?String(present.length):'–';
     if(el.meetCap)el.meetCap.textContent=!known?'서버 회의 상태 미확인':demo?'로컬 데모 · 실제 회의 아님':present.length?'서버에 회의 중으로 등록된 인원 '+present.length+'명 · 실제 발언은 아래 기록 확인':'회의 중으로 등록된 인원 없음 · 회의 요청과 발언은 별도 기록';
     if(el.meetLive){el.meetLive.textContent=!known?'미확인':demo?'데모':present.length?'회의 상태 수신':'회의 대기';el.meetLive.dataset.active=known&&present.length&&!demo?'1':'0';}
-    if(el.meetingPeople){var seats=present.slice(0,6).map(function(m){var avatar=/^(jihun|gpt|pickle1|pickle2|claude|notion|gemini)$/.test(m.id)?'<img src="assets/avatars/'+esc(m.id)+'.png" alt="">':'<span class="meeting__initial">'+esc((m.name||m.id).slice(0,2))+'</span>';return '<div class="meeting__seat">'+avatar+'<b>'+esc(m.name||m.id)+'</b></div>';});while(seats.length<6)seats.push('<div class="meeting__seat is-empty"><i></i><span>빈 좌석</span></div>');var sig=seats.join('');if(el.meetingPeople._sig!==sig){el.meetingPeople._sig=sig;el.meetingPeople.innerHTML=sig;}if(present.length>6)el.meetCap.textContent+=' · 외 '+(present.length-6)+'명: '+present.slice(6).map(function(m){return m.name||m.id;}).join(', ');}
+    if(el.meetingPeople){var seats=present.slice(0,7).map(function(m){var avatar=/^(jihun|gpt|pickle1|pickle2|claude|notion|gemini)$/.test(m.id)?'<img src="assets/avatars/'+esc(m.id)+'.png" alt="">':'<span class="meeting__initial">'+esc((m.name||m.id).slice(0,2))+'</span>';return '<div class="meeting__seat">'+avatar+'<b>'+esc(m.name||m.id)+'</b></div>';});while(seats.length<7)seats.push('<div class="meeting__seat is-empty"><i></i><span>빈 좌석</span></div>');var sig=seats.join('');if(el.meetingPeople._sig!==sig){el.meetingPeople._sig=sig;el.meetingPeople.innerHTML=sig;}if(present.length>7)el.meetCap.textContent+=' · 외 '+(present.length-7)+'명: '+present.slice(7).map(function(m){return m.name||m.id;}).join(', ');}
     var speakers=$('#meetingSpeakers');if(speakers){var recent=scene.speakers.map(function(x){var m=findMember(x.id);return '<div class="meeting__speaker"><b>'+esc(m?m.name:x.id)+'</b><span>'+esc(x.text)+' · '+esc(fmtTime(x.at))+'</span></div>';}).join('');speakers.innerHTML=recent?'<b>최근 5분 발언·요청 기록</b>'+recent:'';}
 
     var agenda=known?scene.log.filter(function(m){return /\[회의 요청\]/.test(String(m.text||''));}).slice(-6).reverse():[];
     if(el.meetAgendaN)el.meetAgendaN.textContent=known?String(agenda.length):'–';
     el.meetingAgenda.innerHTML=agenda.length?agenda.map(function(m,i){var who=findMember(m.authorId);return '<li><span class="agenda__no">'+String(i+1).padStart(2,'0')+'</span><div class="agenda__tx"><b>'+esc(String(m.text||'').replace(/\[회의 요청\]/,'').trim())+'</b><i>'+esc(who?who.name:m.authorId)+' · '+esc(fmtTime(m.at))+'</i></div><em>요청 기록</em></li>';}).join(''):'<li class="agenda__empty">'+(known?'등록된 회의 요청 없음':'회의 안건 미확인')+'</li>';
 
-    var msgs = strategyMessages();
+    var msgs = scene.log;
     if (el.meetMsgN) el.meetMsgN.textContent = known?String(msgs.length):'–';
     if (el.meetingLog) {
       var nearEnd=el.meetingLog.scrollHeight-el.meetingLog.scrollTop-el.meetingLog.clientHeight<80;
-      el.meetingLog.innerHTML = msgs.length ? msgs.map(function (msg) {
+      var logHtml = msgs.length ? msgs.map(function (msg) {
         var m = msg.authorId === 'system' ? null : findMember(msg.authorId);
         return '<div class="mrow' + (m ? '' : ' mrow--sys') + '"' + (m ? ' data-sender="' + esc(m.id) + '"' : '') + '>' +
           (m ? '<span class="mrow__ava" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' : '') +
@@ -2123,7 +2123,7 @@
           '<time>' + fmtTime(msg.at) + '</time></div>' +
           '<div class="mrow__tx">' + renderText(msg.text) + '</div>'+messageReferenceMarkup(msg)+'<div class="hq-workflow-actions"><button type="button" data-jump-msg="'+esc(msg.id)+'">원문 #'+esc(msg.id)+'</button>'+(HQDB.getMode()==='office_api'&&window.HQReceipts&&HQReceipts.validId(msg.id)?'<button type="button" data-meeting-receipt="'+esc(msg.id)+'">수신·응답</button>':'')+'</div></div></div>';
       }).join('') : '<p class="agenda__empty">'+(known?'아직 회의실 메시지가 없습니다.':'회의 메시지 미확인 · 서버 연결을 확인하세요.')+'</p>';
-      if(nearEnd)el.meetingLog.scrollTop=el.meetingLog.scrollHeight;
+      if(el.meetingLog._html!==logHtml){el.meetingLog._html=logHtml;el.meetingLog.innerHTML=logHtml;if(nearEnd)el.meetingLog.scrollTop=el.meetingLog.scrollHeight;}
     }
   }
 
