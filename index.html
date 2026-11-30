@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="css/hq-chat.css?v=1">
 <link rel="stylesheet" href="css/hq-workflow-v31.css?v=2">
 <link rel="stylesheet" href="css/hq-readonly.css?v=1">
-<link rel="stylesheet" href="css/hq-workspace-v32.css?v=3">
+<link rel="stylesheet" href="css/hq-workspace-v32.css?v=4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -147,7 +147,7 @@
         </div>
     <div class="hq-home-actions">
       <button type="button" class="btn btn--primary" data-home-ws="personal">워크스페이스</button>
-      <button type="button" class="btn btn--sm" data-home-ws="chat">비서실 채팅</button>
+      <button type="button" class="btn btn--sm" data-home-ws="chat">개인 채팅</button>
       <button type="button" class="btn btn--sm" data-home-ws="work">내 업무 <b id="hqPersonalCount">–</b></button>
       <button type="button" class="btn btn--sm" data-home-ws="daily">일상 보고</button>
       <button type="button" class="btn btn--sm" data-home-ws="reports">보고·자료</button>
@@ -230,6 +230,18 @@
           <ul class="feed__list" id="activityList"></ul>
         </div>
       </div>
+    </section>
+
+    <section class="stage hq-personal-chat" id="homePersonalChat" aria-label="개인 비서 채팅">
+      <header class="hq-personal-head"><div><h2>개인 비서</h2><p>일상 대화와 업무 지시</p></div><button type="button" class="btn btn--sm" id="homeChatFull">대화 전체 보기 ↗</button></header>
+      <div class="hq-personal-meta"><span>GPT · Gemini</span><span id="homeChatStatus">서버 연결 확인 중</span></div>
+      <div id="homeChatLog" class="hq-personal-log" role="log" aria-label="개인 업무 대화" aria-live="polite"></div>
+      <div id="homeChatFeedback" role="status" class="hq-personal-feedback"></div>
+      <form id="homeChatForm" class="hq-personal-form">
+        <label class="hq-personal-target">담당 비서 <select id="homeChatTarget" aria-label="업무 담당 비서"><option value="gpt">GPT · 기본 담당</option><option value="gemini">Gemini</option></select></label>
+        <textarea id="homeChatInput" rows="3" maxlength="1900" placeholder="예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘." aria-label="개인 업무 지시"></textarea>
+        <div class="hq-personal-send"><small>Enter 전송 · Shift+Enter 줄바꿈</small><button class="btn btn--primary" id="homeChatSend" type="submit">보내기</button></div>
+      </form>
     </section>
 
     <!-- ═══════════ VIEW 1-B : 조직도 ═══════════ -->
@@ -535,6 +547,11 @@
   </main>
 </div>
 
+<dialog class="dlg hq-brief-detail" id="briefDetailDialog" aria-labelledby="briefDetailTitle">
+  <div class="dlg__inner"><header class="dlg__head"><div><h2 id="briefDetailTitle">업무 상세</h2><p id="briefDetailStamp"></p></div><button type="button" class="iconbtn" id="briefDetailClose" aria-label="닫기">✕</button></header>
+  <div class="dlg__body" id="briefDetailBody"></div>
+  <footer class="hq-brief-actions"><button type="button" class="btn" id="briefDetailAsk">개인 비서에게 확인 요청</button><button type="button" class="btn btn--primary" id="briefDetailRelated">관련 업무 열기</button></footer></div>
+</dialog>
 <dialog id="hqWorkspaceDialog" aria-labelledby="hqWorkspaceTitle">
   <header class="hq-ws-head"><h2 id="hqWorkspaceTitle">워크스페이스</h2><button type="button" class="btn btn--sm" data-ws-close aria-label="워크스페이스 닫기">닫기 ✕</button></header>
   <div id="hqWorkspaceMenu" class="hq-ws-menu" aria-label="워크스페이스 메뉴">
@@ -707,7 +724,7 @@
 
 <script src="js/quota.js?v=6-connection"></script>
 <script src="js/db.js?v=workflow-32-task-confirm"></script>
-<script src="js/readonly-guard.js?v=2-home"></script>
+<script src="js/readonly-guard.js?v=3-personal"></script>
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=6-workspace-qa"></script>
 <script src="js/notion-handoff.js?v=1"></script>
@@ -716,9 +733,9 @@
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
-<script src="js/hq-workspace-v32.js?v=4"></script>
-<script src="js/app.js?v=workflow-32-workspace-3"></script>
-<script src="js/brief.js?v=2"></script>
+<script src="js/hq-workspace-v32.js?v=5"></script>
+<script src="js/app.js?v=workflow-33-personal"></script>
+<script src="js/brief.js?v=3-detail"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
 </script>
@@ -728,5 +745,5 @@
 <script src="js/hq-route-v31.js?v=v3.1"></script>
 <script src="js/hq-viewport-v31.js?v=2"></script>
 <script src="js/hq-roam-v31.js?v=1-living"></script>
-<script src="js/hq-engine.js?v=10-evidence"></script></body>
+<script src="js/hq-engine.js?v=11-stable-sprite"></script></body>
 </html>

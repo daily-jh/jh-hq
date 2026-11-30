@@ -448,7 +448,7 @@
       });
     }
 
-    HQWorkspace.setup({onOpen:function(name,scope){var note=$('#hqWorkspaceScope');if(note)note.textContent=(scope==='system'?'개편 업무·채팅만 표시':scope==='all'?'전체 업무·채팅 표시':'개편 명시 기록을 제외한 업무·채팅 표시')+' · 서버 권한은 동일 · 전체 기록 보기로 전환 가능';if(state){renderChat();renderBoard();renderWorkStats();renderCounts();renderWorkspaceOverview();}if(name==='chat'){ui.tab='chat';el.tabChat.classList.add('is-active');el.tabBoard.classList.remove('is-active');el.tabChat.setAttribute('aria-selected','true');el.tabBoard.setAttribute('aria-selected','false');el.viewChat.hidden=false;el.viewBoard.hidden=true;}if(name==='daily')mountDailyRoom();if(name==='org'&&window.HQOrg&&state)HQOrg.render(state.members);if((name==='approval'||name==='reports')&&window.HQLedger)HQLedger.render();},onClose:function(){document.documentElement.classList.remove('is-chat-open');if(state){mountDailyRoom();renderCounts();if(window.HQLedger)HQLedger.render();}window.dispatchEvent(new Event('resize'));}});
+    HQWorkspace.setup({onOpen:function(name,scope){var note=$('#hqWorkspaceScope');if(note)note.textContent=(scope==='system'?'개편 업무·채팅만 표시':scope==='all'?'전체 업무·채팅 표시':'개편 명시 기록을 제외한 업무·채팅 표시')+' · 서버 권한은 동일 · 전체 기록 보기로 전환 가능';if(state){renderChat();renderBoard();renderWorkStats();renderCounts();renderWorkspaceOverview();}if(name==='chat'){ui.tab='chat';el.tabChat.classList.add('is-active');el.tabBoard.classList.remove('is-active');el.tabChat.setAttribute('aria-selected','true');el.tabBoard.setAttribute('aria-selected','false');el.viewChat.hidden=false;el.viewBoard.hidden=true;}if(name==='daily')mountDailyRoom();if(name==='org'&&window.HQOrg&&state)HQOrg.render(state.members);if((name==='approval'||name==='reports')&&window.HQLedger)HQLedger.render();},onClose:function(){document.documentElement.classList.remove('is-chat-open');if(state){mountDailyRoom();renderChat();renderBoard();renderCounts();renderHomeChat();if(window.HQLedger)HQLedger.render();}window.dispatchEvent(new Event('resize'));}});
     bindEvents();
     startClock();
     setInterval(pollServerAudit,30000);
@@ -652,6 +652,7 @@
     renderStats();
     renderActivity();
     renderChat();
+    renderHomeChat();
     renderBoard();
     renderCounts();
     renderWorkspaceOverview();
@@ -859,6 +860,16 @@
     setTimeout(function(){node.classList.remove('hq-workflow-target');},1800);
   }
   function workspaceFilter(scope){var classify=HQWorkspace.classifier(state.tasks,state.messages);return function(r){return scope==='all'||classify(r)===scope;};}
+  function renderHomeChat(){
+    var log=$('#homeChatLog');if(!log||!state)return;var messages=state.messages.filter(workspaceFilter('personal')).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    var html=messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">개인 업무 대화가 여기에 표시됩니다. 필요한 일을 편하게 말씀해 주세요.</p>';
+    if(log._html!==html){log._html=html;log.innerHTML=html;if(near||!log._ready)log.scrollTop=log.scrollHeight;log._ready=true;}
+  }
+  function focusHomeChat(draft){if(HQWorkspace.isOpen())HQWorkspace.close();var input=$('#homeChatInput');if(!input)return;if(draft){if(input.value.trim()&&input.value.trim()!==draft){toast('기존 개인 채팅 초안을 먼저 확인해 주세요.');}else input.value=draft;}input.scrollIntoView({block:'nearest'});input.focus({preventScroll:true});}
+  function sendHomeChat(){var input=$('#homeChatInput'),button=$('#homeChatSend'),status=$('#homeChatFeedback');if(!state||!input||!input.value.trim()||officeSending)return;if(readOnlyBlocked()){status.textContent='읽기 전용 연결입니다. 역할 전용 키로 연결해 주세요.';return;}var original=input.value.trim(),payload;try{payload=HQWorkspace.personalPayload(original,$('#homeChatTarget').value);}catch(err){status.textContent=err.message;return;}
+    if(HQDB.getMode()==='office_api'){submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?'비서실에 전달했습니다. 비서의 실제 회신을 기다리는 중입니다.':'전송 실패 · '+msg;}});return;}
+    commit(function(s){s.messages.push({id:'msg_'+uid(),authorId:OWNER_ID,text:payload,at:nowIso(),room:'lounge'});});input.value='';status.textContent='로컬 데모에 저장했습니다. 실제 비서에게 전송되지 않았습니다.';
+  }
   function renderChat() {
     if (!el.chatScroll) return;
     var nearBottom = el.chatScroll.scrollHeight - el.chatScroll.scrollTop - el.chatScroll.clientHeight < 80;
@@ -885,7 +896,7 @@
         '</div>' +
       '</div>';
     }).join('');
-    el.chatScroll.innerHTML = html;
+    if(el.chatScroll._html!==html){el.chatScroll._html=html;el.chatScroll.innerHTML=html;}
     if (nearBottom) el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
   }
 
@@ -1066,7 +1077,11 @@
   /* ─────────────────────── 이벤트 ─────────────────────── */
   function bindEvents() {
     renderMentionButtons();
-    $$('[data-home-ws]').forEach(function(b){b.addEventListener('click',function(){var n=b.dataset.homeWs;if(n==='chat'){HQWorkspace.open('chat','personal');setTab('chat');}else setView(n,n==='system'?'system':'personal');});});
+    $$('[data-home-ws]').forEach(function(b){b.addEventListener('click',function(){var n=b.dataset.homeWs;if(n==='chat'){focusHomeChat();}else setView(n,n==='system'?'system':'personal');});});
+    $('#homeChatForm').addEventListener('submit',function(e){e.preventDefault();sendHomeChat();});
+    $('#homeChatInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendHomeChat();}});
+    $('#homeChatFull').addEventListener('click',function(){HQWorkspace.open('chat','personal');setTab('chat');});
+    document.addEventListener('hq:personal-draft',function(e){focusHomeChat(e.detail&&e.detail.text);});
     $('#hqWorkspaceAll').addEventListener('click',function(){var v=HQWorkspace.active();HQWorkspace.open(v==='system'||v==='personal'?'work':v,'all');});
     $('#hqWorkspaceSettings').addEventListener('click',openDbDialog);
     $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)revealWorkflowTarget('task',b.dataset.wsTask);});
@@ -1332,7 +1347,7 @@
      쓰기 경로에서는 서버 호출 전에 막아 '눌렀는데 나중에 토스트' 혼란을 없엔다. */
   function applyReadonlyGuard(identity) {
     if (!window.HQReadonlyGuard) return null;
-    var st = window.HQReadonlyGuard.apply(document, identity, HQDB.getMode());
+    var st=window.HQReadonlyGuard.apply(document,identity,HQDB.getMode());var note=$('#homeChatStatus');if(note)note.textContent=st.readOnly?'읽기 전용 · 역할키 필요':HQDB.getMode()==='office_api'?(identity&&identity.canWrite?'서버 연결됨':'인증 확인 중'):'로컬 데모 · 실제 전송 없음';
     /* legacy 는 발신자를 고를 수 있으면 정상 로그인처럼 보인다 — 선택 자체를 잠근다 */
     if (st && st.readOnly && el.senderSelect) el.senderSelect.disabled = true;
     return st;
@@ -1370,15 +1385,17 @@
     return findMember(el.senderSelect.value) || state.members[0];
   }
   var officeSending = false;
-  function submitOfficeChat(input, room, button) {
+  function submitOfficeChat(input,room,button,options) {
+    options=options||{};
     if (officeSending || !input.value.trim()) return;
     if(readOnlyBlocked())return;
-    var original=input.value.trim(),text;try{text=HQWorkspace.tagged(original,HQWorkspace.scope(),2000);}catch(e){toast(e.message);return;}var selected=currentSender();
+    var original=input.value.trim(),text;try{text=options.payload||HQWorkspace.tagged(original,options.scope||HQWorkspace.scope(),2000);}catch(e){toast(e.message);return;}var selected=currentSender();
     if (!selected) return;
-    officeSending = true;
+    officeSending = true;var sendingScope=currentAuditScope();
     if (button) button.disabled = true;
     HQDB.sendOfficeMessage(selected.id, text, room).then(function(msg){
-      if (!msg) return;
+      if(!msg||sendingScope!==currentAuditScope())return;
+      if(options.onResult)options.onResult(true,'');
       if(input.value.trim()===original)input.value='';
       if (input === el.chatInput) { autosize(); hideMentionPop(); }
       if (!state.messages.some(function(m){return String(m.id)===String(msg.id);})) state.messages.push(msg);
@@ -1388,10 +1405,10 @@
       renderAll();
       toast('서버 저장 완료 · 메시지 #' + msg.id);
     }).catch(function(e){
-      toast(String(e && e.message || e));
+      if(sendingScope===currentAuditScope()){if(options.onResult)options.onResult(false,String(e&&e.message||e));toast(String(e&&e.message||e));}
     }).finally(function(){
-      officeSending = false;
-      if (button) button.disabled = false;
+      officeSending=false;
+      if(button)button.disabled=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());
     });
   }
 

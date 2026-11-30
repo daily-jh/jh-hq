@@ -683,7 +683,7 @@
         var pose = rolePose(r.character, act.state);
         var sp = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, pose, 0) : null;
         if (sp) {
-          if (r.pose !== pose) { r.pose = pose; r.img.src = sp.url; }
+          if (r.pose !== pose) { r.pose=pose;stableSprite(r.img,sp.url); }
           r.img.hidden = false;
           r.node.style.setProperty('--tpad', String(window.HQPlushOffice.contentTop(r.character, sp.key) || 0));
         } else {
@@ -844,7 +844,7 @@
         if (r.pose !== pose) { r.pose = pose; r.walkStart = nowMs(); }
         if (!r.walkStart) r.walkStart = nowMs();
         var url = rr.seq[H.frameIndex(rr, nowMs() - r.walkStart) || 0];
-        if (url && r.img.getAttribute('src') !== url) r.img.src = url;
+        if(url)stableSprite(r.img,url);
       }
     }
     r.node.style.left = pct(r.pos.x);
@@ -1123,8 +1123,9 @@
     var w = W, h = W / ar;
     if (h > H) { h = H; w = H * ar; }
     var fw = Math.round(w), fh = Math.round(h);
-    D.frame.style.width = fw + 'px';
-    D.frame.style.height = fh + 'px';
+    if(D.frame.style.width===fw+'px'&&D.frame.style.height===fh+'px'&&D.frame.dataset.fitFloor===S.floor)return;
+    D.frame.dataset.fitFloor=S.floor;D.frame.style.width=fw+'px';
+    D.frame.style.height=fh+'px';
     D.frame.style.setProperty('--sh', fh + 'px');
     fgEntries.forEach(function (e) {
       var s = 'width:' + fw + 'px;height:' + fh + 'px;margin-left:' + (-e.x * fw).toFixed(1) +
@@ -1445,6 +1446,8 @@
   function nowMs() {
     try { return window.performance && performance.now ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
   }
+  var spriteCache=new Map();
+  function stableSprite(img,url){if(!img||!url)return;var current=img.getAttribute('src');if(current===url){img._wanted=url;return;}img._wanted=url;var entry=spriteCache.get(url);if(entry&&entry.ready){img.src=url;return;}if(!entry){var preload=new Image();entry={ready:false,image:preload,waiting:new Set()};spriteCache.set(url,entry);preload.onload=function(){var done=function(){entry.ready=true;entry.waiting.forEach(function(node){if(node._wanted===url&&node.getAttribute('src')!==url)node.src=url;});entry.waiting.clear();};if(preload.decode)preload.decode().then(done,done);else done();};preload.onerror=function(){entry.waiting.clear();spriteCache.delete(url);};preload.src=url;}entry.waiting.add(img);}
   function setPose(a, pose) {
     if (a.curPose === pose) return;
     a.curPose = pose;
@@ -1459,7 +1462,7 @@
       a.node.style.setProperty('--tpad', String(tp || 0));
     }
     if (AGENTS[a.id]) {
-      a.img.src = spriteUrl(a.id, pose);
+      stableSprite(a.img,spriteUrl(a.id,pose));
       a.img.hidden = false;
       a.node.classList.remove('is-fallback');
     } else {
@@ -1473,7 +1476,7 @@
     var idx = window.HQPlushOffice.frameIndex(a.plush, nowMs() - (a.poseStart || 0));
     if (idx === a.frame && !force) return;
     a.frame = idx;
-    if (a.img && !a.img.hidden) a.img.src = a.plush.seq[idx];
+    if (a.img && !a.img.hidden) stableSprite(a.img,a.plush.seq[idx]);
   }
   /** 착석·기상 전환 재생 — transition/sit-down → 착석 자세, transition/stand-up → idle/front.
    *  저모션/모션 끔에서는 전환 프레임을 건너뛰고 다음 자세로 곧장 넘긴다. */
@@ -1491,7 +1494,7 @@
     if (a.blinkBack) {
       if (now < a.blinkBack) return;
       a.blinkBack = 0;
-      if (a.img && !a.img.hidden) a.img.src = (a.plush && a.plush.seq) ? a.plush.seq[a.frame || 0] : a.img.src;
+      if (a.img && !a.img.hidden) stableSprite(a.img,(a.plush&&a.plush.seq)?a.plush.seq[a.frame||0]:a.img.getAttribute('src'));
       return;
     }
     if (window.HQPlushOffice.motionLevel() !== 'full') { a.blinkNext = 0; return; }
@@ -1501,7 +1504,7 @@
     a.blinkNext = now + 8000 + Math.random() * 4000;
     var sp = window.HQPlushOffice.sprite(a.id, 'idle/blink', 0);
     if (sp && sp.url && a.img && !a.img.hidden) {
-      a.img.src = sp.url;
+      stableSprite(a.img,sp.url);
       a.blinkBack = now + 120;
     }
   }
@@ -1891,7 +1894,7 @@
         }
       }
       if (a.plush && a.plush.seq && a.plush.seq.length > 1) refreshPoseFrame(a);
-      maybeBlink(a);
+      /* Avoid whole-sprite blinking. Natural walking/pose animation remains. */
       if (a.pulseTimer > 0) {
         a.pulseTimer -= dt * 1000;
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
