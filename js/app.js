@@ -440,7 +440,7 @@
         onSelect: function (id) { ui.selected = id; renderRail(); },
         onSynced: function () { if (state && !renderRail._busy) { renderRail._busy = 1; renderRail(); renderRail._busy = 0; } }
       }).then(function () {
-        if (state) HQEngine.sync(state.members.map(displayMember), state.tasks);
+        if (state) {HQEngine.sync(state.members.map(displayMember), state.tasks);syncModelEvidence();}
       }).catch(function (e) {
         console.warn('[HQ] scene engine init failed', e);
       });
@@ -764,7 +764,7 @@
 
   /* 활동 기록 */
   // Server audit events are completed actions, never proof of active worker execution.
-  var serverAudit=[],auditScope='',auditBusy=false,auditStatus='',auditCursor=0;
+  var serverAudit=[],auditScope='',auditBusy=false,auditStatus='',auditCursor=0,modelRuns=[],modelCatalog={},catalogBusy=false,catalogCheckedAt=0;
   function currentAuditScope(){
     return HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';
   }
@@ -774,27 +774,40 @@
     var actor=String(e.actor||'미확인'),member=findMember(actor);
     return {id:String(e.event_id),at:e.occurred_at,kind:'system',text:'[서버 기록] '+(member?member.name:actor)+' · '+labels[e.type]+' · #'+String(e.aggregate_id||''),reportId:e.type.indexOf('report.')===0?String(e.aggregate_id||''):''};
   }
+  function syncModelEvidence(){
+    if(window.HQEngine&&HQEngine.setModelEvidence)HQEngine.setModelEvidence(currentAuditScope()===auditScope?modelRuns:[],currentAuditScope()===auditScope?modelCatalog:{});
+  }
+  function refreshModelCatalog(scope){
+    if(!window.HQModelEvidence||catalogBusy||Date.now()-catalogCheckedAt<60000)return;
+    catalogBusy=true;catalogCheckedAt=Date.now();
+    HQDB.officeRequest('GET','/api/v3/models').then(function(d){
+      if(scope!==currentAuditScope())return;
+      modelCatalog=HQModelEvidence.catalog(d&&d.models);syncModelEvidence();
+    }).catch(function(){if(scope===currentAuditScope()){modelCatalog={};syncModelEvidence();}}).finally(function(){catalogBusy=false;});
+  }
   function pollServerAudit(){
     if(!state||document.hidden)return;
     var scope=currentAuditScope();
-    if(scope!==auditScope){auditScope=scope;serverAudit=[];auditStatus='';auditCursor=0;renderActivity();}
+    if(scope!==auditScope){auditScope=scope;serverAudit=[];auditStatus='';auditCursor=0;modelRuns=[];modelCatalog={};catalogCheckedAt=0;syncModelEvidence();renderActivity();}
     if(!scope||auditBusy)return;
+    refreshModelCatalog(scope);
     auditBusy=true;
     HQDB.officeRequest('GET','/api/events?since='+encodeURIComponent(auditCursor)+'&limit=500').then(function(d){
       if(scope!==currentAuditScope())return;
       if(!d||!Array.isArray(d.events))throw new Error('이벤트 응답 미확인');
       var nextCursor=Number(d.cursor);
       if(!Number.isSafeInteger(nextCursor)||nextCursor<0)throw new Error('이벤트 커서 미확인');
-      if(nextCursor<auditCursor){serverAudit=[];auditCursor=0;return;}
+      if(nextCursor<auditCursor){serverAudit=[];auditCursor=0;modelRuns=[];syncModelEvidence();return;}
       var byId=new Map(serverAudit.map(function(e){return [e.id,e];}));
       d.events.map(auditRecord).filter(Boolean).forEach(function(e){byId.set(e.id,e);});
       serverAudit=Array.from(byId.values()).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).slice(-30);
       auditCursor=nextCursor;
+      if(window.HQModelEvidence){modelRuns=HQModelEvidence.merge(modelRuns,d.events,Date.now());syncModelEvidence();}
       auditStatus=d.last_seq>d.cursor?'서버 기록 추가 동기화 대기':'';
       renderActivity();
     }).catch(function(){
       if(scope!==currentAuditScope())return;
-      serverAudit=[];auditCursor=0;auditStatus='서버 활동 기록 미확인';renderActivity();
+      serverAudit=[];auditCursor=0;modelRuns=[];syncModelEvidence();auditStatus='서버 활동 기록 미확인';renderActivity();
     }).finally(function(){auditBusy=false;});
   }
   function renderActivity() {

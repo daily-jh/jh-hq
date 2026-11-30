@@ -95,6 +95,7 @@
     tasks: [],
     roster: null,            // assets/org/roster.json — 역할 분신의 단일 출처
     events: [],              // verified 업무 이벤트(HQEvidence.classify 입력) — 서버·화면이 넣는다
+    modelRuns: [], modelCatalog: {}, modelEvidenceTick: 0,
     pinCounts: {},           // 퀵 핀 카운트(화면이 실제 데이터로 채운다)
     debug: false,
     lastMoodHour: -1,
@@ -643,21 +644,13 @@
   }
 
   function roleActivity(r, parent, matches) {
-    var m = r.model || {};
-    var standby = m.standby || ROLE_STANDBY[r.id] || (roleTitle(r) + ' · 모니터링');
-    if (!parent || parent.status === 'offline' || parent.status === 'waiting') {
-      return { text: standby + ' · 연결 대기', state: 'waiting' };
-    }
-    var hit = matches && matches[r.id];
-    if (hit) {
-      var t = String(hit).replace(/\s+/g, ' ').trim();
-      return { text: '「' + (t.length > 16 ? t.slice(0, 15) + '…' : t) + '」 진행', state: 'waiting' };
-    }
-    if (parent.status === 'meeting') return { text: m.meeting || '회의 자료 정리', state: 'meeting' };
-    if (parent.status === 'idle' || parent.status === 'away') {
-      return { text: m.rest || ('쉬는 중 · ' + roleTitle(r)), state: 'rest' };
-    }
-    return { text: m.busy || standby, state: 'working' };
+    var H=window.HQModelEvidence, now=Date.now(), verified=H&&H.current(r.character,S.modelRuns,now);
+    if(verified)return {text:'실행 확인 · #'+shortTask(verified.taskId,14),state:'working',verified:true};
+    if(!parent||parent.status==='offline'||parent.status==='waiting')return {text:'연결 대기 · 실행 미확인',state:'waiting'};
+    var hit=matches&&matches[r.id];
+    if(hit)return {text:'업무 후보 · '+shortTask(hit,16),state:'waiting'};
+    var c=S.modelCatalog[r.character];
+    return {text:c&&c.status==='verified'?'모델 검증됨 · 실행 대기':'모델 실행 미확인',state:'waiting'};
   }
 
   function roleTitle(r) {
@@ -684,6 +677,7 @@
       if (parent && !matchCache[parent.id]) matchCache[parent.id] = roleMatches(parent);
       var act = roleActivity(r, parent, parent ? matchCache[parent.id] : null);
       var title = m.name || (meta && meta.role && meta.role.title) || r.id;
+      if(act.verified&&r.path){r.path=null;r.roam=null;r.node.classList.remove('is-walking');delete r.node.dataset.roam;r.pose='';}
       var walking = !!(r.path && r.path.length);
       if (!walking) {
         var pose = rolePose(r.character, act.state);
@@ -697,6 +691,7 @@
         }
       }
       r.node.dataset.state = act.state;
+      r.node.dataset.evidence=act.verified?'verified':'unconfirmed';
       r.state = act.state;
       r.node.dataset.parentStatus = parent ? parent.status : 'offline';
       /* 대기 상태라도 캐릭터는 선명한 실체로 보여 준다(반투명 분신 금지). */
@@ -711,6 +706,7 @@
       r.tag.textContent = title;
       r.sub.textContent = (m.role || '') + (m.family ? ' · ' + m.family + ' 모델' : '');
       r.chip.dataset.state = act.state;
+      r.chip.dataset.evidence=act.verified?'verified':'unconfirmed';
       var modelDesc = m.desc || '';
       r.node.setAttribute('aria-label', title + ' · ' + (m.role || '') +
         (modelDesc ? ' — ' + modelDesc : '') + ' · ' + act.text);
@@ -781,11 +777,11 @@
       '<div class="hq-detail__who">' +
         (portrait ? '<span class="hq-detail__portrait"><img src="' + esc(portrait.url) + '" alt="" aria-hidden="true"></span>' : '') +
         '<b>' + esc(m.name || r.id) + '</b><i>' + esc(m.role || '') + ' · ' + esc(m.family || '') + ' 모델</i>' +
-        '<em>독립 모델 캐릭터</em></div>' +
+        '<em>모델 표현 캐릭터 · '+esc(r.node.dataset.evidence==='verified'?'실행 확인':'실행 미확인')+'</em></div>' +
       '<p class="hq-detail__task">' + esc(m.desc || '') + '</p>' +
       '<div class="hq-detail__meta"><span>🗣 ' + esc(m.mood || '') + '</span>' +
         '<span>🏢 ' + esc(where) + esc(spot) + '</span>' +
-        '<span>🔑 ' + esc(parentName) + ' 계정 권한으로 실행</span></div>' +
+        '<span>🔑 ' + esc(parentName) + ' 계정 소속 · 실제 호출 별도 확인</span></div>' +
       '<p class="hq-detail__task hq-detail__task--now">지금 · ' + esc(r.text || '') + '</p>' +
       '<div class="hq-detail__acts">' +
         '<button type="button" class="btn btn--sm" data-model-account="' + esc(r.parent) + '">' + esc(parentName) + ' 계정 보기</button>' +
@@ -886,7 +882,7 @@
     if (roaming >= 1) { ROAM.model.next = now + 4000; return; }
     var floorModels = [];
     R.forEach(function (r) { if (r.floor === S.floor) floorModels.push(r); });
-    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path; });
+    var pool = floorModels.filter(function (r) { return r.node && !r.node.hidden && !r.path && r.node.dataset.evidence!=='verified'; });
     if (!pool.length) return;
     var r = pool[Math.floor(Math.random() * pool.length)];
     var spots = modelSpot(r);
@@ -1906,6 +1902,7 @@
     maybeAutoRoam(now);
     tickRoam(now);
     maybeModelRoam(now);
+    if(now-S.modelEvidenceTick>=5000){S.modelEvidenceTick=now;if(S.modelRuns.length)refreshRoles();}
   }
 
   /* ─────────────────────── 상태 → DOM (diff) ─────────────────────── */
@@ -2256,6 +2253,11 @@
   }
 
   /** 검증된 업무 이벤트를 화면에 공급합니다(서버 /api/events → HQEvidence.classify 입력). */
+  function setModelEvidence(runs,catalog){
+    S.modelRuns=Array.isArray(runs)?runs.slice():[];
+    S.modelCatalog=catalog||{};
+    if(S.ready)refreshRoles();
+  }
   function setEvents(events) {
     S.events = Array.isArray(events) ? events.slice() : [];
     if (S.ready) syncActors();
@@ -2398,6 +2400,7 @@
     select: select,
     event: event,
     setEvents: setEvents,
+    setModelEvidence: setModelEvidence,
     setPinCounts: setPinCounts,
     feed: feed,
     pins: function () {
