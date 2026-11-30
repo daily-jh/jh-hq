@@ -282,8 +282,10 @@ html[data-theme="dark"] .hq-pin:hover{background:rgba(26,40,58,.97)}
   .hq-detail{padding:8px 10px}
   .hq-detail__task{font-size:12px}
 
-  /* 모델 캐릭터 — 이름표·칩은 숨기고 인형만 남긴다(털사진 무대). 대기 중에도 선명하게. */
-  .hq-role__tag,.hq-role__chip{display:none !important}
+  /* 모델 캐릭터 — 모바일에서는 이름표만 작게 남기고 1줄 칩은 숨긴다. 대기 중에도 선명하게. */
+  .hq-role__chip{display:none !important}
+  .hq-role__tag{display:flex !important;font-size:8px;padding:0 3px;bottom:calc(var(--sh) * var(--h, .11) * (1 - var(--tpad, 0)) + 1px)}
+  .hq-role__tag i{display:none !important}
   .hq-role__img{opacity:1}
   .hq-role.is-waiting .hq-role__img{opacity:1}
   /* 퀵 핀 — 글자는 줄이고 아이콘+숫자만 */
