@@ -147,6 +147,17 @@
 #homeFocus .hq-focus__list{flex:none;max-height:230px}.hq-result-filter{display:flex;gap:8px;align-items:center;font-size:12px}.hq-result-filter select{padding:6px}
 #homeArtifactPreview{border-top:1px solid var(--line);padding-top:10px}#homeArtifactPreviewBody pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}#homeArtifactPreviewBody img{display:block;max-width:100%;max-height:55vh;object-fit:contain}
 @media(max-width:1050px){#layout.hq-home-layout:not(.is-office){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}#layout.hq-home-layout:not(.is-office)>#homeFocus{grid-column:1;grid-row:1}#layout.hq-home-layout:not(.is-office)>#homePersonalChat{grid-column:1;grid-row:2}#layout.hq-home-layout:not(.is-office)>#viewDaily{grid-column:1;grid-row:3}}
+</style><style>
+/* The office roster must not disappear when live connectivity or sprite assets fail. */
+#viewMap .hq-stage[data-floor="building"] .hq-actors{z-index:4}
+#viewMap .hq-stage[data-floor="building"] .hq-actor:not(.is-away){opacity:1}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__face[hidden]{display:none!important}
+#viewMap .hq-actor__fallback{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#e5ece6;color:#254735;font-size:10px;font-weight:800;box-shadow:0 2px 6px #234a3555}
+#viewMap .hq-actor__fallback[hidden]{display:none}
+#viewMap .hq-stage:not([data-floor="building"]) .hq-actor.sprite-error .hq-actor__face:not([hidden]){display:block;position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:36px;height:36px;object-fit:cover;border:2px solid #fff;border-radius:50%;background:#f6f5ef}
+#viewMap .hq-stage:not([data-floor="building"]) .hq-actor.sprite-error .hq-actor__img{visibility:hidden}
+#viewMap .hq-actor[data-placeholder="1"] .hq-actor__face,#viewMap .hq-actor[data-placeholder="1"] .hq-actor__fallback{border-color:#9ca3af}
+#viewMap .hq-actor[data-placeholder="1"] .hq-actor__tag::after{content:" · 미확인";color:#64748b;font-size:9px}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -853,7 +864,7 @@
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=1"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/app.js?v=37-office-main"></script>
+<script src="js/app.js?v=37-office-recovery"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -866,5 +877,5 @@
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=1"></script>
-<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-engine.js?v=24-shared-visits"></script></body>
+<script src="js/hq-results.js?v=3-final"></script><script src="js/hq-engine.js?v=25-roster-recovery"></script></body>
 </html>
