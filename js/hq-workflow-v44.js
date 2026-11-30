@@ -7,7 +7,7 @@ function clean(v){return String(v||'').replace(/^\s*\[(?:개인 업무|시스템
 function sessions(messages){
  var out=Object.create(null),seen=new Set(),list=(messages||[]).filter(m=>m&&id(m.id)&&Number.isFinite(Date.parse(m.at))).slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
  list.forEach(m=>{var key=String(m.id);if(seen.has(key))return;seen.add(key);var body=clean(m.text);
-  if(m.authorId==='jihun'&&/^(?:@[^\s]+\s+)*\[회의 요청\]/.test(body)){out[key]={id:key,request:m,closed:null,people:Object.create(null),events:[]};return;}
+  if(m.authorId==='jihun'&&/^(?:@[^\s]+\s+)*(?:\[업무 #[A-Za-z0-9._:-]{1,120}\]\s+)?\[회의 요청\]/.test(body)){out[key]={id:key,request:m,closed:null,people:Object.create(null),events:[]};return;}
   var match=/^\[회의 (입실|퇴실|종료)\]\s+\[회신 #([A-Za-z0-9._:-]{1,120})\](?:\s|$)/.exec(body);
   if(!match||!accounts.includes(m.authorId))return;
   var s=out[match[2]];if(!s||s.closed)return;
