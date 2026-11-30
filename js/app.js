@@ -942,13 +942,13 @@
       var cards = tasks.map(function (t) {
         var m = findMember(t.assigneeId);
         return '<article class="tcard" draggable="'+(ro?'false':'true')+'" data-task="' + esc(t.id) + '">' +
-          '<div class="tcard__title">' + esc(t.title) + '</div>' + messageReferenceMarkup({text:t.title}) +
+          '<button type="button" class="tcard__title tcard__detail" data-act="detail" title="업무 상세 및 관련 링크">' + esc(t.title) + '</button>' + messageReferenceMarkup({text:t.title}) +
           '<div class="tcard__meta">' +
             (m ? '<span class="tcard__who" style="--c:' + colorOf(m) + '">' + charSvg(m) + '</span>' +
                  '<span class="tcard__name">' + esc(m.name) + '</span>'
                : '<span class="tcard__name">담당 미정</span>') +
           '</div>' +
-          '<div class="hq-workflow-actions"><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft"' + lock + '>결재 초안</button></div>'+
+          '<div class="hq-task-links tcard__links">'+taskLinkHtml(t)+'</div>'+'<div class="hq-workflow-actions"><small>업무 #'+esc(t.id)+'</small><button type="button" data-act="reports">관련 보고·결재</button><button type="button" data-act="approval-draft"' + lock + '>결재 초안</button></div>'+
           '<div class="hq-workflow-actions"><button type="button" data-act="meeting-draft"'+lock+'>협의 요청</button><button type="button" data-act="handoff-draft"'+lock+'>업무 인계</button></div>'+
           '<div class="tcard__actions">' +
             (lane.id !== 'todo' ? '<button type="button" data-act="back" title="이전 단계" aria-label="이전 단계"' + lock + '>‹</button>' : '') +
@@ -962,7 +962,7 @@
         '<header class="lane__head"><span class="lane__dot"></span><h3>' + lane.label + '</h3><span class="lane__n">' + tasks.length + '</span></header>' +
         '<div class="lane__body">' + (cards || '<p class="lane__empty">비어 있음</p>') + '</div>' +
       '</section>';
-    }).join('') + '<p class="board__hint">카드를 끌어 옮기거나 › 버튼으로 단계를 바꿀 수 있습니다.</p>';
+    }).join('') + '<p class="board__hint">업무 제목을 누르면 상세와 관련 링크가 열립니다. 카드를 끌어 옮기거나 › 버튼으로 단계를 바꿀 수 있습니다.</p>';
   }
 
   var selectedWorkspaceTask=null;
@@ -2306,9 +2306,10 @@
       if (!btn) return;
       var card = btn.closest('[data-task]');
       if (!card) return;
-      var task = state.tasks.filter(function (t) { return t.id === card.dataset.task; })[0];
+      var task = state.tasks.filter(function (t) { return String(t.id) === String(card.dataset.task); })[0];
       if (!task) return;
       var act = btn.dataset.act;
+      if(act==='detail'){showWorkspaceTask(task.id);return;}
       if(act!=='reports'&&readOnlyBlocked())return;
       if (act === 'next') moveTask(task.id, task.status === 'todo' ? 'doing' : 'done');
       else if (act === 'back') moveTask(task.id, task.status === 'done' ? 'doing' : 'todo');
