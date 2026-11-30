@@ -18,7 +18,7 @@
     var r=z/cam.z;
     return bound({z:z,x:anchor.x+(cam.x-anchor.x)*r,y:anchor.y+(cam.y-anchor.y)*r},view);
   }
-  function mount(stage,frame,tools){
+  function mount(stage,frame,tools,onManual){
     if(!stage||!frame||!tools||stage.dataset.cameraMounted)return;
     stage.dataset.cameraMounted='1';
     var cam={z:1,x:0,y:0}, points=new Map(), gesture=null, moved=false,suppressUntil=0;
@@ -28,9 +28,10 @@
       var b=document.createElement('button');b.type='button';b.textContent=label;
       b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',action);group.appendChild(b);return b;
     }
-    var minus=button('−','축소',function(){change(cam.z-.5);});
-    var reset=button('100%','기본 배율로 복귀',function(){cam={z:1,x:0,y:0};paint();});
-    var plus=button('+','확대',function(){change(cam.z+.5);});
+    function manual(){if(typeof onManual==='function')onManual();}
+    var minus=button('−','축소',function(){manual();change(cam.z-.5);});
+    var reset=button('100%','기본 배율로 복귀',function(){manual();cam={z:1,x:0,y:0};paint();});
+    var plus=button('+','확대',function(){manual();change(cam.z+.5);});
     tools.appendChild(group);
     function view(){return {w:stage.clientWidth,h:stage.clientHeight,frameW:frame.offsetWidth,frameH:frame.offsetHeight};}
     function center(p){var r=stage.getBoundingClientRect();return {x:p.x-r.left-r.width/2,y:p.y-r.top-r.height/2};}
@@ -66,7 +67,7 @@
         if(!moved&&Math.hypot(dx,dy)<7)return;
         moved=true;cam=bound({z:gesture.cam.z,x:gesture.cam.x+dx,y:gesture.cam.y+dy},view());
       }
-      if(moved){try{stage.setPointerCapture(e.pointerId);}catch(err){}paint();}
+      if(moved){manual();try{stage.setPointerCapture(e.pointerId);}catch(err){}paint();}
     });
     function finish(e){
       if(!points.has(e.pointerId))return;
@@ -80,7 +81,7 @@
     stage.addEventListener('keydown',function(e){
       if(cam.z===1||e.target!==stage)return;
       var d={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];
-      if(!d)return;e.preventDefault();cam.x+=d[0];cam.y+=d[1];paint();
+      if(!d)return;manual();e.preventDefault();cam.x+=d[0];cam.y+=d[1];paint();
     });
     stage.tabIndex=0;stage.setAttribute('aria-label','사무실 지도. 확대 후 드래그하거나 방향키로 이동');
     if(typeof ResizeObserver!=='undefined')new ResizeObserver(paint).observe(stage);
@@ -88,6 +89,7 @@
       cam={z:1,x:0,y:0};points.clear();gesture=null;paint();
     }).observe(stage,{attributes:true,attributeFilter:['data-floor','data-art-view','data-plan-large']});
     paint();
+    return {focus:function(p,z){if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||points.size)return;var v=view(),scale=clamp(z||1.65,MIN,MAX);if(!v.w||!v.h||!v.frameW||!v.frameH)return;cam=bound({z:scale,x:(.5-p.x)*v.frameW*scale,y:(.5-p.y)*v.frameH*scale},v);paint();}};
   }
   return Object.freeze({bound:bound,zoom:zoom,mount:mount});
 });
