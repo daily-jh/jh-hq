@@ -106,7 +106,7 @@
     stripSig: '',
     memberSig: {},           // memberId → 'status|task' (변화 감지)
     roleSig: {},             // roleId  → 'state|text'
-    chipTick:0,overviewNext:0,overviewTrip:null,showModels:false
+    chipTick:0,overviewNext:0,overviewTrip:null,showModels:false,artView:'section'
   };
   var D = {};
   var A = new Map();          // memberId → actor runtime
@@ -269,16 +269,9 @@
     D.tabs = el('div', 'hq-tabs', D.bar);
     D.tabs.setAttribute('role', 'tablist');
     D.tabs.setAttribute('aria-label', '층 선택');
-    FLOORS.forEach(function (f) {
-      var b = el('button', 'hq-tab', D.tabs);
-      b.type = 'button';
-      b.dataset.floor = f;
-      b.setAttribute('role', 'tab');
-      b.textContent = f === 'building' ? '🏢 전체 사옥'
-        : f === '3f' ? '3F 경영전략' : f === '2f' ? '2F 기술혁신' : '1F 업무지원';
-      b.addEventListener('click', function () { setFloor(f); });
-    });
+    [['section','🏢 전체 사옥'],['plan','▤ 전체 평면도'],['3f','3F 경영전략'],['2f','2F 기술혁신'],['1f','1F 업무지원']].forEach(function(pair){var b=el('button','hq-tab',D.tabs);b.type='button';b.dataset.artView=pair[0];b.dataset.floor=pair[0]==='section'||pair[0]==='plan'?'building':pair[0];b.setAttribute('role','tab');b.textContent=pair[1];b.addEventListener('click',function(){setArtView(pair[0]);});});
     D.tools = el('div', 'hq-tools', D.bar);
+    D.legacyBtn=el('button','hq-motion hq-art-legacy',D.tools);D.legacyBtn.type='button';D.legacyBtn.textContent='기존 3D 보기';D.legacyBtn.addEventListener('click',function(){if(S.floor!=='building'){setArtView(S.floor);return;}if(HQOfficeArt.floors.includes(S.artView))setFloor(S.artView);});
     D.moodWrap = el('div', 'hq-mood', D.tools);
     D.moodWrap.setAttribute('role', 'group');
     D.moodWrap.setAttribute('aria-label', '낮 / 야경');
@@ -410,13 +403,13 @@
   function applyLayout(floorId) {
     var L = S.layouts[floorId];
     if (!L) return;
-    D.frame.style.setProperty('--ar', (L.imageSize.w / L.imageSize.h).toFixed(5));
+    var art=S.floor==='building'&&window.HQOfficeArt&&HQOfficeArt.views[S.artView];D.frame.style.setProperty('--ar',((art?art.w/art.h:L.imageSize.w/L.imageSize.h)).toFixed(5));D.stage.dataset.artView=art?S.artView:'legacy';D.legacyBtn.hidden=S.floor==='building'&&!HQOfficeArt.floors.includes(S.artView);D.legacyBtn.textContent=S.floor==='building'?'기존 3D 보기':'평면도로 돌아가기';
     if(floorId!=='building'){D.bgDay.src=L.backgrounds.day;D.bgNight.src=L.backgrounds.night;}
-    renderObjects(L);
+    if(art){D.objects.textContent='';}else renderObjects(L);
     D.stage.dataset.floor = floorId;
-    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building';D.tourStatus.hidden=floorId!=='building';if(floorId==='building')tourNotice('층간 이동은 화면 연출입니다.');
+    D.overview.hidden=floorId!=='building';if(floorId==='building')renderThreeFloorPlan();D.modelToggle.hidden=floorId==='building';D.tourBtn.hidden=floorId!=='building'||HQOfficeArt.floors.includes(S.artView);D.tourStatus.hidden=D.tourBtn.hidden;if(floorId==='building')tourNotice('층간 이동은 화면 연출입니다.');
     D.tabs.querySelectorAll('.hq-tab').forEach(function (b) {
-      var on = b.dataset.floor === floorId;
+      var on=floorId==='building'?b.dataset.artView===S.artView:b.dataset.artView===floorId;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
     });
@@ -438,7 +431,7 @@
     labelNodes = [];
     if(floorId==='building')buildOverviewButtons();
     D.meetBtn.hidden = floorId !== '3f';
-    buildPins(floorId);
+    buildPins(art&&HQOfficeArt.floors.includes(S.artView)?S.artView:floorId);
     placeRoles(floorId);
     fit();
     updateMeetingFocus();
@@ -1123,13 +1116,13 @@
     if (!D.stage || !D.frame) return;
     var L = S.layouts[S.floor];
     if (!L) return;
-    var ar = L.imageSize.w / L.imageSize.h;
+    var art=S.floor==='building'&&window.HQOfficeArt&&HQOfficeArt.views[S.artView],ar=art?art.w/art.h:L.imageSize.w/L.imageSize.h;
     var W = D.stage.clientWidth, H = D.stage.clientHeight;
     if (!W || !H) return;
-    var w=W,h=H;if(S.floor!=='building'){h=W/ar;if(h>H){h=H;w=H*ar;}}
+    var w=W,h=W/ar;if(h>H){h=H;w=H*ar;}var fitKey=S.floor+'|'+S.artView;
     var fw = Math.round(w), fh = Math.round(h);
-    if(D.frame.style.width===fw+'px'&&D.frame.style.height===fh+'px'&&D.frame.dataset.fitFloor===S.floor)return;
-    D.frame.dataset.fitFloor=S.floor;D.frame.style.width=fw+'px';
+    if(D.frame.style.width===fw+'px'&&D.frame.style.height===fh+'px'&&D.frame.dataset.fitFloor===fitKey)return;
+    D.frame.dataset.fitFloor=fitKey;D.frame.style.width=fw+'px';
     D.frame.style.height=fh+'px';
     D.frame.style.setProperty('--sh', fh + 'px');
     fgEntries.forEach(function (e) {
@@ -1535,10 +1528,9 @@
     }
     return window.HQPlushOffice.zFor(y, 5);
   }
-  function setPos(a, x, y) {
-    a.pos = { x: x, y: y };
-    a.node.style.left = pct(x);
-    a.node.style.top = pct(y);
+  function setPos(a,x,y){
+    a.pos={x:x,y:y};var art=S.floor==='building'&&window.HQOfficeArt&&HQOfficeArt.views[S.artView],p=art?HQOfficeArt.screen(S.artView,a.pos):{x:x,y:y,visible:true};
+    a.node.style.left=pct(p.x);a.node.style.top=pct(p.y);if(art)a.node.classList.toggle('is-away',!p.visible);
     if (PLUSH.on) a.node.style.zIndex = String(actorZ(a, y));
   }
   function setFlip(a, flip) {
@@ -1955,7 +1947,7 @@
       }
 
       if(building){
-        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-away','is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h','.083');applySeatContact(a.node,null);syncOverviewActor(a,d);
+        a.node.style.setProperty('--ldx','0%');a.node.style.setProperty('--ldy','0');a.node.dataset.seatKind='';slideLayer(a,false);a.node.classList.remove('is-glide');a.node.dataset.building='1';a.node.style.setProperty('--h',HQOfficeArt.floors.includes(S.artView)?'.21':S.artView==='section'?'.10':'.072');applySeatContact(a.node,null);syncOverviewActor(a,d);if(a.pos)setPos(a,a.pos.x,a.pos.y);
       } else {
         a.node.classList.remove('is-glide');
         a.node.dataset.building = '';
@@ -2093,18 +2085,22 @@
   }
 
   function renderThreeFloorPlan(){
-    var H=HQBuildingMotion,groups={'3f':[['대표실',.03,.08,.28,.38],['운영총괄·협업',.29,.50,.38,.45],['대회의실',.67,.06,.30,.39],['라운지',.68,.49,.29,.46]],'2f':[['시스템실',.03,.08,.30,.45],['협업 회의실',.32,.12,.29,.55],['QA 검수실',.63,.05,.34,.44],['기술개발·라운지',.57,.53,.40,.42]],'1f':[['문서·자료실',.03,.08,.25,.44],['전략·조사실',.28,.08,.23,.44],['리셉션',.18,.53,.34,.42],['카페',.61,.04,.36,.45],['휴식 라운지',.60,.51,.37,.45]]};
-    var colors=['#e6f0e5','#e6edf9','#f3eadd','#e4efed','#eee7f4'],html='<svg class="hq-plan-svg" viewBox="0 0 1000 660" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="660" rx="12" fill="#eef3ef"/>';
-    H.floors.forEach(function(f,i){var l=S.layouts[f],g=H.geometry,yy=(g.top+i*g.band)*660,hh=g.depth*660;html+='<rect x="12" y="'+(yy-12)+'" width="976" height="'+(hh+24)+'" rx="14" fill="#fff" stroke="#d7e0d6"/><rect x="140" y="'+yy+'" width="830" height="'+hh+'" rx="9" fill="#f8faf6" stroke="#c7d4cb"/>';
-      groups[f].forEach(function(z,j){var p=H.project(f,{x:z[1],y:z[2]}),x=p.x*1000,y=p.y*660;html+='<rect x="'+x+'" y="'+y+'" width="'+z[3]*830+'" height="'+z[4]*hh+'" rx="6" fill="'+colors[j%colors.length]+'" stroke="#c6d4c8"/><text x="'+(x+9)+'" y="'+(y+14)+'" fill="#476458" font-size="12" font-weight="600">'+esc(z[0])+'</text>';});
-      if(l){var nm=nodeMap(l);(l.waypoints.edges||[]).forEach(function(edge){if(!nm[edge[0]]||!nm[edge[1]])return;var p=H.project(f,nm[edge[0]]),q=H.project(f,nm[edge[1]]);html+='<path d="M'+p.x*1000+' '+p.y*660+'L'+q.x*1000+' '+q.y*660+'" stroke="#a6c3af" stroke-width="1.4" stroke-dasharray="4 4" fill="none"/>';});l.seats.forEach(function(seat){var p=H.project(f,H.targetPoint(l,seat));html+='<circle cx="'+p.x*1000+'" cy="'+p.y*660+'" r="4" fill="#c3d4c8" stroke="#90ad9c"/>';});var ep=H.project(f,H.entry(l));html+='<circle cx="'+ep.x*1000+'" cy="'+ep.y*660+'" r="9" fill="#fdf8ea" stroke="#839d8d" stroke-width="2"/><path d="M'+ep.x*1000+' '+ep.y*660+'H'+H.shaft*1000+'" stroke="#789c88" stroke-width="2" stroke-dasharray="3 3"/>';}
-    });html+='<path d="M'+H.shaft*1000+' 48V620" stroke="#739a87" stroke-width="3" stroke-dasharray="6 7" opacity=".5"/><rect x="'+(H.shaft*1000-27)+'" y="6" width="54" height="19" rx="9" fill="#467961"/><text x="'+H.shaft*1000+'" y="19" fill="white" font-size="10" text-anchor="middle">LIFT ↕</text></svg>';D.overview.innerHTML=html;
+    var art=window.HQOfficeArt&&HQOfficeArt.views[S.artView];D.overview.textContent='';
+    if(!art)return;
+    var img=el('img','hq-art-bg',D.overview);img.alt='';img.draggable=false;img.decoding='async';img.src=art.url;
+    img.addEventListener('error',function(){img.hidden=true;D.overview.classList.add('is-art-error');var msg=el('p','hq-art-error',D.overview);msg.textContent='사옥 배경을 불러오지 못했습니다. 새로고침 또는 기존 3D 보기를 이용해 주세요.';},{once:true});
+    D.overview.classList.remove('is-art-error');
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','hq-art-routes');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+    function line(a,b,kind){var x=document.createElementNS('http://www.w3.org/2000/svg','line');x.setAttribute('x1',a.x*1000);x.setAttribute('y1',a.y*1000);x.setAttribute('x2',b.x*1000);x.setAttribute('y2',b.y*1000);x.setAttribute('class',kind);svg.appendChild(x);}
+    HQOfficeArt.floors.forEach(function(f){if(HQOfficeArt.floors.includes(S.artView)&&S.artView!==f)return;var a=HQOfficeArt.screen(S.artView,HQOfficeArt.world(f,{x:.11,y:HQOfficeArt.corridor})),b=HQOfficeArt.screen(S.artView,HQOfficeArt.world(f,{x:HQOfficeArt.shaft,y:HQOfficeArt.corridor}));line(a,b,'walk');});
+    if(!HQOfficeArt.floors.includes(S.artView)){var p=HQOfficeArt.screen(S.artView,HQOfficeArt.world('3f',{x:HQOfficeArt.shaft,y:.77})),q=HQOfficeArt.screen(S.artView,HQOfficeArt.world('1f',{x:HQOfficeArt.shaft,y:.77}));line(p,q,'lift');}
+    D.overview.appendChild(svg);
   }
-  function buildOverviewButtons(){var H=HQBuildingMotion,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.floors.forEach(function(f,i){var b=el('button','hq-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.top=pct(H.geometry.top+i*H.geometry.band);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 상세 3D 보기');el('strong','',b).textContent=f.toUpperCase();el('span','',b).textContent=names[f];var meta=el('small','',b),line=el('small','',b);line.hidden=true;el('em','',b).textContent='3D 보기 ›';b.addEventListener('click',function(){setFloor(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-overview-legend',D.overlay).textContent='계정 1인 1캐릭터 · 점선 이동 경로 · 층간 이동은 화면 연출';}
-  function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),local=H.targetPoint(l,seat),p=H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
-  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip=null;S.overviewNext=nowMs()+15000;}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
+  function buildOverviewButtons(){var H=HQOfficeArt,names={'3f':'경영전략','2f':'기술혁신','1f':'업무지원'};H.labelPoints(S.artView).forEach(function(p){var x=el('span','hq-art-room-label',D.overlay);x.textContent=p.label;x.style.left=pct(p.x);x.style.top=pct(p.y);});H.floors.forEach(function(f){if(H.floors.includes(S.artView)&&S.artView!==f)return;var p=H.floorLabel(S.artView,f),b=el('button','hq-art-floor-label',D.overlay);b.type='button';b.dataset.floor=f;b.style.left=pct(p.left);b.style.top=pct(p.top);b.setAttribute('aria-label',f.toUpperCase()+' '+names[f]+' 평면도 보기');el('strong','',b).textContent=f.toUpperCase();var meta=el('small','',b),line=el('small','',b);line.hidden=true;b.addEventListener('click',function(ev){ev.stopPropagation();setArtView(f);});labelNodes.push({node:b,meta:meta,line:line,floor:f});});el('div','hq-art-note',D.overlay).textContent='점선: 전면 통로·LIFT 이동 연출';}
+  function overviewSnap(a,d){var H=HQBuildingMotion,l=S.layouts[d.floor];if(!l)return;var seat=seatOf(d.floor,d.seatId),art=window.HQOfficeArt&&S.artView,local=art?HQOfficeArt.seatPoint(d.floor,d.seatId):H.targetPoint(l,seat),p=art?HQOfficeArt.world(d.floor,local):H.project(d.floor,local);a.queue=[];a.path=null;a.ov={floor:d.floor,local:local,route:[],dest:d,signature:d.floor+'|'+d.seatId+'|'+d.state};a.cur={floor:d.floor,seatId:d.seatId,state:d.state};a.node.dataset.floor=d.floor;a.node.dataset.travel='';a.node.dataset.state=d.state;a.node.dataset.scene=d.state;a.node.dataset.work='0';a.node.classList.remove('is-walking');setPos(a,p.x,p.y);a.node.style.zIndex='10';setPose(a,seatPose(a.id,seat,poseState(a,d.state)));}
+  function overviewRoute(a,d){var ov=a.ov;if(!ov){overviewSnap(a,d);return;}var sig=d.floor+'|'+d.seatId+'|'+d.state;if(ov.signature===sig){ov.pending=null;return;}if(window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off'){overviewSnap(a,d);return;}if(ov.route.length){ov.pending=d;return;}var path=window.HQOfficeArt&&S.artView?HQOfficeArt.route({floor:ov.floor,local:ov.local},d):HQBuildingMotion.plan(S.layouts,{floor:ov.floor,local:ov.local},d,shortestPath);if(!path){a.node.dataset.travel='route-unavailable';delete a.node.dataset.tour;if(S.overviewTrip&&S.overviewTrip.id===a.id){S.overviewTrip=null;S.overviewNext=nowMs()+15000;}return;}ov.route=path;ov.dest=d;ov.signature=sig;a.cur.seatId=null;a.node.classList.add('is-walking');a.node.dataset.travel='walk';setPose(a,'walk/walk-front-01');}
   function overviewIdle(a){return a&&a.member&&a.id!=='jihun'&&['online','idle','away'].includes(a.member.status)&&a.evidence!=='verified';}
-  function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=S.floor!=='building';}announce(text);}
+  function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=S.floor!=='building'||!!(window.HQOfficeArt&&HQOfficeArt.floors.includes(S.artView));}announce(text);}
   function tripAllowed(a,t){return !!(a&&a.ov&&a.member&&window.HQPlushOffice&&HQPlushOffice.motionLevel()==='full'&&(t.manual||overviewIdle(a)));}
   function syncOverviewActor(a,d){a.homeDesired=d;a.desired=d;if(!a.ov){overviewSnap(a,d);return;}if(S.overviewTrip&&S.overviewTrip.id===a.id){if(tripAllowed(a,S.overviewTrip)){d=S.overviewTrip.returning?a.homeDesired:S.overviewTrip.target;}else S.overviewTrip=null;}overviewRoute(a,d);}
   function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}});
@@ -2119,7 +2115,7 @@
     if(!a.ov.route.length){delete a.node.dataset.tour;S.overviewTrip=null;return false;}
     tourNotice((a.member.name||a.id)+' · '+a.ov.floor.toUpperCase()+' → '+target.floor.toUpperCase()+' 층간 이동 중 (연출)');return true;
   }
-  function maybeOverviewTrip(now){if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;if(!beginOverviewTrip(now,false))S.overviewNext=now+8000;}
+  function maybeOverviewTrip(now){if(window.HQOfficeArt&&HQOfficeArt.floors.includes(S.artView))return;if(!window.HQPlushOffice||HQPlushOffice.motionLevel()!=='full'||S.overviewTrip)return;if(!S.overviewNext){S.overviewNext=now+8000;return;}if(now<S.overviewNext)return;if(!beginOverviewTrip(now,false))S.overviewNext=now+8000;}
   function buildingSpot(m, d, poolUsed) {
     var L = S.layouts.building;
     if (d.state === 'meeting' && (L.meetingSpots || []).length) {
@@ -2200,6 +2196,7 @@
   }
 
   /* ─────────────────────── 공개 API ─────────────────────── */
+  function setArtView(view){if(!window.HQOfficeArt||!HQOfficeArt.views[view])return;var was=S.floor;S.artView=view;try{localStorage.setItem('hq-art-view-v34',view);}catch(e){}if(!S.ready)return;if(was!=='building'){setFloor('building');return;}applyLayout('building');A.forEach(function(a){if(a.pos)setPos(a,a.pos.x,a.pos.y);});if(S.members.length)syncActors();scheduleChips();if(opts.onFloor)opts.onFloor(view==='section'||view==='plan'?'building':view);announce(view==='section'?'전체 사옥':view==='plan'?'전체 평면도':view.toUpperCase()+' 평면도');}
   function setFloor(id) {
     if (FLOORS.indexOf(id) < 0) id = '3f';
     if (S.floor === id) return;
@@ -2211,7 +2208,7 @@
     A.forEach(function (a) { a.node.remove(); });
     A.clear();
     if (S.members.length) syncActors();
-    try { localStorage.setItem('hq-floor', id); } catch (e) {}
+    try{localStorage.setItem('hq-floor',id);localStorage.setItem('hq-art-view-v34',id==='building'?S.artView:'legacy-'+id);}catch(e){}
     if (S.debug) drawDebug();
     var L = S.layouts[id];
     announce((L ? L.title : id) + ' 보기');
@@ -2318,8 +2315,7 @@
     try { savedMode = localStorage.getItem('hq-motion') || 'auto'; } catch (e) {}
     applyMotionMode(savedMode);
     try {
-      var f = localStorage.getItem('hq-floor');
-      if (f && FLOORS.indexOf(f) >= 0) S.floor = f;
+      var f=localStorage.getItem('hq-art-view-v34');if(f&&HQOfficeArt.views[f]){S.artView=f;S.floor='building';}else if(f&&/^legacy-(1f|2f|3f)$/.test(f)){S.floor=f.slice(7);S.artView=S.floor;}else{S.floor='building';S.artView='section';}
       var mm = localStorage.getItem('hq-mood');
       if (mm === 'day' || mm === 'night' || mm === 'auto') S.mood = mm;
     } catch (e) {}
@@ -2366,7 +2362,7 @@
       applyMood();
       if (S.members.length) syncActors();
       D.stage.addEventListener('click', function (ev) {
-        if (ev.target.closest('.hq-actor') || ev.target.closest('.hq-floor-label') || ev.target.closest('.hq-bandcard') || ev.target.closest('.hq-pin') || ev.target.closest('.hq-role')) return;
+        if (ev.target.closest('.hq-actor') || ev.target.closest('.hq-floor-label') || ev.target.closest('.hq-art-floor-label') || ev.target.closest('.hq-bandcard') || ev.target.closest('.hq-pin') || ev.target.closest('.hq-role')) return;
         select(null);
       });
       window.addEventListener('resize', function () { fit(); scheduleChips(); });
