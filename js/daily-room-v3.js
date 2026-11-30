@@ -567,7 +567,7 @@
         categoryByOwner(owner).length + ' 보고</span></h4><div class="hqd-grid">' + cards + '</div></div>';
     }
 
-    function relatedLinks(a,first){var W=globalObj.HQWorkspace;if(!W||!W.taskLinks)return '';var ls=W.taskLinks(a);if(first)ls=ls.slice(0,1);return '<div class="hq-task-links">'+ls.map(function(l){return '<a class="hq-task-link" href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+' ↗</a>';}).join('')+'</div>';}
+    function relatedLinks(a,first){var W=globalObj.HQWorkspace;if(!W||!W.taskLinks)return '';var ls=W.taskLinks(a);if(first)ls=ls.slice(0,1);return '<div class="hq-task-links">'+ls.map(function(l){return '<a class="hq-task-link"'+(l.workspaceFallback?' data-notion-open':'')+' href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+' ↗</a>';}).join('')+'</div>';}
     function renderActions() {
       var actions = (state.summary && state.summary.actions) || [];
       var open = actions.filter(function (a) { return a.status === 'open'; });
