@@ -30,14 +30,14 @@ function repair(start,path,obstacles,ar){
  if(!point(start)||!Array.isArray(path)||!path.length||!path.every(point))return null;
  var rs=rects(obstacles);if(!rs.length)return path.slice();
  ar=Number.isFinite(ar)&&ar>0?ar:1;
- var target=path[path.length-1],points=path.slice(0,-1).filter(p=>!rs.some(r=>inside(p,r))).concat([target]),out=[],from=start;
+ var target=path[path.length-1],points=path.slice(0,-1).filter(p=>!rs.some(r=>inside(p,r))&&dist(start,p,ar)>1e-8).concat([target]),out=[],from=start;
  for(var i=0;i<points.length;i++){var to=points[i];if(dist(from,to,ar)<1e-8){if(i===points.length-1&&!out.length)out.push(to);continue;}var next=detour(from,to,rs,ar,i===0,i===points.length-1);if(!next)return null;out.push(...next);from=to;}
  return out.length?out:[target];
 }
 // Let an already overlapping pair separate; otherwise do not enter another foot radius.
 function mayStep(from,to,others,ar,radius){
  if(!point(from)||!point(to))return false;
- ar=Number.isFinite(ar)&&ar>0?ar:1;radius=radius||.026;
+ ar=Number.isFinite(ar)&&ar>0?ar:1;radius=radius||.026;if(dist(from,to,ar)<1e-8)return true;
  return (others||[]).every(p=>{if(!point(p))return true;var before=dist(from,p,ar),after=dist(to,p,ar);return after>=radius||after>before+1e-7;});
 }
 function direction(from,to,ar){var dx=(to.x-from.x)*ar,dy=to.y-from.y;if(Math.hypot(dx,dy)<1e-7)return null;return Math.abs(dy)>Math.abs(dx)*.85?(dy>0?'walk/front':'walk/back'):(dx<0?'walk/left':'walk/right');}
