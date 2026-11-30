@@ -465,13 +465,13 @@
         HQDB.save(state);
       }
       bootOrgAndLedger();
-      setView('home');
+      setView('map');
       renderAll();
       pollServerAudit();
     }).catch(function () {
       state = HQDB.getMode()==='office_api'?emptyOfficeState():seedState();
       bootOrgAndLedger();
-      setView('home');
+      setView('map');
       renderAll();
       toast(HQDB.getMode()==='office_api'?'서버 조회 실패 · 실제 업무 데이터 확인 불가':'저장소를 읽지 못해 데모 데이터로 시작했습니다');
     });
@@ -891,7 +891,7 @@
     var html=messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">개인 업무 대화가 여기에 표시됩니다. 필요한 일을 편하게 말씀해 주세요.</p>';
     if(log._html!==html){log._html=html;log.innerHTML=html;if(near||!log._ready)log.scrollTop=log.scrollHeight;log._ready=true;}
   }
-  function focusHomeChat(draft){if(HQWorkspace.isOpen())HQWorkspace.close();if($('#layout').classList.contains('is-office'))setView('home');var layout=$('#layout');if(layout&&layout.classList.contains('is-expand')){$('#expandBtn').click();}var input=$('#homeChatInput');if(!input)return;if(draft&&readOnlyBlocked()){var feedback=$('#homeChatFeedback');if(feedback)feedback.textContent='읽기 전용 · 역할 전용 키로 연결하면 확인 요청을 보낼 수 있습니다.';input.scrollIntoView({block:'nearest'});return;}if(draft){if(input.value.trim()&&input.value.trim()!==draft){toast('기존 개인 채팅 초안을 먼저 확인해 주세요.');}else input.value=draft;}input.scrollIntoView({block:'nearest'});input.focus({preventScroll:true});}
+  function focusHomeChat(draft){if(HQWorkspace.isOpen())HQWorkspace.close();var layout=$('#layout');if(layout&&layout.classList.contains('is-expand')){$('#expandBtn').click();}var input=$('#homeChatInput');if(!input)return;if(draft&&readOnlyBlocked()){var feedback=$('#homeChatFeedback');if(feedback)feedback.textContent='읽기 전용 · 역할 전용 키로 연결하면 확인 요청을 보낼 수 있습니다.';input.scrollIntoView({block:'nearest'});return;}if(draft){if(input.value.trim()&&input.value.trim()!==draft){toast('기존 개인 채팅 초안을 먼저 확인해 주세요.');}else input.value=draft;}input.scrollIntoView({block:'nearest'});input.focus({preventScroll:true});}
   var homeModelChoices={};
   function homeAccounts(){return Array.from(document.querySelectorAll('[data-home-account]:checked')).map(function(n){return n.dataset.homeAccount;});}
   function setHomeAccounts(ids){document.querySelectorAll('[data-home-account]').forEach(function(n){n.checked=ids.includes(n.dataset.homeAccount);});renderHomeChatRoute();}
@@ -1952,7 +1952,7 @@
   };
 
   function setView(name,scope){
-    if(name==='home'||name==='map'){if(HQWorkspace.isOpen())HQWorkspace.close();ui.view=name;var layout=$('#layout');layout.classList.toggle('is-office',name==='map');if(name==='home')layout.classList.remove('is-expand');$('.modebar__btn').forEach(function(b){var selected=b.dataset.view===name;b.classList.toggle('is-active',selected);b.setAttribute('aria-selected',String(selected));});if(state)mountDailyRoom();requestAnimationFrame(function(){window.dispatchEvent(new Event('resize'));if(state&&window.HQEngine&&HQEngine.ready())HQEngine.sync(state.members.map(displayMember),state.tasks);});return;}
+    if(name==='home'||name==='map'){if(HQWorkspace.isOpen())HQWorkspace.close();ui.view=name;var layout=$('#layout');layout.classList.toggle('is-office',name==='map');if(name==='home'){layout.classList.remove('is-expand');var expand=$('#expandBtn');if(expand)expand.textContent='⛶ 크게 보기';}$('.modebar__btn').forEach(function(b){var selected=b.dataset.view===name;b.classList.toggle('is-active',selected);b.setAttribute('aria-selected',String(selected));});if(state)mountDailyRoom();requestAnimationFrame(function(){window.dispatchEvent(new Event('resize'));if(state&&window.HQEngine&&HQEngine.ready())HQEngine.sync(state.members.map(displayMember),state.tasks);});return;}
     if(!VIEW_INFO[name]&&name!=='chat'&&name!=='personal'&&name!=='system')return;
     var chosen=scope||(HQWorkspace.isOpen()?HQWorkspace.scope():['org','crew','quota','system'].includes(name)?'system':'personal');
     HQWorkspace.open(name,chosen);
