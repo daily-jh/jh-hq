@@ -61,7 +61,7 @@
     system: '시스템'
   };
   var ACTION_LABELS = { deadline: '마감 임박', decision: '결정 필요', handoff: '협업 인계' };
-  var OWNER_LABELS = { pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',gemini:'Gemini',notion:'노션' };
+  var OWNER_LABELS = { pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',gemini:'Gemini',notion:'노션',claude:'Claude' };
 
   // 서버 카탈로그(/contract)를 못 받았을 때 안내용으로만 쓰는 목록. 수치·현황은 넣지 않는다.
   var FALLBACK_CATEGORIES = [
@@ -606,12 +606,12 @@
       var dlg=doc.createElement('dialog');actionDialog=dlg;dlg.className='hqd-action-dialog';dlg.setAttribute('aria-label',action?'일상업무 상세':'일상업무 추가');
       var editable=canManageActions(),existing=action?actionPayload(action,action.status):null;
       var option=function(v,label,selected){return '<option value="'+esc(v)+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>';};
-      var ownerOptions=['jihun','gpt','gemini'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
+      var ownerOptions=['jihun','gpt','gemini','pickle1','pickle2','notion','claude'].map(function(v){return option(v,OWNER_LABELS[v],action?String(action.owner)===v:v==='gpt');}).join('');
       var safeDue=action&&action.due_at?String(action.due_at).slice(0,10):'';
       var id='act_'+(globalObj.crypto&&globalObj.crypto.randomUUID?globalObj.crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2,14));
       dlg.innerHTML='<div class="hqd-action-modal"><header><h2>'+esc(action?action.title:'새 일상업무')+'</h2><button type="button" class="hqd-btn" data-action-close>닫기 ✕</button></header>'+
         (action?'<p class="hqd-action-info">'+esc(ACTION_LABELS[action.kind]||action.kind)+' · '+esc(action.status==='done'?'완료':'진행 필요')+' · '+esc(OWNER_LABELS[action.owner]||action.owner||'담당 미정')+'</p><dl><dt>마감</dt><dd>'+esc(action.due_at||'미지정')+'</dd><dt>메모</dt><dd>'+esc(action.note||'없음')+'</dd><dt>협업 대상</dt><dd>'+esc(OWNER_LABELS[action.handoff_to]||action.handoff_to||'없음')+'</dd></dl>':
-        '<form data-action-form><label>업무 제목<input name="title" maxlength="120" required placeholder="예: 이번 주 방문 예약 확인"></label><label>유형<select name="kind"><option value="deadline">마감 업무</option><option value="decision">확인·결정</option><option value="handoff">협업 인계</option></select></label><label>담당<select name="owner">'+option('','미지정',false)+ownerOptions+'</select></label><label>마감일<input name="due" type="date" value="'+esc(safeDue)+'"></label><label data-action-target hidden>협업 대상<select name="target"><option value="gpt">GPT</option><option value="gemini">Gemini</option></select></label><label>메모<textarea name="note" maxlength="400" rows="3" placeholder="개인정보·인증키 입력 금지"></textarea></label><button type="submit" class="hqd-btn is-primary">서버에 추가</button></form>')+
+        '<form data-action-form><label>업무 제목<input name="title" maxlength="120" required placeholder="예: 이번 주 방문 예약 확인"></label><label>유형<select name="kind"><option value="deadline">마감 업무</option><option value="decision">확인·결정</option><option value="handoff">협업 인계</option></select></label><label>담당<select name="owner">'+option('','미지정',false)+ownerOptions+'</select></label><label>마감일<input name="due" type="date" value="'+esc(safeDue)+'"></label><label data-action-target hidden>협업 대상<select name="target"><option value="gpt">GPT</option><option value="gemini">Gemini</option><option value="notion">Notion AI</option></select></label><label>메모<textarea name="note" maxlength="400" rows="3" placeholder="개인정보·인증키 입력 금지"></textarea></label><button type="submit" class="hqd-btn is-primary">서버에 추가</button></form>')+
         '<p class="hqd-action-feedback" role="status"></p>'+(action&&editable?'<p class="hqd-action-info">완료 처리하면 진행 목록에서 빠지며 완료 내역에 남습니다. 원본 삭제가 아닙니다.</p><button type="button" class="hqd-btn is-primary" data-action-state="'+(action.status==='done'?'open':'done')+'">'+(action.status==='done'?'진행 목록으로 복원':'완료 처리 · 목록에서 제거')+'</button>':'')+'</div>';
       doc.body.appendChild(dlg);
       var feedback=dlg.querySelector('.hqd-action-feedback');
