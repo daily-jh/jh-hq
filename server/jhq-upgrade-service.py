@@ -736,9 +736,9 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             if path == "/api/rooms/meeting/sessions" and method in ("GET", "POST"):
-                return self.meeting_sessions(method)
-            if re.fullmatch(r"/api/rooms/meeting/sessions/mtg_[0-9]+", path) and method == "POST":
-                return self.meeting_sessions(method, path.rsplit("/", 1)[-1])
+                return self.meeting_sessions(method, query=query)
+            if re.fullmatch(r"/api/rooms/meeting/sessions/mtg_[0-9]+", path) and method in ("GET", "POST"):
+                return self.meeting_sessions(method, path.rsplit("/", 1)[-1], query=query)
             if path == "/api/reports":
                 if method == "GET":
                     return self.get_reports(query)
@@ -780,7 +780,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(HTTPStatus.INTERNAL_SERVER_ERROR, "internal error", request_id=self.request_id)
 
     # ── independent meeting sessions (authenticated declarations, not model execution) ──
-    def meeting_sessions(self, method, session_id=None):
+    def meeting_sessions(self, method, session_id=None, query=None):
         actor = self.require_auth()
         if not actor:
             return
@@ -791,9 +791,25 @@ class Handler(BaseHTTPRequestHandler):
             with STORE.lock:
                 rows = [r for r in STORE.data["meeting_sessions"]
                         if owner or actor in r["invited"]]
-                rows = [dict(r, events=r["events"][-50:], event_count=len(r["events"])) for r in rows[-30:]]
-                rows = json.loads(json.dumps(rows))
-            return self.send_json(200, {"sessions": list(reversed(rows)), "contract": 1})
+                if session_id is not None:
+                    row = next((r for r in rows if r["id"] == session_id), None)
+                    if row is None:
+                        return self.error(404, "meeting not found")
+                    return self.send_json(200, {"session": json.loads(json.dumps(row)), "contract": 1})
+                try:
+                    offset = int((query or {}).get("offset", ["0"])[0])
+                    limit = int((query or {}).get("limit", ["30"])[0])
+                except (ValueError, TypeError):
+                    return self.error(400, "invalid pagination")
+                if offset < 0 or offset > 1000 or not 1 <= limit <= 50:
+                    return self.error(400, "invalid pagination")
+                ordered = list(reversed(rows))
+                page = ordered[offset:offset + limit]
+                page = [dict(r, events=r["events"][-50:], event_count=len(r["events"])) for r in page]
+                page = json.loads(json.dumps(page))
+                next_offset = offset + len(page) if offset + len(page) < len(ordered) else None
+            return self.send_json(200, {"sessions": page, "contract": 1,
+                                        "next_offset": next_offset, "total": len(ordered)})
         body, err = self.read_json()
         if err:
             return self.error(400, err)

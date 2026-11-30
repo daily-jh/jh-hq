@@ -1007,6 +1007,7 @@
   var dataSubs = [];
   var cfg = readConfig();
   var adapter = null;
+  var connectionGeneration = 0;
   var detach = null;
   var saveTimer = null;
   var pending = null;
@@ -1070,7 +1071,7 @@
 
     init: function (c) {
       cfg = c || readConfig();
-      adapter = build(cfg);
+      adapter = build(cfg);connectionGeneration++;
       setStatus({
         mode: adapter.mode,
         state: adapter.mode === 'local' ? 'local' : 'connecting',
@@ -1082,6 +1083,7 @@
     },
 
     getConfig: function () { return clone(cfg); },
+    getConnectionGeneration: function () { return connectionGeneration; },
     getMode: function () { return adapter ? adapter.mode : 'local'; },
     getStatus: function () { var st=clone(status);if(adapter&&adapter.mode==='office_api'){st.lastFullAt=adapter._fullAt||0;st.snapshotFresh=!!st.snapshotFresh&&Date.now()-st.lastFullAt<=Math.max(15000,adapter.pollMs*3);}return st; },
     refreshOffice: function(){if(!adapter||adapter.mode!=='office_api')return false;adapter._poll(true);return true;},
@@ -1102,7 +1104,8 @@
         err.code = 'no_server';
         return Promise.reject(err);
       }
-      return adapter._request(method, path, body);
+      var active=adapter,generation=connectionGeneration;
+      return active._request(method,path,body).then(function(result){if(adapter!==active||generation!==connectionGeneration){var err=new Error('서버 연결이 변경되었습니다.');err.code='connection_changed';throw err;}return result;});
     },
 
     // Binary result delivery uses the current authenticated adapter. No credentials in URLs.
@@ -1133,7 +1136,8 @@
 
     officeIdentity: function () {
       if (!adapter || adapter.mode !== 'office_api') return Promise.resolve(null);
-      return adapter._resolveIdentity();
+      var active=adapter,generation=connectionGeneration;
+      return active._resolveIdentity().then(function(identity){if(adapter!==active||generation!==connectionGeneration){var err=new Error('서버 연결이 변경되었습니다.');err.code='connection_changed';throw err;}return identity;});
     },
     sendOfficeMessage: function (sender, text, room) {
       if (!adapter || adapter.mode !== 'office_api') return Promise.reject(new Error('AWS 서버 미연결'));
@@ -1177,7 +1181,7 @@
             firebase: merge(clone(DEFAULT_CONFIG.firebase), next.firebase)
           };
           writeConfig(cfg);
-          adapter = cand;
+          adapter = cand;connectionGeneration++;
           attach();
           setStatus({ mode: adapter.mode, state: 'live', label: labelFor(adapter.mode), detail: t.detail || '',snapshotFresh:adapter.mode==='office_api',lastFullAt:adapter._fullAt||0 });
           return { ok: true, doc: doc, detail: t.detail || '' };
@@ -1205,7 +1209,7 @@
     useLocal: function () {
       cfg = merge(clone(DEFAULT_CONFIG), { office: cfg.office, supabase: cfg.supabase, firebase: cfg.firebase, mode: 'local' });
       writeConfig(cfg);
-      adapter = new LocalAdapter();
+      adapter = new LocalAdapter();connectionGeneration++;
       attach();
       setStatus({ mode: 'local', state: 'local', label: '로컬 데모 모드', detail: '',snapshotFresh:false,lastFullAt:0 });
     }
