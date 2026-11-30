@@ -1,0 +1,7 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),H=require('../js/hq-model-evidence-v32.js');
+const now=Date.parse('2026-11-30T02:00:00Z'),p={source:'worker',verified:true,provider:'gemini',model_id:'gemini-3.1-flash-lite',task_id:'42',run_id:'r1'},ev={event_id:'e1',seq:1,occurred_at:new Date(now-1000).toISOString(),actor:'gemini',aggregate_id:'r1',type:'execution.started',payload:p};
+test('only verified provider identity maps to art',()=>{assert.equal(H.character('gemini',p.model_id),'gemini-lite');assert.equal(H.character('openai','Astra'),null)});
+test('catalog is not runtime',()=>{assert.equal(H.catalog([{provider:'gemini',model_label:p.model_id,status:'verified'}])['gemini-lite'].status,'verified');assert.equal(H.current('gemini-lite',[],now),null)});
+test('worker lifecycle, expiry, terminal monotonicity',()=>{const r=H.merge([],[ev],now);assert.equal(H.current('gemini-lite',r,now).taskId,'42');assert.equal(H.current('gemini-pro',r,now),null);assert.equal(H.current('gemini-lite',r,now+91000),null);assert.equal(H.current('gemini-lite',H.merge(r,[{...ev,seq:2,type:'execution.finished'},{...ev,seq:3,type:'execution.heartbeat'}],now),now),null)});
+test('non-worker, wrong actor, unverified, unknown model and future rejected',()=>{for(const x of [{...ev,type:'report.created'},{...ev,actor:'gpt'},{...ev,payload:{...p,verified:false}},{...ev,payload:{...p,model_id:'gemini-pro'}}])assert.equal(H.normalize(x),null);assert.equal(H.merge([],[{...ev,occurred_at:new Date(now+1000).toISOString()}],now).length,0)});

@@ -19,7 +19,8 @@
  *  ── 보안 ──
  *  API 키는 소스에 하드코딩하지 않습니다. 브라우저 설정 모달에서 입력한 값이
  *  이 브라우저의 localStorage(pickle-hq:config:v1)에만 저장됩니다.
- *  #api_url=...&api_key=... 형태로 들어오면 읽어서 저장한 뒤 주소창 해시를 지웁니다.
+ *  키는 주소 해시(#office_key=...)로 공유하지 말고 설정 모달에서 입력하세요
+ *  (해시 부트스트랩은 예전 링크 호환을 위해서만 남겨 둔다).
  * ---------------------------------------------------------------------------
  */
 (function (global) {
@@ -270,6 +271,7 @@
     this._rawRoom = {};        // uiRoom -> 서버 표기
     this._rawStatus = {};      // uiStatus -> 서버 표기
     this._rawTaskStatus = {};  // uiTaskStatus -> 서버 표기
+    this._taskDialect=null;this._taskEpoch=0;
     this._memberIdOf = null;
     this._sentMsg = {};        // 한 번 보낸 메시지 id (중복 POST 방지)
     this._sentTask = {};
@@ -301,6 +303,8 @@
           var err = new Error('AWS API ' + method + ' ' + path + ' 실패 (' + res.status + ')' +
             (msg ? ' · ' + String(msg).replace(/\s+/g, ' ').slice(0, 140) : ''));
           err.status = res.status;
+          err.code = (data && typeof data === 'object' && data.error) ? String(data.error) : '';
+          err.body = (data && typeof data === 'object') ? data : null;
           throw err;
         }
         return data;
@@ -320,8 +324,8 @@
       }
       return { ok: true, detail: '비서실 서버 응답 확인 · 에이전트 ' + a + ' · 메시지 ' + m + ' · 업무 ' + t };
     }).catch(function (e) {
-      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류를 구분해 보세요. 기존 공개 도메인(:8787)은 구 공용키만 받고, 새 역할키(JHQ_KEY_*)는 :8788 라우팅 전이면 401입니다. 서버 교체 전이면 구 공용키로, 신 서버(:8788)에 붙였다면 역할키로 다시 시도하세요(오타·앞뒤 공백도 확인).' };
-      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 레거시(읽기 전용) 키로 쓰기를 시도하면 403입니다.' };
+      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류(역할 전용 키 / 공용키)와 앞뒤 공백을 확인하세요. 공용키는 읽기 전용이라 whoami·쓰기가 401 이고, 쓰기(채팅·결재·업무 변경)는 역할 키(JHQ_KEY_*)로만 됩니다.' };
+      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 공용키(읽기 전용)로 쓰기를 시도하면 403 입니다.' };
       if (e && e.status === 404) return { ok: false, detail: '경로 없음(404) — Base URL 뒤에 /api 가 붙는지 확인하세요.' };
       var msg = e && e.message ? e.message : String(e);
       if (/Failed to fetch|NetworkError|Load failed|네트워크/i.test(msg)) {
@@ -368,14 +372,14 @@
     var hit = OFFICE_TASK_ALIAS[officeKey(raw)];
     if (hit) {
       this._rawTaskStatus[hit] = String(raw).trim() || hit;
-      if (hasKo(raw)) this._ko = true;
+      if(this._taskDialect==null)this._taskDialect=hasKo(raw)?'ko':'en';
       return hit;
     }
     return 'todo';
   };
   OfficeApiAdapter.prototype._toRawTaskStatus = function (uiStatus) {
     if (this._rawTaskStatus[uiStatus]) return this._rawTaskStatus[uiStatus];
-    return this._ko ? (OFFICE_KO.task[uiStatus] || uiStatus) : uiStatus;
+    return this._taskDialect==='ko' ? (OFFICE_KO.task[uiStatus] || uiStatus) : uiStatus;
   };
 
   OfficeApiAdapter.prototype._toMessage = function (m) {
@@ -515,7 +519,13 @@
       return self._identity;
     }).catch(function (e) {
       if (e.status !== 401) throw e;
-      // Preserve old shared-key clients only when their legacy state read succeeds.
+      // v3 서버는 whoami 에서 공용키를 401 {error:'legacy_shared_key', role:'legacy'} 로 돌려준다.
+      // 그 응답을 보고 읽기 전용(legacy) 신원으로 바로 확정한다(화면이 정상 로그인처럼 보이지 않게).
+      if (e.code === 'legacy_shared_key' || (e.body && e.body.role === 'legacy')) {
+        self._identity = { actor: '', role: 'legacy', canWrite: false };
+        return self._identity;
+      }
+      // 구 서버 호환 — 예전 공용키는 whoami 401 뒤 /api/state 읽기만 성공한다.
       return self._request('GET', '/api/state').then(function () {
         self._identity = { actor: '', role: 'legacy', canWrite: false };
         return self._identity;
@@ -547,24 +557,29 @@
   };
 
   // Explicit task mutation: no optimistic IDs or whole-document diff.
-  OfficeApiAdapter.prototype.mutateTask = function (id, data) {
-    var self = this;
-    return self._resolveIdentity().then(function (identity) {
-      if (!identity.canWrite) throw new Error('읽기 전용 계정입니다.');
-      if (!id && (!data.assigneeId || !self._serverAgents || !self._serverAgents[data.assigneeId] || data.assigneeId === 'claude'))
-        throw new Error('현재 운영 명부의 배정 가능 담당자를 선택하세요.');
-      var path = id ? '/api/tasks/' + encodeURIComponent(id) : '/api/tasks';
-      return self._request(id ? 'PATCH' : 'POST', path, id ? {status:self._toRawTaskStatus(data.status)} : self._toBackendTask(data));
+  OfficeApiAdapter.prototype.mutateTask = function(id,data){
+    var self=this,requested=data.status||'todo';
+    return self._resolveIdentity().then(function(identity){
+      if(!identity.canWrite)throw Error('읽기 전용 계정입니다.');
+      if(!id&&(!data.assigneeId||!self._serverAgents||!self._serverAgents[data.assigneeId]||data.assigneeId==='claude'))throw Error('현재 운영 명부의 배정 가능 담당자를 선택하세요.');
+      return self._request(id?'PATCH':'POST',id?'/api/tasks/'+encodeURIComponent(id):'/api/tasks',id?{status:self._toRawTaskStatus(requested)}:self._toBackendTask(data));
     }).then(function(raw){
-      raw = raw && (raw.task || raw);
-      if (!raw || raw.id == null || (id && String(raw.id)!==String(id))) throw new Error('서버 업무 ID 확인 실패. 재시도 전 작업실을 새로 확인하세요.');
-      var task = {id:String(raw.id),title:String(raw.title || data.title || '업무'),status:self._taskStatusId(raw.status || data.status),assigneeId:String(raw.assignee || raw.assigneeId || data.assigneeId || ''),priority:String(raw.priority || ''),createdAt:raw.created_at || raw.createdAt || nowIso(),updatedAt:raw.updated_at || raw.updatedAt || nowIso()};
-      if (self._lastRemote) {
-        self._lastRemote.tasks = (self._lastRemote.tasks || []).filter(function(t){return String(t.id)!==task.id;}).concat([task]);
-      }
-      self._refreshSoon();
-      return task;
-    });
+      raw=raw&&(raw.task||raw);
+      if(!raw||raw.id==null||(id&&String(raw.id)!==String(id)))throw Error('서버 업무 ID 확인 실패. 재시도 전 작업실을 확인하세요.');
+      var taskId=String(raw.id);
+      // A PATCH response alone is not proof that /api/state persisted the change.
+      self._taskEpoch=(self._taskEpoch||0)+1;
+      return self._request('GET','/api/state').then(function(snapshot){
+        var list=snapshot&&snapshot.tasks;
+        if(!Array.isArray(list))throw Error('업무 저장 결과 재조회 실패');
+        var confirmed=list.find(function(t){return t&&String(t.id)===taskId;});
+        if(!confirmed||OFFICE_TASK_ALIAS[officeKey(confirmed.status)]!==requested)throw Error('서버 업무 상태가 저장되지 않았습니다. 재시도 전 작업실을 확인하세요.');
+        var task={id:taskId,title:String(confirmed.title||raw.title||data.title||'업무'),status:self._taskStatusId(confirmed.status),assigneeId:self._memberIdOf?self._memberIdOf(confirmed.assignee||confirmed.assigneeId||''):String(confirmed.assignee||confirmed.assigneeId||''),priority:String(confirmed.priority||''),createdAt:confirmed.created_at||confirmed.createdAt||nowIso(),updatedAt:confirmed.updated_at||confirmed.updatedAt||nowIso()};
+        self._taskEpoch++;
+        if(self._lastRemote)self._lastRemote.tasks=(self._lastRemote.tasks||[]).filter(function(t){return String(t.id)!==task.id;}).concat([task]);
+        self._refreshSoon();return task;
+      });
+    }).catch(function(e){self._refreshSoon();throw e;});
   };
 
   OfficeApiAdapter.prototype._toBackendMessage = function (m, doc) {
@@ -730,9 +745,10 @@
   };
 
   OfficeApiAdapter.prototype._fetchFull = function () {
-    var self = this;
-    return this._request('GET', '/api/state').then(function (data) {
-      var doc = self._docFromState(data || {});
+    var self=this,epoch=this._taskEpoch||0;
+    return this._request('GET','/api/state').then(function(data){
+      if(epoch!==(self._taskEpoch||0))return null;
+      var doc=self._docFromState(data||{});
       self._lastRemote = clone(doc);
       self._rememberMsgWatermark(doc);
       return doc;

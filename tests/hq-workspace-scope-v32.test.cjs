@@ -1,0 +1,3 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),H=require('../js/hq-workspace-v32.js');
+test('reports and replies inherit explicit task classification; cycles safe',()=>{let c=H.classifier([{id:1,title:'[V3.2 공동개발] test'},{id:2,title:'일정'}],[{id:'a',text:'[업무 #1] 완료'},{id:'b',text:'[회신 #a] 확인'},{id:'c',text:'[회신 #d]'},{id:'d',text:'[회신 #c]'}]);assert.equal(c({taskId:1,title:'보고'}),'system');assert.equal(c({taskId:2,title:'보고'}),'personal');assert.equal(c({text:'[회신 #b] 확인'}),'system');assert.equal(c({text:'[회신 #c]'}),'personal');assert.equal(c({text:'[업무 #99] 확인'}),'personal');assert.equal(c({text:'복지관 사례관리 시스템 논의'}),'personal');assert.equal(c({text:'[PR #26 사용성 검토] 결과'}),'system')});
