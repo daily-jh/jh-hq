@@ -448,7 +448,7 @@
       });
     }
 
-    HQWorkspace.setup({onOpen:function(name,scope){var note=$('#hqWorkspaceScope');if(note)note.textContent=(scope==='system'?'개편 업무·채팅만 표시':scope==='all'?'전체 업무·채팅 표시':'개편 명시 기록을 제외한 업무·채팅 표시')+' · 서버 권한은 동일 · 전체 기록 보기로 전환 가능';if(state){renderChat();renderBoard();renderWorkStats();renderCounts();}if(name==='daily')mountDailyRoom();if(name==='org'&&window.HQOrg&&state)HQOrg.render(state.members);if((name==='approval'||name==='reports')&&window.HQLedger)HQLedger.render();},onClose:function(){document.documentElement.classList.remove('is-chat-open');if(state){mountDailyRoom();renderCounts();}window.dispatchEvent(new Event('resize'));}});
+    HQWorkspace.setup({onOpen:function(name,scope){var note=$('#hqWorkspaceScope');if(note)note.textContent=(scope==='system'?'개편 업무·채팅만 표시':scope==='all'?'전체 업무·채팅 표시':'개편 명시 기록을 제외한 업무·채팅 표시')+' · 서버 권한은 동일 · 전체 기록 보기로 전환 가능';if(state){renderChat();renderBoard();renderWorkStats();renderCounts();renderWorkspaceOverview();}if(name==='chat'){ui.tab='chat';el.tabChat.classList.add('is-active');el.tabBoard.classList.remove('is-active');el.tabChat.setAttribute('aria-selected','true');el.tabBoard.setAttribute('aria-selected','false');el.viewChat.hidden=false;el.viewBoard.hidden=true;}if(name==='daily')mountDailyRoom();if(name==='org'&&window.HQOrg&&state)HQOrg.render(state.members);if((name==='approval'||name==='reports')&&window.HQLedger)HQLedger.render();},onClose:function(){document.documentElement.classList.remove('is-chat-open');if(state){mountDailyRoom();renderCounts();}window.dispatchEvent(new Event('resize'));}});
     bindEvents();
     startClock();
     setInterval(pollServerAudit,30000);
@@ -653,6 +653,7 @@
     renderChat();
     renderBoard();
     renderCounts();
+    renderWorkspaceOverview();
     renderMemberSelects();
     renderMeeting();
     renderWorkStats();
@@ -940,6 +941,12 @@
     }).join('') + '<p class="board__hint">카드를 끌어 옮기거나 › 버튼으로 단계를 바꿀 수 있습니다.</p>';
   }
 
+  function renderWorkspaceOverview(){
+    var host=$('#hqWorkspaceIntro');if(!host||host.hidden||!state)return;
+    var scope=HQWorkspace.scope(),tasks=state.tasks.filter(function(t){return HQWorkspace.include(t.title,scope);});
+    var open=tasks.filter(function(t){return t.status!=='done';});var counts={todo:0,doing:0,done:0};tasks.forEach(function(t){counts[t.status]=(counts[t.status]||0)+1;});
+    host.innerHTML='<div class="hq-ws-summary"><span>할 일 <b>'+counts.todo+'</b></span><span>진행 <b>'+counts.doing+'</b></span><span>완료 <b>'+counts.done+'</b></span></div><h3>진행할 업무</h3>'+(open.length?open.slice(0,12).map(function(t){var m=findMember(t.assigneeId);return '<button type="button" class="hq-ws-task" data-ws-task="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>#'+esc(t.id)+' · '+esc(m?m.name:'담당 미정')+' · '+(t.status==='doing'?'진행 중':'할 일')+'</small></button>';}).join(''):'<p>현재 이 분류에 표시할 미완료 업무가 없습니다.</p>')+'<p class="note">분류되지 않은 기존 기록은 내 업무에 남습니다. 위의 전체 기록 보기로 모든 업무를 확인할 수 있습니다.</p>';
+  }
   function renderCounts() {
     var scope=HQWorkspace.scope();
     var pc=$('#hqPersonalCount'),sc=$('#hqSystemCount');if(pc)pc.textContent=state.tasks.filter(function(t){return t.status!=='done'&&HQWorkspace.category(t.title)==='personal';}).length;if(sc)sc.textContent=state.tasks.filter(function(t){return t.status!=='done'&&HQWorkspace.category(t.title)==='system';}).length;
@@ -1058,6 +1065,7 @@
     $$('[data-home-ws]').forEach(function(b){b.addEventListener('click',function(){var n=b.dataset.homeWs;if(n==='chat'){HQWorkspace.open('chat','personal');setTab('chat');}else setView(n,n==='system'?'system':'personal');});});
     $('#hqWorkspaceAll').addEventListener('click',function(){var v=HQWorkspace.active();HQWorkspace.open(v==='system'||v==='personal'?'work':v,'all');});
     $('#hqWorkspaceSettings').addEventListener('click',openDbDialog);
+    $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)revealWorkflowTarget('task',b.dataset.wsTask);});
     el.connBtn.addEventListener('click', openDbDialog);
     /* 읽기 전용 배지·배너 — 누르면 [AWS 비서실 서버] 설정창으로 바로 이동 */
     [el.readonlyBadge, el.readonlyBannerBtn].forEach(function (btn) {
