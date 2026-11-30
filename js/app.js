@@ -2109,9 +2109,9 @@
     var host=$('#hqMeetingSession');if(!host)return;
     var sessions=known&&HQDB.getMode()==='office_api'?HQWorkflow44.sessions(state.messages):[],s=sessions.find(function(x){return x.id===selectedMeetingId;})||sessions.find(function(x){return !x.closed;})||sessions[0];
     selectedMeetingId=s?s.id:'';
-    if(!s){host.innerHTML='<p class="note">'+(known?'회의 요청을 등록하면 요청별 입실·퇴실 기록을 확인할 수 있습니다.':'회의 요청 기록 미확인')+'</p>';return;}
+    if(!s){host._html=null;host.innerHTML='<p class="note">'+(known?'회의 요청을 등록하면 요청별 입실·퇴실 기록을 확인할 수 있습니다.':'회의 요청 기록 미확인')+'</p>';return;}
     var can=known&&!meetingEventsBusy&&!HQReadonlyGuard.isReadOnly(),html='<label>회의 요청 <select id="hqMeetingSelect">'+sessions.slice(0,20).map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===s.id?' selected':'')+'>#'+esc(x.id)+' · '+(x.closed?'종료':'요청 기록')+' · '+esc(String(x.request.text||'').slice(0,55))+'</option>';}).join('')+'</select></label>';
-    var people=Object.entries(s.people);html+='<p>명시적 입실 '+people.filter(function(x){return x[1].joined;}).length+'명 · '+(s.closed?'종료 기록 있음':'종료 기록 없음')+'</p>';
+    var people=Object.entries(s.people);html+='<p>'+(s.closed?'종료된 회의 · 마지막 선언 기록 '+people.length+'명':'입실 선언 '+people.filter(function(x){return x[1].joined;}).length+'명 · 종료 기록 없음')+'</p>';
     html+='<div class="hq-session-people">'+(people.length?people.map(function(x){var m=findMember(x[0]);return '<span>'+esc(m?m.name:x[0])+' · '+(x[1].joined?'입실':'퇴실')+' · '+esc(fmtTime(x[1].at))+'</span>';}).join(''):'<span>입실·퇴실 선언 기록 없음</span>')+'</div>';
     html+='<div class="hq-workflow-actions"><button type="button" data-session-receipt="'+esc(s.id)+'">수신·수락 기록</button>'+(!s.closed&&can?['입실','퇴실','종료'].map(function(x){return '<button type="button" data-session-action="'+x+'">'+x+' 기록</button>';}).join(''):'')+'</div>';
     html+='<small>서버에 저장된 본인 선언 기록입니다. 실제 AI 실행·접속 또는 수락 여부와는 별도입니다.</small>';
@@ -2120,11 +2120,12 @@
   async function meetingEvent(action){
     if(meetingEventsBusy||readOnlyBlocked()||!serverDataKnown())return;
     var s=HQWorkflow44.sessions(state.messages).find(function(x){return x.id===selectedMeetingId;});if(!s||s.closed)return;
-    var request=s.id,scope=currentAuditScope();meetingEventsBusy=true;renderMeetingSession(true);
+    var request=s.id,scope=currentAuditScope();if(action==='종료'&&!window.confirm('이 회의 요청에 종료 기록을 남기시겠습니까?'))return;meetingEventsBusy=true;renderMeetingSession(true);
     try{var who=await HQDB.officeIdentity();if(scope!==currentAuditScope()||!who||!who.canWrite)throw Error('권한 확인 필요');
       if(action==='종료'&&who.actor!=='jihun')throw Error('회의 종료 기록은 대표만 등록할 수 있습니다.');
       if(action!=='종료'&&s.people[who.actor]&&s.people[who.actor].joined===(action==='입실'))throw Error('이미 동일한 상태로 기록되어 있습니다.');
       if(action==='퇴실'&&(!s.people[who.actor]||!s.people[who.actor].joined))throw Error('먼저 입실을 기록하세요.');
+      var latest=HQWorkflow44.sessions(state.messages).find(function(x){return x.id===request;});if(!latest||latest.closed||!serverDataKnown())throw Error('회의 또는 서버 상태가 변경되었습니다.');
       var msg=await HQDB.sendOfficeMessage(who.actor,HQWorkflow44.eventText(action,request),who.role==='agent'?'lounge':'strategy');
       if(scope!==currentAuditScope())return;if(!state.messages.some(function(m){return String(m.id)===String(msg.id);}))state.messages.push(msg);renderMeeting();toast('서버 회의 '+action+' 기록 저장 완료');
     }catch(e){if(scope===currentAuditScope())toast(e.message||'회의 기록 실패');}finally{meetingEventsBusy=false;if(scope===currentAuditScope())renderMeetingSession(serverDataKnown());}
