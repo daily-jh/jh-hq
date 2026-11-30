@@ -328,6 +328,28 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
  #viewMap .hq-game-roster-btn{min-height:36px}
  #viewMap .hq-tools button{min-height:34px}
 }
+</style><style>
+/* V4.11–4.15: keep the map geometry and original character assets. */
+#viewMap .hq-role[data-travel="lift-wait"] .hq-role__tag::after,#viewMap .hq-actor[data-travel="lift-wait"] .hq-actor__tag::after{content:" LIFT 대기";font-size:9px;color:#916a34}
+#viewMap .hq-actor[data-traffic="yield"] .hq-actor__tag::after{content:" 양보";font-size:9px;color:#916a34}
+.hq-independent-meeting{padding:8px;border:1px solid var(--line);border-radius:9px}
+.hq-independent-meeting summary{cursor:pointer;min-height:30px;font-weight:700}
+.hq-independent-meeting input:not([type=checkbox]),.hq-independent-meeting select,.hq-independent-meeting textarea{display:block;box-sizing:border-box;width:100%;margin:6px 0;padding:8px;max-width:100%;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.hq-independent-meeting textarea{resize:vertical}
+.hq-meeting-session-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0;font-size:11px}
+.hq-native-log{max-height:240px;overflow:auto;overscroll-behavior:contain;font-size:12px}
+.hq-native-log p{overflow-wrap:anywhere;padding:5px;border-bottom:1px solid var(--line)}
+.hq-meeting-native-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px;padding:6px 0}
+.hq-native-seat{display:grid;justify-items:center;gap:3px;font-size:11px;border:1px solid var(--line);padding:5px;border-radius:6px}
+.hq-native-seat img{width:32px;height:32px;object-fit:cover;border-radius:50%;opacity:.5}
+.hq-native-seat.is-joined img{opacity:1;outline:2px solid #61936f}
+.hq-independent-meeting .hq-session-people label{display:flex;align-items:center;gap:4px;min-height:32px;padding:2px 4px}
+@media(max-width:760px){
+.hq-independent-meeting .btn{min-height:40px}
+.hq-independent-meeting input:not([type=checkbox]),.hq-independent-meeting select,.hq-independent-meeting textarea{font-size:16px}
+.hq-native-log{max-height:32dvh}
+}
+@media(prefers-reduced-motion:reduce){#viewMap .hq-role,#viewMap .hq-actor{animation:none!important}}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -671,7 +693,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
           <div class="meeting__roomhead"><b>3F 대회의실</b><span id="meetLive">연결 확인 중</span></div>
           <div class="meeting__floor"><div class="meeting__table"><span>회의 테이블</span></div><div id="meetingPeople" class="meeting__seats"></div></div>
           <p id="meetCap" role="status">회의 상태 확인 중</p>
-          <div id="meetingSpeakers" class="meeting__speakers"></div><section id="hqMeetingSession" class="hq-meeting-session" aria-label="회의별 기록"></section>
+          <div id="meetingSpeakers" class="meeting__speakers"></div><section id="hqMeetingSession" class="hq-meeting-session" aria-label="회의 요청별 기존 기록"></section><details id="hqIndependentMeeting" class="hq-meeting-session hq-independent-meeting" aria-label="독립 서버 회의"></details>
         </section>
 
         <section class="card meeting__agenda">
@@ -1046,5 +1068,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-engine.js?v=410-geometry"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-team-roles.js?v=41-team"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=1"></script><script src="js/hq-engine.js?v=415-runtime"></script></body>
 </html>

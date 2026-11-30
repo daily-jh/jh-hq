@@ -1,0 +1,91 @@
+/* Independent server meeting panel: explicit declarations, never inferred AI attendance. */
+(function(){
+'use strict';
+var path='/api/rooms/meeting/sessions',accounts={jihun:'대표',gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion AI',gemini:'Gemini'};
+var host,scope='',rows=[],selected='',identity=null,busy=false,supported=false,last=0,createToken='',createSignature='',lastData='';
+function current(){return HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';}
+function el(tag,parent,text){var n=document.createElement(tag);if(text)n.textContent=text;parent.appendChild(n);return n;}
+function button(parent,text,fn){var b=el('button',parent,text);b.type='button';b.className='btn btn--sm';b.addEventListener('click',fn);return b;}
+function status(text){host.querySelector('[data-ms-status]').textContent=text;}
+function active(){return host&&host.getClientRects().length>0&&!document.hidden&&host.open;}
+function reset(){scope=current();rows=[];selected='';identity=null;supported=false;last=0;lastData='';createToken='';createSignature='';if(host){host.querySelector('[data-ms-title]').value='';host.querySelectorAll('[data-ms-invite]').forEach(function(n){n.checked=false;});var area=host.querySelector('[data-ms-content]');area.textContent='';area._sig=null;area._session='';area._actor=null;status('조회 전');}render();}
+function setup(){
+ host=document.getElementById('hqIndependentMeeting');if(!host)return;
+ el('summary',host,'독립 서버 회의 · 입실·발언·결과');
+ var p=el('p',host,'초대된 실제 계정의 서버 선언 기록입니다. AI가 실행·접속 중이라는 증거가 아닙니다. 사례관리 개인정보를 입력하지 마세요.');p.className='note';
+ var line=el('div',host);line.className='hq-meeting-session-actions';
+ button(line,'서버 조회',function(){load(true);});var st=el('span',line,'조회 전');st.dataset.msStatus='1';st.setAttribute('role','status');
+ var create=el('details',host);create.dataset.msCreate='1';el('summary',create,'새 회의 만들기 (대표)');
+ var title=el('input',create);title.maxLength=160;title.placeholder='회의 제목';title.setAttribute('aria-label','새 회의 제목');title.dataset.msTitle='1';
+ var invited=el('div',create);invited.className='hq-session-people';
+ Object.keys(accounts).filter(id=>id!=='jihun').forEach(id=>{var label=el('label',invited),ck=el('input',label);ck.type='checkbox';ck.value=id;ck.dataset.msInvite='1';label.appendChild(document.createTextNode(accounts[id]));});
+ button(create,'회의 생성',createMeeting).dataset.msWrite='1';
+ var sel=el('select',host);sel.dataset.msSelect='1';sel.setAttribute('aria-label','독립 회의 선택');sel.addEventListener('change',function(){selected=sel.value;render();});
+ var area=el('div',host);area.dataset.msContent='1';
+ host.addEventListener('toggle',function(){if(active())load(true);});
+ setInterval(function(){if(!host||!active())return;if(current()!==scope){reset();load(true);}else if(supported&&!busy&&Date.now()-last>=10000)load(false);},5000);
+ document.addEventListener('visibilitychange',function(){if(active()&&supported)load(false);});
+ reset();
+}
+function render(){
+ if(!host)return;
+ var sel=host.querySelector('[data-ms-select]'),area=host.querySelector('[data-ms-content]'),create=host.querySelector('[data-ms-create]');
+ create.hidden=!(supported&&identity&&identity.role==='owner'&&identity.canWrite);
+ var sig=JSON.stringify(rows.map(r=>[r.id,r.version,r.closed_at,r.title]));if(lastData!==sig){lastData=sig;sel.textContent='';rows.forEach(r=>{var o=el('option',sel,(r.closed_at?'종료 · ':'진행 · ')+r.title);o.value=r.id;});}
+ if(!rows.some(r=>r.id===selected))selected=(rows.find(r=>!r.closed_at)||rows[0]||{}).id||'';
+ sel.value=selected;sel.hidden=!rows.length;
+ var r=rows.find(x=>x.id===selected),viewSig=JSON.stringify([r,identity&&identity.actor,busy,supported]);
+ if(area._sig===viewSig)return;area._sig=viewSig;
+ // Preserve draft only within the same session; never carry between role identities.
+ var previous=area.querySelector('textarea'),draft=previous&&area._session===selected&&area._actor===(identity&&identity.actor)?previous.value:'';
+ area._session=selected;area._actor=identity&&identity.actor;area.textContent='';
+ if(!r){el('p',area,supported?'등록된 회의 없음':'독립 회의 서버 미확인');return;}
+ el('h3',area,r.title+' · '+(r.closed_at?'종료':'진행'));
+ var seats=el('div',area);seats.className='hq-meeting-native-seats';
+ (r.invited||[]).forEach(id=>{var p=el('div',seats),joined=!!(r.people&&r.people[id]&&r.people[id].joined);p.className='hq-native-seat'+(joined?' is-joined':'');if(accounts[id]){var img=el('img',p);img.src='assets/avatars/'+id+'.png';img.alt='';img.loading='lazy';}el('b',p,accounts[id]||id);el('small',p,joined?'입실 선언':'미입실·퇴실');});
+ if((r.event_count||0)>50)el('p',area,'최근 50건 표시 · 서버 저장 '+r.event_count+'건');
+ var events=el('div',area);events.className='hq-native-log';events.setAttribute('aria-label','회의별 발언 및 기록');
+ (r.events||[]).slice(-50).forEach(e=>{var p=el('p',events),label={join:'입실',leave:'퇴실',speak:'발언',close:'종료'}[e.action]||e.action;el('b',p,(accounts[e.actor]||e.actor)+' · '+label+' ');p.appendChild(document.createTextNode(String(e.text||'')+' · '+String(e.at||'')));});
+ if(r.closed_at){el('p',area,'회의 결과: '+(r.result||'미기록'));return;}
+ if(!supported||!identity||!identity.canWrite)return;
+ var actions=el('div',area);actions.className='hq-meeting-session-actions';
+ var joined=!!(r.people&&r.people[identity.actor]&&r.people[identity.actor].joined),invited=(r.invited||[]).includes(identity.actor);
+ if(invited)button(actions,joined?'퇴실 선언':'입실 선언',()=>mutate(joined?'leave':'join','')).disabled=busy;
+ var ta=el('textarea',area);ta.maxLength=2000;ta.rows=2;ta.placeholder='발언 또는 종료 결과';ta.setAttribute('aria-label','회의 발언 또는 결과');ta.value=draft;
+ if(invited&&joined)button(actions,'발언 저장',()=>mutate('speak',ta.value)).disabled=busy;
+ if(identity.role==='owner')button(actions,'종료·결과 저장',()=>{if(window.confirm('이 독립 회의를 종료하시겠습니까?'))mutate('close',ta.value);}).disabled=busy;
+}
+async function load(force){
+ if(!host||busy)return;if(current()!==scope)reset();
+ if(!scope){status('AWS 역할 키 연결 필요');return;}
+ if(!force&&!supported)return;busy=true;var token=scope;status('조회 중');
+ try{var who=await HQDB.officeIdentity();if(token!==current())return;if(!who||!['owner','agent'].includes(who.role))throw Error('역할 키 필요');
+  var data=await HQDB.officeRequest('GET',path);if(token!==current())return;
+  if(!data||data.contract!==1||!Array.isArray(data.sessions))throw Error('회의 API 계약 미확인');
+  identity=who;rows=data.sessions;supported=true;status('서버 기록 수신 · '+new Date().toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'}));
+ }catch(e){if(token===current()){supported=false;identity=null;rows=[];selected='';status(e.status===404?'독립 회의 API 미배포 또는 라우팅 미확인':e.status===401||e.status===403?'역할 키 권한 확인 필요':'독립 회의 연결 미확인');}}
+ finally{busy=false;last=Date.now();if(token!==current())reset();else render();}
+}
+async function write(url,body){
+ if(busy||!supported||!identity||!identity.canWrite||scope!==current())return false;
+ busy=true;var token=scope;render();status('서버 저장 중');
+ try{var data=await HQDB.officeRequest('POST',url,body);if(token!==current())return false;
+  if(!data||!data.session)throw Error('저장 응답 미확인');
+  var row=data.session;rows=[row].concat(rows.filter(x=>x.id!==row.id)).slice(0,30);selected=row.id;status('서버 저장 확인');return true;
+ }catch(e){if(token===current())status(e.status===409?'버전 변경 또는 회의 종료 · 서버 조회 후 재시도':'저장 실패 또는 응답 미확인 · 서버 조회 후 확인');return false;}
+ finally{busy=false;last=Date.now();if(token!==current())reset();else render();}
+}
+async function createMeeting(){
+ if(!identity||identity.role!=='owner')return;
+ var title=host.querySelector('[data-ms-title]').value.trim(),invited=Array.from(host.querySelectorAll('[data-ms-invite]:checked')).map(n=>n.value);
+ if(!title||!invited.length){status('제목과 초대할 실제 계정을 선택하세요.');return;}
+ var sig=JSON.stringify([title,invited]);if(sig!==createSignature||!createToken){createSignature=sig;createToken=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);}
+ if(await write(path,{title:title,invited:invited,request_id:createToken})){createToken='';createSignature='';host.querySelector('[data-ms-title]').value='';}
+}
+async function mutate(action,text){
+ var r=rows.find(x=>x.id===selected);if(!r||r.closed_at)return;
+ if(action==='speak'&&!text.trim()){status('발언을 입력하세요.');return;}
+ if(await write(path+'/'+encodeURIComponent(r.id),{action:action,version:r.version,text:text||''})){var ta=host.querySelector('[data-ms-content] textarea');if(ta)ta.value='';}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();

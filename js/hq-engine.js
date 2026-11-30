@@ -63,6 +63,7 @@
     roleSig: {},             // roleId  → 'state|text'
     chipTick:0,overviewNext:0,overviewTrip:null,showModels:true,roleMessages:[],roleLive:false,gameIntents:{},gameRest:null,gameAuto:true,gameLastVisitor:'',gameRosterFilter:null,gameRosterSig:'',gameSpacingTick:0,workflowEvent:null,workflowSeen:new Set(),workflowTick:0,followId:null,followTick:0,artView:'plan',planLarge:false
   };
+  var liftQueue = HQOfficeRuntime.lift();
   var D = {};
   var A = new Map();          // memberId → actor runtime
   var R = new Map();          // roleId → 역할 분신 runtime
@@ -620,8 +621,8 @@
   /** 현재 층의 역할 분신만 보인다. 사옥(전체 보기)에서는 각 층 밴드 안에 작게 배치한다. */
   function projectTeamRole(r){
     var building=S.floor==='building',t=r.team;
-    var pos=r.npc.positions[building?'plan':'legacy'],j=r.journey,lift=j&&j.lift;
-    r.node.dataset.floor=r.floor;r.node.dataset.travel=lift?'lift':j&&j.stage!=='arrived'?'walk':'';
+    var pos=r.npc.positions[building?'plan':'legacy'],j=r.journey,lift=j&&j.lift&&!r.liftWaiting;
+    r.node.dataset.floor=r.floor;r.node.dataset.travel=r.liftWaiting?'lift-wait':lift?'lift':j&&j.stage!=='arrived'?'walk':'';
     if(building){var wp=HQOfficeArt.world(r.floor,pos);if(lift){var portals=rolePortals(),a=HQOfficeArt.world(lift.from,portals[lift.from].plan),b=HQOfficeArt.world(lift.to,portals[lift.to].plan),k=lift.elapsed/lift.duration;wp={x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};}pos=HQOfficeArt.screen(S.artView,wp);}
     r.node.hidden=!S.showModels||(!building&&r.floor!==S.floor)||(building&&pos.visible===false);
     r.node.classList.toggle('is-building',building);
@@ -634,7 +635,7 @@
     if(!r||!r.img)return;
     var moving=!!r.npc.tracks&&!(r.journey&&r.journey.lift)&&!r.trafficWaiting;
     var H=window.HQPlushOffice,full=!!(H&&H.motionLevel()==='full');
-    var phase=Game.journeyPhase(r.journey),event=S.workflowEvent,side=HQOfficeEvents.participant(event,r.parent),chosen=side&&HQTeamRoles.choose(r.parent,event.text),pose=moving&&full?(r.walkDirection||'walk/front'):r.trafficWaiting?'idle/front':HQOfficeEvents.pose(r.state,phase,r.assignment,chosen&&chosen.id===r.id?event:null,side,now-(r.restStart||now));
+    var phase=Game.journeyPhase(r.journey),event=S.workflowEvent,side=HQOfficeEvents.participant(event,r.parent),chosen=side&&HQTeamRoles.choose(r.parent,event.text),pose=moving&&full?(r.walkDirection||'walk/front'):r.trafficWaiting||r.liftWaiting||phase==='lift'?'idle/front':HQOfficeRuntime.rolePose(r.id,r.assignment,chosen&&chosen.id===r.id?event:null,side,phase,now-(r.restStart||now));
     if(phase==='rest'&&!r.restStart)r.restStart=now;else if(phase!=='rest')r.restStart=0;
     if(r.pose!==pose){r.pose=pose;r.poseStart=now;r.resolved=PLUSH.on&&H?H.resolve(r.character,pose):null;}
     var resolved=r.resolved,seq=resolved&&resolved.seq;
@@ -643,7 +644,7 @@
     if(r.img._wanted!==url)stableSprite(r.img,url);
     var hasImage=!!r.img.getAttribute('src')&&!r.node.classList.contains('sprite-error');
     r.img.hidden=!hasImage;r.fallback.hidden=hasImage;
-    if(resolved&&H)r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));
+    if(resolved&&H&&r.lastPadPose!==resolved.key){r.lastPadPose=resolved.key;r.node.style.setProperty('--tpad',String(H.contentTop(r.character,resolved.key)||0));}
   }
   function rolePath(floor,view,from,to){
     if(!Game.valid(from)||!Game.valid(to))return null;
@@ -659,19 +660,30 @@
     var targets=goal==='work'?{floor:t.floor,plan:t.planWork,legacy:t.work}:(goal==='rest'||goal==='handoff')&&rest?rest.targets:{floor:t.floor,plan:t.planHome,legacy:t.home};
     if(Game.routeJourney(r.journey,goal,targets,rolePortals(),rolePath)){r.trafficRecovery=null;r.trafficDetourUntil=0;}
   }
-  function roleOthers(r,view){
-      var others=[];
-      R.forEach(function(x){if(x!==r&&x.floor===r.floor&&!x.journey.lift)others.push(x.npc.positions[view]);});
-      A.forEach(function(a){
-        if(!a.cur||a.cur.floor!==r.floor||!a.pos||a.node.dataset.travel==='lift')return;
-        var st=a.cur.seatId&&seatOf(r.floor,a.cur.seatId);
-        if(S.floor==='building'&&a.ov&&a.ov.floor===r.floor&&a.ov.route.length){
-          if(view==='plan'){var q=HQOfficeArt.local(r.floor,a.pos);if(Game.valid(q))others.push(q);}return;
-        }
-        if(view==='legacy'&&S.floor===r.floor&&Game.valid(a.pos)){others.push(a.pos);return;}
-        if(st){var q=view==='plan'?HQOfficeArt.seatPoint(r.floor,a.cur.seatId):{x:st.anchorX,y:st.anchorY};if(Game.valid(q))others.push(q);}
-      });
-      return others;
+  function otherPositions(id,floor,view){
+    var others=[];
+    R.forEach(function(r){if(r.id!==id&&r.floor===floor&&!r.journey.lift)others.push(r.npc.positions[view]);});
+    A.forEach(function(a){
+      if(a.id===id||!a.cur||!a.pos||['lift','lift-wait'].includes(a.node.dataset.travel))return;
+      var f=S.floor==='building'&&a.ov?a.ov.floor:a.cur.floor;if(f!==floor)return;
+      if(view==='plan'&&S.floor==='building'&&a.ov){var p=HQOfficeArt.local(floor,a.pos);if(Game.valid(p))others.push(p);return;}
+      if(view==='legacy'&&S.floor===floor&&Game.valid(a.pos)){others.push(a.pos);return;}
+      var st=a.cur.seatId&&seatOf(floor,a.cur.seatId);
+      if(st){var q=view==='plan'?HQOfficeArt.seatPoint(floor,a.cur.seatId):{x:st.anchorX,y:st.anchorY};if(Game.valid(q))others.push(q);}
+    });
+    return others;
+  }
+  function roleOthers(r,view){return otherPositions(r.id,r.floor,view);}
+  function upperTraffic(a,from,to,floor,view,remaining,now){
+    var ar=view==='plan'?2.5:aspectOf(floor),others=otherPositions(a.id,floor,view),blocked=!HQOfficeNav.mayStep(from,to,others,ar,.026);
+    a.trafficRecovery=HQOfficeNav.recoveryClock(a.trafficRecovery,blocked,now);
+    if(!blocked){delete a.node.dataset.traffic;return null;}
+    a.node.dataset.traffic='yield';
+    if(a.trafficRecovery.attempt&&remaining.length){
+      var route=HQOfficeNav.trafficPath(from,remaining,others,view==='plan'?HQOfficeGeometry.obstacles(floor):S.layouts[floor].obstacles,ar,.026,view==='plan'?{min:HQOfficeArt.corridor-.056,max:Math.min(.99,HQOfficeArt.corridor+.054)}:null);
+      if(route&&route.changed)return route.points;
+    }
+    return false;
   }
   function roleTraffic(r,dt,motion){
     if(motion==='off'||!r.npc.tracks||r.journey.lift)return false;
@@ -701,20 +713,27 @@
     npc.tracks=tracks;npc.elapsed=0;npc.duration=Math.max(tracks.plan.length,tracks.legacy.length)/.32;
     r.trafficDetourUntil=now+3000;return true;
   }
+  function reconcileLift(now){
+    var requests=[];
+    R.forEach(function(r){if(r.journey&&r.journey.lift)requests.push({id:r.id,priority:r.assignment?3:0});});
+    if(S.floor==='building')A.forEach(function(a){if(a.ov&&a.ov.route.length&&a.ov.route[0].kind==='lift')requests.push({id:a.id,priority:a.ov.dest&&a.ov.dest.state==='meeting'?5:S.gameIntents[a.id]?3:0});});
+    HQOfficeRuntime.reconcile(liftQueue,requests,now);
+  }
   function stepTeamRoles(dt){
     var now=nowMs(),H=window.HQPlushOffice,motion=H?H.motionLevel():'off',portals=rolePortals(),view=S.floor==='building'?'plan':'legacy';
     // Assigned work has first opportunity to move; each following actor sees updated positions.
     Array.from(R.values()).sort(function(a,b){return Number(!!b.assignment)-Number(!!a.assignment)||a.id.localeCompare(b.id);}).forEach(function(r){
-      var prev=r.npc.positions[view],before=r.floor;
+      var prev=r.npc.positions[view],before=r.floor,wasLift=!!r.journey.lift;
+      r.liftWaiting=wasLift&&HQOfficeRuntime.status(liftQueue,r.id)!=='ride'&&motion!=='off';
       r.trafficWaiting=roleTraffic(r,dt,motion);
       r.trafficRecovery=HQOfficeNav.recoveryClock(r.trafficRecovery,r.trafficWaiting,now);
       if(r.trafficRecovery.attempt&&recoverRoleTraffic(r,now))r.trafficWaiting=roleTraffic(r,dt,motion);
-      if(!r.trafficWaiting&&Game.stepJourney(r.journey,dt,motion,portals,rolePath)){r.floor=r.journey.floor;projectTeamRole(r);if(before!==r.floor&&S.selectedModel===r.id)renderModelDetail();}
+      if(!r.trafficWaiting&&!r.liftWaiting&&Game.stepJourney(r.journey,dt,motion,portals,rolePath)){r.floor=r.journey.floor;if(wasLift&&!r.journey.lift)HQOfficeRuntime.release(liftQueue,r.id);if(!wasLift&&r.journey.lift&&motion!=='off')r.liftWaiting=true;projectTeamRole(r);if(before!==r.floor&&S.selectedModel===r.id)renderModelDetail();}else if(r.liftWaiting)projectTeamRole(r);
       if(!r.trafficWaiting&&before===r.floor){var d=HQOfficeNav.direction(prev,r.npc.positions[view],view==='plan'?2.5:1.8);if(d)r.walkDirection=d;}
       r.node.classList.toggle('is-walking',!!r.npc.tracks&&!r.journey.lift&&!r.trafficWaiting);
       r.node.dataset.traffic=r.trafficWaiting?'yield':r.trafficDetourUntil>now&&r.npc.tracks?'detour':'';
       r.node.dataset.gamePhase=Game.journeyPhase(r.journey);
-      if(!r.node.hidden)paintTeamRole(r,now);
+      if(!r.node.hidden&&HQOfficeRuntime.frameDue(r.lastPaint,now,motion==='full'?80:200)){r.lastPaint=now;paintTeamRole(r,now);}
     });
   }
   function gameRoleRestTarget(r){
@@ -780,6 +799,7 @@
     if(!D.gameHud)return;var accounts=Object.keys(S.gameIntents||{}),working=accounts.filter(function(id){return S.gameIntents[id]==='working';}).length,assigned=accounts.length-working;
     var idle=S.gameRest?' · 하위 직원 '+(S.gameRest.kind==='handoff'?'인계 방문':R.get(S.gameRest.id)&&R.get(S.gameRest.id).journey.lift?'층간 이동':'방문·휴식')+' 연출':S.overviewTrip?' · 층간 방문 연출':'';
     var text='캐릭터 '+(A.size+R.size)+'명 · '+(S.roleLive&&S.members.some(function(m){return !m.scenePlaceholder;})?'진행 '+working+' · 지시 '+assigned:'서버 업무 미확인')+idle;
+    if(liftQueue.queue.size)text+=' · LIFT '+(liftQueue.holder?'탑승 1':'대기')+' / 대기 '+Math.max(0,liftQueue.queue.size-(liftQueue.holder?1:0));
     if(D.gameSummary&&D.gameSummary.textContent!==text)D.gameSummary.textContent=text;updateGameRoster();
   }
   function gameSpacing(now){
@@ -1661,6 +1681,9 @@
         var dx = (nxt.x - a.pos.x) * ar, dy = nxt.y - a.pos.y;
         var d = Math.sqrt(dx * dx + dy * dy);
         if (d < 1e-6) { a.path.shift(); continue; }
+        var k=Math.min(1,step/d),candidate={x:a.pos.x+dx/ar*k,y:a.pos.y+dy*k};
+        var traffic=upperTraffic(a,a.pos,candidate,a.cur.floor,'legacy',a.path,nowMs());
+        if(traffic!==null){if(traffic)a.path=traffic;a.node.classList.remove('is-walking');setPose(a,'idle/stand-front-01');return;}
         if (d <= step) { setPos(a, nxt.x, nxt.y); a.path.shift(); step -= d; }
         else {
           var k = step / d;
@@ -1692,6 +1715,7 @@
         if (!guard.retried) {
           guard.retried = true;
           a.path = null;                       // 경로를 다시 계산해 본다
+          return;
         } else {
           a.queue = [];
           a.path = null;
@@ -1880,15 +1904,15 @@
           if (nx) setPose(a, nx);
         }
       }
-      if (a.plush && a.plush.seq && a.plush.seq.length > 1) refreshPoseFrame(a);
+      if (!a.node.classList.contains('is-away')&&a.plush&&a.plush.seq&&a.plush.seq.length>1&&HQOfficeRuntime.frameDue(a.lastPaint,ts,80)){a.lastPaint=ts;refreshPoseFrame(a);}
       /* Avoid whole-sprite blinking. Natural walking/pose animation remains. */
       if (a.pulseTimer > 0) {
         a.pulseTimer -= dt * 1000;
         if (a.pulseTimer <= 0) a.pulse.hidden = true;
       }
     });
-    stepTeamRoles(dt);
-    var now=nowMs();if(S.floor==='building')stepOverview(dt,now);tickSharedVisit(now);tickGameRest(now);tickWorkflow(now,false);gameLeisure(now);gameSpacing(now);followStaff(now,false);
+    var now=nowMs();reconcileLift(now);stepTeamRoles(dt);
+    if(S.floor==='building')stepOverview(dt,now);tickSharedVisit(now);tickGameRest(now);tickWorkflow(now,false);gameLeisure(now);gameSpacing(now);followStaff(now,false);
     // One shared visit scheduler instead of independent same-floor roaming.
     tickRoam(now);
     // Independent assistants respond to accepted instructions and assigned work only.
@@ -2114,7 +2138,7 @@
   function overviewIdle(a){return !!(a&&visitEligible(a.member));}
   function tourNotice(text){if(D.tourStatus){D.tourStatus.textContent=text;D.tourStatus.hidden=false;}announce(text);}
   function syncOverviewActor(a,d){a.desired=d;if(!a.ov){overviewSnap(a,d);return;}overviewRoute(a,d);}
-  function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}}); }
+  function stepOverview(dt,now){var off=window.HQPlushOffice&&HQPlushOffice.motionLevel()==='off';A.forEach(function(a){var ov=a.ov;if(!ov||!ov.route.length)return;if(off){HQOfficeRuntime.release(liftQueue,a.id);overviewSnap(a,ov.pending||ov.dest);return;}var step=.20*dt;while(step>0&&ov.route.length){var n=ov.route[0],dx=n.x-a.pos.x,dy=n.y-a.pos.y,dist=Math.hypot(dx,dy),lift=n.kind==='lift';if(lift&&HQOfficeRuntime.status(liftQueue,a.id)!=='ride'){a.node.dataset.travel='lift-wait';setPose(a,'idle/stand-front-01');break;}a.node.dataset.travel=lift?'lift':'walk';a.node.dataset.floor=ov.floor;if(!lift&&dist>.0001){var k=Math.min(1,step/dist),from=HQOfficeArt.local(ov.floor,a.pos),next=HQOfficeArt.local(ov.floor,{x:a.pos.x+dx*k,y:a.pos.y+dy*k});var count=0;while(count<ov.route.length&&ov.route[count].kind!=='lift'&&ov.route[count].floor===ov.floor)count++;var traffic=upperTraffic(a,from,next,ov.floor,'plan',ov.route.slice(0,count).map(function(p){return p.local;}),now);if(traffic!==null){if(traffic){var last=ov.route[count-1];ov.route=traffic.map(function(p,i){var w=HQOfficeArt.world(ov.floor,p);w.local=p;w.kind=i===traffic.length-1?last.kind:'walk';return w;}).concat(ov.route.slice(count));}a.node.classList.remove('is-walking');setPose(a,'idle/stand-front-01');break;}a.node.classList.add('is-walking');}if(dist<=step||dist<.0001){setPos(a,n.x,n.y);ov.floor=n.floor;ov.local=n.local;ov.route.shift();if(lift)HQOfficeRuntime.release(liftQueue,a.id);step-=dist;}else{var k=step/dist;setPos(a,a.pos.x+dx*k,a.pos.y+dy*k);step=0;}a.node.style.zIndex='12';if(lift)setPose(a,'idle/stand-front-01');else setPose(a,window.HQAutoRoam?HQAutoRoam.walkPose(dx,dy,1.6):'walk/walk-front-01');}if(!ov.route.length){var pending=ov.pending;overviewSnap(a,ov.dest);scheduleChips();if(pending)overviewRoute(a,pending);updateBuildingCards(allocate(S.members));if(S.selected===a.id)renderDetail();}}); }
   // Shared trip state belongs to the office, not to the selected view.
   function tickSharedVisit(now){
     var t=S.overviewTrip;if(!t)return;
@@ -2230,6 +2254,7 @@
     applyLayout(id);
     A.forEach(function (a) { a.node.remove(); });
     A.clear();
+    reconcileLift(nowMs());
     if (S.members.length) syncActors();
     try{localStorage.setItem('hq-floor',id);localStorage.setItem('hq-art-view-v35',id==='building'?S.artView:'legacy-'+id);}catch(e){}
     if (S.debug) drawDebug();
