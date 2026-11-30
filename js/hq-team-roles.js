@@ -11,9 +11,30 @@ var roles=[
 ];
 var signs={'3f':[{text:'대표실',x:.18,y:.12},{text:'복지기획팀',x:.45,y:.12},{text:'운영지원팀',x:.675,y:.12}],'2f':[{text:'시스템구축팀',x:.20,y:.12},{text:'개발·검수팀',x:.52,y:.12},{text:'일상지원팀',x:.72,y:.12}],'1f':[{text:'문서·자료관리팀',x:.17,y:.12},{text:'전략·조사팀',x:.40,y:.12},{text:'휴식 라운지',x:.65,y:.12}]};
 var aliases={'피클1':'pickle1','pickle1':'pickle1','피클2':'pickle2','pickle2':'pickle2','gpt':'gpt','지피티':'gpt','claude':'claude','클로드':'claude','notion':'notion','노션':'notion','gemini':'gemini','제미나이':'gemini'};
-function targets(text){var result=new Set(),re=/@\s*(피클\s?[12]|pickle\s?[12]|gpt|지피티|claude|클로드|notion|노션|gemini|제미나이|전체|everyone|all)(?![\w])/gi,m;while((m=re.exec(String(text||'')))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))roles.forEach(r=>result.add(r.parent));else if(aliases[k])result.add(aliases[k]);}return result;}
+var mentionPattern=/@\s*(피클\s?[12]|pickle\s?[12]|gpt|지피티|claude|클로드|notion|노션|gemini|제미나이|전체|everyone|all)(?![A-Za-z0-9_])/gi;
+function clean(text){return String(text||'').replace(/^\s*\[(?:개인 업무|시스템 개편|시스템 업무)\]\s*/,'').replace(/^\s*\[모델 요청:[^\]\n]*\]\s*/,'').trim();}
+function accounts(value){var k=String(value||'').replace(/^@/,'').toLowerCase().replace(/\s/g,'');return ['전체','all','everyone'].includes(k)?Array.from(new Set(roles.map(r=>r.parent))):aliases[k]?[aliases[k]]:[];}
+function instructions(message){
+ var body=clean(message&&message.text),re=new RegExp(mentionPattern.source,mentionPattern.flags),found=[],m;
+ while((m=re.exec(body)))found.push({from:m.index,to:re.lastIndex,parents:accounts(m[1])});
+ var out={},group=[];
+ function add(parents,content){content=content.trim().replace(/^[,;:]+\s*/,'');if(!content)return;parents.forEach(p=>{out[p]=(out[p]?out[p]+' · ':'')+content;});}
+ found.forEach((f,i)=>{group=Array.from(new Set(group.concat(f.parents)));var next=found[i+1],content=body.slice(f.to,next?next.from:body.length).trim();if(content&&/[^\s,;:]/.test(content)){add(group,content);group=[];}});
+ if(!found.length&&message&&Array.isArray(message.mentions))add(Array.from(new Set(message.mentions.flatMap(accounts))),body);
+ return out;
+}
+function targets(text){return new Set(Object.keys(instructions({text:text})));}
 function choose(parent,text){var group=roles.filter(r=>r.parent===parent),body=String(text||'').toLowerCase();if(!group.length)return null;var ranked=group.map(r=>({r,score:r.keys.reduce((n,k)=>n+(body.includes(k)?1:0),0)})).sort((a,b)=>b.score-a.score);return ranked[0].r;}
-function assignments(tasks,messages,now){var out={};(tasks||[]).filter(t=>t&&t.status==='doing').forEach(t=>{var r=choose(t.assigneeId,t.title);if(r)out[r.id]={id:'task:'+t.id,text:t.title,state:'working',source:'업무보드 진행 중'};});
-(messages||[]).filter(m=>m&&m.authorId==='jihun'&&Number.isFinite(Date.parse(m.at))&&now-Date.parse(m.at)>=0&&now-Date.parse(m.at)<=120000&&!String(m.id).startsWith('msg_')).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).forEach(m=>{targets(m.text).forEach(parent=>{var r=choose(parent,m.text);if(r&&!out[r.id])out[r.id]={id:'message:'+m.id,text:String(m.text).replace(/\[개인 업무\]/g,'').trim(),state:'assigned',source:'지시 접수 · 실행 미확인'};});});return out;}
-return {roles,signs,targets,choose,assignments};
+function norm(text){return String(text||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();}
+function assignments(tasks,messages,now){
+ var out={},list=Array.isArray(tasks)?tasks:[];
+ list.filter(t=>t&&t.id&&t.status==='doing').sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''))).forEach(t=>{var r=choose(t.assigneeId,t.title);if(r&&!out[r.id])out[r.id]={id:'task:'+t.id,text:t.title,state:'working',source:'업무보드 진행 중'};});
+ (messages||[]).filter(m=>m&&m.id&&m.authorId==='jihun'&&Number.isFinite(Date.parse(m.at))&&now-Date.parse(m.at)>=0&&now-Date.parse(m.at)<=120000&&!/^(msg_|srv_)/.test(String(m.id))).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).forEach(m=>{
+  var cmds=instructions(m);Object.keys(cmds).forEach(parent=>{var text=cmds[parent],r=choose(parent,text);if(!r||out[r.id])return;
+   var completed=list.some(t=>t&&t.status==='done'&&t.assigneeId===parent&&norm(t.title)===norm(text)&&Date.parse(t.updatedAt)>=Date.parse(m.at));if(completed)return;
+   out[r.id]={id:'message:'+m.id,text:text,state:'assigned',source:'지시 접수 · 실행 미확인'};
+  });
+ });return out;
+}
+return {roles,signs,targets,choose,assignments,instructions};
 });
