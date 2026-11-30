@@ -657,14 +657,10 @@
   function setRoleGoal(r,goal){
     if(!r.journey)return;var t=r.team,rest=S.gameRest&&S.gameRest.id===r.id?S.gameRest:null;
     var targets=goal==='work'?{floor:t.floor,plan:t.planWork,legacy:t.work}:(goal==='rest'||goal==='handoff')&&rest?rest.targets:{floor:t.floor,plan:t.planHome,legacy:t.home};
-    Game.routeJourney(r.journey,goal,targets,rolePortals(),rolePath);
+    if(Game.routeJourney(r.journey,goal,targets,rolePortals(),rolePath)){r.trafficRecovery=null;r.trafficDetourUntil=0;}
   }
-  function roleTraffic(r,dt,motion){
-    if(motion!=='full'||!r.npc.tracks||r.journey.lift)return false;
-    var fraction=Math.min(1,(r.npc.elapsed+Math.max(0,Math.min(.1,dt)))/Math.max(.001,r.npc.duration));
-    // Test both coordinate systems so changing the camera cannot change logical traffic.
-    return ['plan','legacy'].some(function(view){
-      var p=r.npc.positions[view],next=Game.sample(r.npc.tracks[view],fraction),others=[];
+  function roleOthers(r,view){
+      var others=[];
       R.forEach(function(x){if(x!==r&&x.floor===r.floor&&!x.journey.lift)others.push(x.npc.positions[view]);});
       A.forEach(function(a){
         if(!a.cur||a.cur.floor!==r.floor||!a.pos||a.node.dataset.travel==='lift')return;
@@ -675,8 +671,35 @@
         if(view==='legacy'&&S.floor===r.floor&&Game.valid(a.pos)){others.push(a.pos);return;}
         if(st){var q=view==='plan'?HQOfficeArt.seatPoint(r.floor,a.cur.seatId):{x:st.anchorX,y:st.anchorY};if(Game.valid(q))others.push(q);}
       });
-      return !HQOfficeNav.mayStep(p,next,others,view==='plan'?2.5:1.8,.026);
+      return others;
+  }
+  function roleTraffic(r,dt,motion){
+    if(motion==='off'||!r.npc.tracks||r.journey.lift)return false;
+    var fraction=Math.min(1,(r.npc.elapsed+Math.max(0,Math.min(.1,dt)))/Math.max(.001,r.npc.duration));
+    return ['plan','legacy'].some(function(view){
+      var track=r.npc.tracks[view],p=r.npc.positions[view],next=Game.sample(track,fraction),others=roleOthers(r,view);
+      var fromDistance=track.length*r.npc.elapsed/Math.max(.001,r.npc.duration),toDistance=track.length*fraction;
+      var sweep=track.points.filter(function(_,i){return track.ends[i]>fromDistance+1e-8&&track.ends[i]<toDistance-1e-8;}).concat([next]);
+      return sweep.some(function(q){var blocked=!HQOfficeNav.mayStep(p,q,others,view==='plan'?2.5:1.8,.026);p=q;return blocked;});
     });
+  }
+  function recoverRoleTraffic(r,now){
+    var npc=r.npc,L=S.layouts[r.floor],tracks={},changed=false;
+    if(!npc.tracks||!L||r.journey.lift)return false;
+    for(var view of ['plan','legacy']){
+      var ar=view==='plan'?2.5:1.8,from=npc.positions[view];
+      var path=HQOfficeNav.remaining(npc.tracks[view],npc.elapsed,npc.duration);
+      if(!path.length)path=[from];
+      var route=HQOfficeNav.trafficPath(from,path,roleOthers(r,view),view==='legacy'?L.obstacles:[],ar,.026,view==='plan'?{min:HQOfficeArt.corridor-.056,max:Math.min(.99,HQOfficeArt.corridor+.054)}:null);
+      if(!route)return false;
+      tracks[view]=Game.pathTrack(from,route.points,ar);
+      if(!tracks[view])return false;
+      changed=changed||route.changed;
+    }
+    if(!changed)return false;
+    // Both tracks are committed atomically; the original itinerary, floor and destination stay intact.
+    npc.tracks=tracks;npc.elapsed=0;npc.duration=Math.max(tracks.plan.length,tracks.legacy.length)/.32;
+    r.trafficDetourUntil=now+3000;return true;
   }
   function stepTeamRoles(dt){
     var now=nowMs(),H=window.HQPlushOffice,motion=H?H.motionLevel():'off',portals=rolePortals(),view=S.floor==='building'?'plan':'legacy';
@@ -684,10 +707,12 @@
     Array.from(R.values()).sort(function(a,b){return Number(!!b.assignment)-Number(!!a.assignment)||a.id.localeCompare(b.id);}).forEach(function(r){
       var prev=r.npc.positions[view],before=r.floor;
       r.trafficWaiting=roleTraffic(r,dt,motion);
+      r.trafficRecovery=HQOfficeNav.recoveryClock(r.trafficRecovery,r.trafficWaiting,now);
+      if(r.trafficRecovery.attempt&&recoverRoleTraffic(r,now))r.trafficWaiting=roleTraffic(r,dt,motion);
       if(!r.trafficWaiting&&Game.stepJourney(r.journey,dt,motion,portals,rolePath)){r.floor=r.journey.floor;projectTeamRole(r);if(before!==r.floor&&S.selectedModel===r.id)renderModelDetail();}
       if(!r.trafficWaiting&&before===r.floor){var d=HQOfficeNav.direction(prev,r.npc.positions[view],view==='plan'?2.5:1.8);if(d)r.walkDirection=d;}
       r.node.classList.toggle('is-walking',!!r.npc.tracks&&!r.journey.lift&&!r.trafficWaiting);
-      r.node.dataset.traffic=r.trafficWaiting?'yield':'';
+      r.node.dataset.traffic=r.trafficWaiting?'yield':r.trafficDetourUntil>now&&r.npc.tracks?'detour':'';
       r.node.dataset.gamePhase=Game.journeyPhase(r.journey);
       if(!r.node.hidden)paintTeamRole(r,now);
     });
@@ -770,7 +795,7 @@
   function closeGameRoster(){D.gameRoster.hidden=true;D.gameRosterBtn.setAttribute('aria-expanded','false');fit();}
   function gameStaffRows(){
     var rows=[];A.forEach(function(a){var m=a.member;if(!m)return;rows.push({id:a.id,name:m.name||a.id,team:gameTeams[a.id]||'기타',floor:a.cur&&a.cur.floor||homeOf[a.id]&&homeOf[a.id].floor||'',status:m.scenePlaceholder||!S.roleLive?'상태 미확인':S.gameIntents[a.id]==='assigned'?'지시 접수 · 실행 미확인':STATUS_LABEL[m.status]||'상태 미확인'});});
-    R.forEach(function(r){rows.push({id:r.id,name:r.team.name,team:r.team.team,floor:r.floor,status:(r.assignment?r.assignment.source:'시각적 역할')+' · '+(r.trafficWaiting?'통로 양보 중':Game.phaseLabel(Game.journeyPhase(r.journey)))});});
+    R.forEach(function(r){rows.push({id:r.id,name:r.team.name,team:r.team.team,floor:r.floor,status:(r.assignment?r.assignment.source:'시각적 역할')+' · '+(r.trafficWaiting?'통로 양보 중':r.trafficDetourUntil>nowMs()&&r.npc.tracks?'우회 이동 중':Game.phaseLabel(Game.journeyPhase(r.journey)))});});
     return rows;
   }
   function updateGameRoster(){
@@ -842,7 +867,7 @@
     var parentName = (meta && meta.account && meta.account.name) || r.parent;
     var portrait = (PLUSH.on && window.HQPlushOffice) ? window.HQPlushOffice.sprite(r.character, 'portrait', 0) : null;
     var where = (S.layouts[r.floor] || {}).title || (r.floor === '1f' ? '1F 업무지원본부' : r.floor);
-    var spot = ' · '+(r.trafficWaiting?'통로 양보 중':Game.phaseLabel(Game.journeyPhase(r.journey)));
+    var spot = ' · '+(r.trafficWaiting?'통로 양보 중':r.trafficDetourUntil>nowMs()&&r.npc.tracks?'우회 이동 중':Game.phaseLabel(Game.journeyPhase(r.journey)));
     D.detail.hidden = false;document.documentElement.classList.add('hq-sheet-open');
     D.detail.innerHTML =
       '<div class="hq-detail__who">' +
