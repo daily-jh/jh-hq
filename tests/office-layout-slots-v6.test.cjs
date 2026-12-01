@@ -151,3 +151,14 @@ test('배경 3장이 문서에 모두 등록되어 있고 경로가 실재한다
     assert.ok(fs.existsSync(path.join(__dirname, '..', rel)), `배경 파일 없음: ${rel}`);
   }
 });
+
+test('방 안 슬롯(라운지·카페·대회의실·자료실·대표실)은 그 방 영역 안에 있다', () => {
+  const zones = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'office', 'backgrounds', 'single', 'layout.json'), 'utf8')).zones.map((z) => [z.id, z.bbox]));
+  const room = { lounge: 'zone_lounge', cafe: 'zone_cafe', main_conf: 'zone_main_conf', archive: 'zone_archive', ceo: 'zone_ceo' };
+  const tol = 0.02;
+  const bad = doc.slots.filter((s) => room[s.zone]).filter((s) => {
+    const b = zones[room[s.zone]];
+    return s.x < b[0] - tol || s.x > b[2] + tol || s.y < b[1] - tol || s.y > b[3] + tol;
+  }).map((s) => s.id);
+  assert.deepEqual(bad, [], '방 밖에 놓인 슬롯: ' + bad.join(', '));
+});

@@ -586,22 +586,22 @@
     {
       "id": "lounge.window.1",
       "zone": "lounge",
-      "x": 0.7113,
-      "y": 0.5985,
+      "x": 0.9599,
+      "y": 0.8978,
       "facing": "right",
       "capacity": 1,
       "kind": "rest",
-      "label": "라운지·창가1"
+      "label": "라운지·안쪽1"
     },
     {
       "id": "lounge.window.2",
       "zone": "lounge",
-      "x": 0.7873,
-      "y": 0.6354,
+      "x": 0.7597,
+      "y": 0.9392,
       "facing": "back",
       "capacity": 1,
       "kind": "rest",
-      "label": "라운지·창가2"
+      "label": "라운지·안쪽2"
     },
     {
       "id": "archive.1",
