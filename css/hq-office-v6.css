@@ -207,3 +207,19 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 /* ── 라이브 사이트 마운트(#v5Stage 안) ─────────────────── */
 .v6-live-host { position: absolute; inset: 0; container-type: size; z-index: 5; }
 #v5Stage[data-office=v6] > :not(.v6-live-host) { display: none !important; }
+
+/* ── 출근/퇴근 버튼 (라이브, 줌 버튼 위 — 위치는 JS 가 잼) ─────────────── */
+.v6-shift-bar {
+  position: absolute; z-index: 2001;
+  display: flex; gap: 4px; padding: 5px; border: 1px solid #fff9; border-radius: 16px;
+  background: #ffffffe0; backdrop-filter: blur(16px); box-shadow: 0 6px 24px #263d3925;
+}
+.v6-shift-bar button {
+  min-height: 36px; padding: 6px 14px; border: 0; border-radius: 12px; cursor: pointer;
+  background: transparent; color: #263d39; font: 700 13px/1 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+.v6-shift-bar button[aria-pressed=true] { background: #2f7256; color: #fff; }
+.v6-shift-bar button:focus-visible { outline: 2px solid #2f7256; outline-offset: 2px; }
+[data-theme=dark] .v6-shift-bar { background: #1d2722e6; border-color: #ffffff26; }
+[data-theme=dark] .v6-shift-bar button { color: #e7efe9; }
+[data-theme=dark] .v6-shift-bar button[aria-pressed=true] { background: #9fe0bd; color: #143527; }

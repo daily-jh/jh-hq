@@ -185,6 +185,13 @@
     if (phase === 'leave') return (core || minute < ctx.leave[id]) ? workIntent(id, ctx) : null;
     return core ? workIntent(id, ctx) : null; // off: 상시 운영만 남음
   }
+  /* 대표의 수동 출근/퇴근 버튼(연출). 'in' = 아직 안 온 사람도 자리로, 'out' = 상시 운영만 남기고 퇴근.
+     점심·회의처럼 이미 정해진 일과는 'in' 에서도 그대로 둔다. 실제 상태는 resolveIntent 에서 여전히 우선. */
+  function shiftIntent(id, staged, mode, ctx) {
+    if (mode === 'in') return staged || workIntent(id, ctx);
+    if (mode === 'out') return NIGHT_CORE.indexOf(id) >= 0 ? workIntent(id, ctx) : null;
+    return staged;
+  }
   /* 실제 상태가 연출보다 우선. unknown/auto 이면 연출안을 그대로 쓴다. */
   function resolveIntent(id, live, staged, ctx) {
     if (!live || live === 'auto' || live === 'unknown') return staged;
@@ -542,6 +549,20 @@
     else { this.timeOverride = ((minute % 1440) + 1440) % 1440; }
     this.lastPhase = null;
   };
+  /* mode: 'in' | 'out' | null(자동 일과) */
+  Scene.prototype.setShift = function (mode) {
+    var m = mode === 'in' || mode === 'out' ? mode : null;
+    if (m === this.shift) return m;
+    this.shift = m;
+    var self = this;
+    if (m === 'out') this.actors.forEach(function (a) { if (self.state[a.id]) self.state[a.id].temp = null; });
+    var now = Date.now();
+    if (m === 'in') this.queue.push({ id: 'shift:in:' + now, actor: 'jihun', text: '다들 출근! 오늘도 잘 부탁해요', priority: 6, at: now });
+    if (m === 'out') this.queue.push({ id: 'shift:out:' + now, actor: 'pickle1', text: '수고하셨어요, 야간은 저희가 볼게요', priority: 6, at: now });
+    this.lastPhase = null;
+    this.tick(now, true);
+    return m;
+  };
   Scene.prototype.setLive = function (id, status) {
     if (status == null || status === 'auto') delete this.liveState[id];
     else this.liveState[id] = status;
@@ -764,7 +785,7 @@
     var intents = {};
     this.actors.forEach(function (a) {
       var id = a.id;
-      var staged = routineIntent(id, minute, ctx);
+      var staged = shiftIntent(id, routineIntent(id, minute, ctx), self.shift, ctx);
       var live = self.liveState[id];
       /* 미세 이동(연출) 중이고 실제 상태가 없으면 그 목적지를 유지 */
       if (self.state[id].temp && (!live || live === 'auto' || live === 'unknown')) {
@@ -1155,6 +1176,7 @@
     kstDayKey: kstDayKey,
     buildContext: buildContext,
     routineIntent: routineIntent,
+    shiftIntent: shiftIntent,
     planMicro: planMicro,
     resolveIntent: resolveIntent,
     assignSlots: assignSlots,

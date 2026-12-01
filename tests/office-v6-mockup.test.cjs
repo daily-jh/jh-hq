@@ -256,3 +256,15 @@ test('출근 전·퇴근 후에도 상시 운영(피클1·피클2)이 남아 사
   });
   assert.equal(V.routineIntent('gpt', at('08:10'), ctx), null, '다른 인원은 출근 전 비어 있음');
 });
+
+test('출근/퇴근 버튼: 출근은 전원 자리로, 퇴근은 상시 운영만 남고, 일정(점심)은 유지', () => {
+  const early = at('08:10');
+  ACTORS.forEach((a) => assert.ok(V.shiftIntent(a.id, V.routineIntent(a.id, early, ctx), 'in', ctx), a.id + ' 출근'));
+  const lunch = V.routineIntent('gpt', at('12:20'), ctx);
+  assert.deepEqual(V.shiftIntent('gpt', lunch, 'in', ctx), lunch);
+  ACTORS.forEach((a) => {
+    const out = V.shiftIntent(a.id, V.routineIntent(a.id, at('10:30'), ctx), 'out', ctx);
+    assert.equal(!!out, ['pickle1', 'pickle2'].includes(a.id), a.id + ' 퇴근');
+  });
+  assert.equal(V.shiftIntent('gpt', null, null, ctx), null, '자동 일과');
+});
