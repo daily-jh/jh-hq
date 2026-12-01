@@ -1,6 +1,6 @@
 {
   "version": "5.4",
-  "approved": false,
+  "approved": true,
   "previewReady": true,
   "width": 1448,
   "height": 1086,
@@ -217,9 +217,8 @@
     }
   ],
   "pending": [
-    "Independent browser QA",
-    "Runtime zone actions and zBias integration",
-    "Update navigation regression tests"
+    "Browser QA pending",
+    "Foreground furniture masking and real work motion pending"
   ],
   "note": "V5.4 candidate: Gemini supplied coordinates with existing runtime actor IDs and assets preserved.",
   "waypoints": [
