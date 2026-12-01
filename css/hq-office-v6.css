@@ -1,0 +1,194 @@
+/* V6 오피스맵 목업 — 4:3 단층 무대 위 바닥 슬롯(57)·상태칩·말풍선·디버그 오버레이 */
+html.v6-page, html.v6-page body { height: 100%; }
+html.v6-page body {
+  margin: 0; overflow: hidden; overscroll-behavior: none;
+  background: radial-gradient(120% 100% at 50% -10%, #3b4740 0%, #26312b 46%, #1b2420 100%);
+  color: #e7efe9; font: 13px/1.45 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+#v6App { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* ── 상단 바 ─────────────────────────────────────────── */
+.v6-topbar {
+  flex: none; height: 56px; display: flex; align-items: center; gap: 14px;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid #ffffff1f; background: #1d2722e6; backdrop-filter: blur(14px); z-index: 30;
+}
+.v6-brand { display: flex; align-items: baseline; gap: 8px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.v6-brand strong { font-size: 15px; }
+.v6-brand span { font-size: 10px; font-weight: 600; letter-spacing: .12em; color: #8fc7ab; }
+.v6-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: #cfe6d8; white-space: nowrap; }
+.v6-clock small { color: #8aa596; font-weight: 500; margin-left: 4px; }
+.v6-actions { display: flex; gap: 6px; }
+.v6-actions button {
+  min-height: 34px; padding: 6px 11px; border: 1px solid #ffffff2b; border-radius: 10px;
+  background: #ffffff12; color: #e7efe9; font: 600 12px system-ui; cursor: pointer; white-space: nowrap;
+}
+.v6-actions button[aria-pressed=true] { background: #9fe0bd; border-color: #9fe0bd; color: #143527; }
+.v6-actions button:focus-visible { outline: 2px solid #9fe0bd; outline-offset: 2px; }
+
+/* ── 무대 ────────────────────────────────────────────── */
+#v6Viewport { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; box-sizing: border-box; }
+#v6Stage {
+  position: relative; width: min(100%, calc((100dvh - 80px) * 4 / 3)); aspect-ratio: 4 / 3;
+  max-height: calc(100dvh - 80px); overflow: hidden; container-type: size;
+  background: #e9e7df; border-radius: 10px; box-shadow: 0 0 0 1px #ffeed033, 0 18px 50px #10181366;
+  isolation: isolate;
+}
+.v6-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+.v6-bg[hidden] { display: none !important; }
+
+.v6-labels { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.v6-zone-label {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: clamp(7px, 1.35cqh, 14px); font-weight: 700; color: #2b463b;
+  background: #fffdf0cc; border-radius: 999px; padding: .2em .55em;
+  border: 1px solid #d7ddcd; box-shadow: 0 1px 3px #14291e1f;
+}
+
+.v6-actors, .v6-chips { position: absolute; inset: 0; }
+.v6-actors { z-index: 4; pointer-events: none; }
+.v6-actor {
+  position: absolute; transform: translate(-50%, -100%);
+  display: grid; justify-items: center; pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.v6-actor img {
+  height: var(--h, 10cqh); width: auto; max-width: none; object-fit: contain; display: block;
+  filter: drop-shadow(0 2px 2px #0000003d); transition: none !important;
+}
+.v6-actor.v6-flip img { scale: -1 1; }
+.v6-actor.v6-off { opacity: 0; }
+.v6-chip[hidden] { display: none !important; }
+.v6-actor.v6-moving img { animation: v6-walk-bob .34s ease-in-out infinite; }
+@keyframes v6-walk-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@media (prefers-reduced-motion: reduce) { .v6-actor.v6-moving img { animation: none; } }
+
+/* ── 상태칩: 캐릭터당 흰 칩 1개 ─────────────────────────── */
+.v6-chips { z-index: 1500; pointer-events: none; }
+.v6-chip {
+  position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .3em; white-space: nowrap;
+  padding: .14em .5em .14em .18em; border-radius: 999px;
+  background: #fffefbf5; color: #23372e; border: 1px solid #cfd8ca; border-left: 3px solid var(--model-color, #4f7a68);
+  box-shadow: 0 2px 6px #16241d33;
+  font: 700 clamp(7px, 1.3cqh, 12px)/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.v6-chip__icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.55em; height: 1.55em; border-radius: 6px; overflow: hidden;
+}
+.v6-chip__icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.v6-chip__status { color: #5a6f63; font-weight: 600; }
+.v6-chip[data-kind=real] { border-color: #7fbf9e; border-left-color: var(--model-color, #2b9a67); }
+.v6-chip[data-kind=real] .v6-chip__status { color: #23674a; }
+.v6-chip[data-kind=real]::after {
+  content: ''; width: .42em; height: .42em; border-radius: 50%; background: #2b9a67; margin-left: .1em;
+}
+.v6-chip[data-kind=staged] { background: #fffdf2f2; }
+.v6-chip[data-kind=staged] .v6-chip__status { font-style: normal; }
+.v6-chip[data-model=jihun] { --model-color: #3f7f66; }
+.v6-chip[data-model=gpt] { --model-color: #2f7d78; }
+.v6-chip[data-model=pickle1] { --model-color: #4c8a3f; }
+.v6-chip[data-model=pickle2] { --model-color: #6b8f3a; }
+.v6-chip[data-model=claude] { --model-color: #a8663a; }
+.v6-chip[data-model=notion] { --model-color: #4a4f57; }
+.v6-chip[data-model=gemini] { --model-color: #4166a6; }
+
+/* ── 말풍선: 화면 전체 동시 1개 ────────────────────────── */
+.v6-bubble {
+  position: absolute; z-index: 1600; transform: translate(-50%, -100%); pointer-events: none;
+  max-width: 46cqw; padding: .42em .7em; border-radius: 12px;
+  background: #fffffff7; color: #22352c; border: 1px solid #c9d5cb;
+  box-shadow: 0 6px 18px #10181333;
+  font: 700 clamp(8px, 1.5cqh, 14px)/1.35 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+.v6-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px;
+  transform: translateX(-50%) rotate(45deg); background: #fffffff7;
+  border-right: 1px solid #c9d5cb; border-bottom: 1px solid #c9d5cb;
+}
+.v6-bubble[hidden] { display: none !important; }
+
+/* ── 하단 상태 ───────────────────────────────────────── */
+.v6-status {
+  position: absolute; z-index: 1700; left: max(14px, env(safe-area-inset-left)); bottom: 12px;
+  padding: 6px 11px; border-radius: 999px; background: #1b2722d9; color: #d6e7dc;
+  border: 1px solid #ffffff24; font: 600 11px/1.4 system-ui; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ── 디버그 오버레이 ─────────────────────────────────── */
+.v6-debug { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1400; pointer-events: none; }
+.v6-debug[hidden] { display: none !important; }
+.v6-debug-zone { fill: #2f8f620f; stroke: #1f6b49cc; stroke-width: 2; stroke-dasharray: 10 6; }
+.v6-debug-zone-name { fill: #1f6b49; font: 700 15px system-ui; paint-order: stroke; stroke: #fffefb; stroke-width: 4; }
+.v6-debug-slot circle { fill: #ffffffd9; stroke: #2c6e50; stroke-width: 2.5; }
+.v6-debug-slot text { fill: #174d36; font: 700 11px system-ui; text-anchor: middle; paint-order: stroke; stroke: #fffefb; stroke-width: 3.5; }
+.v6-debug-slot[data-occupied=true] circle { fill: #3bb37c; stroke: #10442e; }
+.v6-debug-slot[data-occupied=true] text { fill: #0d3a27; }
+.v6-stage.v6-debug-on .v6-zone-label { opacity: .35; }
+
+/* ── 시나리오 패널 (목업 전용) ─────────────────────────── */
+.v6-panel {
+  position: fixed; z-index: 40; top: 56px; right: 0; bottom: 0; width: min(330px, 92vw);
+  overflow: auto; padding: 16px; box-sizing: border-box;
+  background: #f7faf5f7; color: #22352c; border-left: 1px solid #cfdad1;
+  box-shadow: -10px 0 30px #0c1411 40; backdrop-filter: blur(12px);
+  font: 12px/1.5 system-ui;
+}
+.v6-panel[hidden] { display: none !important; }
+.v6-panel h2 { margin: 0 0 4px; font-size: 15px; }
+.v6-panel p.note { margin: 0 0 12px; color: #5b7264; font-size: 11px; }
+.v6-panel h3 { margin: 16px 0 6px; font-size: 12px; letter-spacing: .02em; color: #2f5343; }
+.v6-panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.v6-panel button {
+  min-height: 32px; padding: 5px 9px; border: 1px solid #c7d6cb; border-radius: 9px;
+  background: #edf3ed; color: #244534; font: 600 11px system-ui; cursor: pointer;
+}
+.v6-panel button[aria-pressed=true] { background: #2f7256; border-color: #2f7256; color: #fff; }
+.v6-panel input[type=time] {
+  min-height: 32px; padding: 4px 8px; border: 1px solid #c7d6cb; border-radius: 9px; background: #fff;
+  font: 600 12px system-ui; color: #244534;
+}
+.v6-panel select {
+  min-height: 28px; border: 1px solid #c7d6cb; border-radius: 7px; background: #fff;
+  font: 500 11px system-ui; color: #244534;
+}
+.v6-panel table { width: 100%; border-collapse: collapse; }
+.v6-panel td { padding: 3px 0; border-bottom: 1px solid #e2e9e2; }
+.v6-panel td.name { font-weight: 600; }
+.v6-panel td select { width: 100%; }
+.v6-panel .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3bb37c; margin-right: 4px; }
+.v6-panel footer { margin-top: 14px; color: #6a7f72; font-size: 10px; }
+
+/* ── 좁은 화면 ───────────────────────────────────────── */
+@media (max-width: 720px) {
+  .v6-topbar { height: 48px; gap: 8px; padding: 0 10px; }
+  .v6-brand span { display: none; }
+  .v6-brand strong { font-size: 13px; }
+  .v6-clock { font-size: 12px; }
+  .v6-actions button { min-height: 30px; padding: 5px 8px; font-size: 11px; }
+  #v6Viewport { padding: 6px; }
+  .v6-status { font-size: 10px; bottom: 6px; left: 8px; padding: 5px 9px; }
+  .v6-zone-label { padding: .16em .45em; }
+}
+@media (max-width: 480px) {
+  .v6-topbar { gap: 6px; padding: 0 8px; }
+  .v6-brand strong { font-size: 12px; letter-spacing: 0; }
+  .v6-clock { font-size: 11px; }
+  .v6-clock small { display: none; }
+  .v6-actions { gap: 4px; }
+  .v6-actions button { min-height: 28px; padding: 4px 7px; font-size: 10px; border-radius: 8px; }
+}
+/* 세로 휴대폰: 앱과 같은 방식으로 4:3 무대를 화면 높이에 맞추고 가로로 판다. */
+@media (max-width: 600px) and (orientation: portrait) {
+  html.v6-pan #v6Viewport { display: block; overflow-x: auto; overflow-y: hidden; padding: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  html.v6-pan #v6Viewport::-webkit-scrollbar { display: none; }
+  html.v6-pan #v6Stage { width: calc((100dvh - 48px) * 4 / 3); height: calc(100dvh - 48px); max-height: none; border-radius: 0; margin: 0 auto; }
+  html.v6-pan .v6-status { bottom: 8px; }
+}
+/* 전체 보기(?fit=1): 390 폭에서도 13칩이 겹치지 않는지 한눈에 본다. */
+html.v6-fit #v6Viewport { padding: 6px; }
+html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: auto; max-height: calc(100dvh - 80px); margin: auto; }
+

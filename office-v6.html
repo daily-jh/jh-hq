@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko" class="v6-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PICKLE CORP. HQ — 오피스맵 v6 목업</title>
+<meta name="description" content="오피스맵 v6 목업: layout-slots.json 57개 바닥 슬롯 점유, 서울 시간 일과 연출, 상태칩 1개, 말풍선 1개, ?office=debug 슬롯 오버레이.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/hq-office-v6.css">
+</head>
+<body>
+<div id="v6App">
+  <header class="v6-topbar">
+    <div class="v6-brand"><strong>PICKLE CORP. HQ</strong><span>OFFICE MAP v6 · MOCKUP</span></div>
+    <div class="v6-clock" id="v6Clock">--:--<small>KST</small></div>
+    <div class="v6-actions">
+      <button type="button" id="v6DebugBtn" aria-pressed="false" title="57개 슬롯·id·존 경계 표시 (D)">디버그 슬롯</button>
+      <button type="button" id="v6PanelBtn" aria-pressed="false" aria-controls="v6Panel">시나리오</button>
+    </div>
+  </header>
+
+  <main id="v6Viewport">
+    <div id="v6Stage"><div class="v6-pending">오피스맵 v6 목업을 불러오는 중…</div></div>
+  </main>
+
+  <div class="v6-status" id="v6Status">준비 중</div>
+
+  <aside class="v6-panel" id="v6Panel" hidden aria-label="목업 시나리오 패널">
+    <h2>목업 시나리오</h2>
+    <p class="note">실제 서버 상태가 연결되지 않은 목업입니다. 캐릭터는 57개 바닥 슬롯 위에서만 움직이고, 값은 서버에 저장되지 않습니다.</p>
+
+    <h3>시간대 (서울)</h3>
+    <div class="row">
+      <button type="button" data-time="09:05">09:05 출근</button>
+      <button type="button" data-time="10:05">10:05 리드 회의</button>
+      <button type="button" data-time="12:20">12:20 점심</button>
+      <button type="button" data-time="15:05">15:05 팀 회의</button>
+      <button type="button" data-time="23:00">23:00 야간 당직</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <input type="time" id="v6Time" value="10:05" step="60" aria-label="목업 시각">
+      <button type="button" id="v6TimeApply">적용</button>
+      <button type="button" id="v6TimeLive" aria-pressed="false">실시간</button>
+    </div>
+
+    <h3>실제 상태 덮어쓰기 <span style="font-weight:500;color:#5b7264">(자동 = 일과 연출)</span></h3>
+    <table id="v6LiveTable"><tbody></tbody></table>
+
+    <h3>연출</h3>
+    <div class="row">
+      <button type="button" id="v6Micro">짧은 이동 즉시 실행</button>
+      <button type="button" id="v6Bubble">말풍선 큐 확인</button>
+    </div>
+
+    <footer>v6 목업 · AI 한도 % 는 화면 확인용 예시값입니다. 실제 값은 서버 /api/state quotas 로만 표시합니다.</footer>
+  </aside>
+</div>
+
+<script src="js/plush-office-v3.js?v=plush-4-diversity"></script>
+<script src="js/hq-office-v6.js"></script>
+<script>
+(function () {
+  'use strict';
+  var stage = document.getElementById('v6Stage');
+  var statusEl = document.getElementById('v6Status');
+  var clockEl = document.getElementById('v6Clock');
+  var debugBtn = document.getElementById('v6DebugBtn');
+  var panelBtn = document.getElementById('v6PanelBtn');
+  var panel = document.getElementById('v6Panel');
+  var timeInput = document.getElementById('v6Time');
+  var liveTable = document.getElementById('v6LiveTable').querySelector('tbody');
+  var params = new URLSearchParams(location.search);
+  var fitMode = params.get('fit') === '1';
+  document.documentElement.classList.toggle('v6-pan', !fitMode);
+  document.documentElement.classList.toggle('v6-fit', fitMode);
+  var scene = null;
+
+  /* 목업용 예시 한도(%) — 실제 서버 값이 아니라는 표시를 패널 footer 에 둔다. */
+  var MOCK_QUOTA = { gpt: 62, pickle1: 38, pickle2: 24, claude: 71, notion: 12, gemini: 55 };
+  var LIVE_OPTIONS = [
+    ['auto', '자동 (일과)'], ['working', '업무'], ['meeting', '회의'], ['approval', '결재'],
+    ['idle', '대기'], ['away', '자리 비움'], ['offline', '오프라인']
+  ];
+
+  function setPanel(on) {
+    panel.hidden = !on;
+    panelBtn.setAttribute('aria-pressed', String(on));
+  }
+  panelBtn.addEventListener('click', function () { setPanel(panel.hidden); });
+  if (params.get('panel') === '0') setPanel(false);
+  else if (window.innerWidth >= 1100) setPanel(true);
+
+  HQOfficeV6.boot({
+    stage: stage,
+    viewport: params.get('viewport') === '1' ? document.getElementById('v6Viewport') : null,
+    live: {},
+    quota: function (id) { return Object.prototype.hasOwnProperty.call(MOCK_QUOTA, id) ? MOCK_QUOTA[id] : null; },
+    statusEl: statusEl,
+    dayKey: params.get('day') || undefined
+  }).then(function (s) {
+    scene = s;
+    stage.querySelector('.v6-pending') && stage.querySelector('.v6-pending').remove();
+    debugBtn.setAttribute('aria-pressed', String(s.debug));
+    document.getElementById('v6DebugBtn').disabled = false;
+    document.getElementById('v6Time').value = HQOfficeV6.hhmm(s.minuteNow());
+    buildLiveTable(s);
+    tickClock();
+    setInterval(tickClock, 1000);
+    if (!fitMode) {
+      var vp = document.getElementById('v6Viewport');
+      vp.scrollLeft = Math.max(0, (vp.scrollWidth - vp.clientWidth) / 2);
+    }
+    window.HQOfficeV6Scene = s;
+    document.documentElement.dataset.v6ready = '1';
+  }).catch(function (e) {
+    stage.innerHTML = '<div class="v6-pending">목업을 불러오지 못했습니다.<br><small>' + (e && e.message ? e.message : e) + '</small></div>';
+  });
+
+  function tickClock() {
+    if (!scene) return;
+    var m = scene.minuteNow();
+    clockEl.innerHTML = HQOfficeV6.hhmm(m) + '<small>KST · ' + HQOfficeV6.PHASE_LABEL[HQOfficeV6.phaseAt(m).phase] + '</small>';
+  }
+  debugBtn.addEventListener('click', function () {
+    if (!scene) return;
+    debugBtn.setAttribute('aria-pressed', String(scene.toggleDebug()));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!scene) return;
+    if ((e.key === 'd' || e.key === 'D') && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+      debugBtn.setAttribute('aria-pressed', String(scene.toggleDebug()));
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-time]'), function (b) {
+    b.addEventListener('click', function () {
+      if (!scene) return;
+      var m = HQOfficeV6.parseMinute(b.dataset.time);
+      scene.setTime(m); timeInput.value = HQOfficeV6.hhmm(m);
+      document.getElementById('v6TimeLive').setAttribute('aria-pressed', 'false');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-time]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      tickClock();
+    });
+  });
+  document.getElementById('v6TimeApply').addEventListener('click', function () {
+    if (!scene) return;
+    var m = HQOfficeV6.parseMinute(timeInput.value);
+    if (m == null) return;
+    scene.setTime(m); tickClock();
+  });
+  document.getElementById('v6TimeLive').addEventListener('click', function () {
+    if (!scene) return;
+    scene.setTime(null); this.setAttribute('aria-pressed', 'true'); tickClock();
+  });
+  document.getElementById('v6Micro').addEventListener('click', function () {
+    if (!scene) return;
+    scene.nextMicro = 0;
+    scene.tick(Date.now(), true);
+  });
+  document.getElementById('v6Bubble').addEventListener('click', function () {
+    if (!scene) return;
+    scene.queue.push({ id: 'demo:' + Date.now(), actor: 'gpt', text: '말풍선은 화면에 하나씩만 표시됩니다', priority: 9, at: Date.now() });
+  });
+
+  function buildLiveTable(s) {
+    liveTable.innerHTML = '';
+    s.actors.forEach(function (a) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      td1.className = 'name'; td1.innerHTML = '<span class="swatch"></span>' + a.name;
+      var td2 = document.createElement('td');
+      var sel = document.createElement('select');
+      sel.setAttribute('aria-label', a.name + ' 실제 상태');
+      LIVE_OPTIONS.forEach(function (o) {
+        var op = document.createElement('option');
+        op.value = o[0]; op.textContent = o[1]; sel.append(op);
+      });
+      sel.addEventListener('change', function () { scene.setLive(a.id, sel.value); });
+      td2.append(sel); tr.append(td1, td2); liveTable.append(tr);
+    });
+  }
+})();
+</script>
+</body>
+</html>
