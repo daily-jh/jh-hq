@@ -31,5 +31,7 @@ test('mobile task layout and PC pin stacking use dedicated QA overrides',()=>{
  assert.ok(h.includes('aria-labelledby="hqInstallTitle"'));
 });
 test('full body office art and existing installation remain enabled',()=>{
- const h=read('index.html');assert.ok(h.includes('hq-fullbody-v418'));assert.ok(h.includes('manifest.webmanifest'));assert.ok(h.includes('v=420-qa'));
+ const h=read('index.html');assert.ok(h.includes('hq-fullbody-v418'));assert.ok(h.includes('manifest.webmanifest'));
+ /* V4.20 캐시버스터(v=420-qa)는 V5 단층 오피스에서 app.js?v=5.2-single 로 대체됐다(현행 index.html). */
+ assert.ok(h.includes('js/app.js?v=5.2-single'));
 });
