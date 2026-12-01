@@ -69,16 +69,24 @@ html.hq-shell56 #hqWorkspaceDialog .ldg-cols,html.hq-shell56 #hqWorkspaceDialog 
 }
 /* ===== V5.6 design system (follows 지훈's travel planner / Quant Desk: Apple-style, gray ground,
    white cards, one elevation, neutral chrome, colour only for meaning) ===== */
-html.hq-shell56:not([data-theme="dark"]){
+html.hq-shell56{
+ --g-glass:rgba(255,255,255,.82);--g-glass-solid:rgba(255,255,255,.96);
  --g-ground:#f2f2f7;--g-surface:#fff;--g-fill:#f5f5f7;--g-label:#1d1d1f;--g-label2:rgba(60,60,67,.78);--g-sep:#e5e5ea;--g-sep2:#d1d1d6;
  --g-pri:#1f7a55;--g-pri-soft:#e3f1ea;--g-pri-ink:#17603f;
  --r-card:20px;--r-ctl:12px;--r-pill:999px;--elev-1:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);--ease:cubic-bezier(.32,.72,0,1);
  --bg-0:var(--g-ground);--bg-1:var(--g-surface);--bg-2:var(--g-fill);--panel:var(--g-surface);--panel-2:var(--g-fill);
  --text:var(--g-label);--muted:#6e6e73;--dim:var(--g-label2);--line:var(--g-sep);--line-2:var(--g-sep2);--mint:var(--g-pri);--radius:var(--r-card);
  --shell-line:var(--g-sep);--shell-bg:var(--g-ground);--shell-accent:var(--g-pri-ink);--shell-accent-soft:var(--g-pri-soft)}
+/* dark: same structure, iOS dark palette */
+html.hq-shell56[data-theme="dark"]{color-scheme:dark;
+ --g-glass:rgba(28,28,30,.78);--g-glass-solid:rgba(28,28,30,.96);
+ --g-ground:#000;--g-surface:#1c1c1e;--g-fill:#2c2c2e;--g-label:#f5f5f7;--g-label2:rgba(235,235,245,.62);--g-sep:#38383a;--g-sep2:#48484a;
+ --g-pri:#30a46c;--g-pri-soft:rgba(48,164,108,.2);--g-pri-ink:#5fd49a;
+ --elev-1:0 0 0 1px rgba(255,255,255,.04);--muted:#98989f}
+html.hq-shell56[data-theme="dark"] body{background:var(--g-ground);color:var(--g-label)}
 html.hq-shell56 body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all}
 /* header: white glass bar, quiet brand, segmented tabs */
-html.hq-shell56 .v54-work-dock{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--g-sep);box-shadow:none;color:var(--g-label);font:600 14px/1.2 inherit;font-family:inherit}
+html.hq-shell56 .v54-work-dock{background:var(--g-glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--g-sep);box-shadow:none;color:var(--g-label);font:600 14px/1.2 inherit;font-family:inherit}
 html.hq-shell56 .v54-dock-brand strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
 html.hq-shell56 .v54-dock-status{color:var(--g-label2);font-size:12px}
 html.hq-shell56 .v54-dock-links button{border-radius:var(--r-ctl);color:var(--g-label2);font-weight:600}
@@ -110,16 +118,16 @@ html.hq-shell56 #hqWorkspaceDialog .btn--primary{background:var(--g-pri);border-
 html.hq-shell56 #hqWorkspaceDialog .hq-notion-links{padding:0 24px}
 html.hq-shell56 .num,html.hq-shell56 .stat__v{font-variant-numeric:tabular-nums}
 /* map controls: floating glass pill */
-html.hq-shell56 .v54-camera{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:0;border-radius:var(--r-pill);box-shadow:var(--elev-1)}
+html.hq-shell56 .v54-camera{background:var(--g-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:0;border-radius:var(--r-pill);box-shadow:var(--elev-1)}
 html.hq-shell56 .v54-camera button{border-radius:var(--r-pill)}
 /* phones: floating pill tab bar with icons (travel planner pattern) */
 .hq-tab-ic{display:none}
 @media(max-width:600px){
  html.hq-shell56{--shell-tabbar-h:calc(76px + env(safe-area-inset-bottom))}
- html.hq-shell56 .v54-dock-links{left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,calc(100% - 24px));height:60px;padding:5px;gap:2px;border:1px solid var(--g-sep);border-radius:var(--r-pill);background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+ html.hq-shell56 .v54-dock-links{left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,calc(100% - 24px));height:60px;padding:5px;gap:2px;border:1px solid var(--g-sep);border-radius:var(--r-pill);background:var(--g-glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
  html.hq-shell56 .v54-dock-links button{min-height:0;height:100%;border-radius:var(--r-pill);display:grid;justify-items:center;align-content:center;gap:1px;font-size:11px;color:var(--g-label2)}
  html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink);box-shadow:none}
- html.hq-shell56 .v54-work-dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.96)}
+ html.hq-shell56 .v54-work-dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--g-glass-solid)}
  html.hq-shell56 #hqSingleOffice #v5MapViewport{bottom:0}
  .hq-tab-ic{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{padding:14px 16px 2px}
@@ -152,3 +160,8 @@ html.hq-shell56 #hqWorkspaceDialog .ldg-filters button,html.hq-shell56 #hqWorksp
 html.hq-shell56 #hqWorkspaceDialog .ldg-filters :is(button[aria-pressed=true],.is-active){background:var(--g-pri);color:#fff;box-shadow:none}
 @media(max-width:760px){#hqShellTools{inset:var(--shell-dock-h) 0 0 0}}
 @media(max-width:600px){#hqShellTools{bottom:var(--shell-tabbar-h);padding:16px 12px 24px}.hq-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hq-tool{min-height:104px;padding:12px}.hq-tools-head h2{font-size:24px}}
+/* theme button in the header */
+html.hq-shell56 .v54-work-dock .hq-theme-btn{display:inline-grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;margin-left:6px;border:0;border-radius:var(--r-ctl,12px);background:var(--g-fill);color:var(--g-label);cursor:pointer;flex:none}
+.hq-theme-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html.hq-shell56 .v54-work-dock .hq-theme-btn:hover{background:var(--g-sep);color:var(--g-label)}
+.hq-theme-btn:focus-visible{outline:2px solid var(--g-pri);outline-offset:2px}

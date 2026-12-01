@@ -65,6 +65,11 @@ function start(){
  tools.addEventListener('click',function(e){var b=e.target.closest('[data-tool]');if(!b)return;toolsOn=false;root.HQWorkspace.open(b.dataset.tool,b.dataset.scope);if(b.dataset.tool!=='personalChat'||b.dataset.scope!=='personal')return;sync();});
  function showTools(){tools.innerHTML=toolsHTML(toolGroups({approval:num('apprPending'),qa:num('apprQa'),unread:num('reportUnread')},notionLinks()));if(base.isOpen())base.close();toolsOn=true;sync();tools.scrollTop=0;}
  var moreSummary=shell.querySelector('.v54-dock-more > summary');if(moreSummary){moreSummary.textContent='전체 메뉴';moreSummary.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var det=moreSummary.parentNode;if(det)det.open=false;if(toolsOn){toolsOn=false;sync();}else showTools();},true);}
+ var more=shell.querySelector('.v54-dock-more');if(more&&!shell.querySelector('.hq-theme-btn')){var tb=d.createElement('button');tb.type='button';tb.className='hq-theme-btn';
+  var SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',MOON='<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  var paint=function(){var dark=d.documentElement.dataset.theme==='dark';tb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(dark?SUN:MOON)+'</svg>';tb.setAttribute('aria-label',dark?'밝은 화면으로':'어두운 화면으로');tb.title=tb.getAttribute('aria-label');tb.setAttribute('aria-pressed',String(dark));};
+  tb.addEventListener('click',function(){var next=d.documentElement.dataset.theme==='dark'?'light':'dark',legacy=d.getElementById('themeSwitch');if(legacy)legacy.click();else{d.documentElement.dataset.theme=next;try{root.localStorage.setItem('hq-theme',next);}catch(e){}}if(d.documentElement.dataset.theme!==next)d.documentElement.dataset.theme=next;paint();});
+  more.insertAdjacentElement('afterend',tb);paint();}
  function go(name){fromHistory=true;try{if(name==='tools')showTools();else{toolsOn=false;root.HQWorkspace.open(name,'personal');}}finally{fromHistory=false;}}
  root.addEventListener('popstate',function(){go(viewFromHash(root.location.hash));});
  var initial=viewFromHash(root.location.hash);if(initial!=='personalChat')root.setTimeout(function(){go(initial);},0);

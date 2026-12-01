@@ -21,3 +21,6 @@ test('전체 메뉴 groups every former menu entry and shows live counts',()=>{c
  for(const id of ['work','approval','daily','memo','meeting','reports','system','chat','org','crew','quota'])assert.ok(ids.includes(id),id);
  assert.equal(g[0].items[1].sub,'결재 2 · 검수 1');assert.equal(S.viewFromHash('#menu'),'tools');assert.equal(S.hashFor('tools'),'#menu');
  const html=S.toolsHTML(S.toolGroups({},[{href:'https://a"b',label:'<x>'}]));assert.ok(!html.includes('<x>'));assert.ok(html.includes('&lt;x&gt;'));});
+test('dark mode: shell tokens are redefined for data-theme=dark and the header gets a theme button',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8'),js=fs.readFileSync(path.join(__dirname,'..','js','hq-shell-v56.js'),'utf8');
+ const dark=css.match(/html\.hq-shell56\[data-theme="dark"\]\{([^}]*)\}/);assert.ok(dark);for(const t of ['--g-ground','--g-surface','--g-label','--g-sep','--g-pri','--g-glass'])assert.ok(dark[1].includes(t+':'),t);
+ assert.ok(!/background:rgba\(255,255,255,\.8/.test(css));assert.match(js,/hq-theme-btn/);assert.match(js,/'hq-theme'/);});
