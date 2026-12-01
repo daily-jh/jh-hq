@@ -1,7 +1,7 @@
 {
  "manifestVersion": "1.0",
  "generatedAt": "2026-11-29T12:05:00+09:00",
- "updatedAt": "2026-12-01T13:40:00+09:00",
+ "updatedAt": "2026-12-02T01:20:00+09:00",
  "branch": "feat/jh-hq-v2-rebuild",
  "sourcePackage": {
   "file": "JH-HQ-assets-v2.zip",
@@ -2390,5 +2390,17 @@
   "engine": "js/hq-engine.js — 층별 배경·카메라 fit, 상태머신, rAF 웨이포인트 이동, stableId diff",
   "deskComposition": "착석 스프라이트는 책상 앞 모서리에 앵커. 가림 레이어(occluder)는 배경 원본을 같은 좌표로 다시 그려 하반신을 가린다.",
   "verified": "PC 1536×794 / 모바일 390×844 · 4개 뷰 × 낮/야경 · 콘솔 에러 0 · 폴링 30회 노드 재사용·좌표 불변 · 이동 중 40px 초과 점프 0"
+ },
+ "slots": {
+  "file": "assets/office/layout-slots.json",
+  "spec": "비서실 rnd #666 (Claude 슬롯 스펙)",
+  "status": "candidate",
+  "approved": false,
+  "slotCount": 58,
+  "coordinateSpace": "1448x1086 정규화 0~1 · pivot 하단 중앙(캐릭터 발)",
+  "backgrounds": "assets/office/backgrounds/single/{morning,noon,evening}.png (변경 없음)",
+  "test": "tests/office-layout-slots-v6.test.cjs",
+  "branch": "pickle1/v6-office-slots",
+  "note": "main 미병합·운영 배포 없음(대표 승인 전). 같은 줄(|dy|<=30px) 최소 95.5px(1440 기준 90 이상), 슬롯 간 최소 65.8px. 58석 = 57석 + 사내카페 고정 NPC(바리스타) 1석."
  }
 }

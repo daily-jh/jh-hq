@@ -1,6 +1,6 @@
 {
  "version": "3.1.0-diversity",
- "generated_at": "2026-11-30T07:28:31+0900",
+ "generated_at": "2026-12-02T08:20:00+0900",
  "source": {
   "package": "2._JH-HQ-V3-Plush-Production-03-Partial.zip",
   "candidates": 977,
@@ -1781,6 +1781,103 @@
     "portrait": 0.0391
    },
    "candidate": true
+  },
+  "otter": {
+   "missing": [
+    "idle/back",
+    "idle/right",
+    "idle/three-quarter",
+    "idle/blink",
+    "walk/left",
+    "walk/front",
+    "walk/back",
+    "work/handoff"
+   ],
+   "applied": true,
+   "candidate": false,
+   "poses": {
+    "idle/front": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "idle/breathe": [
+     "characters/otter/idle/breathe/01.webp",
+     "characters/otter/idle/breathe/02.webp",
+     "characters/otter/idle/breathe/03.webp",
+     "characters/otter/idle/breathe/04.webp"
+    ],
+    "walk/right": [
+     "characters/otter/walk/right/01.webp",
+     "characters/otter/walk/right/02.webp",
+     "characters/otter/walk/right/03.webp",
+     "characters/otter/walk/right/04.webp"
+    ],
+    "work/type": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "work/sit": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "work/read": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "work/review": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "work/present": [
+     "characters/otter/idle/breathe/03.webp"
+    ],
+    "rest/chair": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "rest/sofa": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "rest/talk": [
+     "characters/otter/idle/breathe/03.webp"
+    ],
+    "rest/drink": [
+     "characters/otter/idle/breathe/03.webp"
+    ],
+    "transition/sit-down": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "transition/stand-up": [
+     "characters/otter/idle/front/01.webp"
+    ],
+    "portrait": [
+     "characters/otter/profile/portrait/01.webp"
+    ]
+   },
+   "content_top": {
+    "idle/front": 0.1309,
+    "idle/breathe": 0.1309,
+    "walk/right": 0.1699,
+    "work/type": 0.1309,
+    "work/sit": 0.1309,
+    "work/read": 0.1309,
+    "work/review": 0.1309,
+    "work/present": 0.1191,
+    "rest/chair": 0.1309,
+    "rest/sofa": 0.1309,
+    "rest/talk": 0.1191,
+    "rest/drink": 0.1191,
+    "transition/sit-down": 0.1309,
+    "transition/stand-up": 0.1309,
+    "portrait": 0.0195
+   },
+   "note": "v6 목업 전용(pickle2.life) — #687 알파 정리본(idle·breathe) + #675 걷기 4컷(alpha<8 제거). 없는 포즈는 idle/front 등 보유 프레임으로 대체.",
+   "source": {
+    "idle": "#687 alpha v4 npc-otter",
+    "walk": "#675 20staff walk/right",
+    "canvas": [
+     512,
+     512
+    ],
+    "anchor": [
+     256,
+     480
+    ]
+   }
   }
  },
  "legacy_agents": {
@@ -2877,6 +2974,94 @@
   "default": {
    "scale": 0.88,
    "lift": 0.0
+  }
+ },
+ "npcs": {
+  "barista": {
+   "label": "바리스타",
+   "kind": "npc",
+   "ai": false,
+   "zone": "cafe",
+   "slot": "npc.barista",
+   "hours": [
+    "08:30",
+    "19:00"
+   ],
+   "note": "고정 NPC — 상태 칩·%·업무/결재 집계 없음. 이름표만 표시. #686 legacy 16포즈 알파 정리본. alternate serve(주황 손·다른 차림)는 쓰지 않음.",
+   "poses": {
+    "idle/front": [
+     "characters/barista/idle/front/01.webp"
+    ],
+    "idle/back": [
+     "characters/barista/idle/back/01.webp"
+    ],
+    "idle/left": [
+     "characters/barista/idle/left/01.webp"
+    ],
+    "idle/right": [
+     "characters/barista/idle/right/01.webp"
+    ],
+    "idle/three-quarter-left": [
+     "characters/barista/idle/three-quarter-left/01.webp"
+    ],
+    "idle/three-quarter-right": [
+     "characters/barista/idle/three-quarter-right/01.webp"
+    ],
+    "walk/left": [
+     "characters/barista/walk/left-key/01.webp"
+    ],
+    "walk/right": [
+     "characters/barista/walk/right-key/01.webp"
+    ],
+    "cafe/greet": [
+     "characters/barista/cafe/greet/01.webp"
+    ],
+    "cafe/hold-mug": [
+     "characters/barista/cafe/hold-mug/01.webp"
+    ],
+    "cafe/milk-pitcher": [
+     "characters/barista/cafe/milk-pitcher/01.webp"
+    ],
+    "cafe/order-tablet": [
+     "characters/barista/cafe/order-tablet/01.webp"
+    ],
+    "cafe/portafilter": [
+     "characters/barista/cafe/portafilter/01.webp"
+    ],
+    "cafe/serve-latte": [
+     "characters/barista/cafe/serve-latte/01.webp"
+    ],
+    "cafe/serve-tray": [
+     "characters/barista/cafe/serve-tray/01.webp"
+    ],
+    "cafe/takeaway": [
+     "characters/barista/cafe/takeaway/01.webp"
+    ],
+    "cafe/serve": [
+     "characters/barista/cafe/serve-tray/01.webp",
+     "characters/barista/cafe/serve-latte/01.webp",
+     "characters/barista/cafe/hold-mug/01.webp"
+    ]
+   },
+   "content_top": {
+    "idle/front": 0.1855,
+    "idle/back": 0.1797,
+    "idle/left": 0.1836,
+    "idle/right": 0.168,
+    "idle/three-quarter-left": 0.1504,
+    "idle/three-quarter-right": 0.1758,
+    "walk/left": 0.1719,
+    "walk/right": 0.1582,
+    "cafe/greet": 0.1504,
+    "cafe/hold-mug": 0.1445,
+    "cafe/milk-pitcher": 0.1582,
+    "cafe/order-tablet": 0.1562,
+    "cafe/portafilter": 0.1562,
+    "cafe/serve-latte": 0.1562,
+    "cafe/serve-tray": 0.1426,
+    "cafe/takeaway": 0.1465,
+    "cafe/serve": 0.1426
+   }
   }
  }
 }

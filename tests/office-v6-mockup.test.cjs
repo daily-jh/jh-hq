@@ -1,0 +1,250 @@
+'use strict';
+// 오피스맵 v6 목업(js/hq-office-v6.js) 계약 검증.
+// 슬롯 점유(1슬롯 1명·초과 대기), 서울 일과, 실제 상태 우선, 상태칩 1개 배치, 말풍선 1개 큐,
+// Claude 좌/우 이동 반전, 상태 아이콘 9종 매핑.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const V = require(path.join(ROOT, 'js', 'hq-office-v6.js'));
+const SLOT_DOC = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'office', 'layout-slots.json'), 'utf8'));
+const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'office', 'backgrounds', 'single', 'layout.json'), 'utf8'));
+const SLOTS = SLOT_DOC.slots;
+const ACTORS = LAYOUT.actors;
+const ctx = V.buildContext(LAYOUT, SLOTS, '2026-12-02');
+const at = (t) => V.parseMinute(t);
+
+test('서울 일과 시간표 경계가 #666 스펙과 같다', () => {
+  const cases = {
+    '02:00': 'night', '08:10': 'prework', '08:45': 'arrive', '09:30': 'work',
+    '10:05': 'lead_meeting', '11:00': 'work', '12:20': 'lunch', '12:57': 'work',
+    '15:05': 'team_meeting', '16:00': 'work', '18:30': 'leave', '19:30': 'off', '23:00': 'night'
+  };
+  for (const [t, phase] of Object.entries(cases)) assert.equal(V.phaseAt(at(t)).phase, phase, t);
+  assert.equal(V.phaseAt(600 - 0.01).phase, 'work');
+  assert.equal(V.phaseAt(600).phase, 'lead_meeting');
+  assert.equal(V.phaseAt(720).phase, 'lunch');
+  assert.equal(V.phaseAt(900).phase, 'team_meeting');
+  assert.equal(V.phaseAt(1080).phase, 'leave');
+  assert.equal(V.phaseAt(1320).phase, 'night');
+});
+
+test('리드 7명만 아침 회의, 역할 캐릭터는 업무존 유지', () => {
+  const lead = V.routineIntent('gpt', at('10:05'), ctx);
+  assert.equal(lead.zone, 'main_conf');
+  assert.equal(lead.slotId, 'conf.lead.2');
+  const role = V.routineIntent('gpt.ux', at('10:05'), ctx);
+  assert.equal(role.zone, 'work');
+  assert.equal(role.slotId, 'work.gpt.ux');
+  V.LEADERS.forEach((id) => assert.equal(V.routineIntent(id, at('10:05'), ctx).zone, 'main_conf', id));
+});
+
+test('점심은 카페/라운지로 갈라지고, 퇴근 창은 개인별로 흩어진다', () => {
+  const zones = ACTORS.map((a) => V.routineIntent(a.id, at('12:20'), ctx).zone);
+  assert.ok(zones.every((z) => ['cafe', 'lounge'].includes(z)));
+  assert.ok(zones.includes('cafe') && zones.includes('lounge'));
+  const arrivals = ACTORS.map((a) => ctx.arrival[a.id]);
+  assert.ok(Math.min(...arrivals) >= 520 && Math.max(...arrivals) < 560, '출근 08:40~09:20');
+  assert.ok(new Set(arrivals).size >= 8, '출근 시각이 흩어져야 함');
+  const leaves = ACTORS.map((a) => ctx.leave[a.id]);
+  assert.ok(Math.min(...leaves) >= 1080 && Math.max(...leaves) < 1150, '퇴근 18:00~19:10');
+  /* 08:39 이전에는 아무도 출근하지 않았고, 09:20 이후에는 전원 출근 */
+  ACTORS.forEach((a) => {
+    assert.equal(V.routineIntent(a.id, 519, ctx), null, a.id);
+    assert.ok(V.routineIntent(a.id, 560, ctx), a.id + ' 09:20');
+  });
+});
+
+test('야간 당직은 피클1·2 + 돌아가며 AI 2명', () => {
+  const on = ACTORS.filter((a) => V.routineIntent(a.id, at('23:00'), ctx));
+  const ids = on.map((a) => a.id);
+  assert.ok(ids.includes('pickle1') && ids.includes('pickle2'));
+  assert.equal(ids.length, 4);
+  const night = ctx.nightAi;
+  assert.equal(night.length, 2);
+  night.forEach((id) => assert.ok(ids.includes(id)));
+});
+
+test('실제 상태가 일과 연출보다 우선한다', () => {
+  const staged = V.routineIntent('gpt', at('12:20'), ctx);
+  assert.equal(V.resolveIntent('gpt', 'auto', staged, ctx).zone, staged.zone);
+  assert.equal(V.resolveIntent('gpt', 'unknown', staged, ctx).zone, staged.zone);
+  assert.equal(V.resolveIntent('gpt', 'meeting', staged, ctx).zone, 'main_conf');
+  assert.equal(V.resolveIntent('pickle1', 'approval', staged, ctx).zone, 'ceo');
+  assert.equal(V.resolveIntent('claude', 'busy', staged, ctx).zone, 'work');
+  assert.equal(V.resolveIntent('gemini', 'idle', staged, ctx).zone, 'lounge');
+  assert.equal(V.resolveIntent('notion', 'offline', staged, ctx), null);
+});
+
+test('1슬롯 1명 · 정원 초과는 복도/출입구 대기 슬롯', () => {
+  const intents = {};
+  ACTORS.forEach((a) => { intents[a.id] = { zone: 'cafe', kind: 'cafe', label: '점심' }; });
+  const got = V.assignSlots(ACTORS, intents, SLOTS, {});
+  const ids = ACTORS.map((a) => got[a.id].slot.id);
+  assert.equal(new Set(ids).size, 13, '같은 슬롯 중복 점유');
+  assert.equal(ids.filter((id) => id.startsWith('cafe.')).length, 6, '카페 정원 6');
+  assert.ok(ids.filter((id) => id.startsWith('corridor.')).length >= 1, '복도 대기');
+  assert.ok(Object.values(got).some((g) => g.overflow), 'overflow 표시 없음');
+});
+
+test('같은 존의 가까운 빈 슬롯을 쓰고 이전 슬롯은 유지된다', () => {
+  const intents = {
+    jihun: { zone: 'work', kind: 'work' },
+    'gpt.plan': { zone: 'work', kind: 'work' },
+    'gpt.ux': { zone: 'work', kind: 'work' }
+  };
+  const three = ACTORS.filter((a) => intents[a.id]);
+  const prev = { jihun: { x: 0.56, y: 0.33, slotId: 'work.pickle1' } };
+  const got = V.assignSlots(three, intents, SLOTS, prev);
+  assert.equal(got.jihun.slot.id, 'work.pickle1', '지난 슬롯 유지');
+  const ids = Object.values(got).map((g) => g.slot.id);
+  assert.equal(new Set(ids).size, 3);
+  /* 같은 존 안에서 가장 가까운 빈 슬롯 */
+  const j = got.jihun.slot;
+  assert.equal(got.jihun.slot.zone, 'work');
+  assert.ok(j.x > 0.2 && j.x < 0.95);
+});
+
+test('상태칩은 1440/390 무대에서 0겹침으로 배치된다', () => {
+  for (const spec of [{ w: 1092, h: 818, cw: 132, ch: 21 }, { w: 378, h: 283, cw: 80, ch: 15 }]) {
+    const boxes = ACTORS.map((a, i) => ({
+      id: a.id,
+      x: spec.w * (0.1 + 0.2 * (i % 5)),
+      y: spec.h * (0.14 + 0.24 * Math.floor(i / 5)),
+      w: spec.cw, h: spec.ch, priority: i % 2 ? 20 : 10
+    }));
+    const rects = V.layoutChips(boxes, { w: spec.w, h: spec.h }, { maxRadius: 48 });
+    const list = Object.values(rects);
+    assert.equal(list.length, 13);
+    for (let i = 0; i < list.length; i++) {
+      assert.ok(list[i].left >= 0 && list[i].top >= 0 && list[i].right <= spec.w && list[i].bottom <= spec.h, '무대 밖 칩');
+      for (let k = i + 1; k < list.length; k++) assert.equal(V.overlaps(list[i], list[k]), false, '칩 겹침 ' + spec.w + 'px');
+    }
+  }
+});
+
+test('말풍선은 우선순위대로 하나씩만 표시된다', () => {
+  const q = new V.BubbleQueue({ max: 1, ttl: 1000 });
+  q.push({ id: 'a', priority: 1, actor: 'gpt', at: 0 });
+  q.push({ id: 'b', priority: 9, actor: 'jihun', at: 0 });
+  q.push({ id: 'a', priority: 9, actor: 'gpt', at: 0 }); // 중복
+  q.lastIdle = -99999;
+  assert.equal(q.tick(1000).id, 'b');
+  assert.equal(q.tick(1500).id, 'b', 'ttl 전에는 같은 말풍선');
+  assert.equal(q.tick(2100), null, '사이 간격');
+  assert.equal(q.tick(3400).id, 'a');
+  assert.equal(q.tick(4500), null);
+});
+
+test('Claude 좌/우 이동 원화와 반전 규칙', () => {
+  const claude = { id: 'claude', image: 'assets/characters/claude/idle/stand-front-01.webp' };
+  assert.match(V.spriteFor(claude, 'walk/left', 0), /characters\/claude\/walk\/walk-side-01\.webp$/);
+  assert.match(V.spriteFor(claude, 'walk/right', 0), /characters\/claude\/walk\/walk-side-01\.webp$/);
+  assert.equal(V.flipFor('walk/left', 'left'), true, '왼쪽 이동은 반전');
+  assert.equal(V.flipFor('walk/right', 'right'), false);
+  assert.equal(V.flipFor('idle/left', 'left'), true);
+  assert.equal(V.flipFor('work/type', 'back'), false);
+});
+
+test('상태 아이콘 9종이 실제 파일로 존재하고 칩 상태와 연결된다', () => {
+  const files = Object.values(V.STATE_ICON);
+  assert.equal(new Set(files).size, 9);
+  files.forEach((f) => assert.ok(fs.existsSync(path.join(ROOT, f)), '아이콘 없음: ' + f));
+  assert.equal(V.stateIconKey({ kind: 'meeting', label: '회의' }, 'auto', false), 'meeting');
+  assert.equal(V.stateIconKey({ kind: 'work', label: '업무' }, 'auto', false), 'assigned');
+  assert.equal(V.stateIconKey({ kind: 'cafe', label: '점심' }, 'auto', false), 'rest');
+  assert.equal(V.stateIconKey(null, 'auto', true), 'offline');
+  assert.equal(V.stateIconKey({ kind: 'work', label: '업무' }, 'approval', false), 'review');
+});
+
+test('모든 캐릭터가 배치될 수 있는 유효 슬롯을 갖는다', () => {
+  ACTORS.forEach((a) => {
+    assert.ok(ctx.desk[a.id] || a.parent, a.id + ' 책상 슬롯 없음');
+  });
+  const deskIds = Object.values(ctx.desk).map((s) => s.id);
+  assert.equal(new Set(deskIds).size, deskIds.length, '책상 슬롯 중복 배정');
+});
+
+/* ── #693 수달·칩 정리 ─────────────────────────────────── */
+test('피클2 일상지원은 수달(otter) 아트를 쓰고 카탈로그에 등재되어 있다', () => {
+  const life = ACTORS.find((a) => a.id === 'pickle2.life');
+  assert.ok(life, 'pickle2.life 없음');
+  assert.match(life.image, /assets\/plush-v3\/characters\/otter\//);
+  const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'plush-v3', 'catalogue.json'), 'utf8'));
+  const otter = cat.characters.otter;
+  assert.ok(otter, 'catalogue characters.otter 없음');
+  assert.ok(otter.poses['idle/front'].length, 'idle/front 없음');
+  for (const [key, seq] of Object.entries(otter.poses)) {
+    for (const rel of seq) assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'plush-v3', rel)), `${key} ${rel}`);
+  }
+  for (const key of Object.keys(otter.poses)) assert.ok(key in otter.content_top, `content_top ${key}`);
+});
+
+test('상태 칩 글자는 한 단어이고, 일상지원 칩은 숨긴다', () => {
+  const cases = {
+    '업무': '업무', '아침 회의': '회의', '팀 회의': '회의', '점심': '점심', '야간 당직': '당직',
+    '커피·잡담': '커피', '보고': '보고', '결재': '결재', '자리 비움': '외출', '자료 확인': '자료', '휴식': '휴식'
+  };
+  for (const [label, word] of Object.entries(cases)) assert.equal(V.statusWord(label), word, label);
+  for (const w of Object.values(cases)) assert.ok(!/\s/.test(w) && !w.includes('·'), '한 단어 아님: ' + w);
+  assert.equal(V.CHIP_HIDDEN['pickle2.life'], true);
+});
+
+/* ── #694 사내카페 고정 NPC 바리스타 ─────────────────────── */
+test('바리스타는 08:30~19:00에만 근무한다', () => {
+  assert.equal(V.baristaOnDuty(at('08:29')), false);
+  assert.equal(V.baristaOnDuty(at('08:30')), true);
+  assert.equal(V.baristaOnDuty(at('12:20')), true);
+  assert.equal(V.baristaOnDuty(at('18:59')), true);
+  assert.equal(V.baristaOnDuty(at('19:00')), false);
+  assert.equal(V.baristaOnDuty(at('23:00')), false);
+  assert.equal(V.BARISTA.slotId, 'npc.barista');
+  assert.deepEqual(V.BARISTA.orderSlots, ['cafe.order.2']);
+  assert.ok(V.BARISTA.serveMs >= 2000 && V.BARISTA.serveMs <= 3000, '서빙 2~3초');
+  assert.equal(V.BARISTA.serve.length, 3);
+});
+
+test('NPC 슬롯은 사람 배정에서 제외된다(카페 정원 6 유지)', () => {
+  const intents = {};
+  ACTORS.forEach((a) => { intents[a.id] = { zone: 'cafe', kind: 'cafe', label: '점심' }; });
+  const got = V.assignSlots(ACTORS, intents, SLOTS, {});
+  const ids = Object.values(got).map((g) => g.slot.id);
+  assert.ok(!ids.includes('npc.barista'), 'NPC 자리에 사람이 들어갔다');
+  assert.equal(ids.filter((id) => id.startsWith('cafe.') && id !== 'npc.barista').length <= 6, true);
+});
+
+// ── 미세 행동(연출) 자동화 ──────────────────────────────
+function seeded(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+function microInput(phase, rng) {
+  const byZone = {};
+  SLOTS.forEach((s) => (byZone[s.zone] = byZone[s.zone] || []).push(s));
+  const ids = Object.keys(ctx.desk);
+  return { phase, rng, byZone, slots: SLOTS, taken: {}, desk: ctx.desk, movers: ids, partners: ids };
+}
+test('planMicro: 빈 슬롯만 고르고 본인 자리가 아닌 곳으로 보낸다', () => {
+  const rng = seeded(3);
+  for (let seed = 1; seed <= 200; seed++) {
+    const o = microInput('work', rng);
+    const taken = {}; SLOTS.slice(0, 20).forEach((s) => { taken[s.id] = 1; }); o.taken = taken;
+    const p = V.planMicro(o);
+    assert.ok(p, 'seed ' + seed);
+    assert.ok(!taken[p.slot.id], '점유 슬롯 배정');
+    assert.ok(!Object.values(ctx.desk).some((d) => d.id === p.slot.id), '남의 책상으로 이동하면 안 됨');
+    if (p.reply) assert.notEqual(p.reply.actor, p.actor);
+    if (p.kind === 'report') assert.equal(p.reply.actor, 'jihun');
+  }
+});
+test('planMicro: 야간에는 보고·자료 같은 낮 행동이 나오지 않는다', () => {
+  const kinds = new Set();
+  const rng = seeded(11);
+  for (let i = 0; i < 300; i++) kinds.add(V.planMicro(microInput('night', rng)).kind);
+  assert.ok(!kinds.has('report') && !kinds.has('print'));
+});
+test('planMicro: 낮에는 모든 행동 종류가 골고루 나온다', () => {
+  const kinds = new Set();
+  const rng = seeded(7);
+  for (let i = 0; i < 400; i++) kinds.add(V.planMicro(microInput('work', rng)).kind);
+  ['coffee', 'chat', 'report', 'print', 'window', 'lounge'].forEach((k) => assert.ok(kinds.has(k), k));
+});
