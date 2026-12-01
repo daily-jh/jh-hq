@@ -401,6 +401,50 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 .taskadd--wide select{flex:1 1 110px;max-width:100%;min-width:0;min-height:40px}
 .taskadd--wide button{min-height:40px}
 }
+
+</style><style id="hq-office-v421">
+/* Compact three-floor view: one native projection for desktop and mobile. */
+#viewMap .hq-compact-floor{position:absolute;left:0;width:100%;overflow:hidden;border-radius:3px}
+#viewMap .hq-stage[data-art-view="plan"] .hq-three-floor-plan{background:#e1e8df}
+#viewMap .hq-stage[data-art-view="plan"] .hq-frame{border-radius:7px}
+#viewMap .hq-stage[data-art-view="plan"]:not([data-plan-large="1"]){width:100%;height:auto;aspect-ratio:1;flex:0 0 auto;min-height:0;max-height:none;overflow:hidden}
+#viewMap .hq-stage[data-floor="building"] .hq-team-sign{font-size:clamp(7px,.58vw,10px);padding:1px 3px;line-height:1.15;box-shadow:none;border-color:#c3cfc3;background:#f8faf4e8}
+#viewMap .hq-stage[data-floor="building"] .hq-art-room-label{font-size:clamp(6px,.52vw,9px);padding:1px 3px}
+#viewMap .hq-stage[data-floor="building"] .hq-art-floor-label{padding:1px 3px;gap:0;max-width:18%;line-height:1.1;border-radius:4px}
+#viewMap .hq-stage[data-floor="building"] .hq-art-floor-label strong{font-size:clamp(9px,.7vw,12px)}
+#viewMap .hq-stage[data-floor="building"] .hq-art-floor-label small{font-size:7px}
+#viewMap .hq-stage[data-floor="building"] .hq-actor__chip,#viewMap .hq-stage[data-floor="building"] .hq-role__chip{font-size:8px;max-width:78px}
+#viewMap .hq-stage[data-floor="building"] :is(.hq-actor,.hq-role):is(:hover,:focus-visible,.is-selected) :is(.hq-actor__tag,.hq-role__tag){font-size:10px}
+#viewMap .hq-stage[data-art-view="plan"] .hq-art-note{display:none}
+#viewMap .hq-stage[data-art-view="plan"] .hq-pins{left:2%;right:2%;max-width:96%;bottom:1px}
+#viewMap .hq-stage[data-plan-large="1"]{aspect-ratio:auto}
+#viewMap .hq-stage[data-plan-large="1"] .hq-team-sign{font-size:10px}
+#viewMap .hq-stage:not([data-floor="building"]) .hq-team-sign{font-size:clamp(8px,.7vw,11px);padding:2px 4px}
+#layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{min-width:0}
+#viewMap .hq-scene{gap:4px;min-width:0}
+#homePersonalChat,#homeFocus,#viewDaily{min-width:0}
+@media(min-width:1051px){
+ #layout.hq-home-layout.is-office:not(.is-expand){grid-template-columns:minmax(0,clamp(440px,min(46vw,75dvh),840px)) minmax(0,1fr);grid-template-rows:minmax(260px,auto) minmax(240px,auto) auto;align-content:start;gap:8px;padding:6px 8px;overflow:auto}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{overflow:hidden;align-self:start}
+ #layout.hq-home-layout.is-office:not(.is-expand) #hqScene{min-height:0;flex:0 0 auto}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#homePersonalChat{min-height:260px;max-height:clamp(300px,48dvh,520px)}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#homeFocus{min-height:240px;max-height:clamp(280px,48dvh,520px)}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#viewDaily{grid-row:3;max-height:none;min-height:350px}
+ #layout.hq-home-layout.is-office.is-expand #viewMap .hq-stage[data-art-view="plan"]:not([data-plan-large="1"]){max-width:min(100%,calc(100dvh - 185px));margin-inline:auto}
+}
+@media(max-width:1050px){
+ #layout.hq-home-layout.is-office:not(.is-expand){gap:6px;padding:5px;max-width:100%}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{padding:5px}
+ #viewMap .hq-stage[data-floor="building"][data-art-view="plan"]:not([data-plan-large="1"]){aspect-ratio:856/1014;width:100%;max-height:none}
+ #viewMap .hq-stage[data-floor="building"][data-art-view="plan"] .hq-team-sign{font-size:8px;padding:1px 2px}
+ #viewMap .hq-stage[data-floor="building"] .hq-art-floor-label small{display:none}
+ #viewMap .hq-stage[data-floor="building"] .hq-art-floor-label strong{font-size:9px}
+ #viewMap .hq-stage[data-floor="building"] .hq-art-room-label{font-size:7px;padding:1px 2px}
+ #viewMap .hq-stage[data-plan-large="1"]{height:clamp(300px,65dvh,680px)}
+ #viewMap .hq-stage[data-floor="building"] .hq-role__chip{max-width:62px}
+ #viewMap .hq-tools{gap:4px}
+ #homePersonalChat .hq-personal-form textarea{font-size:16px}
+}
 </style></head>
 <body>
 <div class="app" id="app" data-view="map">
@@ -1129,6 +1173,6 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-viewport-v31.js?v=45-follow"></script>
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
-<script src="js/hq-office-art-v34.js?v=40"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=418-fullbody"></script></body>
+<script src="js/hq-office-art-v34.js?v=421-compact"></script>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=421-compact"></script></body>
 </html>
