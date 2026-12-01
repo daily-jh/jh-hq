@@ -12,7 +12,7 @@ test('wrapper keeps the rest of the HQWorkspace API',()=>{const b=fakeBase();con
 test('index loads the shell after the V5 stylesheet and before the app scripts',()=>{const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.ok(html.indexOf('css/hq-shell-v56.css')>html.indexOf('css/hq-single-office-v5.css'));assert.ok(html.indexOf('js/hq-shell-v56.js')<html.indexOf('js/app.js'));});
 test('step 2 map cleanup: zone labels, idle sub-role tags and demo buttons hidden',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
- assert.match(css,/#v5Stage span\.v5-team\{display:none\}/);assert.match(css,/data-role-assignment\]:not\(\[data-role-assignment=doing\]\):not\(\[data-role-assignment=todo\]\)/);assert.match(css,/\.v54-camera button:not\(\[data-camera\]\)\{display:none\}/);});
+ assert.match(css,/#v5Stage span\.v5-team\{display:none\}/);assert.match(css,/\.v5-actor\[data-role-parent\]\+\.v5-name\{font-size/);assert.match(css,/\.v558-bubble\{top:24%\}/);assert.match(css,/\.v54-camera button:not\(\[data-camera\]\)\{display:none\}/);});
 test('step 4 phones: bottom tab bar and hidden closed chat sheet',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
  assert.match(css,/\.v54-dock-links\{position:fixed;left:0;right:0;bottom:0/);assert.match(css,/visibility:hidden;transition/);});
 test('tabs have linkable addresses and the back button maps back to a tab',()=>{assert.equal(S.hashFor('work'),'#work');assert.equal(S.hashFor('reports'),'#files');assert.equal(S.hashFor('personalChat'),'');
