@@ -1699,7 +1699,10 @@
       if(roleId&&window.HQTeamRoles&&HQTeamRoles.accountOfRole(roleId)!==assigneeId){toast('선택한 역할의 상위 계정은 '+HQTeamRoles.accountName[HQTeamRoles.accountOfRole(roleId)]+'입니다. 담당자를 함께 맞춰 주세요.');return;}
     }
     if(!assigneeId){toast('담당자를 선택해 주세요.');return;}
-    if(window.HQTeamRoles&&roleId)title=HQTeamRoles.tagTitle(title,roleId,120);
+    if(window.HQTeamRoles&&roleId){
+      if(HQDB.getMode()==='office_api'&&(!window.HQOrg||!HQOrg.roleVerified||!HQOrg.roleVerified(roleId,assigneeId))){toast('서버에 등록된 역할과 V3 상위 계정 확인이 필요합니다. 조직도를 확인해 주세요.');return;}
+      title=HQTeamRoles.tagTitle(title,roleId,120);
+    }
     if (HQDB.getMode()==='office_api') {
       mutateLiveTask(null,{title:title,assigneeId:assigneeId,status:'todo'},function(){
         ui.lastAssignee=assigneeId;
