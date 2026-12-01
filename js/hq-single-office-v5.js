@@ -109,6 +109,38 @@ function renderHandoff(){
  var anim=el.animate(reduce?[{opacity:1},{opacity:1},{opacity:0}]:[{left:from.x*100+'%',top:Math.max(.03,from.y-.06)*100+'%',opacity:0},{opacity:1,offset:.15},{left:to.x*100+'%',top:Math.max(.03,to.y-.06)*100+'%',opacity:1,offset:.8},{left:to.x*100+'%',top:Math.max(.03,to.y-.06)*100+'%',opacity:0}],{duration:reduce?900:2200,easing:'ease-in-out'});
  handoffAnimation=anim;anim.onfinish=function(){if(handoffGlyph===el){handoffGlyph=null;handoffAnimation=null;}el.remove();};
 }
+/* V5.5.7: display actual audit records, not inferred delivery or approval. */
+function auditMotionEvent(events,verified,now){
+ if(!verified||!Number.isFinite(now))return null;
+ var accounts=['jihun','gpt','pickle1','pickle2','claude','notion','gemini'],spec={'artifact.created':['자료 등록','wp_mid_west'],'report.created':['보고 등록','wp_ceo_door'],'report.approved':['결재 승인','wp_ceo_door'],'report.reject':['결재 반려','wp_ceo_door'],'report.supplement':['보완 요청','wp_ceo_door']};
+ return (Array.isArray(events)?events:[]).filter(function(e){
+ if(!e||!Object.prototype.hasOwnProperty.call(spec,e.type)||!accounts.includes(e.actor)||!/^evt_\d+_\d+$/.test(String(e.event_id||''))||!Number.isSafeInteger(e.seq)||e.seq<1)return false;
+ if(!(e.type==='artifact.created'?/^art_\d+$/:/^rpt_\d+$/).test(String(e.aggregate_id||'')))return false;
+ if(['report.approved','report.reject','report.supplement'].includes(e.type)&&e.actor!=='jihun')return false;
+ var at=Date.parse(e.occurred_at);return Number.isFinite(at)&&at<=now&&now-at<=600000;
+ }).map(function(e){return {id:String(e.event_id),actor:e.actor,type:e.type,label:spec[e.type][0],target:spec[e.type][1],at:Date.parse(e.occurred_at),seq:e.seq};}).sort(function(a,b){return b.at-a.at||b.seq-a.seq;})[0]||null;
+}
+var auditMotionPending=null,auditMotionSeen=new Set(),auditMotionGlyph=null,auditMotionAnimation=null;
+function clearAuditMotion(){if(auditMotionAnimation){auditMotionAnimation.cancel();auditMotionAnimation=null;}if(auditMotionGlyph){auditMotionGlyph.remove();auditMotionGlyph=null;}}
+function syncAuditMotion(events,verified){
+ if(!verified){auditMotionPending=null;clearAuditMotion();return;}
+ var next=auditMotionEvent(events,true,Date.now());
+ if(next&&(!auditMotionPending||next.at>auditMotionPending.at||next.at===auditMotionPending.at&&next.seq>auditMotionPending.seq))auditMotionPending=next;
+ renderAuditMotion();
+}
+function renderAuditMotion(){
+ if(!active||!known){clearAuditMotion();return;}
+ var e=auditMotionPending;if(!ready||!e||Date.now()-e.at>600000||auditMotionSeen.has(e.id)||!actors.has(e.actor))return;
+ var p=positions.get(e.actor),target=config.waypoints.find(function(w){return w.id===e.target;});if(!p||!target)return;
+ clearAuditMotion();auditMotionSeen.add(e.id);if(auditMotionSeen.size>100)auditMotionSeen.delete(auditMotionSeen.values().next().value);
+ var el=d.createElement('span');el.className='v557-audit-motion';el.textContent=e.label;el.setAttribute('aria-hidden','true');
+ Object.assign(el.style,{position:'absolute',left:p.x*100+'%',top:Math.max(.03,p.y-.10)*100+'%',zIndex:'1498',pointerEvents:'none',transform:'translate(-50%,-50%)',padding:'3px 7px',borderRadius:'7px',background:'#fff8e7',color:'#805828',font:'700 clamp(9px,1.4cqh,14px) system-ui',whiteSpace:'nowrap',boxShadow:'0 2px 8px #0003'});
+ stage.append(el);auditMotionGlyph=el;
+ if(typeof el.animate!=='function'){clearAuditMotion();return;}
+ var reduce=root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var anim=el.animate(reduce?[{opacity:1},{opacity:1},{opacity:0}]:[{left:p.x*100+'%',top:Math.max(.03,p.y-.10)*100+'%',opacity:0},{opacity:1,offset:.15},{left:target.x*100+'%',top:Math.max(.03,target.y-.04)*100+'%',opacity:1,offset:.8},{left:target.x*100+'%',top:Math.max(.03,target.y-.04)*100+'%',opacity:0}],{duration:reduce?900:2200,easing:'ease-in-out'});
+ auditMotionAnimation=anim;anim.onfinish=function(){if(auditMotionGlyph===el){auditMotionGlyph=null;auditMotionAnimation=null;}el.remove();};
+}
 function refreshMeetingLabel(projection){if(!stage)return;var label=stage.querySelector('[data-main-meeting]');if(!label)return;label.textContent='대회의실'+(projection.known&&projection.request?' · 입실 '+projection.joined.length+'명':'');label.title=projection.known?'회의 요청별 입실 선언 기록 · 실제 모델 접속과 별도':'회의 상태 미확인';}
 function requestActorCommand(a){var w=root.HQWorkspace,t=commandTarget(a,root.HQTeamRoles,w&&w.personalAccounts);if(!t)return false;if(detail&&detail.open)detail.close();d.dispatchEvent(new root.CustomEvent('hq:actor-command',{detail:t}));return true;}
 function refreshDetail(){if(!detail||!selectedActor)return;var a=config.actors.find(function(a){return a.id===selectedActor;});if(!a)return;var m=members.find(function(m){return m.id===(a.parent||a.id);}),list=known?actorTasks(a,tasks,root.HQTeamRoles):[];detail.querySelector('h2').textContent=a.name;var cmd=detail.querySelector('[data-actor-command]');if(cmd){cmd.hidden=!commandTarget(a,root.HQTeamRoles,root.HQWorkspace&&root.HQWorkspace.personalAccounts);}detail.querySelector('.v54-detail-status').textContent=!known?'서버 상태 미확인':a.parent?'상위 계정 '+(m?m.name:a.parent)+' · '+(roleState(list)==='doing'?'업무보드 진행 중':roleState(list)==='todo'?'업무 배정 대기':'확인된 역할 업무 없음')+' · 독립 실행 아님':m&&!m.scenePlaceholder?'상태: '+(m.status||'미확인'):'상태 미확인';var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()),ev=detail.querySelector('.v55-actor-evidence');if(ev){ev.textContent=evidence.label+(evidence.text?' · '+evidence.text:'');}var host=detail.querySelector('ul');host.replaceChildren();list.filter(function(t){return t.status==='doing'||t.status==='todo';}).slice(0,8).forEach(function(t){var li=d.createElement('li');li.textContent=(t.status==='doing'?'진행 · ':'할 일 · ')+(root.HQTeamRoles?root.HQTeamRoles.stripRoleTag(t.title):String(t.title||''));host.append(li);});if(!host.children.length){var li=d.createElement('li');li.textContent=known?'확인된 진행·대기 업무 없음':'연결 후 확인 가능';host.append(li);}}
