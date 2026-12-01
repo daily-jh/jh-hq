@@ -287,7 +287,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 }
 @media(max-width:1050px){
  #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{min-height:0;overflow:visible}
- #layout.hq-home-layout.is-office:not(.is-expand) #hqScene{min-height:0;flex:0 0 auto}
+ #layout.hq-home-layout.is-office:not(.is-expand) #hqScene{min-height:260px;flex:0 0 auto}
  #viewMap .hq-stage[data-floor="building"][data-art-view="plan"]:not([data-plan-large="1"]){flex:0 0 auto;height:auto;min-height:0;max-height:none;aspect-ratio:896/1200}
  #viewMap .hq-stage[data-floor="building"][data-art-view="section"]{flex:0 0 auto;height:auto;min-height:0;max-height:none;aspect-ratio:1200/896}
  #viewMap .hq-stage[data-plan-large="1"]{flex:0 0 auto;height:clamp(260px,65dvh,680px);min-height:0;max-height:none;aspect-ratio:auto;align-items:flex-start;justify-content:flex-start;overflow:auto;touch-action:pan-x pan-y}
@@ -424,8 +424,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 #viewMap .hq-scene{gap:4px;min-width:0}
 #homePersonalChat,#homeFocus,#viewDaily{min-width:0}
 @media(min-width:1051px){
- #layout.hq-home-layout.is-office:not(.is-expand){grid-template-columns:minmax(0,clamp(440px,min(46vw,75dvh),840px)) minmax(0,1fr);grid-template-rows:minmax(260px,auto) minmax(240px,auto) auto;align-content:start;gap:8px;padding:6px 8px;overflow:auto}
- #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{overflow:hidden;align-self:start}
+ #layout.hq-home-layout.is-office:not(.is-expand){grid-template-columns:minmax(0,clamp(440px,min(46vw,75dvh),840px)) minmax(0,1fr);grid-template-rows:auto minmax(240px,auto) auto;align-content:start;gap:8px;padding:6px 8px;overflow:auto}
+ #layout.hq-home-layout.is-office:not(.is-expand)>#viewMap{overflow:hidden;align-self:start;min-height:max-content}
  #layout.hq-home-layout.is-office:not(.is-expand) #hqScene{min-height:0;flex:0 0 auto}
  #layout.hq-home-layout.is-office:not(.is-expand)>#homePersonalChat{min-height:260px;max-height:clamp(300px,48dvh,520px)}
  #layout.hq-home-layout.is-office:not(.is-expand)>#homeFocus{min-height:240px;max-height:clamp(280px,48dvh,520px)}
@@ -1152,7 +1152,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/quota.js?v=6-connection"></script>
 <script src="js/db.js?v=416-scope"></script>
 <script src="js/readonly-guard.js?v=43-identity"></script>
-<script src="js/org.js?v=2-connection"></script>
+<script src="js/org.js?v=422-roster"></script>
 <script src="js/ledger.js?v=37-library"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=420-labels"></script>
@@ -1161,7 +1161,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=43-meeting"></script>
 <script src="js/hq-workspace-v32.js?v=37-link-safety"></script>
-<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/app.js?v=420-qa"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/app.js?v=422-roster"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1174,5 +1174,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=421-compact"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=421-compact"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=422-evidence"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=421-compact"></script></body>
 </html>

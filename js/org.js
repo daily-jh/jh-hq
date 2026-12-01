@@ -13,6 +13,23 @@
   var ROSTER_URL = 'assets/org/roster.json';
   var S = { roster: null, members: [], sel: null, error: '', loading: true };
   var D = {};
+  // Registration is separate from presence, model execution and the static art catalog.
+  var live = { generation: null, at: 0, pending: false, upgrade: null, v3: null, upgradeState: '', v3State: '' };
+  function officeMode() { return !!(window.HQDB && HQDB.getMode() === 'office_api'); }
+  function readRows(data) { var rows = Array.isArray(data) ? data : data && (data.agents || data.items || data.accounts || data.data || data.results); if (!Array.isArray(rows)) throw new Error('invalid roster'); var map = Object.create(null); rows.forEach(function (r) { if (!r || typeof r.id !== 'string' || map[r.id]) throw new Error('invalid roster id'); map[r.id] = r; }); return map; }
+  function registration(id, parent) { if (!officeMode()) return '로컬 편제'; if (live.generation !== HQDB.getConnectionGeneration() || !live.upgrade) return '서버 등록 미확인'; var r = live.upgrade[id]; return r && (parent ? r.kind === 'virtual' && r.parent_id === parent : r.kind !== 'virtual') ? '서버 등록 확인' : '서버 명부 불일치'; }
+  function verifiedRole(id, parent) { return !officeMode() || registration(id, parent) === '서버 등록 확인'; }
+  function refreshRoster() {
+    if (!officeMode()) { if (live.generation !== null) live = { generation: null, at: 0, pending: false, upgrade: null, v3: null, upgradeState: '', v3State: '' }; return; }
+    var generation = HQDB.getConnectionGeneration();
+    if (live.generation !== generation) live = { generation: generation, at: 0, pending: false, upgrade: null, v3: null, upgradeState: '', v3State: '' };
+    var current = live;
+    if (current.pending || (current.at && Date.now() - current.at < 60000)) return;
+    current.pending = true; current.at = Date.now();
+    function get(path, field) { return HQDB.officeRequest('GET', path).then(function (d) { current[field] = readRows(d); current[field+'State'] = '확인'; }).catch(function (e) { current[field] = null; current[field+'State'] = e && e.status ? 'HTTP '+e.status : '조회 실패'; }); }
+    Promise.all([get('/api/upgrade/agents', 'upgrade'), get('/api/v3/agents', 'v3')]).then(function () { current.pending = false; if (live === current && officeMode() && HQDB.getConnectionGeneration() === generation) render(); });
+  }
+  function rosterSummary() { if (!officeMode()) return '로컬 편제 · 실제 서버 등록 미확인'; var u = live.upgrade, v = live.v3, accounts = allAccounts(), ids = [], good = 0, real = 0; accounts.forEach(function (a) { ids.push(a.id); if (u && registration(a.id) === '서버 등록 확인') good++; if (v && v[a.id]) real++; (a.roles || []).forEach(function (r) { ids.push(r.id); if (u && verifiedRole(r.id,a.id)) good++; }); }); var extra = u ? Object.keys(u).filter(function (id) { return ids.indexOf(id)<0; }).length : 0; return '확장 명부 '+(u ? good+'/'+ids.length+' 일치'+(extra?' · 추가 '+extra+'개':'') : live.upgradeState || '조회 중')+' · V3 계정 '+(v ? real+'/'+accounts.length+' 일치' : live.v3State || '조회 중')+' · 등록 확인은 실행 증거가 아닙니다.'; }
 
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(v) {
@@ -82,11 +99,12 @@
   }
   function roleState(a, role) {
     var st = accountState(a);
+    var verified = verifiedRole(role.id, a.id) && (!officeMode() || (live.v3 && live.v3[a.id]));
     return {
       account: a,
       role: role,
-      assignable: st.connected,
-      reason: st.connected ? '상위 계정 연결됨 · 자동 배정 가능' : '상위 계정 ' + st.label + ' · 자동 배정 차단'
+      assignable: !!(st.connected && verified),
+      reason: !verified ? '서버 역할 또는 V3 계정 미확인 · 자동 배정 차단' : st.connected ? '상위 계정 연결됨 · 자동 배정 가능' : '상위 계정 ' + st.label + ' · 자동 배정 차단'
     };
   }
   function counts() {
@@ -97,7 +115,7 @@
       if (!st.connected) pending++;
       (a.roles || []).forEach(function (r) {
         roles++;
-        if (st.connected) assignable++; else blocked++;
+        if (roleState(a, r).assignable) assignable++; else blocked++;
       });
     });
     return {
@@ -114,6 +132,7 @@
   function render(members) {
     if (members) S.members = members || [];
     if (!D.chart) return;
+    refreshRoster();
     paintStats();
     if (S.loading) {
       D.chart.innerHTML = '<p class="org-note">조직 편제를 불러오는 중입니다…</p>';
@@ -129,6 +148,7 @@
     var ownerM = memberOf(owner.id);
     var host = [];
 
+    host.push('<p class="org-note" role="status">'+esc(rosterSummary())+'</p>');
     host.push('<p class="org-legend">' +
       badge('real', '실제 계정') + ' 계정 6 + 대표 1 · ' +
       badge('virtual', '가상 역할') + ' 상위 계정에 종속된 전문 역할 18 · ' +
@@ -163,7 +183,7 @@
         var rs = roleState(a, r);
         host.push('<li><button type="button" class="org-role' + (rs.assignable ? '' : ' is-blocked') + '" data-org-role="' + esc(r.id) + '" data-org-acct="' + esc(a.id) + '" aria-label="' + esc(r.title) + ' 가상 역할 상세 보기">' +
           '<span class="org-role__t"><b>' + esc(r.title) + '</b>' + badge('virtual', '가상 역할') + '</span>' +
-          '<span class="org-role__s">' + (rs.assignable ? '자동 배정 가능' : '배정 차단 · 상위 ' + esc(st.label)) + '</span>' +
+          '<span class="org-role__s">' + esc(registration(r.id,a.id) + ' · ' + (rs.assignable ? '자동 배정 가능' : '자동 배정 차단')) + '</span>' +
         '</button></li>');
       });
       host.push('</ul>');
@@ -255,13 +275,14 @@
       '</div>' +
       '<dl class="org-detail__rows">' +
         '<div><dt>상위 계정</dt><dd>' + esc(a.name) + ' · ' + esc(a.title) + ' (' + esc(st.label) + ')</dd></div>' +
+        '<div><dt>서버 등록</dt><dd>' + esc(registration(r.id,a.id)) + '</dd></div>' +
         '<div><dt>하는 일</dt><dd>' + esc(r.scope) + '</dd></div>' +
         '<div><dt>자동 배정</dt><dd>' + esc(rs.reason) + '</dd></div>' +
         '<div><dt>실행 능력</dt><dd>상위 계정의 실행 슬롯을 함께 씁니다. 독립 토큰·병렬 계정 없음</dd></div>' +
       '</dl>' +
       '<div class="org-detail__caps">' + (r.capabilities || []).map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
       '<p class="org-detail__p">이 역할로 일을 맡기려면 상위 계정이 연결되어 있어야 합니다. ' +
-        (rs.assignable ? '지금은 배정할 수 있습니다.' : '지금은 상위 계정이 ' + esc(st.label) + '이라 배정이 차단됩니다.') + '</p>' +
+        (rs.assignable ? '지금은 배정할 수 있습니다.' : esc(rs.reason)) + '</p>' +
       '<div class="org-detail__acts">' +
         '<button type="button" class="btn btn--sm btn--primary hq-order-role" data-org-order="' + esc(r.id) + '">이 역할로 지시</button>' +
         '<button type="button" class="btn btn--sm" data-org-account="' + esc(a.id) + '">상위 계정 보기</button>' +
@@ -346,6 +367,7 @@
     render: render,
     counts: counts,
     select: function (type, id, acct) { if (type === 'role') selectRole(id, acct); else selectAccount(id); },
-    isLoaded: function () { return !!S.roster; }
+    isLoaded: function () { return !!S.roster; },
+    roleVerified: function (id, parent) { return !officeMode() || (verifiedRole(id,parent) && !!(live.v3 && live.v3[parent])); }
   };
 })();

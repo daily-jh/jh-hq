@@ -91,7 +91,7 @@ function assignments(tasks,messages,now,options){
  });
  (messages||[]).filter(function(m){return m&&m.id&&m.authorId==='jihun'&&Number.isFinite(Date.parse(m.at))&&now-Date.parse(m.at)>=0&&now-Date.parse(m.at)<=120000&&!/^(msg_|srv_)/.test(String(m.id));}).sort(function(a,b){return Date.parse(b.at)-Date.parse(a.at);}).forEach(function(m){
   var cmds=instructions(m);Object.keys(cmds).forEach(function(parent){
-   var text=cmds[parent],r=choose(parent,text);if(!r||out[r.id])return;
+   var text=cmds[parent],explicit=roleOfTitle(m.text),job=jobMap[explicit],r=job&&job.parent===parent?roleForTitle(parent,m.text):choose(parent,text);if(!r||out[r.id])return;
    var completed=list.some(function(t){return t&&t.status==='done'&&t.assigneeId===parent&&norm(stripRoleTag(t.title))===norm(text)&&Date.parse(t.updatedAt)>=Date.parse(m.at);});
    if(completed)return;
    out[r.id]={id:'message:'+m.id,text:text,state:'assigned',role:r.id,source:'지시 접수 · 실행 미확인'};
@@ -101,7 +101,7 @@ function assignments(tasks,messages,now,options){
   var best={};
   (messages||[]).filter(function(m){return m&&m.id&&ACCOUNTS.indexOf(m.authorId)>=0&&!/^(msg_|srv_)/.test(String(m.id));}).forEach(function(m){
    var at=Date.parse(m.at);if(!Number.isFinite(at)||now-at<0||now-at>windowMs)return;
-   var head=parseReplyHeader(m.text);if(!head)return;
+   var head=parseReplyHeader(m.text);if(!head||head.parent!==m.authorId)return;
    var prev=best[head.roleId];if(!prev||at>prev.at)best[head.roleId]={at:at,messageId:String(m.id),text:String(m.text||'').slice(0,160),account:m.authorId};
   });
   Object.keys(best).forEach(function(rid){if(out[rid])return;var b=best[rid];out[rid]={id:'reply:'+b.messageId,text:b.text,state:'reply',role:rid,source:'역할 응답 확인 · '+ACCOUNT_NAME[b.account]};});
