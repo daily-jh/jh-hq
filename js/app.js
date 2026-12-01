@@ -717,7 +717,7 @@
      (상태 머신과 rAF 이동이 위치를 소유하므로 폴링 때 좌표를 다시 쓰지 않는다.) */
   function renderFloor() {
     if (!state) return;
-    if (window.HQSingleOffice) HQSingleOffice.sync(state.members.map(displayMember),HQDB.getMode()==='office_api'&&serverDataKnown(),state.tasks);
+    if (window.HQSingleOffice) HQSingleOffice.sync(state.members.map(displayMember),HQDB.getMode()==='office_api'&&serverDataKnown(),state.tasks,state.messages);
     if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,HQDB.getMode()==='office_api'&&serverDataKnown());
   }
 
