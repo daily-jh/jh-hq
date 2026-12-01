@@ -115,3 +115,12 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #v5Stage .v558-bubble[data-kind=assignment]{animation:v558-reaction .36s ease-out}
 @keyframes v558-reaction{0%{opacity:0;transform:translate(-50%,-65%) scale(.7)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
 @media(prefers-reduced-motion:reduce){#v5Stage .v558-bubble[data-kind=assignment]{animation:none}}
+
+/* V5.5.11 selective #70 styling: the current camera/DOM/navigation stay intact. */
+#hqSingleOffice #v5MapViewport{background:radial-gradient(120% 100% at 50% -10%,#424d46 0%,#29352f 48%,#202a25 100%)}
+#hqSingleOffice #v5Stage{box-shadow:0 0 0 1px #ffeed033,0 14px 40px #10181344}
+#hqSingleOffice #v5MapViewport:focus-visible{outline:2px solid #a6dbbf;outline-offset:-3px}
+#hqSingleOffice .v54-camera{background:#f6faf1e8;border-color:#ffffffad;backdrop-filter:blur(18px) saturate(145%);box-shadow:0 8px 24px #14291e40}
+#hqSingleOffice .v5-name{border-radius:999px;box-shadow:0 1px 3px #14291e26}
+#hqSingleOffice .v5-team{border-radius:999px;box-shadow:0 1px 3px #14291e26}
+#v5Stage .v5511-foreground{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
