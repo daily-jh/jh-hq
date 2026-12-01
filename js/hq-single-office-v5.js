@@ -44,6 +44,7 @@ function loadBackground(c,key){
  var p=new Promise(function(resolve,reject){var img=d.createElement('img');img.className='v5-art';img.alt='단층 비서실 오피스 전체 평면도';img.dataset.time=key;img.decoding='async';img.onload=function(){if(img.naturalWidth!==c.width||img.naturalHeight!==c.height){reject(Error('background dimensions'));return;}images.set(key,img);resolve(img);};img.onerror=function(){reject(Error('background load'));};img.src=sources[key];});
  pendingImages.set(key,p);p.then(function(){pendingImages.delete(key);},function(){pendingImages.delete(key);});return p;
 }
+function depth(a,y){return String(10+Math.round(y*1000)+(finite(a.zBias)?Math.max(-50,Math.min(50,a.zBias)):0));}
 function addLayer(c){
  if(loading||ready||!active)return;loading=true;
  var key=c.backgrounds?mood(seoulHour(new Date())):'day';
@@ -52,7 +53,7 @@ function addLayer(c){
   stage.replaceChildren(img);navigation=root.HQSingleNav&&root.HQSingleNav.build(c);stage.dataset.photoMoods=c.backgrounds?'true':'false';shell.dataset.mood=key;
   if(!c.backgrounds){var light=d.createElement('div');light.className='v5-light';light.setAttribute('aria-hidden','true');stage.append(light);}
   c.labels.forEach(function(l){var el=d.createElement('span');el.className='v5-team';el.textContent=l.text;el.style.left=l.x*100+'%';el.style.top=l.y*100+'%';stage.append(el);});
-  c.actors.forEach(function(a){var el=d.createElement('div');el.className='v5-actor';el.dataset.actor=a.id;if(a.parent)el.dataset.roleParent=a.parent;el.style.left=a.x*100+'%';el.style.top=a.y*100+'%';el.style.setProperty('--actor-height',a.h*(a.id==='claude'?.82:1)*100+'cqh');el.style.zIndex=String(10+Math.round(a.y*1000));var img=d.createElement('img');img.alt='';img.draggable=false;img.onload=layoutTags;img.onerror=function(){el.dataset.spriteError='true';};img.src=a.image;var tag=d.createElement('span');tag.className='v5-name';tag.textContent=a.name;var st=d.createElement('span');st.className='v5-status';el.append(img,st);stage.append(el);tag.dataset.actor=a.id;tag.style.left=a.x*100+'%';tag.style.top=a.y*100+'%';stage.append(tag);el._name=tag;actors.set(a.id,el);positions.set(a.id,{x:a.x,y:a.y});});
+  c.actors.forEach(function(a){var el=d.createElement('div');el.className='v5-actor';el.dataset.actor=a.id;if(a.parent)el.dataset.roleParent=a.parent;el.style.left=a.x*100+'%';el.style.top=a.y*100+'%';el.style.setProperty('--actor-height',a.h*(a.id==='claude'?.82:1)*100+'cqh');el.style.zIndex=depth(a,a.y);el._depth=a;var img=d.createElement('img');img.alt='';img.draggable=false;img.onload=layoutTags;img.onerror=function(){el.dataset.spriteError='true';};img.src=a.image;var tag=d.createElement('span');tag.className='v5-name';tag.textContent=a.name;var st=d.createElement('span');st.className='v5-status';el.append(img,st);stage.append(el);tag.dataset.actor=a.id;tag.style.left=a.x*100+'%';tag.style.top=a.y*100+'%';stage.append(tag);el._name=tag;actors.set(a.id,el);positions.set(a.id,{x:a.x,y:a.y});});
   ready=true;renderActors();updateMood();layoutTags();
   if(root.ResizeObserver){var ro=new root.ResizeObserver(layoutTags);ro.observe(stage);}
  }).catch(function(){loading=false;showPending('마스터 이미지 로드 또는 해상도 검증 실패');});
@@ -61,7 +62,7 @@ function moveActor(id,target){
  if(!active||!ready||!navigation||moving.has(id)||!actors.has(id))return false;
  var start=positions.get(id),path=navigation.route(start,target);if(!path)return false;
  var node=actors.get(id),i=1,from=start,started=null;moving.set(id,true);
- function frame(now){if(!active){moving.delete(id);return;}var to=path[i];if(!to){moving.delete(id);return;}if(started===null)started=now;var len=Math.hypot((to.x-from.x)*config.width,(to.y-from.y)*config.height),duration=root.matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.max(180,len/110*1000),t=Math.min(1,(now-started)/duration),p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};positions.set(id,p);node.style.left=p.x*100+'%';node.style.top=p.y*100+'%';node.style.zIndex=String(10+Math.round(p.y*1000));if(node._name){node._name.style.left=node.style.left;node._name.style.top=node.style.top;layoutTags();}if(t===1){from=to;started=null;i++;}root.requestAnimationFrame(frame);}
+ function frame(now){if(!active){moving.delete(id);return;}var to=path[i];if(!to){moving.delete(id);return;}if(started===null)started=now;var len=Math.hypot((to.x-from.x)*config.width,(to.y-from.y)*config.height),duration=root.matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.max(180,len/110*1000),t=Math.min(1,(now-started)/duration),p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};positions.set(id,p);node.style.left=p.x*100+'%';node.style.top=p.y*100+'%';node.style.zIndex=depth(node._depth||{},p.y);if(node._name){node._name.style.left=node.style.left;node._name.style.top=node.style.top;layoutTags();}if(t===1){from=to;started=null;i++;}root.requestAnimationFrame(frame);}
  root.requestAnimationFrame(frame);return true;
 }
 function init(){
@@ -74,7 +75,7 @@ function init(){
  var oldJump=d.getElementById('chatJump');if(oldJump)oldJump.addEventListener('click',function(){if(active)root.HQWorkspace.open('personalChat','all');});
  if(new URL(root.location.href).searchParams.get('office')==='v5')setActive(true);
  updateMood();root.setInterval(updateMood,60000);d.addEventListener('visibilitychange',function(){if(!d.hidden)updateMood();});
- root.fetch('assets/office/backgrounds/single/layout.json?v=5.3',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c,true)){config=c;var mode=new URL(root.location.href).searchParams.get('office');if(active||mode!=='legacy'&&c.approved===true){if(!active)setActive(true);else addLayer(config);}}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
+ root.fetch('assets/office/backgrounds/single/layout.json?v=5.4',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c,true)){config=c;var mode=new URL(root.location.href).searchParams.get('office');if(active||mode!=='legacy'&&c.approved===true){if(!active)setActive(true);else addLayer(config);}}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
 }
 if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();}
 return Object.freeze({mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
