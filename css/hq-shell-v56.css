@@ -39,3 +39,11 @@ html.hq-shell56.hq-workspace-open,html.hq-shell56.hq-workspace-open body{overflo
 }
 @media(max-width:600px){html.hq-shell56{--shell-dock-h:96px}}
 @media(prefers-reduced-motion:reduce){#hqShellChat{transition:none}}
+/* step 2: office map shows rooms and the seven main members; less clutter */
+/* zone labels (경영전략존 등) overlap desks and duplicate the room names */
+html.hq-shell56 #v5Stage span.v5-team{display:none}
+/* sub-role name tags appear only when they hold a task, or on hover/focus of the character */
+html.hq-shell56 #v5Stage .v5-name[data-role-assignment]:not([data-role-assignment=doing]):not([data-role-assignment=todo]){opacity:0;pointer-events:none;transition:opacity .15s}
+html.hq-shell56 #v5Stage .v5-actor[data-role-parent]:is(:hover,:focus-visible)+.v5-name{opacity:1;pointer-events:auto}
+/* demo buttons (이동 시연, 생활 연출) are development tools, not office controls */
+html.hq-shell56 .v54-camera button:not([data-camera]){display:none}

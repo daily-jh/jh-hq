@@ -11,3 +11,5 @@ test('system and all-record chat still use the workspace',()=>{const b=fakeBase(
 test('wrapper keeps the rest of the HQWorkspace API',()=>{const b=fakeBase();const w=S.wrap(b.api,{chat(){},sync(){}});assert.equal(w.scope(),'personal');assert.equal(w.personalTargets,b.api.personalTargets);assert.equal(w.__shell56,true);assert.ok(Object.isFrozen(w));});
 test('index loads the shell after the V5 stylesheet and before the app scripts',()=>{const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.ok(html.indexOf('css/hq-shell-v56.css')>html.indexOf('css/hq-single-office-v5.css'));assert.ok(html.indexOf('js/hq-shell-v56.js')<html.indexOf('js/app.js'));});
+test('step 2 map cleanup: zone labels, idle sub-role tags and demo buttons hidden',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
+ assert.match(css,/#v5Stage span\.v5-team\{display:none\}/);assert.match(css,/data-role-assignment\]:not\(\[data-role-assignment=doing\]\):not\(\[data-role-assignment=todo\]\)/);assert.match(css,/\.v54-camera button:not\(\[data-camera\]\)\{display:none\}/);});
