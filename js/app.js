@@ -343,7 +343,7 @@
         { id: 'gemini',  name: 'Gemini', role: '전략연구 · 정책·시장·투자정보',       handle: 'Google',      initials: 'GM', color: 'blue',  room: 'ops', status: 'offline',   task: '연결 대기', updatedAt: ago(30) }
       ],
       messages: [
-        { id: 'm1', authorId: 'system', text: '합동 비서실 42층이 개설되었습니다. 캐릭터는 자기 파티션·회의실·라운지를 오가며 상태를 공유합니다.', at: ago(40) },
+        { id: 'm1', authorId: 'system', text: 'JH-HQ 단층 오피스가 열렸습니다. 캐릭터는 자기 파티션·회의실·라운지를 오가며 상태를 공유합니다.', at: ago(40) },
         { id: 'm2', authorId: 'pickle1', text: '지훈 님, 아침 브리핑 초안 올려두었습니다. 확인 부탁드립니다.', at: ago(18), room: 'ops' },
         { id: 'm3', authorId: 'jihun', text: '@피클1 확인했어. 오늘 일정 요약도 같이 붙여줘.', at: ago(16), room: 'ceo' },
         { id: 'm4', authorId: 'pickle2', text: '@전체 주간 전략 보고서 정리 중입니다. 15시까지 공유하겠습니다.', at: ago(9), room: 'ops' },
@@ -356,10 +356,10 @@
         { id: 't2', title: '신규 대시보드 위젯 아이디어 정리', status: 'todo', assigneeId: 'claude', createdAt: ago(52), updatedAt: ago(52) },
         { id: 't3', title: '합동 비서실 프로토타입 검수', status: 'doing', assigneeId: 'pickle1', createdAt: ago(46), updatedAt: ago(20) },
         { id: 't4', title: 'AWS 비서실 API 연동 테스트', status: 'doing', assigneeId: 'gpt', createdAt: ago(44), updatedAt: ago(12) },
-        { id: 't5', title: '42층 인테리어 배치 초안 확정', status: 'done', assigneeId: 'jihun', createdAt: ago(120), updatedAt: ago(70) }
+        { id: 't5', title: '단층 오피스 배치 초안 확정', status: 'done', assigneeId: 'jihun', createdAt: ago(120), updatedAt: ago(70) }
       ],
       activity: [
-        { id: 'a1', kind: 'system', text: '42층 합동 비서실이 문을 열었습니다', at: ago(40) },
+        { id: 'a1', kind: 'system', text: 'JH-HQ 단층 오피스가 문을 열었습니다', at: ago(40) },
         { id: 'a2', kind: 'message', text: '피클 1님이 메시지를 보냈습니다', at: ago(18) },
         { id: 'a3', kind: 'task', text: '피클 1님 업무가 진행 중으로 이동했습니다', at: ago(20) },
         { id: 'a4', kind: 'move', text: 'Claude님이 자기 워크스테이션에 착석했습니다', at: ago(12) },
