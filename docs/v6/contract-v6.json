@@ -1,0 +1,284 @@
+{
+  "contract": "JHQ-V6-TASK-CONTRACT",
+  "contract_version": "0.1.0-draft",
+  "status": "draft_not_active",
+  "note": "V6 S1-1 설계 초안. 런타임에서 읽지 않으며 서버·화면 동작을 바꾸지 않는다. tests/v6-contract-baseline.test.js 가 정책·레지스트리·기존 계약과의 일치를 검사한다.",
+  "policy": {
+    "id": "JHQ-OPS-V6",
+    "version": "1.0",
+    "commit": "580e237bf58ce217a22ce62cccddd6f8ec9f2471",
+    "documents": {
+      "docs/v6-operations/README.md": "8d135221ad9eae86e56760933db596d1bc951ba1",
+      "docs/v6-operations/01-role-routing.md": "7dce2c38a415a3b073059709ce3ffc4be3fc0f14",
+      "docs/v6-operations/02-release-gate.md": "44bde9515e9454222506a20dfb954cd72e5b470e"
+    }
+  },
+  "registry": {
+    "path": "assets/org/roster.json",
+    "blob": "ee6391242963a97508221d17ae297b9ced6f1f3e",
+    "owner": "jihun",
+    "accounts": {
+      "gpt": [
+        "gpt.plan",
+        "gpt.ux",
+        "gpt.coord"
+      ],
+      "pickle1": [
+        "pickle1.infra",
+        "pickle1.security",
+        "pickle1.deploy"
+      ],
+      "pickle2": [
+        "pickle2.qa",
+        "pickle2.schedule",
+        "pickle2.life"
+      ],
+      "claude": [
+        "claude.fe",
+        "claude.be",
+        "claude.api"
+      ],
+      "notion": [
+        "notion.docs",
+        "notion.db",
+        "notion.knowledge"
+      ],
+      "gemini": [
+        "gemini.research",
+        "gemini.analysis",
+        "gemini.strategy"
+      ]
+    }
+  },
+  "states": {
+    "main": [
+      "QUEUED",
+      "ACKNOWLEDGED",
+      "RUNNING",
+      "REVIEW",
+      "COMPLETED"
+    ],
+    "exception": [
+      "WAITING",
+      "WAITING_FOR_EXECUTION",
+      "APPROVAL",
+      "FAILED",
+      "TIMED_OUT",
+      "CANCELLED",
+      "HANDOFF"
+    ],
+    "terminal": [
+      "COMPLETED",
+      "CANCELLED"
+    ],
+    "evidence_required": {
+      "ACKNOWLEDGED": [
+        "acknowledged_at",
+        "executing_account"
+      ],
+      "RUNNING": [
+        "started_at",
+        "executing_account",
+        "executing_role",
+        "fencing_token"
+      ],
+      "REVIEW": [
+        "artifact_refs",
+        "reviewer"
+      ],
+      "COMPLETED": [
+        "completed_at",
+        "artifact_refs",
+        "evidence_refs",
+        "review_status"
+      ],
+      "WAITING": [
+        "waiting_for",
+        "wait_reason"
+      ],
+      "WAITING_FOR_EXECUTION": [
+        "waiting_for",
+        "wait_reason"
+      ],
+      "FAILED": [
+        "error_code"
+      ],
+      "TIMED_OUT": [
+        "error_code"
+      ],
+      "HANDOFF": [
+        "waiting_for",
+        "wait_reason"
+      ]
+    },
+    "transitions": {
+      "QUEUED": [
+        "ACKNOWLEDGED",
+        "WAITING",
+        "WAITING_FOR_EXECUTION",
+        "APPROVAL",
+        "CANCELLED",
+        "HANDOFF"
+      ],
+      "ACKNOWLEDGED": [
+        "RUNNING",
+        "WAITING",
+        "WAITING_FOR_EXECUTION",
+        "APPROVAL",
+        "CANCELLED",
+        "HANDOFF"
+      ],
+      "RUNNING": [
+        "REVIEW",
+        "WAITING",
+        "FAILED",
+        "TIMED_OUT",
+        "CANCELLED",
+        "HANDOFF"
+      ],
+      "REVIEW": [
+        "COMPLETED",
+        "RUNNING",
+        "APPROVAL",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "APPROVAL": [
+        "QUEUED",
+        "ACKNOWLEDGED",
+        "RUNNING",
+        "REVIEW",
+        "COMPLETED",
+        "CANCELLED"
+      ],
+      "WAITING": [
+        "QUEUED",
+        "ACKNOWLEDGED",
+        "RUNNING",
+        "CANCELLED",
+        "HANDOFF"
+      ],
+      "WAITING_FOR_EXECUTION": [
+        "ACKNOWLEDGED",
+        "CANCELLED",
+        "HANDOFF"
+      ],
+      "HANDOFF": [
+        "QUEUED",
+        "ACKNOWLEDGED",
+        "CANCELLED"
+      ],
+      "FAILED": [
+        "QUEUED",
+        "CANCELLED"
+      ],
+      "TIMED_OUT": [
+        "QUEUED",
+        "CANCELLED"
+      ],
+      "COMPLETED": [],
+      "CANCELLED": []
+    },
+    "approval_to_completed_requires": "review_status=approved 이고 대표(jihun) 결재 증거가 evidence_refs 에 있을 때만"
+  },
+  "legacy": {
+    "statuses": [
+      "todo",
+      "doing",
+      "done"
+    ],
+    "projection": {
+      "QUEUED": "todo",
+      "ACKNOWLEDGED": "todo",
+      "WAITING": "todo",
+      "WAITING_FOR_EXECUTION": "todo",
+      "HANDOFF": "todo",
+      "FAILED": "todo",
+      "TIMED_OUT": "todo",
+      "CANCELLED": "todo",
+      "RUNNING": "doing",
+      "REVIEW": "doing",
+      "APPROVAL": "doing",
+      "COMPLETED": "done"
+    },
+    "import": {
+      "todo": {
+        "status": "QUEUED",
+        "evidence_status": "legacy_unverified"
+      },
+      "doing": {
+        "status": "QUEUED",
+        "evidence_status": "legacy_unverified"
+      },
+      "done": {
+        "status": "COMPLETED",
+        "evidence_status": "legacy_unverified"
+      }
+    },
+    "import_rule": "레거시 doing 은 실제 착수 증거가 없으므로 RUNNING 으로 올리지 않고 QUEUED + legacy_status 를 보존한다. done 은 기존 기록 보존을 위해 COMPLETED 로 두되 evidence_status=legacy_unverified 로 표시해 V6 완료 증거로 집계하지 않는다.",
+    "projection_rule": "evidence_status=legacy_unverified 인 업무는 legacy_status 를 그대로 돌려준다(기존 화면의 진행 중 표시 보존). 그 외에는 projection 표를 따른다."
+  },
+  "task_fields": {
+    "required": [
+      "task_id",
+      "requester",
+      "assigned_account",
+      "assigned_role",
+      "policy_version",
+      "role_profile_version",
+      "status",
+      "priority",
+      "created_at"
+    ],
+    "optional": [
+      "parent_task_id",
+      "executing_account",
+      "executing_role",
+      "dependency_ids",
+      "waiting_for",
+      "wait_reason",
+      "acknowledged_at",
+      "started_at",
+      "last_seen_at",
+      "completed_at",
+      "lease_until",
+      "fencing_token",
+      "idempotency_key",
+      "data_scope",
+      "artifact_refs",
+      "review_status",
+      "reviewer",
+      "evidence_refs",
+      "cost_status",
+      "error_code",
+      "legacy_status",
+      "evidence_status"
+    ],
+    "cost_status": [
+      "measured",
+      "estimated",
+      "unknown",
+      "not_applicable"
+    ],
+    "review_status": [
+      "pending",
+      "approved",
+      "changes_requested",
+      "rejected"
+    ],
+    "evidence_status": [
+      "verified",
+      "reported",
+      "legacy_unverified",
+      "unknown"
+    ]
+  },
+  "invariants": [
+    "동일 task_id 활성 수행권 최대 1 (server/v3/lease.py ux_leases_active_job 재사용)",
+    "executing_account 는 assigned_role 의 상위 계정과 같거나, HANDOFF 기록으로 이관된 계정이어야 한다",
+    "reviewer 는 executing_account 와 달라야 한다 (자기검수 금지)",
+    "policy_version 이 활성 정책과 다르면 신규 상태 전이를 거부하고 WAITING(wait_reason=policy_mismatch) 으로 둔다",
+    "evidence_required 필드가 비어 있으면 해당 상태로 전이하지 않는다 (fail closed)",
+    "cost_status 를 모르면 unknown 으로 둔다. 추정값을 measured 로 기록하지 않는다"
+  ]
+}
