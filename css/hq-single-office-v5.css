@@ -109,3 +109,9 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 /* Evidence dots supplement actual presence; names retain full detail on hover/focus. */
 #v5Stage .v5-name[data-evidence=sent]::after,#v5Stage .v5-name[data-evidence=reply]::after,#v5Stage .v5-name[data-evidence=done]::after,#v5Stage .v5-name[data-evidence=todo]::after,#v5Stage .v5-name[data-evidence=doing]::after{content:'';display:inline-block;width:.42em;height:.42em;margin-left:.32em;border-radius:50%;background:#9b8454;vertical-align:middle}
 #v5Stage .v5-name[data-evidence=reply]::after{background:#447bb6}#v5Stage .v5-name[data-evidence=done]::after{background:#47866a}#v5Stage .v5-name[data-evidence=doing]::after{background:#47866a}.v55-actor-evidence{border-left:3px solid #56866e;padding:8px 10px;background:#eff5ef;overflow-wrap:anywhere;font-size:12px}
+
+/* V5.5.8: compact non-interactive status/reaction bubbles; no change to actor hit targets. */
+#v5Stage .v558-bubble{position:absolute;left:50%;top:-.65em;transform:translate(-50%,-100%);display:grid;place-items:center;min-width:1.65em;height:1.65em;padding:.12em;background:#fffef6f5;border:1px solid #d8dfd1;border-radius:50%;box-shadow:0 2px 6px #263d392c;font-size:clamp(10px,1.9cqh,20px);line-height:1;pointer-events:none;z-index:2}
+#v5Stage .v558-bubble[data-kind=assignment]{animation:v558-reaction .36s ease-out}
+@keyframes v558-reaction{0%{opacity:0;transform:translate(-50%,-65%) scale(.7)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@media(prefers-reduced-motion:reduce){#v5Stage .v558-bubble[data-kind=assignment]{animation:none}}
