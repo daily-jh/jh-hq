@@ -134,8 +134,8 @@ test('말풍선은 우선순위대로 하나씩만 표시된다', () => {
   assert.equal(q.tick(1000).id, 'b');
   assert.equal(q.tick(1500).id, 'b', 'ttl 전에는 같은 말풍선');
   assert.equal(q.tick(2100), null, '사이 간격');
-  assert.equal(q.tick(2600).id, 'a');
-  assert.equal(q.tick(3700), null);
+  assert.equal(q.tick(3400).id, 'a');
+  assert.equal(q.tick(4500), null);
 });
 
 test('Claude 좌/우 이동 원화와 반전 규칙', () => {
@@ -165,4 +165,38 @@ test('모든 캐릭터가 배치될 수 있는 유효 슬롯을 갖는다', () =
   });
   const deskIds = Object.values(ctx.desk).map((s) => s.id);
   assert.equal(new Set(deskIds).size, deskIds.length, '책상 슬롯 중복 배정');
+});
+
+// ── 미세 행동(연출) 자동화 ──────────────────────────────
+function seeded(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+function microInput(phase, rng) {
+  const byZone = {};
+  SLOTS.forEach((s) => (byZone[s.zone] = byZone[s.zone] || []).push(s));
+  const ids = Object.keys(ctx.desk);
+  return { phase, rng, byZone, slots: SLOTS, taken: {}, desk: ctx.desk, movers: ids, partners: ids };
+}
+test('planMicro: 빈 슬롯만 고르고 본인 자리가 아닌 곳으로 보낸다', () => {
+  const rng = seeded(3);
+  for (let seed = 1; seed <= 200; seed++) {
+    const o = microInput('work', rng);
+    const taken = {}; SLOTS.slice(0, 20).forEach((s) => { taken[s.id] = 1; }); o.taken = taken;
+    const p = V.planMicro(o);
+    assert.ok(p, 'seed ' + seed);
+    assert.ok(!taken[p.slot.id], '점유 슬롯 배정');
+    assert.ok(!Object.values(ctx.desk).some((d) => d.id === p.slot.id), '남의 책상으로 이동하면 안 됨');
+    if (p.reply) assert.notEqual(p.reply.actor, p.actor);
+    if (p.kind === 'report') assert.equal(p.reply.actor, 'jihun');
+  }
+});
+test('planMicro: 야간에는 보고·자료 같은 낮 행동이 나오지 않는다', () => {
+  const kinds = new Set();
+  const rng = seeded(11);
+  for (let i = 0; i < 300; i++) kinds.add(V.planMicro(microInput('night', rng)).kind);
+  assert.ok(!kinds.has('report') && !kinds.has('print'));
+});
+test('planMicro: 낮에는 모든 행동 종류가 골고루 나온다', () => {
+  const kinds = new Set();
+  const rng = seeded(7);
+  for (let i = 0; i < 400; i++) kinds.add(V.planMicro(microInput('work', rng)).kind);
+  ['coffee', 'chat', 'report', 'print', 'window', 'lounge'].forEach((k) => assert.ok(kinds.has(k), k));
 });
