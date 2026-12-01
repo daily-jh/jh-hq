@@ -344,7 +344,7 @@
       summary: null,
       summaryOk:false,
       summaryCheckedAt:0,
-      notionRecent:null,notionCheckedAt:0,notionStatus:'unknown',
+      notionRecent:null,notionCheckedAt:0,notionStatus:'unknown',notionGeneration:0,notionPending:false,
       messages: [],
       since: 0,
       reader: null,
@@ -451,10 +451,17 @@
     }
 
     function refreshNotion(){
-      if(!state.reader||state.reader.role!=='owner'||typeof client.getNotionRecent!=='function'){state.notionRecent=null;state.notionStatus='unknown';state.notionCheckedAt=0;return Promise.resolve();}
+      if(!state.reader||state.reader.role!=='owner'||typeof client.getNotionRecent!=='function'){
+        state.notionGeneration++;state.notionPending=false;state.notionRecent=null;state.notionStatus='unknown';state.notionCheckedAt=0;return;
+      }
       if(state.notionRecent&&!state.notionRecent.isCurrent()){state.notionRecent=null;state.notionCheckedAt=0;}
-      if(Date.now()-state.notionCheckedAt<300000)return Promise.resolve();
-      state.notionCheckedAt=Date.now();return client.getNotionRecent().then(function(res){if(!destroyed&&active&&res.isCurrent()){state.notionRecent=res;state.notionStatus='checked';}}).catch(function(){state.notionRecent=null;state.notionStatus='unavailable';});
+      if(state.notionPending||Date.now()-state.notionCheckedAt<300000)return;
+      state.notionCheckedAt=Date.now();state.notionPending=true;var generation=++state.notionGeneration;
+      client.getNotionRecent().then(function(res){
+        if(!destroyed&&active&&generation===state.notionGeneration&&res.isCurrent()){state.notionRecent=res;state.notionStatus='checked';}
+      }).catch(function(){
+        if(generation===state.notionGeneration){state.notionRecent=null;state.notionStatus='unavailable';}
+      }).finally(function(){if(generation===state.notionGeneration){state.notionPending=false;if(!destroyed&&active)render();}});
     }
     function refresh() {
       if(destroyed||actionBusy)return Promise.resolve();
@@ -482,9 +489,10 @@
           state.reader = res.reader || state.reader;
         }).catch(function (err) { state.messagesOk=false;setError(err); })
       ];
-      refreshPromise=Promise.all(jobs).then(refreshNotion).then(function () {
+      refreshPromise=Promise.all(jobs).then(function () {
         state.loading = false;
         state.lastSync = Date.now();
+        if(active&&!destroyed)refreshNotion();
         if (state.connection === 'live') { state.error = ''; state.reason = ''; }
         render();
       }).finally(function(){refreshPromise=null;});return refreshPromise;
@@ -510,7 +518,7 @@
     }
 
     function stop() {
-      active=false;state.notionRecent=null;state.notionCheckedAt=0;state.notionStatus='unknown';
+      active=false;state.notionGeneration++;state.notionPending=false;state.notionRecent=null;state.notionCheckedAt=0;state.notionStatus='unknown';
       if (timer) clearInterval(timer);
       timer = null;
     }
