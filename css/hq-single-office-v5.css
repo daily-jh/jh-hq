@@ -32,3 +32,7 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #v5PendingBack{margin:12px auto 0;padding:9px 15px;border:1px solid #60766e;background:white;border-radius:8px;color:#304b40;cursor:pointer}
 /* Portrait mobile: full-height map with horizontal pan, preserving one camera and 4:3. */
 @media(max-width:600px) and (orientation:portrait){#hqSingleOffice{display:block;overflow:hidden}#v5Stage{width:calc(100dvh * 4 / 3);height:100dvh;max-width:none;flex:none}#v5MapViewport{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}#v5MapViewport::-webkit-scrollbar{display:none}.v5-pending{position:sticky;left:0;width:100vw;height:100dvh;box-sizing:border-box}}
+
+/* V5.3 independent labels: never clipped by an actor's stacking context. */
+.v5-team{z-index:1500}.v5-name{z-index:1501;transform:translateX(-50%);pointer-events:none;max-width:calc(100% - 6px)}
+#v5Stage[data-photo-moods=true] .v5-art{visibility:visible}#v5Stage .v5-art[hidden]{display:none!important}
