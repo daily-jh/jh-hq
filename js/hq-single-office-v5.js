@@ -157,9 +157,9 @@ function mayLifeVisit(a,m,list,roles,game,verified,act,evidence){
 function assignmentSignal(a,list,messages,roles,collab,verified,now){
  if(!verified)return null;
  var own=actorTasks(a,list,roles).filter(function(t){var at=Date.parse(t.createdAt||t.updatedAt);return t.id&&['todo','doing'].includes(t.status)&&Number.isFinite(at)&&at<=now&&now-at<=900000;}).sort(function(x,y){return Date.parse(y.createdAt||y.updatedAt)-Date.parse(x.createdAt||x.updatedAt);});
- if(own.length)return {id:'task:'+own[0].id,emoji:'📋',label:'업무 배정 기록'};
+ if(own.length)return {id:'task:'+own[0].id,emoji:'😊',label:'업무 배정 기록 · 캐릭터 반응 연출'};
  var e=actorEvidence(a,[],messages,roles,collab,true,now);
- if(e.kind==='sent'&&now-e.at<=900000)return {id:'message:'+e.at+':'+e.text,emoji:'💡',label:'새 업무 지시 기록'};
+ if(e.kind==='sent'&&now-e.at<=900000)return {id:'message:'+e.at+':'+e.text,emoji:'💡',label:'새 업무 지시 기록 · 캐릭터 반응 연출'};
  if(e.kind==='reply'&&now-e.at<=900000)return {id:'reply:'+e.at+':'+e.text,emoji:'💬',label:'연결 회신 기록'};
  return null;
 }
@@ -175,7 +175,8 @@ function showAssignment(node,signal){
 function updateLifeBadge(node,now){
  var badge=node.querySelector('.v558-bubble');if(node._bubbleUntil>now)return;
  var state=node.dataset.life,team=node.dataset.teamWork;
- if(state==='cafe'){lifeBadge(node,'☕','카페 이용 연출 · 실제 휴식 여부와 별도','life');}
+ if(state==='out'){lifeBadge(node,'🚶','휴게공간 이동 연출','life');}
+ else if(state==='cafe'){lifeBadge(node,'☕','카페 이용 연출 · 실제 휴식 여부와 별도','life');}
  else if(state==='lounge'){lifeBadge(node,'🛋️','라운지 이용 연출 · 실제 휴식 여부와 별도','life');}
  else if(state==='return'){lifeBadge(node,'↩','자리 복귀 연출','life');}
  else if(team==='true'){lifeBadge(node,'🤝','같은 계정의 역할 업무 진행 기록 · 독립 동시 실행 아님','team');}
@@ -187,10 +188,10 @@ function lifeTick(){
  if(lifeVisit){
  var v=lifeVisit,n=actors.get(v.id);
  if(!n||!lifeEnabled||!n._lifeEligible){lifeVisit=null;if(n){delete n.dataset.life;n._destination=null;}lifeNext=now+roam.nextDelay(Math.random);renderActors();return;}
- if(v.phase==='out'&&!moving.has(v.id)&&n._destination===v.target){v.phase='stay';v.until=now+roam.dwell(Math.random);}
+ if(v.phase==='out'&&!moving.has(v.id)&&n._destination===v.target){v.phase='stay';v.until=now+roam.dwell(Math.random);renderActors();}
  if(v.phase==='stay'&&now>=v.until){v.phase='return';n._destination=null;renderActors();}
  if(v.phase==='return'&&!moving.has(v.id)&&n._destination===n._baseTarget){lifeVisit=null;delete n.dataset.life;lifeNext=now+roam.nextDelay(Math.random);renderActors();}
- if(now-v.started>90000){lifeVisit=null;delete n.dataset.life;n._destination=null;lifeNext=now+roam.nextDelay(Math.random);renderActors();}
+ if(now-v.started>90000||v.phase==='out'&&!moving.has(v.id)&&n.dataset.travelBlocked==='true'){lifeVisit=null;delete n.dataset.life;n._destination=null;lifeNext=now+roam.nextDelay(Math.random);renderActors();}
  return;
  }
  if(!lifeEnabled||moving.size||now<lifeNext)return;
@@ -204,7 +205,7 @@ function lifeActivity(node,act){
  node._baseTarget=act.target||'home';
  if(lifeVisit&&lifeVisit.id===node.dataset.actor&&node._lifeEligible&&lifeEnabled){
  if(lifeVisit.phase==='return'){node.dataset.life='return';return node._baseTarget;}
- node.dataset.life=lifeVisit.target==='wp_cafe_plaza'?'cafe':'lounge';return lifeVisit.target;
+ node.dataset.life=lifeVisit.phase==='out'?'out':lifeVisit.target==='wp_cafe_plaza'?'cafe':'lounge';return lifeVisit.target;
  }
  delete node.dataset.life;return act.target;
 }
@@ -220,7 +221,7 @@ function refreshMeetingLabel(projection){if(!stage)return;var label=stage.queryS
 function requestActorCommand(a){var w=root.HQWorkspace,t=commandTarget(a,root.HQTeamRoles,w&&w.personalAccounts);if(!t)return false;if(detail&&detail.open)detail.close();d.dispatchEvent(new root.CustomEvent('hq:actor-command',{detail:t}));return true;}
 function refreshDetail(){if(!detail||!selectedActor)return;var a=config.actors.find(function(a){return a.id===selectedActor;});if(!a)return;var m=members.find(function(m){return m.id===(a.parent||a.id);}),list=known?actorTasks(a,tasks,root.HQTeamRoles):[];detail.querySelector('h2').textContent=a.name;var cmd=detail.querySelector('[data-actor-command]');if(cmd){cmd.hidden=!commandTarget(a,root.HQTeamRoles,root.HQWorkspace&&root.HQWorkspace.personalAccounts);}detail.querySelector('.v54-detail-status').textContent=!known?'서버 상태 미확인':a.parent?'상위 계정 '+(m?m.name:a.parent)+' · '+(roleState(list)==='doing'?'업무보드 진행 중':roleState(list)==='todo'?'업무 배정 대기':'확인된 역할 업무 없음')+' · 독립 실행 아님':m&&!m.scenePlaceholder?'상태: '+(m.status||'미확인'):'상태 미확인';var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()),ev=detail.querySelector('.v55-actor-evidence');if(ev){ev.textContent=evidence.label+(evidence.text?' · '+evidence.text:'');}var host=detail.querySelector('ul');host.replaceChildren();list.filter(function(t){return t.status==='doing'||t.status==='todo';}).slice(0,8).forEach(function(t){var li=d.createElement('li');li.textContent=(t.status==='doing'?'진행 · ':'할 일 · ')+(root.HQTeamRoles?root.HQTeamRoles.stripRoleTag(t.title):String(t.title||''));host.append(li);});if(!host.children.length){var li=d.createElement('li');li.textContent=known?'확인된 진행·대기 업무 없음':'연결 후 확인 가능';host.append(li);}}
 function openDetail(id){selectedActor=id;if(!detail){detail=d.createElement('dialog');detail.className='v54-actor-detail';detail.setAttribute('aria-labelledby','v54DetailTitle');var title=d.createElement('h2');title.id='v54DetailTitle';var status=d.createElement('p');status.className='v54-detail-status';var evidence=d.createElement('p');evidence.className='v55-actor-evidence';var list=d.createElement('ul');var actions=d.createElement('div');var cmd=d.createElement('button');cmd.type='button';cmd.dataset.actorCommand='true';cmd.textContent='업무 지시';cmd.addEventListener('click',function(){var a=config.actors.find(function(a){return a.id===selectedActor;});requestActorCommand(a);});actions.append(cmd);['업무 보드','닫기'].forEach(function(label,i){var b=d.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',function(){detail.close();if(i===0&&root.HQWorkspace)root.HQWorkspace.open('work','personal');});actions.append(b);});detail.append(title,status,evidence,list,actions);shell.append(detail);detail.addEventListener('close',function(){selectedActor=null;});}refreshDetail();if(!detail.open)detail.showModal();}
-function renderActors(){if(!ready)return;renderHandoff();renderAuditMotion();if(!known){lifeVisit=null;lifeNext=0;}var meeting=meetingProjection(briefMessages,root.HQWorkflow44,known);refreshMeetingLabel(meeting);actors.forEach(function(node,id){var m=members.find(function(x){return x.id===id;}),a=node._depth,status=node.querySelector('.v5-status'),act=meetingActivity(a,m,tasks,root.HQTeamRoles,known,meeting);var parent=members.find(function(x){return x.id===(a.parent||a.id);});var team=teamWork(a,tasks,config.actors,root.HQTeamRoles,known);node.dataset.teamWork=String(team.length>0&&(a.parent?team.includes(a.id):act.status==='busy'));if(!a.parent&&team.length&&act.status==='busy')act=Object.assign({},act,{target:'team:'+team[0]});var baseEvidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._lifeEligible=mayLifeVisit(a,parent,tasks,root.HQTeamRoles,root.HQOfficeGame,known,act,baseEvidence)&&team.length===0;act=Object.assign({},act,{target:lifeActivity(node,act)});node._desiredTarget=act.target;node.dataset.liveStatus=act.status;showAssignment(node,assignmentSignal(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()));updateLifeBadge(node,Date.now());node._name.dataset.liveStatus=act.status;var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._name.dataset.evidence=evidence.kind;node._name.title=evidence.label+(evidence.text?' · '+evidence.text:'');if(a.parent){var assigned=known?roleState(actorTasks(a,tasks,root.HQTeamRoles)):'unknown';node.dataset.roleAssignment=assigned;node._name.dataset.roleAssignment=assigned;}if(!act.target)node._destination=null;if(active&&act.target&&!moving.has(id)&&node._destination!==act.target){if(moveActor(id,act.target,true))node._destination=act.target;}status.textContent=a.parent?'가상 역할 · 업무보드 배정 기준':!known?'상태 미확인':act.status==='busy'?'업무 진행 표시 · 실제 실행 별도 확인':'상태: '+act.status;});}
+function renderActors(){if(!ready)return;renderHandoff();renderAuditMotion();if(!known){lifeVisit=null;lifeNext=0;actors.forEach(function(n){n._bubbleUntil=0;delete n.dataset.life;});}var meeting=meetingProjection(briefMessages,root.HQWorkflow44,known);refreshMeetingLabel(meeting);actors.forEach(function(node,id){var m=members.find(function(x){return x.id===id;}),a=node._depth,status=node.querySelector('.v5-status'),act=meetingActivity(a,m,tasks,root.HQTeamRoles,known,meeting);var parent=members.find(function(x){return x.id===(a.parent||a.id);});var team=teamWork(a,tasks,config.actors,root.HQTeamRoles,known);node.dataset.teamWork=String(team.length>0&&(a.parent?team.includes(a.id):act.status==='busy'));if(!a.parent&&team.length&&act.status==='busy')act=Object.assign({},act,{target:'team:'+team[0]});var baseEvidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._lifeEligible=mayLifeVisit(a,parent,tasks,root.HQTeamRoles,root.HQOfficeGame,known,act,baseEvidence)&&team.length===0;act=Object.assign({},act,{target:lifeActivity(node,act)});node._desiredTarget=act.target;node.dataset.liveStatus=act.status;showAssignment(node,assignmentSignal(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()));updateLifeBadge(node,Date.now());node._name.dataset.liveStatus=act.status;var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._name.dataset.evidence=evidence.kind;node._name.title=evidence.label+(evidence.text?' · '+evidence.text:'');if(a.parent){var assigned=known?roleState(actorTasks(a,tasks,root.HQTeamRoles)):'unknown';node.dataset.roleAssignment=assigned;node._name.dataset.roleAssignment=assigned;}if(!act.target)node._destination=null;if(active&&act.target&&!moving.has(id)&&node._destination!==act.target){if(moveActor(id,act.target,true))node._destination=act.target;}status.textContent=a.parent?'가상 역할 · 업무보드 배정 기준':!known?'상태 미확인':act.status==='busy'?'업무 진행 표시 · 실제 실행 별도 확인':'상태: '+act.status;});}
 function loadBackground(c,key){
  if(images.has(key))return Promise.resolve(images.get(key));
  if(pendingImages.has(key))return pendingImages.get(key);
