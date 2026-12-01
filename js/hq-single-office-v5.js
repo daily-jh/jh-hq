@@ -96,10 +96,10 @@ function linkedHandoff(messages,roles,collab,verified,now){
 var handoffSeen=new Set(),handoffGlyph=null,handoffAnimation=null;
 function clearHandoff(){if(handoffAnimation){handoffAnimation.cancel();handoffAnimation=null;}if(handoffGlyph){handoffGlyph.remove();handoffGlyph=null;}}
 function renderHandoff(){
- if(!active||!known){clearHandoff();handoffSeen.clear();return;}
+ if(!active||!known){clearHandoff();return;}
  var event=linkedHandoff(briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());
  if(!event||handoffSeen.has(event.id)||!actors.has(event.from)||!actors.has(event.to))return;
- var from=positions.get(event.from),to=positions.get(event.to);if(!from||!to)return;
+ var from=positions.get(event.to),to=positions.get(event.from);if(!from||!to)return;
  clearHandoff();handoffSeen.add(event.id);if(handoffSeen.size>100)handoffSeen.delete(handoffSeen.values().next().value);
  var el=d.createElement('span');el.textContent='인계 회신';el.setAttribute('aria-hidden','true');el.className='v556-handoff-motion';
  Object.assign(el.style,{position:'absolute',left:from.x*100+'%',top:Math.max(.03,from.y-.06)*100+'%',zIndex:'1499',pointerEvents:'none',transform:'translate(-50%,-50%)',padding:'3px 7px',borderRadius:'7px',background:'#fffdf1',color:'#245b4c',font:'700 clamp(9px,1.4cqh,14px) system-ui',whiteSpace:'nowrap',boxShadow:'0 2px 8px #0003'});
