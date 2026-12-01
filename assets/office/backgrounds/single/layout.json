@@ -1,0 +1,483 @@
+{
+  "version": "5.3",
+  "approved": true,
+  "previewReady": true,
+  "width": 1448,
+  "height": 1086,
+  "image": "assets/office/backgrounds/single/noon.png",
+  "backgrounds": {
+    "morning": "assets/office/backgrounds/single/morning.png",
+    "day": "assets/office/backgrounds/single/noon.png",
+    "evening": "assets/office/backgrounds/single/evening.png"
+  },
+  "assets": {
+    "morning": {
+      "sha": "793a49a58285e4ab6c55dfc3a89945e2e4f97921",
+      "size": 2581034
+    },
+    "day": {
+      "sha": "55a3d24d0707eb69fb89830bbba1e4dc0261ac5d",
+      "size": 2593760
+    },
+    "evening": {
+      "sha": "d8671d9ba03f21da79c0527d772f32a04924b5aa",
+      "size": 2425747
+    }
+  },
+  "actors": [
+    {
+      "id": "jihun",
+      "name": "지훈",
+      "image": "assets/plush-v3/characters/jihun/idle/front/01.webp",
+      "x": 0.235,
+      "y": 0.312,
+      "h": 0.13
+    },
+    {
+      "id": "gpt",
+      "name": "GPT",
+      "image": "assets/plush-v3/characters/gpt/idle/front/01.webp",
+      "x": 0.715,
+      "y": 0.325,
+      "h": 0.13
+    },
+    {
+      "id": "pickle1",
+      "name": "피클1",
+      "image": "assets/plush-v3/characters/pickle1/idle/front/01.webp",
+      "x": 0.445,
+      "y": 0.432,
+      "h": 0.125
+    },
+    {
+      "id": "pickle2",
+      "name": "피클2",
+      "image": "assets/plush-v3/characters/pickle2/idle/front/01.webp",
+      "x": 0.805,
+      "y": 0.538,
+      "h": 0.125
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "image": "assets/characters/claude/idle/stand-front-01.webp",
+      "x": 0.352,
+      "y": 0.635,
+      "h": 0.125
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "image": "assets/plush-v3/characters/notion/idle/front/01.webp",
+      "x": 0.59,
+      "y": 0.478,
+      "h": 0.125
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "image": "assets/plush-v3/characters/gemini/idle/front/01.webp",
+      "x": 0.652,
+      "y": 0.498,
+      "h": 0.125
+    },
+    {
+      "id": "gpt.plan",
+      "name": "복지기획 담당",
+      "image": "assets/plush-v3/characters/openai-general/idle/front/01.webp",
+      "x": 0.33,
+      "y": 0.478,
+      "h": 0.12,
+      "parent": "gpt"
+    },
+    {
+      "id": "gpt.ux",
+      "name": "업무·디자인 담당",
+      "image": "assets/plush-v3/characters/openai-astra/idle/front/01.webp",
+      "x": 0.362,
+      "y": 0.456,
+      "h": 0.12,
+      "parent": "gpt"
+    },
+    {
+      "id": "pickle1.infra",
+      "name": "피클1 실무지원",
+      "image": "assets/plush-v3/characters/openai-mini/idle/front/01.webp",
+      "x": 0.482,
+      "y": 0.412,
+      "h": 0.12,
+      "parent": "pickle1"
+    },
+    {
+      "id": "claude.fe",
+      "name": "프론트엔드 담당",
+      "image": "assets/plush-v3/characters/gemini-flash/idle/front/01.webp",
+      "x": 0.418,
+      "y": 0.602,
+      "h": 0.12,
+      "parent": "claude"
+    },
+    {
+      "id": "claude.be",
+      "name": "백엔드 담당",
+      "image": "assets/plush-v3/characters/gemini-pro/idle/front/01.webp",
+      "x": 0.938,
+      "y": 0.578,
+      "h": 0.12,
+      "parent": "claude"
+    },
+    {
+      "id": "pickle2.life",
+      "name": "피클2 일상지원",
+      "image": "assets/plush-v3/characters/gemini-lite/idle/front/01.webp",
+      "x": 0.972,
+      "y": 0.562,
+      "h": 0.12,
+      "parent": "pickle2"
+    }
+  ],
+  "labels": [
+    {
+      "text": "대표실",
+      "x": 0.23,
+      "y": 0.135
+    },
+    {
+      "text": "소회의실 A",
+      "x": 0.415,
+      "y": 0.145
+    },
+    {
+      "text": "소회의실 B",
+      "x": 0.575,
+      "y": 0.145
+    },
+    {
+      "text": "운영총괄실",
+      "x": 0.74,
+      "y": 0.175
+    },
+    {
+      "text": "자료·인쇄실",
+      "x": 0.105,
+      "y": 0.385
+    },
+    {
+      "text": "경영전략존",
+      "x": 0.335,
+      "y": 0.365
+    },
+    {
+      "text": "시스템·인프라존",
+      "x": 0.46,
+      "y": 0.325
+    },
+    {
+      "text": "기술개발존",
+      "x": 0.355,
+      "y": 0.505
+    },
+    {
+      "text": "문서·전략연구존",
+      "x": 0.635,
+      "y": 0.375
+    },
+    {
+      "text": "운영지원·QA존",
+      "x": 0.85,
+      "y": 0.415
+    },
+    {
+      "text": "대회의실",
+      "x": 0.55,
+      "y": 0.55
+    },
+    {
+      "text": "사내 카페",
+      "x": 0.15,
+      "y": 0.615
+    },
+    {
+      "text": "휴게 라운지",
+      "x": 0.86,
+      "y": 0.64
+    }
+  ],
+  "pending": [
+    "four obstructed source edges require visual re-measurement",
+    "conference interior disconnected after collision filtering"
+  ],
+  "note": "V5.3 initial home release: independent QA #540 passed P0/P1=0 on 928952f. Existing 14/16 navigation with 4 blocked edges retained; conference interior disabled until measured correction. Runtime images verified by pickle1 #533; manifest release registration required before merge.",
+  "waypoints": [
+    {
+      "id": "wp_ceo_door",
+      "name": "대표실 입구",
+      "x": 0.295,
+      "y": 0.355
+    },
+    {
+      "id": "wp_north_west",
+      "name": "북서 복도",
+      "x": 0.22,
+      "y": 0.395
+    },
+    {
+      "id": "wp_north_mid1",
+      "name": "북중앙 복도(소회의실A 앞)",
+      "x": 0.415,
+      "y": 0.32
+    },
+    {
+      "id": "wp_north_mid2",
+      "name": "북중앙 복도(소회의실B 앞)",
+      "x": 0.575,
+      "y": 0.325
+    },
+    {
+      "id": "wp_ops_door",
+      "name": "운영총괄실 입구",
+      "x": 0.72,
+      "y": 0.365
+    },
+    {
+      "id": "wp_mid_west",
+      "name": "서측 중앙 통로",
+      "x": 0.22,
+      "y": 0.52
+    },
+    {
+      "id": "wp_mid_center",
+      "name": "중앙 교차로",
+      "x": 0.515,
+      "y": 0.495
+    },
+    {
+      "id": "wp_mid_east",
+      "name": "동측 중앙 통로",
+      "x": 0.74,
+      "y": 0.54
+    },
+    {
+      "id": "wp_far_east",
+      "name": "동측 외곽 통로",
+      "x": 0.895,
+      "y": 0.595
+    },
+    {
+      "id": "wp_conf_door",
+      "name": "대회의실 입구",
+      "x": 0.395,
+      "y": 0.715
+    },
+    {
+      "id": "wp_conf_seat",
+      "name": "대회의실 내부",
+      "x": 0.555,
+      "y": 0.745
+    },
+    {
+      "id": "wp_cafe_plaza",
+      "name": "카페 광장",
+      "x": 0.315,
+      "y": 0.805
+    },
+    {
+      "id": "wp_south_corridor",
+      "name": "남측 횡단 통로",
+      "x": 0.55,
+      "y": 0.865
+    },
+    {
+      "id": "wp_lounge_entry",
+      "name": "휴게 라운지 입구",
+      "x": 0.735,
+      "y": 0.835
+    }
+  ],
+  "edges": [
+    [
+      "wp_ceo_door",
+      "wp_north_west"
+    ],
+    [
+      "wp_ceo_door",
+      "wp_north_mid1"
+    ],
+    [
+      "wp_north_west",
+      "wp_mid_west"
+    ],
+    [
+      "wp_north_mid1",
+      "wp_north_mid2"
+    ],
+    [
+      "wp_north_mid2",
+      "wp_ops_door"
+    ],
+    [
+      "wp_north_mid2",
+      "wp_mid_center"
+    ],
+    [
+      "wp_ops_door",
+      "wp_mid_east"
+    ],
+    [
+      "wp_mid_west",
+      "wp_mid_center"
+    ],
+    [
+      "wp_mid_west",
+      "wp_conf_door"
+    ],
+    [
+      "wp_mid_center",
+      "wp_mid_east"
+    ],
+    [
+      "wp_mid_east",
+      "wp_far_east"
+    ],
+    [
+      "wp_mid_east",
+      "wp_lounge_entry"
+    ],
+    [
+      "wp_conf_door",
+      "wp_conf_seat"
+    ],
+    [
+      "wp_conf_door",
+      "wp_cafe_plaza"
+    ],
+    [
+      "wp_cafe_plaza",
+      "wp_south_corridor"
+    ],
+    [
+      "wp_south_corridor",
+      "wp_lounge_entry"
+    ]
+  ],
+  "obstacles": [
+    {
+      "id": "desk_island_1",
+      "label": "경영전략존 데스크",
+      "bbox": [
+        0.25,
+        0.385,
+        0.395,
+        0.455
+      ]
+    },
+    {
+      "id": "desk_island_2",
+      "label": "시스템·인프라존 데스크",
+      "bbox": [
+        0.395,
+        0.34,
+        0.52,
+        0.405
+      ]
+    },
+    {
+      "id": "desk_island_3",
+      "label": "기술개발존 데스크",
+      "bbox": [
+        0.25,
+        0.52,
+        0.455,
+        0.598
+      ]
+    },
+    {
+      "id": "desk_island_4",
+      "label": "문서·전략연구존 데스크",
+      "bbox": [
+        0.545,
+        0.39,
+        0.725,
+        0.47
+      ]
+    },
+    {
+      "id": "desk_island_5",
+      "label": "운영지원·QA존 데스크",
+      "bbox": [
+        0.745,
+        0.435,
+        0.89,
+        0.505
+      ]
+    },
+    {
+      "id": "desk_island_6",
+      "label": "개발·일상지원 보조 데스크",
+      "bbox": [
+        0.865,
+        0.48,
+        0.99,
+        0.555
+      ]
+    },
+    {
+      "id": "main_conf_table",
+      "label": "대회의실 테이블",
+      "bbox": [
+        0.5,
+        0.655,
+        0.615,
+        0.735
+      ]
+    },
+    {
+      "id": "cafe_counter",
+      "label": "사내 카페 카운터",
+      "bbox": [
+        0.02,
+        0.6,
+        0.295,
+        0.85
+      ]
+    },
+    {
+      "id": "archive_room",
+      "label": "자료·인쇄실 서가",
+      "bbox": [
+        0.01,
+        0.365,
+        0.195,
+        0.58
+      ]
+    }
+  ],
+  "navigation": {
+    "policy": "reject-intersections",
+    "source": "Gemini layout.json",
+    "blockedEdges": [
+      [
+        "wp_north_mid2",
+        "wp_mid_center"
+      ],
+      [
+        "wp_ops_door",
+        "wp_mid_east"
+      ],
+      [
+        "wp_mid_west",
+        "wp_conf_door"
+      ],
+      [
+        "wp_conf_door",
+        "wp_conf_seat"
+      ]
+    ]
+  },
+  "release": {
+    "qaMessage": 540,
+    "qaHead": "928952fc8e2ef4269de4e9bbc4c31354d1c0dd52",
+    "scope": "initial single-office home; follow-up navigation deferred",
+    "previousHome": "?office=legacy"
+  }
+}

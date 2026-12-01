@@ -1,0 +1,38 @@
+/* V5: viewport shell, same 4:3 camera for all times. Never scale by depth. */
+#hqSingleOffice[hidden],#v5Legacy[hidden],#v5Preview[hidden]{display:none!important}
+html.hq-v5-active,html.hq-v5-active body{overflow:hidden!important;overscroll-behavior:none}
+html.hq-v5-active #app{visibility:hidden}
+html.hq-v5-active #chatJump{display:none!important}
+#hqSingleOffice{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;background:#e9e7df;isolation:isolate}
+#v5Stage{position:relative;width:min(100vw,calc(100dvh * 4 / 3));height:min(100dvh,calc(100vw * 3 / 4));aspect-ratio:4/3;overflow:hidden;container-type:size;background:#e9e7df}
+.v5-art,.v5-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.v5-art{object-fit:contain}
+.v5-light{z-index:2;transition:background 800ms ease;background:transparent}
+[data-mood=morning] .v5-light{background:rgba(255,226,162,.10)}
+[data-mood=day] .v5-light{background:transparent}
+[data-mood=evening] .v5-light{background:rgba(39,55,104,.23)}
+.v5-team{position:absolute;z-index:3;transform:translate(-50%,-50%);font-size:clamp(8px,1.5cqh,17px);font-weight:700;color:#273d37;background:#fffdf0dd;border-radius:6px;padding:.25em .5em;white-space:nowrap;pointer-events:none}
+.v5-actor{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:0;pointer-events:none}
+.v5-actor img{height:var(--actor-height);width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 2px 2px #0003)}
+.v5-name{position:absolute;top:100%;white-space:nowrap;font-size:clamp(8px,1.45cqh,15px);font-weight:700;background:#fffef5ee;color:#26372f;border-radius:5px;padding:.1em .4em}
+.v5-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.v5-pending{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;color:#4c625a;font:600 15px/1.6 system-ui;margin:0}
+#v5Chat{position:absolute;z-index:2000;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:62px;height:62px;border:1px solid #ffffffa0;border-radius:19px;color:white;background:linear-gradient(145deg,#68d7a3,#278f70);box-shadow:0 8px 24px #183d4150;display:grid;place-items:center;cursor:pointer}
+#v5Chat svg{width:38px;height:38px}#v5Chat:focus-visible{outline:3px solid #174c66;outline-offset:4px}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){width:min(510px,96vw);max-width:96vw;height:min(88dvh,900px);margin:auto max(12px,env(safe-area-inset-right)) auto auto}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-v5-active #hqWorkspaceDialog:has(#panel) .hq-ws-menu{max-height:24dvh;overflow:auto}
+@media(max-width:600px){#v5Chat{top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:56px;height:56px;border-radius:17px}html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){margin:auto;width:98vw;max-width:98vw;height:94dvh;max-height:94dvh}}
+@media(prefers-reduced-motion:reduce){.v5-light{transition:none}}
+
+/* Three verified-dimension files on a single immutable stage. No double tint. */
+#v5Stage[data-photo-moods=true] .v5-art{visibility:hidden}
+#hqSingleOffice[data-mood=morning] #v5Stage[data-photo-moods=true] .v5-art[data-time=morning],#hqSingleOffice[data-mood=day] #v5Stage[data-photo-moods=true] .v5-art[data-time=day],#hqSingleOffice[data-mood=evening] #v5Stage[data-photo-moods=true] .v5-art[data-time=evening]{visibility:visible}
+.v5-actor[data-sprite-error=true] img{visibility:hidden}
+
+#v5PendingBack{margin:12px auto 0;padding:9px 15px;border:1px solid #60766e;background:white;border-radius:8px;color:#304b40;cursor:pointer}
+/* Portrait mobile: full-height map with horizontal pan, preserving one camera and 4:3. */
+@media(max-width:600px) and (orientation:portrait){#hqSingleOffice{display:block;overflow:hidden}#v5Stage{width:calc(100dvh * 4 / 3);height:100dvh;max-width:none;flex:none}#v5MapViewport{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}#v5MapViewport::-webkit-scrollbar{display:none}.v5-pending{position:sticky;left:0;width:100vw;height:100dvh;box-sizing:border-box}}
+
+/* V5.3 independent labels: never clipped by an actor's stacking context. */
+.v5-team{z-index:1500}.v5-name{z-index:1501;transform:translateX(-50%);pointer-events:none;max-width:calc(100% - 6px)}
+#v5Stage[data-photo-moods=true] .v5-art{visibility:visible}#v5Stage .v5-art[hidden]{display:none!important}
