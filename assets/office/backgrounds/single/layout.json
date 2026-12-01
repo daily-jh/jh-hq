@@ -1,6 +1,6 @@
 {
-  "version": "5.0",
-  "approved": false,
+  "version": "5.3",
+  "approved": true,
   "previewReady": true,
   "width": 1448,
   "height": 1086,
@@ -205,10 +205,9 @@
   ],
   "pending": [
     "four obstructed source edges require visual re-measurement",
-    "conference interior disconnected after collision filtering",
-    "visual QA / independent approval"
+    "conference interior disconnected after collision filtering"
   ],
-  "note": "Gemini layout.json supplied; original geometric data preserved; runtime filters colliding edges. Existing verified roster and images retained; preview only until QA.",
+  "note": "V5.3 initial home release: independent QA #540 passed P0/P1=0 on 928952f. Existing 14/16 navigation with 4 blocked edges retained; conference interior disabled until measured correction. Runtime images verified by pickle1 #533; manifest release registration required before merge.",
   "waypoints": [
     {
       "id": "wp_ceo_door",
@@ -474,5 +473,11 @@
         "wp_conf_seat"
       ]
     ]
+  },
+  "release": {
+    "qaMessage": 540,
+    "qaHead": "928952fc8e2ef4269de4e9bbc4c31354d1c0dd52",
+    "scope": "initial single-office home; follow-up navigation deferred",
+    "previousHome": "?office=legacy"
   }
 }
