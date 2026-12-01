@@ -9,3 +9,7 @@
 .v6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .v6-ev-detail ul{margin:6px 0 4px;padding-left:18px}
 .v6-ev-detail small{color:#5b6170}
+html[data-theme="dark"] .v6-ev--reviewed{color:#9be3b8;background:rgba(80,190,130,.14);border-color:rgba(120,210,160,.45)}
+html[data-theme="dark"] .v6-ev--reported{color:#f3d28a;background:rgba(240,190,80,.13);border-color:rgba(240,200,110,.45)}
+html[data-theme="dark"] .v6-ev--none{color:#b7bdca;background:rgba(255,255,255,.05);border-color:rgba(180,188,205,.35)}
+html[data-theme="dark"] .v6-ev-detail small{color:#b7bdca}
