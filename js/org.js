@@ -16,15 +16,15 @@
   // Registration is separate from presence, model execution and the static art catalog.
   var live = { generation: null, at: 0, pending: false, upgrade: null, v3: null, upgradeState: '', v3State: '' };
   function officeMode() { return !!(window.HQDB && HQDB.getMode() === 'office_api'); }
-  function readRows(data) { var rows = Array.isArray(data) ? data : data && data.agents; if (!Array.isArray(rows)) throw new Error('invalid roster'); var map = Object.create(null); rows.forEach(function (r) { if (!r || typeof r.id !== 'string' || map[r.id]) throw new Error('invalid roster id'); map[r.id] = r; }); return map; }
-  function registration(id, parent) { if (!officeMode()) return '로컬 편제'; if (!live.upgrade) return '서버 등록 미확인'; var r = live.upgrade[id]; return r && (parent ? r.kind === 'virtual' && r.parent_id === parent : r.kind !== 'virtual') ? '서버 등록 확인' : '서버 명부 불일치'; }
+  function readRows(data) { var rows = Array.isArray(data) ? data : data && (data.agents || data.items || data.accounts || data.data || data.results); if (!Array.isArray(rows)) throw new Error('invalid roster'); var map = Object.create(null); rows.forEach(function (r) { if (!r || typeof r.id !== 'string' || map[r.id]) throw new Error('invalid roster id'); map[r.id] = r; }); return map; }
+  function registration(id, parent) { if (!officeMode()) return '로컬 편제'; if (live.generation !== HQDB.getConnectionGeneration() || !live.upgrade) return '서버 등록 미확인'; var r = live.upgrade[id]; return r && (parent ? r.kind === 'virtual' && r.parent_id === parent : r.kind !== 'virtual') ? '서버 등록 확인' : '서버 명부 불일치'; }
   function verifiedRole(id, parent) { return !officeMode() || registration(id, parent) === '서버 등록 확인'; }
   function refreshRoster() {
     if (!officeMode()) { if (live.generation !== null) live = { generation: null, at: 0, pending: false, upgrade: null, v3: null, upgradeState: '', v3State: '' }; return; }
     var generation = HQDB.getConnectionGeneration();
     if (live.generation !== generation) live = { generation: generation, at: 0, pending: false, upgrade: null, v3: null, upgradeState: '', v3State: '' };
     var current = live;
-    if (current.pending || Date.now() - current.at < 60000) return;
+    if (current.pending || (current.at && Date.now() - current.at < 60000)) return;
     current.pending = true; current.at = Date.now();
     function get(path, field) { return HQDB.officeRequest('GET', path).then(function (d) { current[field] = readRows(d); current[field+'State'] = '확인'; }).catch(function (e) { current[field] = null; current[field+'State'] = e && e.status ? 'HTTP '+e.status : '조회 실패'; }); }
     Promise.all([get('/api/upgrade/agents', 'upgrade'), get('/api/v3/agents', 'v3')]).then(function () { current.pending = false; if (live === current && officeMode() && HQDB.getConnectionGeneration() === generation) render(); });
