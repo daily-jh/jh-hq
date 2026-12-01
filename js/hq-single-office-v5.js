@@ -24,7 +24,15 @@ function layoutTags(){
  tags.forEach(function(el){el.style.translate='none';});
  tags.forEach(function(el){var b=el.getBoundingClientRect(),dx=Math.max(r.left+3-b.left,Math.min(0,r.right-3-b.right)),dy=Math.max(r.top+3-b.top,Math.min(0,r.bottom-3-b.bottom)),step=b.height+3;
   var best={left:b.left+dx,right:b.right+dx,top:b.top+dy,bottom:b.bottom+dy},found=false;
-  for(var i=0;i<9;i++){var off=i===0?0:(i%2?1:-1)*Math.ceil(i/2)*step,top=b.top+dy+off,candidate={left:best.left,right:best.right,top:top,bottom:top+b.height};if(candidate.top>=r.top+2&&candidate.bottom<=r.bottom-2&&!placed.some(function(p){return overlaps(candidate,p);})&&!bodies.some(function(p){return p.id!==el.dataset.actor&&overlaps(candidate,p.rect);})){dy+=off;best=candidate;found=true;break;}}
+  var offsets=[0,1,-1,2,-2,3,-3,4,-4],baseDx=dx,baseDy=dy;
+  // Prefer original vertical placements, then search horizontal escape routes.
+  for(var xi=0;xi<offsets.length&&!found;xi++){for(var yi=0;yi<offsets.length;yi++){
+   var tx=baseDx+offsets[xi]*Math.max(12,b.width/2+3),ty=baseDy+offsets[yi]*step;
+   var candidate={left:b.left+tx,right:b.right+tx,top:b.top+ty,bottom:b.bottom+ty};
+   if(candidate.left<r.left+2||candidate.right>r.right-2||candidate.top<r.top+2||candidate.bottom>r.bottom-2)continue;
+   if(placed.some(function(p){return overlaps(candidate,p);})||bodies.some(function(p){return p.id!==el.dataset.actor&&overlaps(candidate,p.rect);}))continue;
+   dx=tx;dy=ty;best=candidate;found=true;break;
+  }}
   el.style.translate=dx+'px '+dy+'px';placed.push(best);
  });
  });
@@ -309,13 +317,16 @@ function alphaForegroundPlan(c){
  return out;
 }
 function alphaCoverage(pixels,w,h,plan){
- if(!pixels||pixels.length!==w*h*4||!plan.length)return false;
- var seen=new Set(),transparent=false;
+ if(!pixels||!Number.isInteger(w)||!Number.isInteger(h)||w<=0||h<=0||pixels.length!==w*h*4||!Array.isArray(plan)||!plan.length)return false;
+ // Each measured rectangle must contain both foreground and transparent pixels.
+ // No foreground pixels may escape the union of the measured rectangles.
+ var rects=plan.map(function(l){var b=l.bbox;return {x1:Math.max(0,Math.ceil(b[0]*w-.5)),x2:Math.min(w-1,Math.floor(b[2]*w-.5)),y1:Math.max(0,Math.ceil(b[1]*h-.5)),y2:Math.min(h-1,Math.floor(b[3]*h-.5)),total:0,opaque:0};});
  for(var y=0;y<h;y++)for(var x=0;x<w;x++){
- var v=pixels[(y*w+x)*4+3];if(v===0){transparent=true;continue;}
- for(var l of plan){var b=l.bbox;if((x+.5)/w>=b[0]&&(x+.5)/w<=b[2]&&(y+.5)/h>=b[1]&&(y+.5)/h<=b[3])seen.add(l.id);}
+ var v=pixels[(y*w+x)*4+3],inside=false;
+ for(var r of rects){if(x<r.x1||x>r.x2||y<r.y1||y>r.y2)continue;inside=true;r.total++;if(v>0)r.opaque++;}
+ if(v>0&&!inside)return false;
  }
- return transparent&&plan.every(function(l){return seen.has(l.id);});
+ return rects.every(function(r){return r.total>0&&r.opaque>0&&r.opaque<r.total;});
 }
 var alphaCheck=null,alphaSignature='',foregroundGeneration=0,lastForegroundImage=null;
 function verifyAlpha(c,plan){
@@ -399,7 +410,7 @@ function pathConflict(c,a,b,clearance){
  return false;
 }
 function canReservePath(c,path,others,max){return !!path&&Array.isArray(others)&&others.length<(max||2)&&!others.some(function(p){return pathConflict(c,path,p,24);});}
-function teamNear(c,a,b){return !!(c&&a&&b&&Math.hypot((a.x-b.x)*c.width,(a.y-b.y)*c.height)<=118);}
+function teamNear(c,a,b){return !!(c&&a&&b&&Math.hypot((a.x-b.x)*c.width,(a.y-b.y)*c.height)<=118+1e-9);}
 function activeTeamConversation(node){
  if(!known||node.dataset.teamWork!=='true'||node._walkKey||moving.has(node.dataset.actor))return false;
  var a=node._depth,parent=a.parent||a.id,own=positions.get(a.id);
