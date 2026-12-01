@@ -1,0 +1,48 @@
+/* V5 single-office shell: one existing workspace dialog, no duplicate API or state. */
+(function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQSingleOffice=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+'use strict';
+var d=root.document, shell, stage, launcher, app, legacyBtn, previewBtn, config=null, active=false, members=[], known=false, actors=new Map(), ready=false;
+function mood(hour){return hour>=6&&hour<11?'morning':hour>=11&&hour<18?'day':'evening';}
+function seoulHour(date){return Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(date));}
+function finite(v){return typeof v==='number'&&Number.isFinite(v);}
+function localImage(path,prefix){return typeof path==='string'&&path.startsWith(prefix)&&/^[a-zA-Z0-9_./-]+\.(png|webp|svg|jpg|jpeg)$/.test(path)&&!path.includes('..');}
+function valid(c){
+ if(!c||c.approved!==true||!Number.isInteger(c.width)||!Number.isInteger(c.height)||c.height<=0||c.width<=0||c.width*3!==c.height*4||!localImage(c.image,'assets/office/backgrounds/single/')||!Array.isArray(c.actors)||!Array.isArray(c.labels))return false;
+ var ids=new Set();return c.actors.every(function(a){if(!a||typeof a.id!=='string'||!a.id||ids.has(a.id)||typeof a.name!=='string'||!localImage(a.image,'assets/')||!finite(a.x)||!finite(a.y)||!finite(a.h)||a.x<0||a.x>1||a.y<0||a.y>1||a.h<=0||a.h>.25||a.y<a.h)return false;ids.add(a.id);return true;})&&c.labels.every(function(l){return l&&typeof l.text==='string'&&finite(l.x)&&finite(l.y)&&l.x>=0&&l.x<=1&&l.y>=0&&l.y<=1;});
+}
+function updateMood(){if(shell)shell.dataset.mood=mood(seoulHour(new Date()));}
+function setActive(on){
+ if(!shell||!app)return;
+ active=!!on;shell.hidden=!active;app.inert=active;d.documentElement.classList.toggle('hq-v5-active',active);if(legacyBtn)legacyBtn.hidden=!active;if(previewBtn)previewBtn.hidden=active;
+ if(active){updateMood();renderActors();}else if(previewBtn)previewBtn.focus({preventScroll:true});
+}
+function choose(mode){var url=new URL(root.location.href);if(mode==='auto')url.searchParams.delete('office');else url.searchParams.set('office',mode);root.history.replaceState(root.history.state,'',url.href);if(mode==='legacy'){if(root.HQWorkspace.isOpen())root.HQWorkspace.close();setActive(false);}else setActive(true);}
+function sync(list,serverKnown){members=Array.isArray(list)?list:[];known=serverKnown===true;renderActors();}
+function renderActors(){if(!ready)return;actors.forEach(function(node,id){var m=members.find(function(x){return x.id===id;});var status=node.querySelector('.v5-status');status.textContent=known&&m?'상태: '+String(m.status||'미확인'):'상태 미확인';});}
+function addLayer(c){
+ var art=d.createElement('img');art.className='v5-art';art.alt='단층 비서실 오피스 전체 평면도';art.src=c.image;art.decoding='async';
+ art.onload=function(){
+  if(art.naturalWidth!==c.width||art.naturalHeight!==c.height)return;
+  stage.replaceChildren(art);
+  var light=d.createElement('div');light.className='v5-light';light.setAttribute('aria-hidden','true');stage.append(light);
+  c.labels.forEach(function(l){var el=d.createElement('span');el.className='v5-team';el.textContent=l.text;el.style.left=l.x*100+'%';el.style.top=l.y*100+'%';stage.append(el);});
+  c.actors.forEach(function(a){var el=d.createElement('div');el.className='v5-actor';el.style.left=a.x*100+'%';el.style.top=a.y*100+'%';el.style.setProperty('--actor-height',a.h*100+'cqh');el.style.zIndex=String(10+Math.round(a.y*1000));var img=d.createElement('img');img.src=a.image;img.alt='';img.draggable=false;var tag=d.createElement('span');tag.className='v5-name';tag.textContent=a.name;var st=d.createElement('span');st.className='v5-status';el.append(img,tag,st);stage.append(el);actors.set(a.id,el);});
+  ready=true;renderActors();
+  if(new URL(root.location.href).searchParams.get('office')!=='legacy')setActive(true);
+ };
+ art.onerror=function(){stage.querySelector('.v5-pending').textContent='마스터 이미지 로드 실패 · 기존 화면은 채팅 메뉴에서 열 수 있습니다.';};
+}
+function init(){
+ shell=d.getElementById('hqSingleOffice');stage=d.getElementById('v5Stage');launcher=d.getElementById('v5Chat');app=d.getElementById('app');legacyBtn=d.getElementById('v5Legacy');previewBtn=d.getElementById('v5Preview');
+ if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;
+ launcher.addEventListener('click',function(){root.HQWorkspace.open('personalChat','all');});
+ legacyBtn.addEventListener('click',function(){choose('legacy');});
+ previewBtn.addEventListener('click',function(){choose('v5');});
+ var oldJump=d.getElementById('chatJump');if(oldJump)oldJump.addEventListener('click',function(){if(active)root.HQWorkspace.open('personalChat','all');});
+ if(new URL(root.location.href).searchParams.get('office')==='v5')setActive(true);
+ updateMood();root.setInterval(updateMood,60000);d.addEventListener('visibilitychange',function(){if(!d.hidden)updateMood();});
+ root.fetch('assets/office/backgrounds/single/layout.json?v=5',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c)){config=c;addLayer(config);}}).catch(function(){/* Existing home stays available; no invented background. */});
+}
+if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();}
+return Object.freeze({mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,isActive:function(){return active;}});
+});
