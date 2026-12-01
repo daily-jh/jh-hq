@@ -203,3 +203,7 @@ html.v6-page body {
 html.v6-fit #v6Viewport { padding: 6px; }
 html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: auto; max-height: calc(100dvh - 80px); margin: auto; }
 
+
+/* ── 라이브 사이트 마운트(#v5Stage 안) ─────────────────── */
+.v6-live-host { position: absolute; inset: 0; container-type: size; z-index: 5; }
+#v5Stage[data-office=v6] > :not(.v6-live-host) { display: none !important; }
