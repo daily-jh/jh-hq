@@ -57,3 +57,9 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 @keyframes v54-walk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .v5-actor[data-moving=true] img{animation:v54-walk-bob .36s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.v5-actor[data-moving=true] img{animation:none}}
+
+/* QA #563: keep chat out of the right-side actor row; reserve camera bar width. */
+#hqSingleOffice #v5Chat{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:none;right:max(24px,env(safe-area-inset-right))}
+#hqSingleOffice .v54-camera{max-width:calc(100% - 112px);overflow-x:auto;scrollbar-width:thin;box-sizing:border-box;white-space:nowrap}
+#hqSingleOffice .v54-camera>*{flex:none}
+@media(max-width:600px){#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}#hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}}
