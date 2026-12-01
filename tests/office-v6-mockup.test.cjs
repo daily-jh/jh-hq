@@ -50,9 +50,9 @@ test('점심은 카페/라운지로 갈라지고, 퇴근 창은 개인별로 흩
   assert.ok(new Set(arrivals).size >= 8, '출근 시각이 흩어져야 함');
   const leaves = ACTORS.map((a) => ctx.leave[a.id]);
   assert.ok(Math.min(...leaves) >= 1080 && Math.max(...leaves) < 1150, '퇴근 18:00~19:10');
-  /* 08:39 이전에는 아무도 출근하지 않았고, 09:20 이후에는 전원 출근 */
+  /* 08:39 이전에는 상시 운영(피클1·피클2)만 있고, 09:20 이후에는 전원 출근 */
   ACTORS.forEach((a) => {
-    assert.equal(V.routineIntent(a.id, 519, ctx), null, a.id);
+    if (!['pickle1', 'pickle2'].includes(a.id)) assert.equal(V.routineIntent(a.id, 519, ctx), null, a.id);
     assert.ok(V.routineIntent(a.id, 560, ctx), a.id + ' 09:20');
   });
 });
@@ -247,4 +247,12 @@ test('planMicro: 낮에는 모든 행동 종류가 골고루 나온다', () => {
   const rng = seeded(7);
   for (let i = 0; i < 400; i++) kinds.add(V.planMicro(microInput('work', rng)).kind);
   ['coffee', 'chat', 'report', 'print', 'window', 'lounge'].forEach((k) => assert.ok(kinds.has(k), k));
+});
+
+test('출근 전·퇴근 후에도 상시 운영(피클1·피클2)이 남아 사무실이 비지 않는다', () => {
+  ['08:10', '08:41', '19:30', '21:50'].forEach((t) => {
+    const on = ACTORS.filter((a) => V.routineIntent(a.id, at(t), ctx));
+    assert.ok(on.some((a) => a.id === 'pickle1') && on.some((a) => a.id === 'pickle2'), t);
+  });
+  assert.equal(V.routineIntent('gpt', at('08:10'), ctx), null, '다른 인원은 출근 전 비어 있음');
 });

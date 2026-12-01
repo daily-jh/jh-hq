@@ -163,8 +163,10 @@
       if (ctx.nightAi.indexOf(id) >= 0) return { zone: 'lounge', kind: 'rest', label: '야간 당직' };
       return null;
     }
-    if (phase === 'prework') return null;
-    if (phase === 'arrive') return minute >= ctx.arrival[id] ? workIntent(id, ctx) : null;
+    /* 피클1·피클2는 상시 운영 담당: 출근 전·퇴근 후에도 자리를 지켜 빈 사무실이 되지 않게 한다. */
+    var core = NIGHT_CORE.indexOf(id) >= 0;
+    if (phase === 'prework') return core ? workIntent(id, ctx) : null;
+    if (phase === 'arrive') return (core || minute >= ctx.arrival[id]) ? workIntent(id, ctx) : null;
     if (phase === 'work') return workIntent(id, ctx);
     if (phase === 'lead_meeting') {
       if (LEADERS.indexOf(id) < 0) return workIntent(id, ctx);
@@ -180,8 +182,8 @@
       if (ctx.team.members.indexOf(id) >= 0) return { zone: ctx.team.room, kind: 'meeting', label: '팀 회의' };
       return workIntent(id, ctx);
     }
-    if (phase === 'leave') return minute < ctx.leave[id] ? workIntent(id, ctx) : null;
-    return null; // off
+    if (phase === 'leave') return (core || minute < ctx.leave[id]) ? workIntent(id, ctx) : null;
+    return core ? workIntent(id, ctx) : null; // off: 상시 운영만 남음
   }
   /* 실제 상태가 연출보다 우선. unknown/auto 이면 연출안을 그대로 쓴다. */
   function resolveIntent(id, live, staged, ctx) {
