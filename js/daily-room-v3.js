@@ -642,7 +642,7 @@
           (m.handoff_to ? '<span>→ ' + esc(m.handoff_to) + '</span>' : '') +
           '<span>' + esc(relTime(m.created_at)) + '</span></div>' +
           '<div class="hqd-msg-text">' + esc(m.text) + '</div></li>';
-      }).join('') + '</ul>' : '<div class="hqd-empty">아직 일상업무 보고가 없습니다.</div>');
+      }).join('') + '</ul>' : '<div class="hqd-empty">'+(state.messagesOk?'아직 일상업무 보고가 없습니다.':'수신된 기록 없음 · 조회 미확인')+'</div>');
     }
 
     function categorySignature() {
@@ -685,7 +685,7 @@
 
     function notionSourcesHtml(){
       var W=globalObj.HQWorkspace;if(!W||!W.taskLinks)return '';
-      var links=[['예약·발행','체험단 블로그'],['일상 기록','여행 사진 커피'],['일상 할 일','TASK']].map(function(x){var link=W.taskLinks({title:x[1]})[0];return link?'<a class="hqd-source-link" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x[0])+' ↗</a>':'';}).join('');
+      var links=[['예약·발행','체험단 블로그'],['일상 기록','여행 사진 커피'],['일상 할 일','TASK']].map(function(x){var link=W.taskLinks(x[1]==='TASK'?{title:'TASK',url:'https://app.notion.com/p/41d2747d09b881789415eadbeb236814'}:{title:x[1]})[0];return link?'<a class="hqd-source-link" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x[0])+' ↗</a>':'';}).join('');
       return '<div class="hqd-source"><span>노션 원본</span>'+links+'</div>';
     }
     function statsHtml() {
