@@ -36,6 +36,7 @@ function setActive(on){
 }
 function choose(mode){var url=new URL(root.location.href);if(mode==='auto')url.searchParams.delete('office');else url.searchParams.set('office',mode);root.history.replaceState(root.history.state,'',url.href);if(mode==='legacy'){if(root.HQWorkspace.isOpen())root.HQWorkspace.close();setActive(false);}else setActive(true);}
 function sync(list,serverKnown){members=Array.isArray(list)?list:[];known=serverKnown===true;renderActors();}
+function zoneView(action){return ({approval:'approval',meeting:'meeting',tasks:'work',reports:'reports',rest:'crew'})[action]||null;}
 function destination(m){if(!m||m.scenePlaceholder)return null;if(m.status==='meeting')return 'wp_conf_seat';if(m.status==='idle'||m.status==='away')return 'wp_lounge_entry';if(m.status==='busy'||m.status==='online'||m.status==='approval'||m.status==='reporting'||m.status==='review')return 'home';return null;}
 /* Stable per-member arrival positions, not a claim of physically measured seats. */
 var liveOrder=['jihun','gpt','pickle1','pickle2','claude','notion','gemini'];
@@ -56,7 +57,7 @@ function addLayer(c){
   loading=false;if(!active)return;
   stage.replaceChildren(img);navigation=root.HQSingleNav&&root.HQSingleNav.build(c);stage.dataset.photoMoods=c.backgrounds?'true':'false';shell.dataset.mood=key;
   if(!c.backgrounds){var light=d.createElement('div');light.className='v5-light';light.setAttribute('aria-hidden','true');stage.append(light);}
-  c.labels.forEach(function(l){var el=d.createElement('span');el.className='v5-team';el.textContent=l.text;el.style.left=l.x*100+'%';el.style.top=l.y*100+'%';stage.append(el);});
+  c.labels.forEach(function(l){var z=(c.zones||[]).find(function(z){return z.name===l.text;}),view=z&&zoneView(z.action),el=d.createElement(view?'button':'span');el.className='v5-team';el.textContent=l.text;el.style.left=l.x*100+'%';el.style.top=l.y*100+'%';if(view){el.type='button';el.classList.add('v54-zone-link');el.setAttribute('aria-label',l.text+' · '+(z.action==='rest'?'비서 상태 확인':'관련 업무 열기'));el.addEventListener('click',function(){if(root.HQWorkspace)root.HQWorkspace.open(view,'all');});}stage.append(el);});
   c.actors.forEach(function(a){var el=d.createElement('div');el.className='v5-actor';el.dataset.actor=a.id;if(a.parent)el.dataset.roleParent=a.parent;el.style.left=a.x*100+'%';el.style.top=a.y*100+'%';el.style.setProperty('--actor-height',a.h*(a.id==='claude'?.82:1)*100+'cqh');el.style.zIndex=depth(a,a.y);el._depth=a;var img=d.createElement('img');img.alt='';img.draggable=false;img.onload=layoutTags;img.onerror=function(){el.dataset.spriteError='true';};img.src=a.image;var tag=d.createElement('span');tag.className='v5-name';tag.textContent=a.name;var st=d.createElement('span');st.className='v5-status';el.append(img,st);stage.append(el);tag.dataset.actor=a.id;tag.style.left=a.x*100+'%';tag.style.top=a.y*100+'%';stage.append(tag);el._name=tag;actors.set(a.id,el);positions.set(a.id,{x:a.x,y:a.y});});
   ready=true;renderActors();updateMood();layoutTags();
   if(root.ResizeObserver){var ro=new root.ResizeObserver(layoutTags);ro.observe(stage);}
@@ -119,5 +120,5 @@ function init(){
  root.fetch('assets/office/backgrounds/single/layout.json?v=5.4',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c,true)){config=c;var mode=new URL(root.location.href).searchParams.get('office');if(active||mode!=='legacy'&&c.approved===true){if(!active)setActive(true);else addLayer(config);}}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
 }
 if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();}
-return Object.freeze({arrivalSlot:arrivalSlot,destination:destination,mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
+return Object.freeze({zoneView:zoneView,arrivalSlot:arrivalSlot,destination:destination,mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
 });
