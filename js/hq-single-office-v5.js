@@ -32,7 +32,7 @@ function layoutTags(){
 function setActive(on){
  if(!shell||!app)return;
  active=!!on;shell.hidden=!active;app.inert=active;d.documentElement.classList.toggle('hq-v5-active',active);if(legacyBtn)legacyBtn.hidden=!active;if(previewBtn)previewBtn.hidden=active;
- if(active){updateMood();renderActors();if(config&&!ready&&!loading)addLayer(config);layoutTags();if(launcher&&!(root.HQWorkspace&&root.HQWorkspace.isOpen()))launcher.focus({preventScroll:true});}else if(previewBtn)previewBtn.focus({preventScroll:true});
+ if(active){if(mapView)mapView.resize();updateMood();renderActors();if(config&&!ready&&!loading)addLayer(config);layoutTags();if(launcher&&!(root.HQWorkspace&&root.HQWorkspace.isOpen()))launcher.focus({preventScroll:true});}else if(previewBtn)previewBtn.focus({preventScroll:true});
 }
 function choose(mode){var url=new URL(root.location.href);if(mode==='auto')url.searchParams.delete('office');else url.searchParams.set('office',mode);root.history.replaceState(root.history.state,'',url.href);if(mode==='legacy'){if(root.HQWorkspace.isOpen())root.HQWorkspace.close();setActive(false);}else setActive(true);}
 function sync(list,serverKnown){members=Array.isArray(list)?list:[];known=serverKnown===true;renderActors();}
@@ -65,9 +65,34 @@ function moveActor(id,target){
  function frame(now){if(!active){moving.delete(id);return;}var to=path[i];if(!to){moving.delete(id);return;}if(started===null)started=now;var len=Math.hypot((to.x-from.x)*config.width,(to.y-from.y)*config.height),duration=root.matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.max(180,len/110*1000),t=Math.min(1,(now-started)/duration),p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};positions.set(id,p);node.style.left=p.x*100+'%';node.style.top=p.y*100+'%';node.style.zIndex=depth(node._depth||{},p.y);if(node._name){node._name.style.left=node.style.left;node._name.style.top=node.style.top;layoutTags();}if(t===1){from=to;started=null;i++;}root.requestAnimationFrame(frame);}
  root.requestAnimationFrame(frame);return true;
 }
+/* V5.4 camera: use scrollable, scaled 4:3 stage rather than stretching the art. */
+function setupCamera(){
+ var viewport=d.getElementById('v5MapViewport');if(!viewport)return;
+ var controls=d.createElement('div');controls.className='v54-camera';controls.setAttribute('role','group');controls.setAttribute('aria-label','오피스 화면 조절');
+ var scale=1,mode='fit',drag=null,pointers=new Map(),pinch=null;
+ function size(next,anchor){
+  var w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;
+  var old=stage.getBoundingClientRect(),vr=viewport.getBoundingClientRect(),cx=anchor?anchor.x:vr.left+w/2,cy=anchor?anchor.y:vr.top+h/2;
+  var nx=old.width?Math.max(0,Math.min(1,(cx-old.left)/old.width)):.5,ny=old.height?Math.max(0,Math.min(1,(cy-old.top)/old.height)):.5;
+  scale=Math.max(1,Math.min(3,next));var base=mode==='fill'?Math.max(w,h*4/3):Math.min(w,h*4/3),sw=base*scale,sh=sw*3/4;
+  stage.style.width=sw+'px';stage.style.height=sh+'px';stage.style.marginLeft=Math.max(0,(w-sw)/2)+'px';stage.style.marginTop=Math.max(0,(h-sh)/2)+'px';
+  viewport.scrollLeft=nx*sw+Math.max(0,(w-sw)/2)-(cx-vr.left);viewport.scrollTop=ny*sh+Math.max(0,(h-sh)/2)-(cy-vr.top);layoutTags();
+  controls.querySelector('[data-camera=fit]').setAttribute('aria-pressed',String(mode==='fit'));controls.querySelector('[data-camera=fill]').setAttribute('aria-pressed',String(mode==='fill'));
+  controls.querySelector('[data-camera=level]').textContent=Math.round(scale*100)+'%';
+ }
+ function add(key,label,fn){var b=d.createElement('button');b.type='button';b.dataset.camera=key;b.textContent=label;b.addEventListener('click',fn);controls.append(b);return b;}
+ add('fit','전체',function(){mode='fit';size(1);});add('fill','채우기',function(){mode='fill';size(1);});add('out','−',function(){size(scale/1.2);});
+ var level=d.createElement('output');level.dataset.camera='level';level.textContent='100%';controls.append(level);add('in','+',function(){size(scale*1.2);});add('reset','초기화',function(){mode=viewport.clientWidth<viewport.clientHeight?'fill':'fit';size(1);});
+ shell.append(controls);viewport.addEventListener('wheel',function(e){if(!active)return;e.preventDefault();size(scale*Math.exp(-e.deltaY*.0015),{x:e.clientX,y:e.clientY});},{passive:false});
+ viewport.addEventListener('pointerdown',function(e){if(!active||e.button!==0||e.target.closest('button'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});viewport.setPointerCapture(e.pointerId);if(pointers.size===1)drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};else if(pointers.size===2){var p=Array.from(pointers.values());pinch={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale:scale};drag=null;}});
+ viewport.addEventListener('pointermove',function(e){if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size===2){var p=Array.from(pointers.values());if(pinch.distance>0)size(pinch.scale*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/pinch.distance,{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2});}else if(drag&&pointers.size===1){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
+ function end(e){pointers.delete(e.pointerId);pinch=null;drag=null;}viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);viewport.addEventListener('lostpointercapture',end);
+ var initialized=false;function resize(){if(!active||!viewport.clientWidth)return;if(!initialized){mode=viewport.clientWidth<viewport.clientHeight?'fill':'fit';initialized=true;}size(scale);}
+ if(root.ResizeObserver)new root.ResizeObserver(resize).observe(viewport);root.addEventListener('resize',resize);mapView={resize:resize};
+}
 function init(){
  shell=d.getElementById('hqSingleOffice');stage=d.getElementById('v5Stage');launcher=d.getElementById('v5Chat');app=d.getElementById('app');legacyBtn=d.getElementById('v5Legacy');previewBtn=d.getElementById('v5Preview');
- if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;
+ if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;setupCamera();
  var back=d.getElementById('v5PendingBack');if(back)back.addEventListener('click',function(){choose('legacy');});
  launcher.addEventListener('click',function(){root.HQWorkspace.open('personalChat','all');});
  legacyBtn.addEventListener('click',function(){choose('legacy');});
