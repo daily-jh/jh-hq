@@ -90,9 +90,21 @@ function setupCamera(){
  var initialized=false;function resize(){if(!active||!viewport.clientWidth)return;if(!initialized){mode=viewport.clientWidth<viewport.clientHeight?'fill':'fit';initialized=true;}size(scale);}
  if(root.ResizeObserver)new root.ResizeObserver(resize).observe(viewport);root.addEventListener('resize',resize);mapView={resize:resize};
 }
+/* Explicit visual movement preview: not a claim of real work or presence. */
+function setupMotionPreview(){
+ var controls=shell.querySelector('.v54-camera');if(!controls)return;
+ var button=d.createElement('button');button.type='button';button.textContent='이동 시연';button.setAttribute('aria-label','캐릭터 이동 시연: 실제 업무 상태와 무관');
+ button.addEventListener('click',function(){
+  if(!ready||!navigation)return;
+  var candidates=config.actors.filter(function(a){return !moving.has(a.id);});if(!candidates.length)return;
+  var a=candidates.find(function(a){return a.id==='gpt';})||candidates[0],home={x:a.x,y:a.y};
+  var p=positions.get(a.id),target=p&&Math.hypot(p.x-home.x,p.y-home.y)<.001?'wp_conf_seat':'wp_cafe_plaza';
+  moveActor(a.id,target);
+ });controls.append(button);
+}
 function init(){
  shell=d.getElementById('hqSingleOffice');stage=d.getElementById('v5Stage');launcher=d.getElementById('v5Chat');app=d.getElementById('app');legacyBtn=d.getElementById('v5Legacy');previewBtn=d.getElementById('v5Preview');
- if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;setupCamera();
+ if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;setupCamera();setupMotionPreview();
  var back=d.getElementById('v5PendingBack');if(back)back.addEventListener('click',function(){choose('legacy');});
  launcher.addEventListener('click',function(){root.HQWorkspace.open('personalChat','all');});
  legacyBtn.addEventListener('click',function(){choose('legacy');});
