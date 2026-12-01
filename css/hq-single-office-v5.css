@@ -99,3 +99,9 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 
 /* V5.5 personal-first navigation */
 .v55-system-group{border-top:1px solid #d8e2d9;padding-top:5px;margin-top:4px}.v55-system-group>summary{font-size:12px;min-height:38px;display:block;white-space:normal;line-height:1.4;background:#edf2ed}.v55-system-group>button{font-size:12px;padding-left:14px}.v55-system-group:not([open])>button{display:none}.v54-dock-panel{width:min(238px,calc(100vw - 24px))}
+
+/* V5.5.3: sprite is a real command shortcut; name remains the detail control. */
+#v5Stage .v5-actor[role=button]{pointer-events:auto;cursor:pointer;outline:none;border-radius:12px}
+#v5Stage .v5-actor[role=button]:focus-visible{outline:2px solid #34795c;outline-offset:3px}
+@media(hover:hover){#v5Stage .v5-actor[role=button]:hover img{filter:drop-shadow(0 0 5px #7dbd9c) drop-shadow(0 2px 2px #0003)}}
+.v54-actor-detail [data-actor-command]:not([hidden]){background:#2f7256;color:white;border-color:#2f7256}
