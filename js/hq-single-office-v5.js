@@ -388,7 +388,7 @@ function setupCamera(){
 var dock, dockMore;
 var dockPrimary=[['personalChat','내 비서'],['work','내 업무'],['daily','일상 보고'],['reports','내 자료']];
 var dockSecondary=[['approval','결재함'],['meeting','회의실'],['memo','메모']];
-var dockSystem=[['system','시스템 작업실 열기'],['chat','개발 협의 채팅'],['work','시스템 업무 보드'],['reports','개발 자료실'],['org','조직·역할'],['crew','비서 현황'],['quota','AI 한도']];
+var dockSystem=[['system','시스템 작업실 열기'],['chat','AI 작업실 채팅'],['work','시스템 업무 보드'],['reports','개발 자료실'],['org','조직·역할'],['crew','비서 현황'],['quota','AI 한도']];
 function personalRecords(list,taskList,messageList,workspace){if(!workspace||typeof workspace.classifier!=='function')return [];var classify=workspace.classifier(taskList,messageList);return list.filter(function(r){return classify(r)==='personal';});}
 function personalTasks(){return personalRecords(tasks,tasks,briefMessages,root.HQWorkspace);}
 function personalMessages(){return personalRecords(briefMessages,tasks,briefMessages,root.HQWorkspace);}

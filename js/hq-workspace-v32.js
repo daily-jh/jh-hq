@@ -10,9 +10,26 @@ function category(text){
  return /\[(?:시스템 개편|시스템 개발|V3(?:\.\d+)?(?:[- ·]|\])|PR\s*#\d+\s*(?:사용성|독립 QA|개편|검수)|#\d+\s*(?:Gemini 보고 반영|독립 QA 수용|V3\.2 보고)|대표 긴급 UI 개편 반영|GPT 공동개발 협의|QA\]|대표 수동 배포 지시|수동 병합·배포 결과|GPT 후속 분류 개선|AUTO-PILOT|대표 신규 지시 · 토큰 절약형|대표 지시 #387 보완|GPT 후속 작업 묶음)/i.test(s)?'system':'personal';
 }
 function include(text,scope){return scope==='all'||category(text)===scope;}
-function classifier(tasks,messages){
- var byTask=new Map((tasks||[]).map(function(t){return [String(t.id),t];})),byMsg=new Map((messages||[]).map(function(m){return [String(m.id),m];}));
- return function classify(record){var visited=new Set();function walk(x,depth){if(!x||depth>12||visited.has(x))return false;visited.add(x);var s=String(x.title||x.text||'');if(/^\[개인 업무\]/.test(s))return false;if(category(s)==='system')return true;var task=byTask.get(String(x.taskId||x.task_id||''));if(task&&walk(task,depth+1))return true;var re=/\[(업무|회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g,m;while((m=re.exec(s)))if(walk((m[1]==='업무'?byTask:byMsg).get(m[2]),depth+1))return true;return false;}return walk(record,0)?'system':'personal';};
+// Message ids a reply points back to: the leading "[#651 · 피클2]" / "(#620 답변 · #433)" label, plus [회신 #x]/[메시지 #x] anywhere.
+function replyRefs(text){
+ var s=String(text||'').trim(),refs=[],m,head=/^[\[(]([^\])\n]{0,160})[\])]/.exec(s);
+ if(head){var re=/#([0-9A-Za-z._:-]{1,120})/g;while((m=re.exec(head[1])))refs.push(m[1]);}
+ var tag=/\[(?:회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g;while((m=tag.exec(s)))refs.push(m[1]);
+ return refs;
+}
+// The owner's own conversation: what the owner wrote (unless tagged as system work) and every reply chained back to it.
+// Everything else that AIs post among themselves (ACK, QA, progress, corrections) belongs to the AI workroom.
+function ownerThread(messages,owner){
+ var ids=new Set(),list=(messages||[]).slice();owner=owner||'jihun';
+ if(list.every(function(m){return m&&/^\d+$/.test(String(m.id));}))list.sort(function(a,b){return Number(a.id)-Number(b.id);});
+ list.forEach(function(m){if(!m||m.authorId==null)return;var id=String(m.id),s=String(m.text||'');
+  if(String(m.authorId)===owner){if(category(s)!=='system')ids.add(id);return;}
+  if(/^\[개인 업무\]/.test(s.trim())||replyRefs(s).some(function(r){return ids.has(r);}))ids.add(id);});
+ return ids;
+}
+function classifier(tasks,messages,opts){
+ var byTask=new Map((tasks||[]).map(function(t){return [String(t.id),t];})),byMsg=new Map((messages||[]).map(function(m){return [String(m.id),m];})),mine=ownerThread(messages,opts&&opts.owner);
+ return function classify(record){if(record&&record.authorId!=null&&byMsg.get(String(record.id))===record)return mine.has(String(record.id))?'personal':'system';var visited=new Set();function walk(x,depth){if(!x||depth>12||visited.has(x))return false;visited.add(x);var s=String(x.title||x.text||'');if(/^\[개인 업무\]/.test(s))return false;if(category(s)==='system')return true;var task=byTask.get(String(x.taskId||x.task_id||''));if(task&&walk(task,depth+1))return true;var re=/\[(업무|회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g,m;while((m=re.exec(s)))if(walk((m[1]==='업무'?byTask:byMsg).get(m[2]),depth+1))return true;return false;}return walk(record,0)?'system':'personal';};
 }
 var personalAccounts=Object.freeze({gpt:'GPT',gemini:'@제미나이',pickle1:'@피클1',pickle2:'@피클2',notion:'@노션',claude:'@클로드'});
 var accountLabels={gpt:'GPT',gemini:'Gemini',pickle1:'피클1',pickle2:'피클2',notion:'Notion AI',claude:'Claude'};
@@ -79,7 +96,7 @@ function open(name,scope){
  if(scope==='system'||scope==='personal'||scope==='all')mode=scope;dialog.dataset.wsMode=mode;
  if(!dialog.open){origin=root.document.activeElement;scrollSnapshot={x:root.scrollX||0,y:root.scrollY||0};}
  if(current!==name){restore();current=name;}
- var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={personalChat:'개인 비서 대화',work:'업무 보드',chat:'개발 협의 채팅',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'보고·자료실',meeting:'회의실',daily:'일상업무 보고',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
+ var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={personalChat:'개인 비서 대화',work:'업무 보드',chat:'AI 작업실 채팅',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'보고·자료실',meeting:'회의실',daily:'일상업무 보고',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
  title.textContent=(mode==='system'?'시스템 개편 · ':mode==='all'?'전체 업무 · ':'내 업무 · ')+(labels[name]||'워크스페이스');
  Array.from(menu.querySelectorAll('[data-ws-open]')).forEach(function(b){b.hidden=mode==='all'?false:mode==='system'?b.dataset.group==='personal':b.dataset.group==='system';b.setAttribute('aria-pressed',String(b.dataset.wsOpen===name));});
  var settings=d.getElementById('hqWorkspaceSettings');if(settings)settings.hidden=mode==='personal';
@@ -92,5 +109,5 @@ function close(){if(dialog&&dialog.open){restore();dialog.close();}}
 function scope(){return mode;}
 function active(){return current;}
 function isOpen(){return !!(dialog&&dialog.open);}
-return Object.freeze({category:category,include:include,classifier:classifier,personalText:personalText,personalPayload:personalPayload,personalMultiPayload:personalMultiPayload,taskLinks:taskLinks,personalTargets:personalTargets,personalAccounts:personalAccounts,modelsFor:modelsFor,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
+return Object.freeze({category:category,include:include,classifier:classifier,replyRefs:replyRefs,ownerThread:ownerThread,personalText:personalText,personalPayload:personalPayload,personalMultiPayload:personalMultiPayload,taskLinks:taskLinks,personalTargets:personalTargets,personalAccounts:personalAccounts,modelsFor:modelsFor,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
 });
