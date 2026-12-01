@@ -17,3 +17,7 @@ test('step 4 phones: bottom tab bar and hidden closed chat sheet',()=>{const css
  assert.match(css,/\.v54-dock-links\{position:fixed;left:0;right:0;bottom:0/);assert.match(css,/visibility:hidden;transition/);});
 test('tabs have linkable addresses and the back button maps back to a tab',()=>{assert.equal(S.hashFor('work'),'#work');assert.equal(S.hashFor('reports'),'#files');assert.equal(S.hashFor('personalChat'),'');
  assert.equal(S.viewFromHash('#files'),'reports');assert.equal(S.viewFromHash('#daily'),'daily');assert.equal(S.viewFromHash(''),'personalChat');assert.equal(S.viewFromHash('#live'),'personalChat');});
+test('전체 메뉴 groups every former menu entry and shows live counts',()=>{const g=S.toolGroups({approval:2,qa:1,unread:4},[{href:'https://app.notion.com/p/x',label:'작업실'}]);const ids=g.flatMap(x=>x.items.map(i=>i.id||i.href));
+ for(const id of ['work','approval','daily','memo','meeting','reports','system','chat','org','crew','quota'])assert.ok(ids.includes(id),id);
+ assert.equal(g[0].items[1].sub,'결재 2 · 검수 1');assert.equal(S.viewFromHash('#menu'),'tools');assert.equal(S.hashFor('tools'),'#menu');
+ const html=S.toolsHTML(S.toolGroups({},[{href:'https://a"b',label:'<x>'}]));assert.ok(!html.includes('<x>'));assert.ok(html.includes('&lt;x&gt;'));});

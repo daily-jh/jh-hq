@@ -126,3 +126,29 @@ html.hq-shell56 .v54-camera button{border-radius:var(--r-pill)}
  html.hq-shell56 #hqWorkspaceTitle{font-size:24px}
  html.hq-shell56 #hqWorkspaceBody{padding:6px 10px 12px}
 }
+/* 전체 메뉴: tool tiles (travel planner 여행 도구 pattern) */
+html.hq-shell56 .v54-dock-more summary::after{content:none}
+html.hq-shell56 .v54-dock-more summary[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+#hqShellTools{position:fixed;inset:var(--shell-dock-h) var(--shell-chat-w) 0 0;z-index:85;overflow:auto;background:var(--g-ground,#f2f2f7);padding:20px 24px 32px;box-sizing:border-box;overscroll-behavior:contain}
+#hqShellTools[hidden]{display:none}
+.hq-tools-head h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--g-label)}
+.hq-tools-head p{margin:4px 0 0;color:var(--g-label2);font-size:15px}
+.hq-tools-group{margin-top:22px}
+.hq-tools-group h3{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--g-label2)}
+.hq-tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.hq-tool{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:112px;padding:14px;border:0;border-radius:var(--r-card,20px);background:var(--g-surface,#fff);box-shadow:var(--elev-1);color:var(--g-label);text-align:left;text-decoration:none;font:inherit;cursor:pointer;transition:transform .12s var(--ease)}
+.hq-tool:active{transform:scale(.97)}
+.hq-tool:focus-visible{outline:2px solid var(--g-pri);outline-offset:2px}
+.hq-tool b{margin-top:10px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.hq-tool small{font-size:12.5px;color:var(--g-label2);line-height:1.35}
+.hq-tool .ti{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#fff}
+.hq-tool .ti svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hq-tools-badge{position:absolute;top:12px;right:12px;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#e5484d;color:#fff;font:700 12px/22px inherit;font-style:normal;text-align:center;font-variant-numeric:tabular-nums}
+.g-green{background:linear-gradient(160deg,#34c77b,#1f8f57)}.g-orange{background:linear-gradient(160deg,#ffb340,#f07a12)}.g-yellow{background:linear-gradient(160deg,#ffd43b,#f5a300)}.g-purple{background:linear-gradient(160deg,#8f7bff,#5b45d6)}
+.g-teal{background:linear-gradient(160deg,#2ec4c4,#0f8b9a)}.g-blue{background:linear-gradient(160deg,#4aa3ff,#1f6fe0)}.g-indigo{background:linear-gradient(160deg,#6a7dff,#3949c9)}.g-gray{background:linear-gradient(160deg,#9aa0ab,#5f6670)}
+.g-slate{background:linear-gradient(160deg,#6c7f99,#3c4d66)}.g-brown{background:linear-gradient(160deg,#c08a5a,#8a5a33)}.g-pink{background:linear-gradient(160deg,#ff7ab6,#e0457f)}.g-red{background:linear-gradient(160deg,#ff6b6b,#d93636)}
+/* chips: pill filters like the travel planner */
+html.hq-shell56 #hqWorkspaceDialog .ldg-filters button,html.hq-shell56 #hqWorkspaceDialog .ldg-filters .chip{border-radius:999px;border:0;background:var(--g-surface);box-shadow:inset 0 0 0 1px var(--g-sep);color:var(--g-label);font-weight:600}
+html.hq-shell56 #hqWorkspaceDialog .ldg-filters :is(button[aria-pressed=true],.is-active){background:var(--g-pri);color:#fff;box-shadow:none}
+@media(max-width:760px){#hqShellTools{inset:var(--shell-dock-h) 0 0 0}}
+@media(max-width:600px){#hqShellTools{bottom:var(--shell-tabbar-h);padding:16px 12px 24px}.hq-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hq-tool{min-height:104px;padding:12px}.hq-tools-head h2{font-size:24px}}
