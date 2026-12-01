@@ -29,7 +29,7 @@ var SPOTS=Object.freeze([
 /* Glass walls of the 대회의실 as thin floor boxes (door gap on the west side), so walks go around the
  * room instead of through it. Added to the router at runtime; layout.json is not changed. */
 var WALLS=Object.freeze([
- {id:'wall_conf_north',label:'대회의실 북측 유리벽',bbox:[.415,.595,.68,.605]},
+ {id:'wall_conf_north',label:'대회의실 북측 유리벽',bbox:[.435,.595,.68,.605]},
  {id:'wall_conf_west',label:'대회의실 서측 유리벽',bbox:[.4,.6,.41,.64]},
  {id:'wall_conf_east',label:'대회의실 동측 유리벽',bbox:[.685,.6,.695,.8]},
  {id:'wall_conf_south',label:'대회의실 남측 유리벽',bbox:[.42,.8,.68,.812]}
