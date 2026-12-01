@@ -448,7 +448,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 </style><link rel="stylesheet" href="css/hq-single-office-v5.css?v=5.5-personal">
 </head>
 <body>
-<section id="hqSingleOffice" aria-label="V5 단층 오피스" hidden><div id="v5MapViewport"><div id="v5Stage"><div class="v5-pending"><span>V5 개발 프리뷰 · 마스터 검증 중</span><button type="button" id="v5PendingBack">기존 3층 화면으로 복귀</button></div></div></div><button type="button" id="v5Chat" aria-label="개인 비서 채팅 및 비서실 메뉴 열기"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M7 10h26a7 7 0 0 1 7 7v9a7 7 0 0 1-7 7H21l-8 6v-6H7a7 7 0 0 1-7-7v-9a7 7 0 0 1 7-7Z" fill="currentColor" transform="translate(4 0) scale(.9)"/><path d="M23 23h16a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4v4l-6-4h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5Z" fill="#c6f7dc" stroke="#278f70" stroke-width="2"/></svg></button></section>
+<section id="hqSingleOffice" aria-label="V5 단층 오피스" hidden><div id="v5MapViewport"><div id="v5Stage"><div class="v5-pending"><span>V5 개발 프리뷰 · 마스터 검증 중</span><button type="button" id="v5PendingBack">오피스 다시 불러오기</button></div></div></div><button type="button" id="v5Chat" aria-label="개인 비서 채팅 및 비서실 메뉴 열기"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M7 10h26a7 7 0 0 1 7 7v9a7 7 0 0 1-7 7H21l-8 6v-6H7a7 7 0 0 1-7-7v-9a7 7 0 0 1 7-7Z" fill="currentColor" transform="translate(4 0) scale(.9)"/><path d="M23 23h16a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4v4l-6-4h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5Z" fill="#c6f7dc" stroke="#278f70" stroke-width="2"/></svg></button></section>
 <div class="app" id="app" data-view="map">
 
   <!-- ───────────────────────── HEADER ───────────────────────── -->
@@ -553,7 +553,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
           </span>
           <button type="button" class="btn btn--sm" id="readonlyBannerBtn">설정 열기</button>
         </div>
-    <div class="hq-home-actions"><button type="button" class="btn btn--sm" id="v5Preview">V5 개발 프리뷰</button>
+    <div class="hq-home-actions">
       <button type="button" class="btn btn--sm" id="hqInstallHome">홈 화면 설치</button>
       <button type="button" class="btn btn--primary" data-home-ws="personal">워크스페이스</button>
       <button type="button" class="btn btn--sm" data-home-ws="chat">개인 채팅</button>
@@ -758,11 +758,11 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     <section class="stage view" id="viewDaily" data-view="daily" aria-label="일상업무 보고">
       <div class="stage__head">
         <div class="stage__title">
-          <h1>일상업무 보고 <span class="hpill">V3</span></h1>
-          <p>피클1 · 피클2 일상업무</p>
+          <h1>일상업무</h1>
+          <p>처리할 일 · 분야별 보고 · 기록</p>
         </div>
         <div class="stage__tools">
-          <span class="note note--dim" style="margin:0">체험단·리뷰·항공권 특가 감시 같은 일상 업무만 모아 봅니다</span>
+          
         </div>
       </div>
       <div class="daily-room" id="dailyRoomBody"></div>
@@ -979,7 +979,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 </dialog>
 <dialog id="hqWorkspaceDialog" aria-labelledby="hqWorkspaceTitle">
   <header class="hq-ws-head"><h2 id="hqWorkspaceTitle">워크스페이스</h2><button type="button" class="btn btn--sm" data-ws-close aria-label="워크스페이스 닫기">닫기 ✕</button></header>
-  <div id="hqWorkspaceMenu" class="hq-ws-menu" aria-label="워크스페이스 메뉴"><button type="button" class="btn btn--sm" id="v5Legacy" hidden>기존 3층 화면</button>
+  <div id="hqWorkspaceMenu" class="hq-ws-menu" aria-label="워크스페이스 메뉴">
     <button type="button" class="btn btn--sm" data-ws-open="personalChat" data-group="personal">개인 비서 대화</button>
     <button type="button" class="btn btn--sm" data-ws-open="chat" data-group="system">개발 협의 채팅</button>
     <button type="button" class="btn btn--sm" data-ws-open="work">업무 보드</button>
@@ -1157,7 +1157,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/org.js?v=2-connection"></script>
 <script src="js/ledger.js?v=37-library"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
-<script src="js/daily-room-v3.js?v=420-labels"></script>
+<script src="js/daily-room-v3.js?v=55-compact"></script>
 <script src="js/hq-auto-route-v32.js?v=417-roles"></script>
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
@@ -1176,5 +1176,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-roam-v31.js?v=2-focus"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=421-compact"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-single-nav-v5.js?v=1"></script><script src="js/hq-single-office-v5.js?v=5.5-personal"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-single-nav-v5.js?v=1"></script><script src="js/hq-single-office-v5.js?v=55-single"></script></body>
 </html>
