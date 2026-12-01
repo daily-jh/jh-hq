@@ -13,3 +13,5 @@ test('index loads the shell after the V5 stylesheet and before the app scripts',
  assert.ok(html.indexOf('css/hq-shell-v56.css')>html.indexOf('css/hq-single-office-v5.css'));assert.ok(html.indexOf('js/hq-shell-v56.js')<html.indexOf('js/app.js'));});
 test('step 2 map cleanup: zone labels, idle sub-role tags and demo buttons hidden',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
  assert.match(css,/#v5Stage span\.v5-team\{display:none\}/);assert.match(css,/data-role-assignment\]:not\(\[data-role-assignment=doing\]\):not\(\[data-role-assignment=todo\]\)/);assert.match(css,/\.v54-camera button:not\(\[data-camera\]\)\{display:none\}/);});
+test('step 4 phones: bottom tab bar and hidden closed chat sheet',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
+ assert.match(css,/\.v54-dock-links\{position:fixed;left:0;right:0;bottom:0/);assert.match(css,/visibility:hidden;transition/);});
