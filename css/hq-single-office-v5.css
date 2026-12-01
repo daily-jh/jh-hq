@@ -63,3 +63,6 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #hqSingleOffice .v54-camera{max-width:calc(100% - 112px);overflow-x:auto;scrollbar-width:thin;box-sizing:border-box;white-space:nowrap}
 #hqSingleOffice .v54-camera>*{flex:none}
 @media(max-width:600px){#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}#hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}}
+
+.v5-team.v54-zone-link{pointer-events:auto;cursor:pointer;border:1px solid #c1d3c8;font-family:inherit;line-height:1.25}
+.v54-zone-link:hover,.v54-zone-link:focus-visible{background:white;outline:2px solid #35765e;outline-offset:2px}
