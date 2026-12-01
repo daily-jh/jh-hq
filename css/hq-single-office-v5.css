@@ -105,3 +105,7 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #v5Stage .v5-actor[role=button]:focus-visible{outline:2px solid #34795c;outline-offset:3px}
 @media(hover:hover){#v5Stage .v5-actor[role=button]:hover img{filter:drop-shadow(0 0 5px #7dbd9c) drop-shadow(0 2px 2px #0003)}}
 .v54-actor-detail [data-actor-command]:not([hidden]){background:#2f7256;color:white;border-color:#2f7256}
+
+/* Evidence dots supplement actual presence; names retain full detail on hover/focus. */
+#v5Stage .v5-name[data-evidence=sent]::after,#v5Stage .v5-name[data-evidence=reply]::after,#v5Stage .v5-name[data-evidence=done]::after,#v5Stage .v5-name[data-evidence=todo]::after,#v5Stage .v5-name[data-evidence=doing]::after{content:'';display:inline-block;width:.42em;height:.42em;margin-left:.32em;border-radius:50%;background:#9b8454;vertical-align:middle}
+#v5Stage .v5-name[data-evidence=reply]::after{background:#447bb6}#v5Stage .v5-name[data-evidence=done]::after{background:#47866a}#v5Stage .v5-name[data-evidence=doing]::after{background:#47866a}.v55-actor-evidence{border-left:3px solid #56866e;padding:8px 10px;background:#eff5ef;overflow-wrap:anywhere;font-size:12px}
