@@ -12,3 +12,8 @@
 - 13인 좌석 좌표는 인계서 수치 사용. 6개 역할 ID를 roster SSOT에 맞게 정규화하고, 13개 실제 전신 자산 경로로 수정.
 - 3장 모두 크기 확인 후 렌더링하며 KST 시간대별 이미지 visibility만 교체. 이미지 좌표와 actor DOM은 유지. `approved:false, previewReady:true`로 명시적 프리뷰만 허용. 운영 홈 전환은 독립 QA 후.
 - MD만 수신되었고 별첨 layout.json/PNG 파일 자체는 미첨부. PNG는 기존 Git 객체로 연결, 라벨 좌표/장애물/완전한 waypoint/edge 정보는 아직 미수신이므로 임의 생성하지 않음. 특히 우측 .938/.972 좌석, 겹침, 발 anchor를 QA해야 함.
+
+## Gemini 전체 JSON 인계 (V5.2)
+- 13 labels / 9 obstacles / 14 waypoints / 16 edges 수신, 원 좌표 보존. 기존 roster ID와 실제 sprite 경로 유지. 운영 게이트 approved=false 유지.
+- 점-선분/AABB 교차 검토로 4개 원본 경로 차단: north_mid2→mid_center, ops_door→mid_east, mid_west→conf_door, conf_door→conf_seat. 회의실 내부 고립은 새 경로 실측 필요. 이동 엔진은 유효한 그래프와 가장 가까운 가시 경유점을 사용하고, 막힌 목표로 이동하지 않음. moveActor(id, waypoint) 명시적 호출만 지원(실제 활동 자동 연동은 미구현).
+- 모바일 세로는 동일 4:3 전체 높이 맵을 좌우 스크롤(고정 FAB), 가로/PC는 전체 조망 contain 유지. app.js 캐시버스터, pending 복귀 추가. 새 브라우저 QA 필요.
