@@ -225,6 +225,7 @@
       whoami: function () { return call('GET', '/api/whoami'); },
       contract: function () { return call('GET', '/api/rooms/daily/contract'); },
       getSummary: function () { return call('GET', '/api/daily/summary'); },
+      getNotionRecent: function () { var key=getKey();return call('GET','/api/notion/recent').then(function(data){return {data:data,isCurrent:function(){return !!key&&getKey()===key;}};}); },
       postSummary: function (payload) { return call('POST', '/api/daily/summary', payload); },
       getMessages: function (q) {
         q = q || {};
@@ -343,6 +344,7 @@
       summary: null,
       summaryOk:false,
       summaryCheckedAt:0,
+      notionRecent:null,notionCheckedAt:0,notionStatus:'unknown',
       messages: [],
       since: 0,
       reader: null,
@@ -448,6 +450,12 @@
       });
     }
 
+    function refreshNotion(){
+      if(!state.reader||state.reader.role!=='owner'||typeof client.getNotionRecent!=='function'){state.notionRecent=null;state.notionStatus='unknown';state.notionCheckedAt=0;return Promise.resolve();}
+      if(state.notionRecent&&!state.notionRecent.isCurrent()){state.notionRecent=null;state.notionCheckedAt=0;}
+      if(Date.now()-state.notionCheckedAt<300000)return Promise.resolve();
+      state.notionCheckedAt=Date.now();return client.getNotionRecent().then(function(res){if(!destroyed&&active&&res.isCurrent()){state.notionRecent=res;state.notionStatus='checked';}}).catch(function(){state.notionRecent=null;state.notionStatus='unavailable';});
+    }
     function refresh() {
       if(destroyed||actionBusy)return Promise.resolve();
       if(refreshPromise)return refreshPromise;
@@ -474,7 +482,7 @@
           state.reader = res.reader || state.reader;
         }).catch(function (err) { state.messagesOk=false;setError(err); })
       ];
-      refreshPromise=Promise.all(jobs).then(function () {
+      refreshPromise=Promise.all(jobs).then(refreshNotion).then(function () {
         state.loading = false;
         state.lastSync = Date.now();
         if (state.connection === 'live') { state.error = ''; state.reason = ''; }
@@ -502,7 +510,7 @@
     }
 
     function stop() {
-      active=false;
+      active=false;state.notionRecent=null;state.notionCheckedAt=0;state.notionStatus='unknown';
       if (timer) clearInterval(timer);
       timer = null;
     }
@@ -688,11 +696,19 @@
       var links=[['예약·발행','체험단 블로그'],['일상 기록','여행 사진 커피'],['일상 할 일','TASK']].map(function(x){var link=W.taskLinks(x[1]==='TASK'?{title:'TASK',url:'https://app.notion.com/p/41d2747d09b881789415eadbeb236814'}:{title:x[1]})[0];return link?'<a class="hqd-source-link" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x[0])+' ↗</a>':'';}).join('');
       return '<div class="hqd-source"><span>노션 원본</span>'+links+'</div>';
     }
+    function notionRecentHtml(){
+      if(!state.reader||state.reader.role!=='owner')return '';
+      var item=state.notionRecent;if(!item||!item.isCurrent())return '<div class="hqd-foot"><span>노션 최근 14일 · '+(state.notionStatus==='unavailable'?'연동 미확인':'조회 대기')+'</span></div>';
+      var data=item.data||{},labels={task:'개인 TASK',blog:'블로그',daily:'일상 기록'};
+      if(!['ok','partial','unavailable'].includes(data.status))return '<div class="hqd-foot"><span>노션 최근 14일 · 서버 설정 필요</span></div>';
+      var rows=(Array.isArray(data.categories)?data.categories:[]).filter(function(c){return c&&Object.prototype.hasOwnProperty.call(labels,c.category);}).map(function(c){return labels[c.category]+' '+(c.status==='ok'&&Number.isSafeInteger(c.count)&&c.count>=0?String(c.count)+'건'+(c.partial?' 이상':''):'미확인');});
+      return '<div class="hqd-foot"><span>노션 최근 14일 수정 기록 · '+esc(data.start||'')+'~'+esc(data.end||'')+'</span><span>'+esc(rows.join(' · ')||'조회 불가')+'</span></div>';
+    }
     function statsHtml() {
-      if(!state.summaryOk)return notionSourcesHtml()+'<div class="hqd-foot">일상업무 요약 미확인</div>';
+      if(!state.summaryOk)return notionSourcesHtml()+notionRecentHtml()+'<div class="hqd-foot">일상업무 요약 미확인</div>';
       var summary = state.summary;
       var counts = (summary && summary.counts) || {};
-      return notionSourcesHtml()+'<div class="hqd-foot"><span>카테고리 ' + esc(counts.categories || 0) +
+      return notionSourcesHtml()+notionRecentHtml()+'<div class="hqd-foot"><span>카테고리 ' + esc(counts.categories || 0) +
         ' · 열린 항목 ' + esc(counts.open_actions==null?'미확인':counts.open_actions) + '</span><span>마감 임박(72시간) ' +
         esc(counts.due_soon==null?'미확인':counts.due_soon) + ' · 결정 필요 ' + esc(counts.decisions_open==null?'미확인':counts.decisions_open) +
         ' · 인계 ' + esc(counts.handoffs_open || 0) + '</span></div>';
