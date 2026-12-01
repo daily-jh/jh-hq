@@ -1,0 +1,41 @@
+/* V5.6 shell: four tabs switch the main pane, the secretary chat stays fixed on the right. Active only with html.hq-shell56 (V5 single office). */
+html.hq-shell56{--shell-dock-h:64px;--shell-chat-w:360px;--shell-line:#d9ddd6;--shell-bg:#fbfbf8;--shell-accent:#23543c;--shell-accent-soft:#e0eee5}
+/* tabs: highlight the real current tab, not a fixed one */
+html.hq-shell56 .v54-dock-links button[data-dock-view]{background:transparent;color:inherit}
+html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--shell-accent-soft);color:var(--shell-accent)}
+/* one place for chat and status: drop the briefing panel, its toggle and the floating chat button */
+html.hq-shell56 #v54HomeBrief,html.hq-shell56 .v54-brief-toggle{display:none!important}
+html.hq-shell56 #hqSingleOffice #v5Chat{display:none}
+/* the shell stays on top (dock menus must overlay the page) but lets clicks through where it has nothing */
+html.hq-shell56 #hqSingleOffice{background:transparent;pointer-events:none}
+html.hq-shell56 #hqSingleOffice>*{pointer-events:auto}
+html.hq-shell-page #hqSingleOffice #v5MapViewport,html.hq-shell-page #hqSingleOffice #v5MapViewport *,html.hq-shell-page #hqSingleOffice .v54-camera{visibility:hidden!important}
+/* map leaves room for the chat column */
+html.hq-shell56 #hqSingleOffice #v5MapViewport{right:var(--shell-chat-w)}
+html.hq-shell56 #hqSingleOffice .v54-camera{max-width:calc(100% - var(--shell-chat-w) - 40px)}
+/* fixed chat column */
+#hqShellChat{position:fixed;z-index:80;top:var(--shell-dock-h);right:0;bottom:0;width:var(--shell-chat-w);display:flex;flex-direction:column;background:var(--shell-bg);border-left:1px solid var(--shell-line);box-sizing:border-box}
+#hqShellChat .hq-personal-chat{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:12px 14px;overflow:hidden}
+#hqShellChat .hq-personal-chat>*{flex:none}
+#hqShellChat #homeChatLog{flex:1;min-height:0;overflow:auto}
+#hqShellChat #homeChatFull{display:none}
+.hq-shell-chat-close{display:none}
+/* the workspace becomes the main pane, not a popup */
+html.hq-shell56 #hqWorkspaceDialog[open]{position:fixed;inset:var(--shell-dock-h) var(--shell-chat-w) 0 0;z-index:85;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
+html.hq-shell56 #hqWorkspaceDialog [data-ws-close],html.hq-shell56 #hqWorkspaceMenu,html.hq-shell56 #hqWorkspaceIntro,html.hq-shell56 #hqWorkspaceScope{display:none!important}
+html.hq-shell56 #hqWorkspaceDialog:not([data-shell-view=reports]) .hq-notion-links{display:none}
+html.hq-shell56 #hqWorkspaceDialog::backdrop{display:none}
+html.hq-shell56.hq-workspace-open,html.hq-shell56.hq-workspace-open body{overflow:hidden}
+/* narrow screens: chat column becomes a sheet opened from the chat button */
+@media(max-width:1100px){html.hq-shell56{--shell-chat-w:300px}}
+@media(max-width:760px){
+ html.hq-shell56{--shell-chat-w:0px}
+ html.hq-shell56 #hqSingleOffice #v5Chat{display:grid}
+ html.hq-shell56 #hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}
+ #hqShellChat{top:auto;left:0;width:auto;height:min(72dvh,620px);border-left:0;border-top:1px solid var(--shell-line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #20382e30;transform:translateY(105%);transition:transform .2s ease;z-index:2300;padding-bottom:env(safe-area-inset-bottom)}
+ html.hq-shell-chat-open #hqShellChat{transform:none}
+ .hq-shell-chat-close{display:block;align-self:flex-end;margin:8px 10px 0;min-height:40px;padding:6px 14px;border:1px solid var(--shell-line);border-radius:10px;background:#fff;font:inherit}
+ html.hq-shell56 #hqWorkspaceDialog[open]{inset:var(--shell-dock-h) 0 0 0}
+}
+@media(max-width:600px){html.hq-shell56{--shell-dock-h:96px}}
+@media(prefers-reduced-motion:reduce){#hqShellChat{transition:none}}
