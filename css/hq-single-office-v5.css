@@ -96,3 +96,6 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 /* V5.4.10: reachable controls even on narrow or short screens. */
 .v54-home-brief .v54-brief-heading{position:sticky;top:0;background:#f9faf7;z-index:1;padding:0 0 8px;align-items:center}.v54-brief-heading h2{margin:0}.v54-brief-heading button{flex:none}.v54-dock-panel{max-height:calc(100dvh - var(--v54-dock-height) - 20px);overflow-y:auto;overscroll-behavior:contain}.v54-dock-panel .v54-mobile-shortcut{display:none}.v54-dock-more:not([open]) .v54-dock-panel{display:none}
 @media(max-width:900px){.v54-dock-panel .v54-mobile-shortcut{display:block}.v54-dock-panel .v54-mobile-shortcut:nth-child(5){border-bottom:1px solid #cddad0}.v54-dock-panel{width:min(230px,calc(100vw - 24px))}.v54-dock-status{overflow:hidden;text-overflow:ellipsis;min-width:0}.v54-dock-brand{min-width:0}.v54-dock-brand strong{flex:none}}
+
+/* V5.5 personal-first navigation */
+.v55-system-group{border-top:1px solid #d8e2d9;padding-top:5px;margin-top:4px}.v55-system-group>summary{font-size:12px;min-height:38px;display:block;white-space:normal;line-height:1.4;background:#edf2ed}.v55-system-group>button{font-size:12px;padding-left:14px}.v55-system-group:not([open])>button{display:none}.v54-dock-panel{width:min(238px,calc(100vw - 24px))}
