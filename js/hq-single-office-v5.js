@@ -35,7 +35,7 @@ function setActive(on){
  if(active){if(mapView)mapView.resize();updateMood();renderActors();if(config&&!ready&&!loading)addLayer(config);layoutTags();if(launcher&&!(root.HQWorkspace&&root.HQWorkspace.isOpen()))launcher.focus({preventScroll:true});}else if(previewBtn)previewBtn.focus({preventScroll:true});
 }
 function choose(mode){var url=new URL(root.location.href);if(mode==='auto')url.searchParams.delete('office');else url.searchParams.set('office',mode);root.history.replaceState(root.history.state,'',url.href);if(mode==='legacy'){if(root.HQWorkspace.isOpen())root.HQWorkspace.close();setActive(false);}else setActive(true);}
-function sync(list,serverKnown,taskList){members=Array.isArray(list)?list:[];known=serverKnown===true;tasks=Array.isArray(taskList)?taskList:[];renderActors();refreshDetail();}
+function sync(list,serverKnown,taskList){members=Array.isArray(list)?list:[];known=serverKnown===true;tasks=Array.isArray(taskList)?taskList:[];renderActors();refreshDetail();refreshDock();}
 function zoneView(action){return ({approval:'approval',meeting:'meeting',tasks:'work',reports:'reports',rest:'crew'})[action]||null;}
 function destination(m){if(!m||m.scenePlaceholder)return null;if(m.status==='meeting')return 'wp_conf_seat';if(m.status==='idle'||m.status==='away')return 'wp_lounge_entry';if(m.status==='busy'||m.status==='online'||m.status==='approval'||m.status==='reporting'||m.status==='review')return 'home';return null;}
 /* Stable per-member arrival positions, not a claim of physically measured seats. */
@@ -124,6 +124,23 @@ function setupCamera(){
  if(root.ResizeObserver)new root.ResizeObserver(resize).observe(viewport);root.addEventListener('resize',resize);mapView={resize:resize};
 }
 /* Explicit visual movement preview: not a claim of real work or presence. */
+/* Compact navigation: the office is the home view, not the only way to access work. */
+var dock, dockMore;
+var dockPrimary=[['personalChat','개인 대화'],['chat','개발 채팅'],['work','업무 보드'],['approval','결재함'],['reports','보고·자료']];
+var dockSecondary=[['meeting','회의실'],['daily','일상 보고'],['crew','비서 현황'],['org','조직·역할'],['quota','AI 한도'],['memo','메모'],['legacy','기존 업무 화면']];
+function dockCounts(list,verified){if(!verified)return null;return (Array.isArray(list)?list:[]).reduce(function(c,t){if(t&&t.status==='todo')c.todo++;else if(t&&t.status==='doing')c.doing++;return c;},{todo:0,doing:0});}
+function refreshDock(){if(!dock)return;var c=dockCounts(tasks,known);dock.querySelector('.v54-dock-status').textContent=c?'진행 '+c.doing+' · 할 일 '+c.todo:'서버 상태 미확인';}
+function setupDock(){
+ dock=d.createElement('nav');dock.className='v54-work-dock';dock.setAttribute('aria-label','비서실 주요 업무');
+ var brand=d.createElement('div');brand.className='v54-dock-brand';var name=d.createElement('strong');name.textContent='JH-HQ';var status=d.createElement('small');status.className='v54-dock-status';brand.append(name,status);
+ var links=d.createElement('div');links.className='v54-dock-links';
+ function link(item){var b=d.createElement('button');b.type='button';b.textContent=item[1];b.dataset.dockView=item[0];b.addEventListener('click',function(){if(dockMore)dockMore.open=false;if(item[0]==='legacy'){choose('legacy');return;}if(root.HQWorkspace)root.HQWorkspace.open(item[0],'all');});return b;}
+ dockPrimary.forEach(function(item){links.append(link(item));});
+ dockMore=d.createElement('details');dockMore.className='v54-dock-more';var summary=d.createElement('summary');summary.textContent='더보기';var panel=d.createElement('div');panel.className='v54-dock-panel';dockSecondary.forEach(function(item){panel.append(link(item));});dockMore.append(summary,panel);
+ dock.append(brand,links,dockMore);shell.append(dock);refreshDock();
+ d.addEventListener('pointerdown',function(e){if(dockMore.open&&!dockMore.contains(e.target))dockMore.open=false;});
+ d.addEventListener('keydown',function(e){if(e.key==='Escape'&&dockMore.open){dockMore.open=false;summary.focus();}});
+}
 function setupMotionPreview(){
  var controls=shell.querySelector('.v54-camera');if(!controls)return;
  var button=d.createElement('button');button.type='button';button.textContent='이동 시연';button.setAttribute('aria-label','캐릭터 이동 시연: 실제 업무 상태와 무관');
@@ -137,7 +154,7 @@ function setupMotionPreview(){
 }
 function init(){
  shell=d.getElementById('hqSingleOffice');stage=d.getElementById('v5Stage');launcher=d.getElementById('v5Chat');app=d.getElementById('app');legacyBtn=d.getElementById('v5Legacy');previewBtn=d.getElementById('v5Preview');
- if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;setupCamera();setupMotionPreview();
+ if(!shell||!stage||!launcher||!app||!legacyBtn||!previewBtn)return;setupDock();setupCamera();setupMotionPreview();
  var back=d.getElementById('v5PendingBack');if(back)back.addEventListener('click',function(){choose('legacy');});
  launcher.addEventListener('click',function(){root.HQWorkspace.open('personalChat','all');});
  legacyBtn.addEventListener('click',function(){choose('legacy');});
@@ -148,5 +165,5 @@ function init(){
  root.fetch('assets/office/backgrounds/single/layout.json?v=5.4',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c,true)){config=c;var mode=new URL(root.location.href).searchParams.get('office');if(active||mode!=='legacy'&&c.approved===true){if(!active)setActive(true);else addLayer(config);}}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
 }
 if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();}
-return Object.freeze({safeRoute:safeRoute,roleWorkPoint:roleWorkPoint,actorTasks:actorTasks,roleState:roleState,poseKey:poseKey,walkKey:walkKey,zoneView:zoneView,arrivalSlot:arrivalSlot,destination:destination,mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
+return Object.freeze({dockCounts:dockCounts,dockViews:function(){return dockPrimary.concat(dockSecondary).map(function(x){return x[0];});},safeRoute:safeRoute,roleWorkPoint:roleWorkPoint,actorTasks:actorTasks,roleState:roleState,poseKey:poseKey,walkKey:walkKey,zoneView:zoneView,arrivalSlot:arrivalSlot,destination:destination,mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
 });
