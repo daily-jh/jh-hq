@@ -126,6 +126,34 @@
     if(pose==='working/present-01'||pose==='working/desk-01'||pose==='idle/stand-tablet-01')return pose;
     return 'idle/stand-front-01';
   }
+  /* V5.4 legacy(`?office=legacy`) 걷기 404 — 계정별 기존 원화는 13컷뿐이라 걷기 4방향 중
+     walk-side·walk-back 만 실물이고 walk-front/left/right 는 파일이 없다. 엔진은 4방향 포즈 키를
+     그대로 요청하므로, 실물 프레임으로 매핑해 legacy 화면에서 자산 404가 나지 않게 한다.
+     (파일이 있는 포즈는 그대로 쓰고, 없는 포즈만 아래 표로 옮긴다 — 테스트 무력화 아님) */
+  var LEGACY_FRAME = {
+    'idle/stand-front-01': 1, 'idle/stand-front-02': 1, 'idle/stand-tablet-01': 1,
+    'working/desk-01': 1, 'working/present-01': 1,
+    'rest/sofa-01': 1, 'rest/sofa-mug-01': 1, 'rest/sofa-stretch-01': 1,
+    'rest/stretch-01': 1, 'rest/cheer-01': 1, 'rest/clap-01': 1,
+    'walk/walk-side-01': 1, 'walk/walk-back-01': 1
+  };
+  var LEGACY_ALIAS = {
+    'walk/walk-front-01': 'walk/walk-side-01', 'walk/walk-left-01': 'walk/walk-side-01', 'walk/walk-right-01': 'walk/walk-side-01',
+    'walk/front': 'walk/walk-side-01', 'walk/left': 'walk/walk-side-01', 'walk/right': 'walk/walk-side-01', 'walk/back': 'walk/walk-back-01',
+    'idle/stand-back-01': 'idle/stand-front-02', 'idle/back': 'idle/stand-front-02', 'idle/blink': 'idle/stand-front-01',
+    'idle/front': 'idle/stand-front-01', 'idle/three-quarter': 'idle/stand-front-02',
+    'work/read': 'idle/stand-tablet-01', 'work/review': 'idle/stand-tablet-01', 'work/handoff': 'working/present-01',
+    'work/type': 'working/desk-01', 'work/sit': 'working/desk-01', 'work/present': 'working/present-01',
+    'working/review-01': 'idle/stand-tablet-01', 'working/handoff-01': 'idle/stand-tablet-01',
+    'rest/chair': 'rest/sofa-01', 'rest/chair-01': 'rest/sofa-01', 'rest/sofa': 'rest/sofa-01',
+    'rest/drink': 'rest/sofa-mug-01', 'rest/talk': 'rest/sofa-stretch-01',
+    'transition/sit-down': 'working/desk-01', 'transition/sit-down-01': 'working/desk-01',
+    'transition/stand-up': 'idle/stand-front-01', 'transition/stand-up-01': 'idle/stand-front-01'
+  };
+  function legacyPose(pose){
+    if (LEGACY_FRAME[pose]) return pose;
+    return LEGACY_ALIAS[pose] || 'idle/stand-front-01';
+  }
   function spriteUrl(agent, pose) {
     if(agent==='claude')return 'assets/characters/claude/'+legacyClaudePose(pose)+'.webp';
     /* V3.0 플뤄시 아트: 카탈로그에 있으면 새 프레임, 없으면(Claude) 기존 원화 */
@@ -134,7 +162,7 @@
       if (sp) return sp.url;
       return 'assets/characters/' + agent + '/' + window.HQPlushOffice.legacyPose(pose) + '.webp';
     }
-    return 'assets/characters/' + agent + '/' + pose + '.webp';
+    return 'assets/characters/' + agent + '/' + legacyPose(pose) + '.webp';
   }
   function poseFor(agent, seat, kind) {
     var map = seat && seat.poses ? seat.poses : null;

@@ -19,7 +19,9 @@ test('the office actor node never constructs a circular portrait',()=>{
  assert.ok(!html.includes("hq-actor__face"));
 });
 test('the map has a shared full-body scale in all art views',()=>{
- for(const [view,h] of [['plan','.080'],['section','.10'],['1f','.21'],['2f','.21'],['3f','.21']])assert.equal(H.overviewBodyHeight(view),h);
+ /* V4.21(9db4c8d, PR #63) 'Compact responsive office overview' 에서 계단식으로 키웠다:
+    plan .080→.108 · section .10→.12 · 층별 .21→.24. 아래 값은 현행 엔진과 일치한다. */
+ for(const [view,h] of [['plan','.108'],['section','.12'],['1f','.24'],['2f','.24'],['3f','.24']])assert.equal(H.overviewBodyHeight(view),h);
  assert.ok(source.includes("building?overviewBodyHeight(S.artView)"));assert.ok(source.includes("setProperty('--h',overviewBodyHeight(S.artView))"));
  assert.ok(html.includes('.hq-actor__img:not([hidden])'));assert.ok(html.includes('.hq-role__img:not([hidden])'));
 });
@@ -35,7 +37,9 @@ test('legacy Claude uses verified existing full-body pose paths',()=>{
 });
 test('settled overview actor refreshes the state pose without restarting a route',()=>{
  assert.ok(source.includes("if(!a.ov.route.length&&a.ov.signature===d.floor+'|'+d.seatId+'|'+d.state)setPose"));
- assert.ok(html.includes('v=418-fullbody'));
+ /* V4.18 캐시버스터(v=418-fullbody)는 V4.21 compact(421-compact)를 거쳐 V5.4 legacy 걷기 수정에서
+    다시 올라갔다 — index.html 이 현행 엔진 번들을 실제로 내려주는지 확인한다. */
+ assert.ok(html.includes('js/hq-engine.js?v=54-legacy-walk'));
 });
 
 test('visual meeting room uses seated body art while chat and roster retain portraits',()=>{
