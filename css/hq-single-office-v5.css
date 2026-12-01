@@ -92,3 +92,7 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 @media(min-width:1100px){#hqSingleOffice.v54-brief-open #v5MapViewport{right:var(--v54-brief-width)}#hqSingleOffice.v54-brief-open #v5Chat{right:calc(var(--v54-brief-width) + 24px)}#hqSingleOffice.v54-brief-open .v54-camera{max-width:calc(100% - var(--v54-brief-width) - 112px)}}
 @media(max-width:1099px){.v54-home-brief{box-shadow:-8px 0 25px #20382e20;bottom:84px}}
 @media(max-width:600px){.v54-work-dock{grid-template-columns:minmax(0,1fr) auto auto}.v54-brief-toggle{grid-column:2;grid-row:1}.v54-dock-more{grid-column:3;grid-row:1}.v54-dock-links{grid-column:1/-1}.v54-home-brief{padding:16px;width:min(340px,100vw)}}
+
+/* V5.4.10: reachable controls even on narrow or short screens. */
+.v54-home-brief .v54-brief-heading{position:sticky;top:0;background:#f9faf7;z-index:1;padding:0 0 8px;align-items:center}.v54-brief-heading h2{margin:0}.v54-brief-heading button{flex:none}.v54-dock-panel{max-height:calc(100dvh - var(--v54-dock-height) - 20px);overflow-y:auto;overscroll-behavior:contain}.v54-dock-panel .v54-mobile-shortcut{display:none}.v54-dock-more:not([open]) .v54-dock-panel{display:none}
+@media(max-width:900px){.v54-dock-panel .v54-mobile-shortcut{display:block}.v54-dock-panel .v54-mobile-shortcut:nth-child(5){border-bottom:1px solid #cddad0}.v54-dock-panel{width:min(230px,calc(100vw - 24px))}.v54-dock-status{overflow:hidden;text-overflow:ellipsis;min-width:0}.v54-dock-brand{min-width:0}.v54-dock-brand strong{flex:none}}
