@@ -66,3 +66,12 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 
 .v5-team.v54-zone-link{pointer-events:auto;cursor:pointer;border:1px solid #c1d3c8;font-family:inherit;line-height:1.25}
 .v54-zone-link:hover,.v54-zone-link:focus-visible{background:white;outline:2px solid #35765e;outline-offset:2px}
+
+/* V5.4.6: actor name controls and role assignment evidence. */
+#v5Stage .v5-name{pointer-events:auto;cursor:pointer;border:1px solid #d3dbd1;font-family:inherit;line-height:1.2}
+#v5Stage .v5-name:focus-visible{outline:2px solid #276c54;outline-offset:2px}
+.v5-name[data-role-assignment=doing]::before,.v5-name[data-role-assignment=todo]::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#c19a43}
+.v5-name[data-role-assignment=doing]::before{background:#347fa3}
+.v54-actor-detail{width:min(440px,calc(100vw - 32px));max-height:75dvh;overflow:auto;box-sizing:border-box;border:1px solid #d5e2da;border-radius:20px;padding:22px;background:#fffef9;color:#243e34;box-shadow:0 16px 48px #223b3940;font:14px/1.6 system-ui}
+.v54-actor-detail::backdrop{background:#20372f55;backdrop-filter:blur(3px)}
+.v54-actor-detail h2{font-size:20px;margin:0 0 8px}.v54-detail-status{color:#566b60;margin:0 0 12px}.v54-actor-detail ul{padding-left:20px;margin:12px 0 20px}.v54-actor-detail li{overflow-wrap:anywhere;padding:5px 0}.v54-actor-detail>div{display:flex;justify-content:flex-end;gap:8px}.v54-actor-detail button{border:1px solid #c2d5c9;padding:8px 14px;background:#eef5ef;color:#234b39;border-radius:9px;cursor:pointer}
