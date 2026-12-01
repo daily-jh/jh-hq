@@ -612,7 +612,10 @@ def notion_recent_query(token, source, first, current, query=None):
                 data=json.dumps(payload).encode("utf-8"),
                 headers={"Authorization": "Bearer " + token, "Notion-Version": "2025-09-03",
                          "Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=5) as res:
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    raise ValueError("unexpected redirect")
+            with urllib.request.build_opener(NoRedirect()).open(req, timeout=5) as res:
                 raw = res.read(4 * 1024 * 1024 + 1)
                 if len(raw) > 4 * 1024 * 1024:
                     raise ValueError("response limit")
