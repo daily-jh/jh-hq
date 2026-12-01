@@ -1,0 +1,57 @@
+/* 상황판: reads GET /api/notion/board from the office server (same x-api-key as the rest of the site).
+   Pure helpers are exported for tests; the page wiring runs only in a browser with #sbRoot. */
+(function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQStatusBoard=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+'use strict';
+var COLORS={done:'var(--sb-done)',doing:'var(--sb-doing)',wait:'var(--sb-wait)',todo:'var(--sb-todo)'};
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function safeUrl(u){return /^https:\/\/([a-z0-9-]+\.)?notion\.(so|com|site)\//i.test(String(u||''))?String(u):'';}
+function md(d){if(!d)return '';var p=String(d).split('-');return p.length===3?p[1]+'/'+p[2]:'';}
+function stClass(s){return s==='진행중'?'s-doing':s==='회신 대기'?'s-wait':s==='완료'?'s-done':'';}
+function totals(areas){var t={open:0,doing:0,waiting:0,overdue:0};(areas||[]).forEach(function(a){t.open+=a.total-a.done;t.doing+=a.doing;t.waiting+=a.waiting;t.overdue+=a.overdue;});return t;}
+function isLate(t,today){return !t.done&&!!t.date&&t.date<today;}
+function openTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&!t.done;});}
+function doneTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&t.done;});}
+function areaCard(a,data){
+ var pct=a.total?Math.round(a.done/a.total*100):0,seg=[[a.done,COLORS.done],[a.doing,COLORS.doing],[a.waiting,COLORS.wait],[a.todo,COLORS.todo]];
+ var next=openTasks(data,a.name).slice(0,2);
+ return '<button type="button" class="sb-area" data-area="'+esc(a.name)+'" aria-label="'+esc(a.name)+' 남은 일 '+(a.total-a.done)+'건 보기"><h2>'+esc(a.name)+' <small>'+a.total+'건</small></h2>'+
+  '<div class="sb-pct">'+pct+'%<span>완료</span></div><div class="sb-bar" aria-hidden="true">'+seg.map(function(s){return s[0]?'<i style="width:'+(s[0]/a.total*100).toFixed(2)+'%;background:'+s[1]+'"></i>':'';}).join('')+'</div>'+
+  '<div class="sb-counts"><span>진행 <b>'+a.doing+'</b></span><span>대기 <b>'+a.waiting+'</b></span><span>미진행 <b>'+a.todo+'</b></span>'+(a.overdue?'<span class="sb-chip">기한 지남 '+a.overdue+'</span>':'<span class="sb-chip is-ok">지연 없음</span>')+'</div>'+
+  (next.length?'<div class="sb-next">'+next.map(function(t){return '<p><span class="sb-dot" style="background:'+(t.status==='진행중'?COLORS.doing:t.status==='회신 대기'?COLORS.wait:COLORS.todo)+'"></span><span>'+esc(t.title)+'</span><em'+(isLate(t,data.today)?' style="color:var(--sb-late)"':'')+'>'+(t.date?md(t.date):'날짜 미정')+'</em></p>';}).join('')+'</div>':'')+
+  '</button>';
+}
+function boardHTML(data){
+ var t=totals(data.areas);
+ return '<section class="sb-kpis"><div class="sb-kpi"><b>'+t.open+'</b><span>남은 일</span></div><div class="sb-kpi"><b>'+t.doing+'</b><span>진행중</span></div><div class="sb-kpi"><b>'+t.waiting+'</b><span>회신 대기</span></div><div class="sb-kpi'+(t.overdue?' is-late':'')+'"><b>'+t.overdue+'</b><span>기한 지남</span></div></section>'+
+  '<div class="sb-legend" aria-hidden="true"><span><i style="background:var(--sb-done)"></i>완료</span><span><i style="background:var(--sb-doing)"></i>진행중</span><span><i style="background:var(--sb-wait)"></i>회신 대기</span><span><i style="background:var(--sb-todo)"></i>미진행</span></div>'+
+  '<section class="sb-grid">'+(data.areas||[]).map(function(a){return areaCard(a,data);}).join('')+'</section>';
+}
+function rowsHTML(list,today){
+ if(!list.length)return '<p class="sb-empty">해당하는 일이 없어요.</p>';
+ return list.map(function(t){var u=safeUrl(t.url),late=isLate(t,today),tag=u?'a':'div';
+  return '<'+tag+' class="sb-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'><span class="t">'+esc(t.title)+(t.priority?'<small>'+esc(t.priority)+'</small>':'')+'</span><span class="sb-st '+stClass(t.status)+'">'+esc(t.status)+'</span><span class="sb-d'+(late?' is-late':'')+'">'+(t.done?md(t.doneDate||t.date):(late?'지남 ':'')+(t.date?md(t.date):'미정'))+'</span></'+tag+'>';}).join('');
+}
+function config(){try{var c=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}');var o=c.office||{};return o.baseUrl&&o.key?{base:String(o.baseUrl).replace(/\/+$/,''),key:String(o.key)}:null;}catch(e){return null;}}
+var ERR={notion_not_configured:'서버에 노션 연결 토큰이 아직 없어요. 서버 설정이 끝나면 바로 보여요.',notion_no_access:'노션 통합이 TASK 페이지에 연결되지 않았어요. 노션에서 TASK 페이지의 연결 메뉴에 통합을 추가해 주세요.',notion_unavailable:'노션 응답이 없어요. 잠시 뒤 다시 불러와 주세요.'};
+function start(){
+ var d=root.document,box=d&&d.getElementById('sbRoot');if(!box)return;
+ try{d.documentElement.dataset.theme=root.localStorage.getItem('hq-theme')||'light';}catch(e){}
+ var sync=d.getElementById('sbSync'),btn=d.getElementById('sbReload'),sheet=d.getElementById('sbSheet'),data=null,area=null,tab='open';
+ function msg(h){box.innerHTML='<div class="sb-msg">'+h+'</div>';}
+ function paintSheet(){var list=tab==='open'?openTasks(data,area):doneTasks(data,area);d.getElementById('sbSheetTitle').textContent=area+' · '+(tab==='open'?'남은 일 ':'완료 ')+list.length+'건';
+  Array.prototype.forEach.call(sheet.querySelectorAll('.sb-tab'),function(b){b.setAttribute('aria-selected',String(b.dataset.tab===tab));});d.getElementById('sbList').innerHTML=rowsHTML(list,data.today);}
+ function load(force){var c=config();if(!c){msg('<b>서버 연결이 필요해요.</b><br>업무 대시보드의 설정에서 서버 주소와 키를 먼저 저장해 주세요. 같은 브라우저라면 자동으로 이어져요.');return;}
+  btn.disabled=true;sync.textContent='불러오는 중…';
+  root.fetch(c.base+'/api/notion/board'+(force?'?refresh=1':''),{headers:{'x-api-key':c.key}}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
+   if(!x.ok){msg('<b>상황판을 불러오지 못했어요.</b><br>'+esc(ERR[x.j&&x.j.error]||'서버 응답을 확인해 주세요.'));sync.textContent='';return;}
+   data=x.j;box.innerHTML=boardHTML(data);var t=new Date(data.updatedAt);sync.textContent='노션 기준 · '+(isNaN(t)?'':t.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))+' 갱신'+(data.stale?' (이전 값)':'');
+   if(area&&sheet.open)paintSheet();
+  }).catch(function(){msg('<b>서버에 연결하지 못했어요.</b><br>네트워크나 서버 상태를 확인해 주세요.');sync.textContent='';}).then(function(){btn.disabled=false;});}
+ box.addEventListener('click',function(e){var b=e.target.closest('[data-area]');if(!b||!data)return;area=b.dataset.area;tab='open';paintSheet();sheet.showModal();});
+ sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('[data-sb-close]'))sheet.close();var t=e.target.closest('.sb-tab');if(t){tab=t.dataset.tab;paintSheet();}});
+ btn.addEventListener('click',function(){load(true);});
+ load(false);
+}
+if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
+return Object.freeze({totals:totals,boardHTML:boardHTML,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,openTasks:openTasks,doneTasks:doneTasks});
+});

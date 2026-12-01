@@ -14,14 +14,14 @@ var TI={work:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="m8.5 12 
 function toolGroups(c,notion){c=c||{};var n=function(v){return typeof v==='number'&&isFinite(v)?v:null;};
  var appr=n(c.approval),qa=n(c.qa),unread=n(c.unread);
  return [
-  {title:'오늘 할 일',items:[{id:'work',label:'내 업무',sub:'할 일·진행 업무 보드',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'결재·검수 대기':'결재 '+appr+' · 검수 '+(qa||0),g:'orange',badge:appr?appr:0},{id:'daily',label:'일상 보고',sub:'분야별 보고·기록',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'}]},
+  {title:'오늘 할 일',items:[{id:'work',label:'내 업무',sub:'할 일·진행 업무 보드',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'결재·검수 대기':'결재 '+appr+' · 검수 '+(qa||0),g:'orange',badge:appr?appr:0},{id:'daily',label:'일상 보고',sub:'분야별 보고·기록',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 업무 영역별 현황',g:'blue'}]},
   {title:'함께',items:[{id:'personalChat',icon:'chat',label:'내 비서 채팅',sub:'일상 대화·업무 지시',g:'teal'},{id:'meeting',label:'회의실',sub:'대회의실 안건·기록',g:'blue'}]},
   {title:'자료',items:[{id:'reports',label:'내 자료',sub:unread===null?'보고서·검수 기록':'안 읽음 '+unread,g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
   {title:'시스템 개발',items:[{id:'system',scope:'system',label:'시스템 작업실',sub:'개편 업무 모아보기',g:'slate'},{id:'chat',scope:'system',label:'AI 작업실 채팅',sub:'AI끼리 보고·검수 대화',g:'teal'},{id:'org',scope:'system',label:'조직·역할',sub:'계정·가상 역할',g:'brown'},{id:'crew',scope:'system',label:'비서 현황',sub:'누가 무엇을 하는지',g:'pink'},{id:'quota',scope:'system',label:'AI 한도',sub:'모델별 사용량',g:'red'}]}];
 }
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
 function toolsHTML(groups){return '<header class="hq-tools-head"><h2>전체 메뉴</h2><p>자주 쓰는 일부터 모았어요. 누르면 바로 열려요.</p></header>'+groups.map(function(g){return '<section class="hq-tools-group"><h3>'+esc(g.title)+'</h3><div class="hq-tools-grid">'+g.items.map(function(t){var ic=TI[t.icon||t.id]||TI.notion;var inner='<span class="ti g-'+esc(t.g)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><b>'+esc(t.label)+'</b><small>'+esc(t.sub)+'</small>'+(t.badge?'<em class="hq-tools-badge">'+esc(t.badge)+'</em>':'');
-  return t.href?'<a class="hq-tool" href="'+esc(t.href)+'" target="_blank" rel="noopener noreferrer">'+inner+'</a>':'<button type="button" class="hq-tool" data-tool="'+esc(t.id)+'" data-scope="'+esc(t.scope||'personal')+'">'+inner+'</button>';}).join('')+'</div></section>';}).join('');}
+  return t.href?'<a class="hq-tool" href="'+esc(t.href)+'"'+(t.self?'':' target="_blank" rel="noopener noreferrer"')+'>'+inner+'</a>':'<button type="button" class="hq-tool" data-tool="'+esc(t.id)+'" data-scope="'+esc(t.scope||'personal')+'">'+inner+'</button>';}).join('')+'</div></section>';}).join('');}
 function tabFor(isOpen,active){return isOpen&&active?active:'personalChat';}
 function wrap(base,hooks){
  var api={};Object.keys(base).forEach(function(k){api[k]=base[k];});
