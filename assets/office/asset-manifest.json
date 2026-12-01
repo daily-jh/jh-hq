@@ -1,6 +1,7 @@
 {
  "manifestVersion": "1.0",
  "generatedAt": "2026-11-29T12:05:00+09:00",
+ "updatedAt": "2026-12-01T13:40:00+09:00",
  "branch": "feat/jh-hq-v2-rebuild",
  "sourcePackage": {
   "file": "JH-HQ-assets-v2.zip",
@@ -135,6 +136,51 @@
    "reviewedBy": "피클1 (자체 시각 검수)",
    "note": "야경은 낮 배경을 릴라이트해 파생 — 좌표는 낮과 동일. 독립 AI 야경 렌더는 좌표가 달라 채택하지 않음.",
    "fileHash": "a416b07c67f39b8eddaa6076043670b9758beed36292782564e630218aa1771f"
+  },
+  {
+   "file": "assets/office/backgrounds/single/morning.png",
+   "key": "single",
+   "floor": "V5 단층 비서실 오피스 (단일 4:3 마스터)",
+   "timeOfDay": "morning",
+   "width": 1448,
+   "height": 1086,
+   "sourceImage": "JH-HQ-v423-morning.png (Google Drive 3daily89@gmail.com, 2026-12-01 11:35:02 업로드, file id 1UU8RjEhiIE4hvBBfsFge96YmzcfTBMrz)",
+   "sourceHash": "745a1fd6d03fe2c32d7efe6b166eacff5b0c9399763d27b145a3c99826c7bc27",
+   "method": "Gemini 승인 원본 3장(동일 카메라·구도, 조명만 변경) 중 아침 — 원본 바이트 그대로 연결(GPT PR #65 68c3f67, 피클1 #533 대조)",
+   "status": "approved",
+   "reviewedBy": "피클1 #533 Drive 원본·git blob SHA 대조 / 피클2 독립 QA #540 (커밋 전 manifest 등재분)",
+   "note": "2,581,034 B · 1448×1086 (4:3) · git blob SHA-1 793a49a58285e4ab6c55dfc3a89945e2e4f97921 · 런타임 mood=06~11시",
+   "fileHash": "745a1fd6d03fe2c32d7efe6b166eacff5b0c9399763d27b145a3c99826c7bc27"
+  },
+  {
+   "file": "assets/office/backgrounds/single/noon.png",
+   "key": "single",
+   "floor": "V5 단층 비서실 오피스 (단일 4:3 마스터)",
+   "timeOfDay": "day",
+   "width": 1448,
+   "height": 1086,
+   "sourceImage": "JH-HQ-office-master-noon.png (Google Drive 3daily89@gmail.com, 2026-12-01 11:38:27 업로드, file id 1IKqhrrXLVSvGwB6QHZui4p378h6trxVO) = JH-HQ-v423-noon.png (11:34:32, file id 10RPai79pI2R6tuGndQswIljtNLNMhhiI)",
+   "sourceHash": "485d78b98da63727396a3dac2c98c98bd0cc27349addba763e12f4dc84adafef",
+   "method": "Gemini 승인 원본 3장 중 낮(대표 마스터) — 원본 바이트 그대로 연결. layout.json image·backgrounds.day 가 이 파일을 가리킨다",
+   "status": "approved",
+   "reviewedBy": "피클1 #533 Drive 원본·git blob SHA 대조 / 피클2 독립 QA #540 (커밋 전 manifest 등재분)",
+   "note": "2,593,760 B · 1448×1086 (4:3) · git blob SHA-1 55a3d24d0707eb69fb89830bbba1e4dc0261ac5d · 런타임 mood=11~18시 및 기본값",
+   "fileHash": "485d78b98da63727396a3dac2c98c98bd0cc27349addba763e12f4dc84adafef"
+  },
+  {
+   "file": "assets/office/backgrounds/single/evening.png",
+   "key": "single",
+   "floor": "V5 단층 비서실 오피스 (단일 4:3 마스터)",
+   "timeOfDay": "evening",
+   "width": 1448,
+   "height": 1086,
+   "sourceImage": "JH-HQ-v423-evening.png (Google Drive 3daily89@gmail.com, 2026-12-01 11:35:27 업로드, file id 1JLlmbr1V-1nka6CItd1cLQ_SDF9LbXDb)",
+   "sourceHash": "298857afc698119b939f98d77288d3c6a9c6ee072062df393642d04c18dd489a",
+   "method": "Gemini 승인 원본 3장 중 저녁(전역 감광·실내등 점등) — 원본 바이트 그대로 연결",
+   "status": "approved",
+   "reviewedBy": "피클1 #533 Drive 원본·git blob SHA 대조 / 피클2 독립 QA #540 (커밋 전 manifest 등재분)",
+   "note": "2,425,747 B · 1448×1086 (4:3) · git blob SHA-1 d8671d9ba03f21da79c0527d772f32a04924b5aa · 런타임 mood=18~06시",
+   "fileHash": "298857afc698119b939f98d77288d3c6a9c6ee072062df393642d04c18dd489a"
   }
  ],
  "avatars": [
@@ -2333,7 +2379,7 @@
   }
  ],
  "counts": {
-  "backgrounds": 8,
+  "backgrounds": 11,
   "avatars": 7,
   "characters": 91,
   "charactersApproved": 91,
