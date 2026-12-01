@@ -143,14 +143,19 @@ function renderAuditMotion(){
 }
 /* V5.5.8: single-floor life, reusing 3F roaming decisions; never writes server state. */
 var lifeVisits=new Map(),lifeNext=0,lifeEnabled=true,assignmentSeen=new Set(),lifeButton=null;
-var lifeSeats=[{id:'wp_cafe_plaza',kind:'rest',label:'사내 카페'},{id:'wp_lounge_entry',kind:'rest',label:'휴게 라운지'}];
+/* V5.7: life spots come from HQOfficeLife (cafe tables, lounge sofa, window, hallway). They are
+ * added to the waypoint list once so the existing router can reach them. */
+function lifeSpots(){var L=root.HQOfficeLife;if(!L||!config||!Array.isArray(config.waypoints))return null;if(!config._lifeSpots){var ids=new Set(config.waypoints.map(function(w){return w.id;}));L.SPOTS.forEach(function(s){if(!ids.has(s.id))config.waypoints.push({id:s.id,name:s.label,x:s.x,y:s.y,life:true});});if(Array.isArray(config.obstacles)&&Array.isArray(L.WALLS))L.WALLS.forEach(function(w){if(!config.obstacles.some(function(o){return o.id===w.id;}))config.obstacles.push({id:w.id,label:w.label,bbox:w.bbox.slice(),life:true});});config._lifeSpots=true;}return L;}
 function teamWork(a,list,all,roles,verified){
  if(!verified||!a||!roles)return [];
  var parent=a.parent||a.id;
  return (all||[]).filter(function(x){return x.parent===parent&&actorTasks(x,list,roles).some(function(t){return t.status==='doing';});}).map(function(x){return x.id;});
 }
 function mayLifeVisit(a,m,list,roles,game,verified,act,evidence){
- if(!verified||!a||!m||m.scenePlaceholder||!game||a.id==='jihun'||!act||!['online','idle','away','unknown'].includes(act.status))return false;
+ /* V5.7: with no verified server state nothing real is known, so every character except 지훈 may
+  * stage office life. Staging never changes liveStatus or roleAssignment. */
+ if(!verified)return !!a&&a.id!=='jihun';
+ if(!a||!m||m.scenePlaceholder||!game||a.id==='jihun'||!act||!['online','idle','away','unknown'].includes(act.status))return false;
  if(actorTasks(a,list,roles).some(function(t){return t.status==='doing'||t.status==='todo';}))return false;
  return game.mayVisit(m,null,evidence&&['sent','reply'].includes(evidence.kind));
 }
@@ -174,7 +179,8 @@ function showAssignment(node,signal){
 }
 function updateLifeBadge(node,now){
  var badge=node.querySelector('.v558-bubble');if(node._bubbleUntil>now)return;
- var state=node.dataset.life,team=node.dataset.teamWork;
+ var state=node.dataset.life,team=node.dataset.teamWork,L=root.HQOfficeLife,visit=lifeVisits.get(node.dataset.actor);
+ if(L&&visit&&visit.kind&&visit.phase==='stay'){var mate=visit.pair&&lifeVisits.get(visit.pair),b=L.badge(state,!!(mate&&mate.phase==='stay'),now);if(b){lifeBadge(node,b.emoji,b.label,'life');return;}}
  if(state==='out'){lifeBadge(node,'🚶','휴게공간 이동 연출','life');}
  else if(state==='order'){lifeBadge(node,'🧾','카페 주문 연출 · 실제 주문 아님','life');}
  else if(state==='cafe'){lifeBadge(node,'☕','카페 이용 연출 · 실제 휴식 여부와 별도','life');}
@@ -184,38 +190,50 @@ function updateLifeBadge(node,now){
  else if(team==='true'){var talking=activeTeamConversation(node)&&Math.floor(now/2200)%3===1;lifeBadge(node,talking?'💬':'🤝',talking?'팀 대화 연출 · 실제 대화 기록 아님':'같은 계정의 역할 업무 진행 기록 · 독립 동시 실행 아님','team');}
  else if(badge)badge.remove();
 }
+/* V5.7: runs with or without verified server state. Outings (solo or two friends) go to
+ * HQOfficeLife spots; every state is staging and never touches liveStatus or roleAssignment. */
 function lifeTick(){
- if(!active||!ready||!known||d.hidden)return;
- var now=Date.now(),roam=root.HQAutoRoam,game=root.HQOfficeGame;if(!roam||!game)return;
- var changed=false;
+ if(!active||!ready||d.hidden)return;
+ var now=Date.now(),L=lifeSpots();if(!L)return;
+ var reduce=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches,changed=false,pending=false;
  lifeVisits.forEach(function(v,id){
  var n=actors.get(id);
- if(!n||!lifeEnabled||!n._lifeEligible||now-v.started>90000||v.phase==='out'&&!moving.has(id)&&n.dataset.travelBlocked==='true'){
+ if(!n||!lifeEnabled||!n._lifeEligible||v.phase==='out'&&!moving.has(id)&&n.dataset.travelBlocked==='true'){
  lifeVisits.delete(id);if(n){delete n.dataset.life;n._destination=null;}changed=true;return;}
- if(v.phase==='out'&&!moving.has(id)&&n._destination===v.target){v.phase=v.target==='wp_cafe_plaza'?'order':'stay';v.until=now+(v.phase==='order'?2500:roam.dwell(Math.random));changed=true;}
- else if(v.phase==='order'&&now>=v.until){v.phase='stay';v.until=now+roam.dwell(Math.random);changed=true;}
- else if(v.phase==='stay'&&now>=v.until){v.phase='return';n._destination=null;changed=true;}
- else if(v.phase==='return'&&!moving.has(id)&&n._destination===n._baseTarget){lifeVisits.delete(id);delete n.dataset.life;changed=true;}
+ if(v.phase!=='return'&&now-v.started>v.limit){v.phase='return';n._destination=null;changed=true;return;}
+ if(v.phase==='out'&&!moving.has(id)&&n._destination===v.target){v.phase='stay';v.until=Math.max(v.until,now+8000);changed=true;}
+ else if(v.phase==='stay'&&now>=v.until){var mate=v.pair&&lifeVisits.get(v.pair);if(mate&&mate.phase==='out'&&now-v.started<v.limit-30000)v.until=now+4000;else{v.phase='return';n._destination=null;changed=true;}}
+ else if(v.phase==='return'&&!moving.has(id)&&n._destination===n._baseTarget){lifeVisits.delete(id);delete n.dataset.life;n._lifeRestUntil=now+20000;changed=true;}
+ if(lifeVisits.has(id)&&v.phase!=='stay'&&!moving.has(id))pending=true;
  });
- if(changed)renderActors();
- if(!lifeEnabled||moving.size>=2||lifeVisits.size>=2||now<lifeNext)return;
- lifeNext=now+roam.nextDelay(Math.random);
- var candidates=[],occupied={},reserved={};
- lifeVisits.forEach(function(v){reserved[v.target]=v.id;});
- actors.forEach(function(n,id){if(n._lifeEligible&&!lifeVisits.has(id)&&!moving.has(id)&&n._destination===n._baseTarget)candidates.push({id:id,status:'online',seated:true,seatId:n._baseTarget});var p=positions.get(id);lifeSeats.forEach(function(s){var w=config.waypoints.find(function(w){return w.id===s.id;});if(p&&w&&Math.hypot((p.x-w.x)*config.width,(p.y-w.y)*config.height)<24)occupied[s.id]=id;});});
- var pick=roam.pick({agents:candidates,seats:lifeSeats,occupied:occupied,reserved:reserved,roaming:lifeVisits.size,rand:Math.random});
- if(!pick)return;var node=actors.get(pick.agentId);if(node._baseTarget===pick.seatId)return;
- lifeVisits.set(pick.agentId,{id:pick.agentId,target:pick.seatId,phase:'out',started:now});node._destination=null;renderActors();
+ /* Staging poses: at the desk with nothing known → typing; two friends at a chat spot → talking. */
+ actors.forEach(function(n,id){var v=lifeVisits.get(id),pose=null;
+ if(v&&v.phase==='stay'&&v.kind==='chat'){var mate=v.pair&&lifeVisits.get(v.pair);if(mate&&mate.phase==='stay')pose='rest/talk';}
+ else if(!v&&!known&&!moving.has(id)&&n._destination==='home')pose='work/type';
+ /* Verified but no real work: sit relaxed at the desk instead of standing on it (not a work claim). */
+ else if(!v&&known&&!moving.has(id)&&n._destination==='home'&&['online','unknown'].includes(n.dataset.liveStatus)&&n.dataset.roleAssignment!=='doing')pose='rest/chair';
+ if(pose&&(n._stagePose||!(n._eventPoseUntil>now))){n._eventPose=pose;n._eventPoseUntil=now+1600;n._stagePose=true;}
+ else if(!pose&&n._stagePose){n._eventPoseUntil=0;n._stagePose=false;}});
+ if(changed||pending)renderActors();
+ if(!lifeEnabled||reduce||now<lifeNext)return;
+ lifeNext=now+L.nextDelay(lifeVisits.size,Math.random);
+ var taken=[],candidates=[];lifeVisits.forEach(function(v){taken.push(v.target);});
+ actors.forEach(function(n,id){if(n._lifeEligible&&!lifeVisits.has(id)&&!moving.has(id)&&n._destination===n._baseTarget&&!(n._lifeRestUntil>now))candidates.push(id);});
+ var plan=L.plan({candidates:candidates,taken:taken,visits:lifeVisits.size,rand:Math.random,usable:function(p){return !navigation||navigation.clear(p,p);}});
+ if(!plan)return;
+ plan.visits.forEach(function(x,i){var n=actors.get(x.id);if(!n)return;lifeVisits.set(x.id,{id:x.id,target:x.spot,kind:plan.kind,phase:'out',started:now,until:now+plan.dwell,limit:plan.dwell+70000,pair:plan.pair?plan.visits[1-i].id:null});n._destination=null;});
+ renderActors();
 }
 function lifeActivity(node,act){
  node._baseTarget=act.target||'home';
  var visit=lifeVisits.get(node.dataset.actor);
  if(visit&&node._lifeEligible&&lifeEnabled){
  if(visit.phase==='return'){node.dataset.life='return';return node._baseTarget;}
- node.dataset.life=visit.phase==='out'?'out':visit.phase==='order'?'order':visit.target==='wp_cafe_plaza'?'cafe':'lounge';return visit.target;
+ if(visit.phase==='out'){node.dataset.life='out';return visit.target;}
+ node.dataset.life=['cafe','lounge','chat'].includes(visit.kind)?visit.kind:'stroll';return visit.target;
  }
  if(visit){lifeVisits.delete(node.dataset.actor);node._destination=null;}
- delete node.dataset.life;return act.target;
+ delete node.dataset.life;return act.target||(known?null:'home');
 }
 function teamPoint(id,role){
  var other=actors.get(role);if(!other)return null;
@@ -272,7 +290,7 @@ function refreshMeetingLabel(projection){if(!stage)return;var label=stage.queryS
 function requestActorCommand(a){var w=root.HQWorkspace,t=commandTarget(a,root.HQTeamRoles,w&&w.personalAccounts);if(!t)return false;if(detail&&detail.open)detail.close();d.dispatchEvent(new root.CustomEvent('hq:actor-command',{detail:t}));return true;}
 function refreshDetail(){if(!detail||!selectedActor)return;var a=config.actors.find(function(a){return a.id===selectedActor;});if(!a)return;var m=members.find(function(m){return m.id===(a.parent||a.id);}),list=known?actorTasks(a,tasks,root.HQTeamRoles):[];detail.querySelector('h2').textContent=a.name;var cmd=detail.querySelector('[data-actor-command]');if(cmd){cmd.hidden=!commandTarget(a,root.HQTeamRoles,root.HQWorkspace&&root.HQWorkspace.personalAccounts);}detail.querySelector('.v54-detail-status').textContent=!known?'서버 상태 미확인':a.parent?'상위 계정 '+(m?m.name:a.parent)+' · '+(roleState(list)==='doing'?'업무보드 진행 중':roleState(list)==='todo'?'업무 배정 대기':'확인된 역할 업무 없음')+' · 독립 실행 아님':m&&!m.scenePlaceholder?'상태: '+(m.status||'미확인'):'상태 미확인';var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()),ev=detail.querySelector('.v55-actor-evidence');if(ev){ev.textContent=evidence.label+(evidence.text?' · '+evidence.text:'');}var host=detail.querySelector('ul');host.replaceChildren();list.filter(function(t){return t.status==='doing'||t.status==='todo';}).slice(0,8).forEach(function(t){var li=d.createElement('li');li.textContent=(t.status==='doing'?'진행 · ':'할 일 · ')+(root.HQTeamRoles?root.HQTeamRoles.stripRoleTag(t.title):String(t.title||''));host.append(li);});if(!host.children.length){var li=d.createElement('li');li.textContent=known?'확인된 진행·대기 업무 없음':'연결 후 확인 가능';host.append(li);}}
 function openDetail(id){selectedActor=id;if(!detail){detail=d.createElement('dialog');detail.className='v54-actor-detail';detail.setAttribute('aria-labelledby','v54DetailTitle');var title=d.createElement('h2');title.id='v54DetailTitle';var status=d.createElement('p');status.className='v54-detail-status';var evidence=d.createElement('p');evidence.className='v55-actor-evidence';var list=d.createElement('ul');var actions=d.createElement('div');var cmd=d.createElement('button');cmd.type='button';cmd.dataset.actorCommand='true';cmd.textContent='업무 지시';cmd.addEventListener('click',function(){var a=config.actors.find(function(a){return a.id===selectedActor;});requestActorCommand(a);});actions.append(cmd);['업무 보드','닫기'].forEach(function(label,i){var b=d.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',function(){detail.close();if(i===0&&root.HQWorkspace)root.HQWorkspace.open('work','personal');});actions.append(b);});detail.append(title,status,evidence,list,actions);shell.append(detail);detail.addEventListener('close',function(){selectedActor=null;});}refreshDetail();if(!detail.open)detail.showModal();}
-function renderActors(){if(!ready)return;renderHandoff();renderAuditMotion();if(!known){lifeVisits.clear();lifeNext=0;actors.forEach(function(n){n._bubbleUntil=0;delete n.dataset.life;n._eventPoseUntil=0;});}var meeting=meetingProjection(briefMessages,root.HQWorkflow44,known);refreshMeetingLabel(meeting);var huddles=teamHuddles(config.actors,tasks,members,root.HQTeamRoles,meeting,known);actors.forEach(function(node,id){var m=members.find(function(x){return x.id===id;}),a=node._depth,status=node.querySelector('.v5-status'),act=meetingActivity(a,m,tasks,root.HQTeamRoles,known,meeting);var parent=members.find(function(x){return x.id===(a.parent||a.id);});var team=teamWork(a,tasks,config.actors,root.HQTeamRoles,known);node.dataset.teamWork=String(team.length>0&&(a.parent?team.includes(a.id):act.status==='busy'));if(!a.parent&&team.length&&act.status==='busy')act=Object.assign({},act,{target:'team:'+team[0]});var huddle=huddles[id];if(huddle&&act.status==='busy'){act=Object.assign({},act,{target:huddleTarget(huddle)});node.dataset.huddle=huddle.room;}else delete node.dataset.huddle;var baseEvidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._lifeEligible=mayLifeVisit(a,parent,tasks,root.HQTeamRoles,root.HQOfficeGame,known,act,baseEvidence)&&team.length===0&&!huddle;act=Object.assign({},act,{target:lifeActivity(node,act)});node._desiredTarget=act.target;node.dataset.liveStatus=act.status;showAssignment(node,assignmentSignal(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()));updateLifeBadge(node,Date.now());node._name.dataset.liveStatus=act.status;var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._name.dataset.evidence=evidence.kind;node._name.title=evidence.label+(evidence.text?' · '+evidence.text:'');if(a.parent){var assigned=known?roleState(actorTasks(a,tasks,root.HQTeamRoles)):'unknown';node.dataset.roleAssignment=assigned;node._name.dataset.roleAssignment=assigned;}if(!act.target)node._destination=null;if(active&&act.target&&!moving.has(id)&&node._destination!==act.target){if(moveActor(id,act.target,true))node._destination=act.target;}status.textContent=a.parent?'가상 역할 · 업무보드 배정 기준':!known?'상태 미확인':act.status==='busy'?'업무 진행 표시 · 실제 실행 별도 확인':'상태: '+act.status;});refreshHuddleLabels(huddles);}
+function renderActors(){if(!ready)return;renderHandoff();renderAuditMotion();if(!known){actors.forEach(function(n){n._bubbleUntil=0;if(!n._stagePose)n._eventPoseUntil=0;});}var meeting=meetingProjection(briefMessages,root.HQWorkflow44,known);refreshMeetingLabel(meeting);var huddles=teamHuddles(config.actors,tasks,members,root.HQTeamRoles,meeting,known);actors.forEach(function(node,id){var m=members.find(function(x){return x.id===id;}),a=node._depth,status=node.querySelector('.v5-status'),act=meetingActivity(a,m,tasks,root.HQTeamRoles,known,meeting);var parent=members.find(function(x){return x.id===(a.parent||a.id);});var team=teamWork(a,tasks,config.actors,root.HQTeamRoles,known);node.dataset.teamWork=String(team.length>0&&(a.parent?team.includes(a.id):act.status==='busy'));if(!a.parent&&team.length&&act.status==='busy')act=Object.assign({},act,{target:'team:'+team[0]});var huddle=huddles[id];if(huddle&&act.status==='busy'){act=Object.assign({},act,{target:huddleTarget(huddle)});node.dataset.huddle=huddle.room;}else delete node.dataset.huddle;var baseEvidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._lifeEligible=mayLifeVisit(a,parent,tasks,root.HQTeamRoles,root.HQOfficeGame,known,act,baseEvidence)&&team.length===0&&!huddle;act=Object.assign({},act,{target:lifeActivity(node,act)});node._desiredTarget=act.target;node.dataset.liveStatus=act.status;showAssignment(node,assignmentSignal(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now()));updateLifeBadge(node,Date.now());node._name.dataset.liveStatus=act.status;var evidence=actorEvidence(a,tasks,briefMessages,root.HQTeamRoles,root.HQCollab,known,Date.now());node._name.dataset.evidence=evidence.kind;node._name.title=evidence.label+(evidence.text?' · '+evidence.text:'');if(a.parent){var assigned=known?roleState(actorTasks(a,tasks,root.HQTeamRoles)):'unknown';node.dataset.roleAssignment=assigned;node._name.dataset.roleAssignment=assigned;}if(!act.target)node._destination=null;if(active&&act.target&&!moving.has(id)&&node._destination!==act.target){if(moveActor(id,act.target,known&&!node.dataset.life))node._destination=act.target;}status.textContent=a.parent?'가상 역할 · 업무보드 배정 기준':!known?'상태 미확인':act.status==='busy'?'업무 진행 표시 · 실제 실행 별도 확인':'상태: '+act.status;});refreshHuddleLabels(huddles);}
 function loadBackground(c,key){
  if(images.has(key))return Promise.resolve(images.get(key));
  if(pendingImages.has(key))return pendingImages.get(key);
