@@ -15,3 +15,5 @@ test('step 2 map cleanup: zone labels, idle sub-role tags and demo buttons hidde
  assert.match(css,/#v5Stage span\.v5-team\{display:none\}/);assert.match(css,/data-role-assignment\]:not\(\[data-role-assignment=doing\]\):not\(\[data-role-assignment=todo\]\)/);assert.match(css,/\.v54-camera button:not\(\[data-camera\]\)\{display:none\}/);});
 test('step 4 phones: bottom tab bar and hidden closed chat sheet',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
  assert.match(css,/\.v54-dock-links\{position:fixed;left:0;right:0;bottom:0/);assert.match(css,/visibility:hidden;transition/);});
+test('tabs have linkable addresses and the back button maps back to a tab',()=>{assert.equal(S.hashFor('work'),'#work');assert.equal(S.hashFor('reports'),'#files');assert.equal(S.hashFor('personalChat'),'');
+ assert.equal(S.viewFromHash('#files'),'reports');assert.equal(S.viewFromHash('#daily'),'daily');assert.equal(S.viewFromHash(''),'personalChat');assert.equal(S.viewFromHash('#live'),'personalChat');});

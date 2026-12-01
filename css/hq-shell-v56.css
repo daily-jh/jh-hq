@@ -67,3 +67,62 @@ html.hq-shell56 #hqWorkspaceDialog .ldg-cols,html.hq-shell56 #hqWorkspaceDialog 
  #hqShellChat{bottom:var(--shell-tabbar-h);height:min(68dvh,580px)}
  html.hq-shell56 #hqWorkspaceDialog .stats{flex-wrap:wrap}
 }
+/* ===== V5.6 design system (follows 지훈's travel planner / Quant Desk: Apple-style, gray ground,
+   white cards, one elevation, neutral chrome, colour only for meaning) ===== */
+html.hq-shell56:not([data-theme="dark"]){
+ --g-ground:#f2f2f7;--g-surface:#fff;--g-fill:#f5f5f7;--g-label:#1d1d1f;--g-label2:rgba(60,60,67,.78);--g-sep:#e5e5ea;--g-sep2:#d1d1d6;
+ --g-pri:#1f7a55;--g-pri-soft:#e3f1ea;--g-pri-ink:#17603f;
+ --r-card:20px;--r-ctl:12px;--r-pill:999px;--elev-1:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);--ease:cubic-bezier(.32,.72,0,1);
+ --bg-0:var(--g-ground);--bg-1:var(--g-surface);--bg-2:var(--g-fill);--panel:var(--g-surface);--panel-2:var(--g-fill);
+ --text:var(--g-label);--muted:#6e6e73;--dim:var(--g-label2);--line:var(--g-sep);--line-2:var(--g-sep2);--mint:var(--g-pri);--radius:var(--r-card);
+ --shell-line:var(--g-sep);--shell-bg:var(--g-ground);--shell-accent:var(--g-pri-ink);--shell-accent-soft:var(--g-pri-soft)}
+html.hq-shell56 body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all}
+/* header: white glass bar, quiet brand, segmented tabs */
+html.hq-shell56 .v54-work-dock{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--g-sep);box-shadow:none;color:var(--g-label);font:600 14px/1.2 inherit;font-family:inherit}
+html.hq-shell56 .v54-dock-brand strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
+html.hq-shell56 .v54-dock-status{color:var(--g-label2);font-size:12px}
+html.hq-shell56 .v54-dock-links button{border-radius:var(--r-ctl);color:var(--g-label2);font-weight:600}
+html.hq-shell56 .v54-dock-links button:hover{background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56 .v54-dock-more summary{background:var(--g-fill);border-color:transparent;border-radius:var(--r-ctl)}
+html.hq-shell56 .v54-dock-panel{border-radius:16px;border-color:var(--g-sep);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+/* chat column: grouped list look */
+#hqShellChat{background:var(--g-ground)}
+#hqShellChat .hq-personal-head h2{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}
+#hqShellChat .hq-personal-head p{color:var(--g-label2);font-size:13px;margin:2px 0 0}
+#hqShellChat .hq-personal-meta{font-size:12px;color:var(--g-label2)}
+#hqShellChat .hq-personal-msg{border:0;background:var(--g-surface);border-radius:16px;box-shadow:var(--elev-1);font-size:14px;padding:10px 12px}
+#hqShellChat .hq-personal-msg.is-me{background:var(--g-pri-soft)}
+#hqShellChat .hq-personal-msg header{font-size:11px;color:var(--g-label2)}
+#hqShellChat textarea{border-radius:var(--r-ctl);border:1px solid var(--g-sep2);background:var(--g-surface);font-size:16px}
+#hqShellChat .btn--primary{border-radius:var(--r-ctl);background:var(--g-pri);border-color:var(--g-pri);color:#fff;font-weight:700}
+#hqShellChat .hq-recipient-picker summary,#hqShellChat .btn{border-radius:var(--r-ctl)}
+/* tab pages: big title, cards on gray ground */
+html.hq-shell56 #hqWorkspaceDialog[open]{background:var(--g-ground)}
+html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{background:transparent;border:0;padding:20px 24px 4px}
+html.hq-shell56 #hqWorkspaceTitle{font-size:28px;font-weight:800;letter-spacing:-.02em}
+html.hq-shell56 #hqWorkspaceBody{padding:8px 24px 24px}
+html.hq-shell56 #hqWorkspaceBody>.stage,html.hq-shell56 #hqWorkspaceBody>.panel{background:var(--g-surface);border:0;border-radius:var(--r-card);box-shadow:var(--elev-1)}
+html.hq-shell56 #hqWorkspaceDialog .stage__title h1{font-size:20px;font-weight:700}
+html.hq-shell56 #hqWorkspaceDialog :is(.tcard,.lane,.stat,.rep-item,.card){border-radius:14px;border-color:var(--g-sep);box-shadow:none}
+html.hq-shell56 #hqWorkspaceDialog :is(.btn,select,input,textarea){border-radius:var(--r-ctl)}
+html.hq-shell56 #hqWorkspaceDialog .btn--primary{background:var(--g-pri);border-color:var(--g-pri)}
+html.hq-shell56 #hqWorkspaceDialog .hq-notion-links{padding:0 24px}
+html.hq-shell56 .num,html.hq-shell56 .stat__v{font-variant-numeric:tabular-nums}
+/* map controls: floating glass pill */
+html.hq-shell56 .v54-camera{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:0;border-radius:var(--r-pill);box-shadow:var(--elev-1)}
+html.hq-shell56 .v54-camera button{border-radius:var(--r-pill)}
+/* phones: floating pill tab bar with icons (travel planner pattern) */
+.hq-tab-ic{display:none}
+@media(max-width:600px){
+ html.hq-shell56{--shell-tabbar-h:calc(76px + env(safe-area-inset-bottom))}
+ html.hq-shell56 .v54-dock-links{left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,calc(100% - 24px));height:60px;padding:5px;gap:2px;border:1px solid var(--g-sep);border-radius:var(--r-pill);background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+ html.hq-shell56 .v54-dock-links button{min-height:0;height:100%;border-radius:var(--r-pill);display:grid;justify-items:center;align-content:center;gap:1px;font-size:11px;color:var(--g-label2)}
+ html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink);box-shadow:none}
+ html.hq-shell56 .v54-work-dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.96)}
+ html.hq-shell56 #hqSingleOffice #v5MapViewport{bottom:0}
+ .hq-tab-ic{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{padding:14px 16px 2px}
+ html.hq-shell56 #hqWorkspaceTitle{font-size:24px}
+ html.hq-shell56 #hqWorkspaceBody{padding:6px 10px 12px}
+}
