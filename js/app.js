@@ -2218,7 +2218,7 @@
       if(action==='퇴실'&&(!s.people[who.actor]||!s.people[who.actor].joined))throw Error('먼저 입실을 기록하세요.');
       var latest=HQWorkflow44.sessions(state.messages).find(function(x){return x.id===request;});if(!latest||latest.closed||!serverDataKnown())throw Error('회의 또는 서버 상태가 변경되었습니다.');
       var msg=await HQDB.sendOfficeMessage(who.actor,HQWorkflow44.eventText(action,request),who.role==='agent'?'lounge':'strategy');
-      if(scope!==currentAuditScope())return;if(!state.messages.some(function(m){return String(m.id)===String(msg.id);}))state.messages.push(msg);renderMeeting();toast('서버 회의 '+action+' 기록 저장 완료');
+      if(scope!==currentAuditScope())return;if(!state.messages.some(function(m){return String(m.id)===String(msg.id);}))state.messages.push(msg);renderFloor();renderMeeting();toast('서버 회의 '+action+' 기록 저장 완료');
     }catch(e){if(scope===currentAuditScope())toast(e.message||'회의 기록 실패');}finally{meetingEventsBusy=false;if(scope===currentAuditScope())renderMeetingSession(serverDataKnown());}
   }
   function renderMeeting() {
