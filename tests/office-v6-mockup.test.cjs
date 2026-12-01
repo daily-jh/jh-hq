@@ -214,3 +214,37 @@ test('NPC 슬롯은 사람 배정에서 제외된다(카페 정원 6 유지)', (
   assert.ok(!ids.includes('npc.barista'), 'NPC 자리에 사람이 들어갔다');
   assert.equal(ids.filter((id) => id.startsWith('cafe.') && id !== 'npc.barista').length <= 6, true);
 });
+
+// ── 미세 행동(연출) 자동화 ──────────────────────────────
+function seeded(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+function microInput(phase, rng) {
+  const byZone = {};
+  SLOTS.forEach((s) => (byZone[s.zone] = byZone[s.zone] || []).push(s));
+  const ids = Object.keys(ctx.desk);
+  return { phase, rng, byZone, slots: SLOTS, taken: {}, desk: ctx.desk, movers: ids, partners: ids };
+}
+test('planMicro: 빈 슬롯만 고르고 본인 자리가 아닌 곳으로 보낸다', () => {
+  const rng = seeded(3);
+  for (let seed = 1; seed <= 200; seed++) {
+    const o = microInput('work', rng);
+    const taken = {}; SLOTS.slice(0, 20).forEach((s) => { taken[s.id] = 1; }); o.taken = taken;
+    const p = V.planMicro(o);
+    assert.ok(p, 'seed ' + seed);
+    assert.ok(!taken[p.slot.id], '점유 슬롯 배정');
+    assert.ok(!Object.values(ctx.desk).some((d) => d.id === p.slot.id), '남의 책상으로 이동하면 안 됨');
+    if (p.reply) assert.notEqual(p.reply.actor, p.actor);
+    if (p.kind === 'report') assert.equal(p.reply.actor, 'jihun');
+  }
+});
+test('planMicro: 야간에는 보고·자료 같은 낮 행동이 나오지 않는다', () => {
+  const kinds = new Set();
+  const rng = seeded(11);
+  for (let i = 0; i < 300; i++) kinds.add(V.planMicro(microInput('night', rng)).kind);
+  assert.ok(!kinds.has('report') && !kinds.has('print'));
+});
+test('planMicro: 낮에는 모든 행동 종류가 골고루 나온다', () => {
+  const kinds = new Set();
+  const rng = seeded(7);
+  for (let i = 0; i < 400; i++) kinds.add(V.planMicro(microInput('work', rng)).kind);
+  ['coffee', 'chat', 'report', 'print', 'window', 'lounge'].forEach((k) => assert.ok(kinds.has(k), k));
+});

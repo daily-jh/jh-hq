@@ -807,35 +807,82 @@
     s.path = path; s.pathIndex = 1; s.moving = true; s.slotId = slot.id; s.slot = slot;
     s.moveFrom = start; s.moveStarted = null;
   };
+  /* ── 미세 행동(연출) 계획: 순수 함수라 테스트 가능 ──────────
+     가중 랜덤으로 커피·휴식·자료·환기·잡담·보고 중 하나를 고른다.
+     실제 상태는 건드리지 않고, 호출 쪽이 live 상태가 없는 사람만 넘긴다. */
+  var MICRO_LINES = {
+    coffee: ['☕ 커피 한 잔 할까요', '☕ 라떼 주문!', '☕ 잠깐 당 충전'],
+    lounge: ['🛋️ 5분만 쉬어요', '🛋️ 숨 좀 돌리고 올게요'],
+    print: ['📁 자료 확인', '🖨️ 출력 뽑는 중'],
+    window: ['🪟 창가 환기', '🪟 바깥 구경 잠깐'],
+    chat: ['💬 잠깐 얘기 가능해요?', '💬 이거 한번 봐주세요', '💬 의견 듣고 싶어요'],
+    chatReply: ['좋아요, 같이 봐요', '아 그거 제가 볼게요', '오 괜찮은데요?'],
+    report: ['📋 보고드릴 게 있어요', '📋 진행 상황 공유드립니다'],
+    reportReply: ['확인했어요, 계속 가요', '좋아요, 수고했어요']
+  };
+  var MICRO_WEIGHT = {
+    day: { coffee: 3, chat: 3, report: 1.5, print: 1.5, window: 1.5, lounge: 1 },
+    night: { lounge: 3, coffee: 2, window: 1, chat: 1 }
+  };
+  function pick(list, rng) { return list[Math.floor(rng() * list.length) % list.length]; }
+  function planMicro(o) {
+    var rng = o.rng || Math.random, night = o.phase === 'night';
+    var byZone = o.byZone, taken = o.taken || {}, slots = o.slots;
+    var free = function (list, pred) { return (list || []).filter(function (x) { return !taken[x.id] && (!pred || pred(x)); }); };
+    var movers = o.movers.slice();
+    if (!movers.length) return null;
+    var table = night ? MICRO_WEIGHT.night : MICRO_WEIGHT.day, kinds = Object.keys(table);
+    var guard = 0;
+    while (guard++ < 8) {
+      var total = 0; kinds.forEach(function (k) { total += table[k]; });
+      var r = rng() * total, kind = kinds[0];
+      for (var i = 0; i < kinds.length; i++) { r -= table[kinds[i]]; if (r <= 0) { kind = kinds[i]; break; } }
+      var actor = pick(movers, rng), slot = null, reply = null, label = '휴식';
+      if (kind === 'coffee') { slot = pick0(free(byZone.cafe, function (x) { return x.kind === 'cafe'; })); label = '커피'; }
+      else if (kind === 'lounge') { slot = pick0(free(byZone.lounge)); label = '휴식'; }
+      else if (kind === 'print') { slot = pick0(free(byZone.archive)); label = '자료'; }
+      else if (kind === 'window') { slot = pick0(free(byZone.corridor, function (x) { return x.kind === 'talk'; })); label = '환기'; }
+      else if (kind === 'chat' || kind === 'report') {
+        var partner = kind === 'report' ? 'jihun' : pick(o.partners.filter(function (id) { return id !== actor; }), rng);
+        if (!partner || partner === actor) continue;
+        var deskSlot = o.desk[partner];
+        if (!deskSlot) continue;
+        var near = free(byZone[deskSlot.zone], function (x) { return x.kind === 'talk'; })
+          .sort(function (a, b) { return dist(a.x, a.y, deskSlot.x, deskSlot.y) - dist(b.x, b.y, deskSlot.x, deskSlot.y); });
+        slot = near[0] || null; label = kind === 'report' ? '보고' : '잡담';
+        reply = { actor: partner, text: pick(MICRO_LINES[kind === 'report' ? 'reportReply' : 'chatReply'], rng) };
+      }
+      if (!slot) continue;
+      return { actor: actor, kind: kind, slot: slot, label: label, text: pick(MICRO_LINES[kind], rng), reply: reply, dwell: 16000 + rng() * 14000 };
+    }
+    return null;
+    function pick0(list) { return list.length ? pick(list, rng) : null; }
+  }
   Scene.prototype.updateMicro = function (now, phase) {
     var self = this;
-    if (phase !== 'work' && phase !== 'night') { return; }
+    if (phase !== 'work' && phase !== 'night' && phase !== 'lunch' && phase !== 'leave') return;
+    if (phase === 'lunch') return;
     if (now < this.nextMicro) return;
     this.nextMicro = now + 20000 + Math.random() * 40000; /* 20~60초 */
-    var taken = {};
+    var taken = {}, partners = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
       if (s.slotId) taken[s.slotId] = 1;
+      if (!s.off && s.slot && s.slot.kind === 'work' && !s.moving) partners.push(a.id);
     });
-    var candidates = this.actors.filter(function (a) {
-      var s = self.state[a.id];
-      var live = self.liveState[a.id];
+    var movers = this.actors.filter(function (a) {
+      var s = self.state[a.id], live = self.liveState[a.id];
       return !s.off && !s.moving && !s.temp && s.slot && s.slot.kind === 'work' && (!live || live === 'auto' || live === 'unknown');
-    });
-    if (!candidates.length) return;
-    var actor = candidates[Math.floor(Math.random() * candidates.length)];
-    var options = [];
-    ['cafe', 'corridor', 'archive'].forEach(function (z) {
-      (self.byZone[z] || []).forEach(function (slot) { if (!taken[slot.id]) options.push(slot); });
-    });
-    (self.byZone.work || []).forEach(function (slot) { if (slot.kind === 'talk' && !taken[slot.id]) options.push(slot); });
-    if (!options.length) return;
-    var slot = options[Math.floor(Math.random() * options.length)];
-    var s = this.state[actor.id];
-    var dwell = 18000 + Math.random() * 15000;
-    s.temp = { slotId: slot.id, zone: slot.zone, kind: slot.kind, label: '커피·잡담', until: now + dwell };
-    var text = slot.kind === 'cafe' ? '☕ 커피 한 잔' : slot.kind === 'talk' ? '💬 잠깐 대화' : slot.zone === 'archive' ? '📁 자료 확인' : '🪟 창가 환기';
-    this.queue.push({ id: 'micro:' + actor.id + ':' + Math.round(now / 20000), actor: actor.id, text: text, priority: 2, at: now });
+    }).map(function (a) { return a.id; });
+    var plan = planMicro({ phase: phase, movers: movers, partners: partners, desk: this.ctx.desk, byZone: this.byZone, slots: this.slots, taken: taken });
+    if (!plan) return;
+    var s = this.state[plan.actor];
+    s.temp = { slotId: plan.slot.id, zone: plan.slot.zone, kind: plan.slot.kind, label: plan.label, until: now + plan.dwell };
+    var key = Math.round(now / 1000);
+    this.queue.push({ id: 'micro:' + plan.actor + ':' + key, actor: plan.actor, text: plan.text, priority: 2, at: now });
+    if (plan.reply && partners.indexOf(plan.reply.actor) >= 0) {
+      this.queue.push({ id: 'micro-r:' + plan.reply.actor + ':' + key, actor: plan.reply.actor, text: plan.reply.text, priority: 2, at: now + 4500 });
+    }
   };
   Scene.prototype.clearTemp = function (now) {
     var self = this;
@@ -1106,6 +1153,7 @@
     kstDayKey: kstDayKey,
     buildContext: buildContext,
     routineIntent: routineIntent,
+    planMicro: planMicro,
     resolveIntent: resolveIntent,
     assignSlots: assignSlots,
     layoutChips: layoutChips,
