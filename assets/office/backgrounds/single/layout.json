@@ -1,5 +1,5 @@
 {
-  "version": "5.3",
+  "version": "5.4",
   "approved": true,
   "previewReady": true,
   "width": 1448,
@@ -30,110 +30,123 @@
       "name": "지훈",
       "image": "assets/plush-v3/characters/jihun/idle/front/01.webp",
       "x": 0.235,
-      "y": 0.312,
-      "h": 0.13
+      "y": 0.322,
+      "h": 0.104,
+      "zBias": 10
     },
     {
       "id": "gpt",
       "name": "GPT",
       "image": "assets/plush-v3/characters/gpt/idle/front/01.webp",
       "x": 0.715,
-      "y": 0.325,
-      "h": 0.13
+      "y": 0.335,
+      "h": 0.104,
+      "zBias": 10
     },
     {
       "id": "pickle1",
       "name": "피클1",
       "image": "assets/plush-v3/characters/pickle1/idle/front/01.webp",
-      "x": 0.445,
-      "y": 0.432,
-      "h": 0.125
+      "x": 0.44,
+      "y": 0.448,
+      "h": 0.098,
+      "zBias": 20
     },
     {
       "id": "pickle2",
       "name": "피클2",
       "image": "assets/plush-v3/characters/pickle2/idle/front/01.webp",
-      "x": 0.805,
-      "y": 0.538,
-      "h": 0.125
+      "x": 0.802,
+      "y": 0.554,
+      "h": 0.098,
+      "zBias": 20
     },
     {
       "id": "claude",
       "name": "Claude",
       "image": "assets/characters/claude/idle/stand-front-01.webp",
-      "x": 0.352,
-      "y": 0.635,
-      "h": 0.125
+      "x": 0.348,
+      "y": 0.652,
+      "h": 0.098,
+      "zBias": 20
     },
     {
       "id": "notion",
       "name": "Notion",
       "image": "assets/plush-v3/characters/notion/idle/front/01.webp",
-      "x": 0.59,
-      "y": 0.478,
-      "h": 0.125
+      "x": 0.588,
+      "y": 0.494,
+      "h": 0.098,
+      "zBias": 20
     },
     {
       "id": "gemini",
       "name": "Gemini",
       "image": "assets/plush-v3/characters/gemini/idle/front/01.webp",
-      "x": 0.652,
-      "y": 0.498,
-      "h": 0.125
+      "x": 0.654,
+      "y": 0.514,
+      "h": 0.098,
+      "zBias": 20
     },
     {
       "id": "gpt.plan",
       "name": "복지기획 담당",
       "image": "assets/plush-v3/characters/openai-general/idle/front/01.webp",
-      "x": 0.33,
-      "y": 0.478,
-      "h": 0.12,
-      "parent": "gpt"
+      "x": 0.322,
+      "y": 0.492,
+      "h": 0.094,
+      "parent": "gpt",
+      "zBias": 20
     },
     {
       "id": "gpt.ux",
       "name": "업무·디자인 담당",
       "image": "assets/plush-v3/characters/openai-astra/idle/front/01.webp",
-      "x": 0.362,
-      "y": 0.456,
-      "h": 0.12,
-      "parent": "gpt"
+      "x": 0.376,
+      "y": 0.472,
+      "h": 0.094,
+      "parent": "gpt",
+      "zBias": 20
     },
     {
       "id": "pickle1.infra",
       "name": "피클1 실무지원",
       "image": "assets/plush-v3/characters/openai-mini/idle/front/01.webp",
-      "x": 0.482,
-      "y": 0.412,
-      "h": 0.12,
-      "parent": "pickle1"
+      "x": 0.492,
+      "y": 0.428,
+      "h": 0.094,
+      "parent": "pickle1",
+      "zBias": 20
     },
     {
       "id": "claude.fe",
       "name": "프론트엔드 담당",
       "image": "assets/plush-v3/characters/gemini-flash/idle/front/01.webp",
-      "x": 0.418,
-      "y": 0.602,
-      "h": 0.12,
-      "parent": "claude"
+      "x": 0.422,
+      "y": 0.618,
+      "h": 0.094,
+      "parent": "claude",
+      "zBias": 20
     },
     {
       "id": "claude.be",
       "name": "백엔드 담당",
       "image": "assets/plush-v3/characters/gemini-pro/idle/front/01.webp",
-      "x": 0.938,
-      "y": 0.578,
-      "h": 0.12,
-      "parent": "claude"
+      "x": 0.896,
+      "y": 0.592,
+      "h": 0.094,
+      "parent": "claude",
+      "zBias": 20
     },
     {
       "id": "pickle2.life",
       "name": "피클2 일상지원",
       "image": "assets/plush-v3/characters/gemini-lite/idle/front/01.webp",
-      "x": 0.972,
-      "y": 0.562,
-      "h": 0.12,
-      "parent": "pickle2"
+      "x": 0.948,
+      "y": 0.576,
+      "h": 0.094,
+      "parent": "pickle2",
+      "zBias": 20
     }
   ],
   "labels": [
@@ -204,10 +217,10 @@
     }
   ],
   "pending": [
-    "four obstructed source edges require visual re-measurement",
-    "conference interior disconnected after collision filtering"
+    "Browser QA pending",
+    "Foreground furniture masking and real work motion pending"
   ],
-  "note": "V5.3 initial home release: independent QA #540 passed P0/P1=0 on 928952f. Existing 14/16 navigation with 4 blocked edges retained; conference interior disabled until measured correction. Runtime images verified by pickle1 #533; manifest release registration required before merge.",
+  "note": "V5.4 candidate: Gemini supplied coordinates with existing runtime actor IDs and assets preserved.",
   "waypoints": [
     {
       "id": "wp_ceo_door",
@@ -234,16 +247,22 @@
       "y": 0.325
     },
     {
+      "id": "wp_aisle_north_center",
+      "name": "중앙 상단 사잇길",
+      "x": 0.532,
+      "y": 0.365
+    },
+    {
       "id": "wp_ops_door",
       "name": "운영총괄실 입구",
-      "x": 0.72,
+      "x": 0.735,
       "y": 0.365
     },
     {
       "id": "wp_mid_west",
       "name": "서측 중앙 통로",
       "x": 0.22,
-      "y": 0.52
+      "y": 0.495
     },
     {
       "id": "wp_mid_center",
@@ -254,7 +273,7 @@
     {
       "id": "wp_mid_east",
       "name": "동측 중앙 통로",
-      "x": 0.74,
+      "x": 0.735,
       "y": 0.54
     },
     {
@@ -266,14 +285,14 @@
     {
       "id": "wp_conf_door",
       "name": "대회의실 입구",
-      "x": 0.395,
-      "y": 0.715
+      "x": 0.425,
+      "y": 0.745
     },
     {
       "id": "wp_conf_seat",
       "name": "대회의실 내부",
       "x": 0.555,
-      "y": 0.745
+      "y": 0.76
     },
     {
       "id": "wp_cafe_plaza",
@@ -316,20 +335,12 @@
       "wp_ops_door"
     ],
     [
-      "wp_north_mid2",
-      "wp_mid_center"
-    ],
-    [
       "wp_ops_door",
       "wp_mid_east"
     ],
     [
       "wp_mid_west",
       "wp_mid_center"
-    ],
-    [
-      "wp_mid_west",
-      "wp_conf_door"
     ],
     [
       "wp_mid_center",
@@ -358,6 +369,18 @@
     [
       "wp_south_corridor",
       "wp_lounge_entry"
+    ],
+    [
+      "wp_north_mid2",
+      "wp_aisle_north_center"
+    ],
+    [
+      "wp_aisle_north_center",
+      "wp_mid_center"
+    ],
+    [
+      "wp_mid_center",
+      "wp_conf_door"
     ]
   ],
   "obstacles": [
@@ -455,29 +478,108 @@
   "navigation": {
     "policy": "reject-intersections",
     "source": "Gemini layout.json",
-    "blockedEdges": [
-      [
-        "wp_north_mid2",
-        "wp_mid_center"
-      ],
-      [
-        "wp_ops_door",
-        "wp_mid_east"
-      ],
-      [
-        "wp_mid_west",
-        "wp_conf_door"
-      ],
-      [
-        "wp_conf_door",
-        "wp_conf_seat"
-      ]
-    ]
+    "blockedEdges": []
   },
-  "release": {
-    "qaMessage": 540,
-    "qaHead": "928952fc8e2ef4269de4e9bbc4c31354d1c0dd52",
-    "scope": "initial single-office home; follow-up navigation deferred",
-    "previousHome": "?office=legacy"
+  "zones": [
+    {
+      "id": "zone_ceo",
+      "name": "대표실",
+      "action": "approval",
+      "bbox": [
+        0.14,
+        0.1,
+        0.335,
+        0.355
+      ],
+      "entryWaypoint": "wp_ceo_door"
+    },
+    {
+      "id": "zone_meeting_a",
+      "name": "소회의실 A",
+      "action": "meeting",
+      "bbox": [
+        0.335,
+        0.115,
+        0.495,
+        0.29
+      ],
+      "entryWaypoint": "wp_north_mid1"
+    },
+    {
+      "id": "zone_meeting_b",
+      "name": "소회의실 B",
+      "action": "meeting",
+      "bbox": [
+        0.495,
+        0.115,
+        0.66,
+        0.29
+      ],
+      "entryWaypoint": "wp_north_mid2"
+    },
+    {
+      "id": "zone_ops_hq",
+      "name": "운영총괄실",
+      "action": "tasks",
+      "bbox": [
+        0.66,
+        0.15,
+        0.83,
+        0.355
+      ],
+      "entryWaypoint": "wp_ops_door"
+    },
+    {
+      "id": "zone_archive",
+      "name": "자료·인쇄실",
+      "action": "reports",
+      "bbox": [
+        0.01,
+        0.355,
+        0.195,
+        0.585
+      ],
+      "entryWaypoint": "wp_mid_west"
+    },
+    {
+      "id": "zone_main_conf",
+      "name": "대회의실",
+      "action": "meeting",
+      "bbox": [
+        0.405,
+        0.525,
+        0.69,
+        0.815
+      ],
+      "entryWaypoint": "wp_conf_door"
+    },
+    {
+      "id": "zone_cafe",
+      "name": "사내 카페",
+      "action": "rest",
+      "bbox": [
+        0.02,
+        0.585,
+        0.395,
+        0.955
+      ],
+      "entryWaypoint": "wp_cafe_plaza"
+    },
+    {
+      "id": "zone_lounge",
+      "name": "휴게 라운지",
+      "action": "rest",
+      "bbox": [
+        0.68,
+        0.625,
+        0.98,
+        0.945
+      ],
+      "entryWaypoint": "wp_lounge_entry"
+    }
+  ],
+  "occlusion": {
+    "strategy": "y_sorted_with_foreground_furniture",
+    "note": "Foreground masking requires runtime implementation."
   }
 }
