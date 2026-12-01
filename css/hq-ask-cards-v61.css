@@ -1,0 +1,18 @@
+/* 통합 질문창 2단계: one card per question, each AI's answer filed under it. */
+.hq-ask-card{display:flex;flex-direction:column;gap:8px;background:var(--g-surface,#fff);border:1px solid var(--g-sep,#e5e5ea);border-radius:16px;padding:12px;margin:0 0 10px;font-size:14px;line-height:1.55}
+.hq-ask-card.is-orphan{background:transparent}
+.hq-ask-q{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--g-label2,#5b6470)}
+.hq-ask-q b{color:var(--g-pri-ink,#17603f);font-weight:700}
+.hq-ask-qtext{font-size:15px;font-weight:600;color:var(--g-label,#1d1d1f);overflow-wrap:anywhere;white-space:pre-wrap}
+.hq-ask-meta{font-size:12px;color:var(--g-label2,#5b6470)}
+.hq-ask-answers{display:flex;flex-direction:column;gap:6px}
+.hq-ask-ans{background:var(--g-fill,#f5f5f7);border-radius:12px;padding:8px 10px;min-width:0}
+.hq-ask-ans header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--g-label2,#5b6470);margin-bottom:2px}
+.hq-ask-ans header b{font-size:13px;color:var(--g-label,#1d1d1f)}
+.hq-ask-ans.is-wait header{margin:0}
+.hq-ask-ans.is-wait header span{white-space:nowrap}
+.hq-ask-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.hq-ask-ans details{margin-top:4px}
+.hq-ask-ans details summary{cursor:pointer;font-size:12px;color:var(--g-pri-ink,#17603f)}
+.hq-ask-ans details[open]+.hq-ask-body,.hq-ask-ans details[open]~.hq-ask-body{display:none}
+.hq-ask-ans:has(details[open])>.hq-ask-body{display:none}
