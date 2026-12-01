@@ -12,18 +12,32 @@ function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.sou
 function questionText(text){return String(text||'').replace(/^\s*\[개인 업무\]\s*/,'').replace(/^\[모델 요청: [^\]\n]+\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();}
 // Answer text without the AI's own reply label: "[#651 · pickle2.life · 피클2] 본문" -> "본문"
 function answerText(text){var s=String(text||'').trim();var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);return s.trim();}
+// 3단계: the owner's follow-ups ("[회신 #651] …", "[종합 요청 #651] …") join the card they point at instead of opening a new one.
+// A summary is the reply whose own label says 종합 after a 종합 request on that card.
+var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
+function isSummaryLabel(text){var h=/^[\[(]([^\])\n]{0,160})[\])]/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[1]));}
 function group(messages,owner,ws){
  owner=owner||'jihun';ws=ws||root.HQWorkspace;if(!ws||!ws.ownerThread)return [];
- var mine=ws.ownerThread(messages,owner),byId=new Map(),rootOf=new Map(),cards=[],byRoot=new Map();
+ var mine=ws.ownerThread(messages,owner),rootOf=new Map(),cards=[],byRoot=new Map();
  var list=(messages||[]).filter(function(m){return m&&mine.has(String(m.id));});
  if(list.every(function(m){return /^\d+$/.test(String(m.id));}))list.sort(function(a,b){return Number(a.id)-Number(b.id);});
- list.forEach(function(m){var id=String(m.id);byId.set(id,m);
-  if(String(m.authorId)===owner){rootOf.set(id,id);var c={id:id,question:m,text:questionText(m.text),asked:asked(m.text),answers:[]};cards.push(c);byRoot.set(id,c);return;}
-  var refs=ws.replyRefs(m.text).filter(function(r){return rootOf.has(r);}),r=refs.length?rootOf.get(refs[0]):null;
-  if(!r){var c2={id:id,question:null,text:'',asked:[],answers:[{message:m,text:answerText(m.text)}]};cards.push(c2);rootOf.set(id,id);byRoot.set(id,c2);return;}
-  rootOf.set(id,r);byRoot.get(r).answers.push({message:m,text:answerText(m.text)});});
- cards.forEach(function(c){var answered=new Set(c.answers.map(function(a){return String(a.message.authorId);}));c.waiting=c.asked.filter(function(a){return !answered.has(a);});c.answeredBy=Array.from(answered);});
+ function card(id,q,text,askedList){var c={id:id,question:q,text:text,asked:askedList,answers:[],entries:[],summaryRequest:null,summary:null};cards.push(c);byRoot.set(id,c);return c;}
+ list.forEach(function(m){var id=String(m.id);
+  if(String(m.authorId)===owner){
+   var body=questionText(m.text),sr=sumReqRe.exec(body),refs=(sr?[sr[1]]:[]).concat(ws.replyRefs(body)).filter(function(r){return rootOf.has(r);});
+   if(refs.length){var c0=byRoot.get(rootOf.get(refs[0]));rootOf.set(id,c0.id);var follow=body.replace(/^\[(?:회신|종합 요청) #[^\]]+\]\s*/,'');if(sr)c0.summaryRequest=m;c0.entries.push({kind:sr?'summary-request':'ask',message:m,text:follow});asked(m.text).forEach(function(a){if(c0.asked.indexOf(a)<0)c0.asked.push(a);});return;}
+   rootOf.set(id,id);card(id,m,body,asked(m.text));return;}
+  var rs=ws.replyRefs(m.text).filter(function(r){return rootOf.has(r);}),r=rs.length?rootOf.get(rs[0]):null,a={kind:'answer',message:m,text:answerText(m.text)};
+  if(!r){var c2=card(id,null,'',[]);c2.answers.push(a);c2.entries.push(a);rootOf.set(id,id);return;}
+  rootOf.set(id,r);var c=byRoot.get(r);
+  if(c.summaryRequest&&!c.summary&&isSummaryLabel(m.text)){a.kind='summary';c.summary=a;return;}
+  c.answers.push(a);c.entries.push(a);});
+ cards.forEach(function(c){var answered=new Set(c.answers.map(function(a){return String(a.message.authorId);}));if(c.summary)answered.add(String(c.summary.message.authorId));c.waiting=c.asked.filter(function(a){return !answered.has(a);});c.answeredBy=Array.from(new Set(c.answers.map(function(a){return String(a.message.authorId);})));});
  return cards;
 }
-return Object.freeze({group:group,asked:asked,questionText:questionText,answerText:answerText});
+// Draft for asking one AI to combine a card's answers. Starts with the card's own id so the reply files back here.
+function summaryDraft(c,name){var refs=c.answers.map(function(a){return '#'+a.message.id+' '+name(a.message.authorId);}).join(', ');return '[종합 요청 #'+c.id+'] 이 질문에 온 답('+refs+')을 지훈 님이 바로 쓸 수 있게 한 답으로 종합해 주세요. 첫 줄은 [#'+c.id+' · 종합]으로 시작하고, 답끼리 다른 점이 있으면 마지막에 "다른 점:" 줄로 따로 적어 주세요.';}
+// Splits a summary into the combined answer and its "다른 점:" lines.
+function splitSummary(text){var s=String(text||''),i=s.search(/(^|\n)\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]/);if(i<0)return {body:s.trim(),diff:''};return {body:s.slice(0,i).trim(),diff:s.slice(i).replace(/^\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]\s*/,'').trim()};}
+return Object.freeze({group:group,asked:asked,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
 });

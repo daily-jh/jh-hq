@@ -16,3 +16,18 @@
 .hq-ask-ans details summary{cursor:pointer;font-size:12px;color:var(--g-pri-ink,#17603f)}
 .hq-ask-ans details[open]+.hq-ask-body,.hq-ask-ans details[open]~.hq-ask-body{display:none}
 .hq-ask-ans:has(details[open])>.hq-ask-body{display:none}
+/* 3단계: combined answer on top, "다른 점" called out, next actions under the card. */
+.hq-ask-sum{background:#fff4c2;color:#2b2200;border-radius:12px;padding:10px 12px}
+.hq-ask-sum header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin-bottom:4px}
+.hq-ask-sum header b{font-size:14px}
+.hq-ask-sum.is-wait{opacity:.8}
+.hq-ask-diff{border-top:1px solid rgba(43,34,0,.18);margin-top:8px;padding-top:6px}
+.hq-ask-diff b{font-size:12px}
+.hq-ask-ans.is-mine{background:var(--g-pri-soft,#e3f1ea)}
+.hq-ask-ans.is-mine header b{color:var(--g-pri-ink,#17603f)}
+.hq-ask-acts{display:flex;flex-wrap:wrap;gap:6px}
+.hq-ask-acts button{font:inherit;font-size:13px;border:1px solid var(--g-sep2,#d1d1d6);background:var(--g-surface,#fff);color:var(--g-label,#1d1d1f);border-radius:999px;padding:6px 11px;min-height:34px;cursor:pointer}
+.hq-ask-acts button:hover{border-color:var(--g-pri,#1f7a55)}
+.hq-ask-acts button[data-ask-sum]{background:var(--g-pri,#1f7a55);border-color:var(--g-pri,#1f7a55);color:#fff}
+html[data-theme=dark] .hq-ask-sum{background:#4a3c00;color:#fff1b8}
+html[data-theme=dark] .hq-ask-diff{border-top-color:rgba(255,241,184,.25)}

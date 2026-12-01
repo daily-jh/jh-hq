@@ -16,3 +16,24 @@ test('questions collect chained answers and list who has not answered',()=>{
 });
 test('@전체 asks all six AIs',()=>{assert.equal(A.asked('@전체 오늘 일정').length,6);});
 test('answer label is stripped only when it carries a #ref',()=>{assert.equal(A.answerText('[#1 · x] 본문'),'본문');assert.equal(A.answerText('[중요] 본문'),'[중요] 본문');});
+test('summary request and follow-ups join their card; the 종합 reply becomes the summary',()=>{
+ const m=[
+  {id:'1',authorId:'jihun',text:'[개인 업무] @GPT @피클1 일정'},
+  {id:'2',authorId:'gpt',text:'[#1 GPT] A'},
+  {id:'3',authorId:'pickle1',text:'[#1 · 피클1] B'},
+  {id:'4',authorId:'jihun',text:'[개인 업무] @GPT [종합 요청 #1] 종합해 주세요'},
+  {id:'5',authorId:'gpt',text:'[#1 · 종합] 합친 답\n\n다른 점: 날짜가 다름'},
+  {id:'6',authorId:'jihun',text:'[개인 업무] @노션 [회신 #5] 노션에 저장'},
+  {id:'7',authorId:'notion',text:'[#6 · Notion] 저장했습니다'}
+ ];
+ const c=A.group(m,'jihun',W);assert.equal(c.length,1);const k=c[0];
+ assert.equal(k.summaryRequest.id,'4');assert.equal(k.summary.message.id,'5');
+ assert.deepEqual(k.entries.map(e=>e.kind+':'+e.message.id),['answer:2','answer:3','summary-request:4','ask:6','answer:7']);
+ assert.ok(k.asked.includes('notion'));assert.deepEqual(k.waiting,[]);
+ assert.deepEqual(A.splitSummary(k.summary.text),{body:'합친 답',diff:'날짜가 다름'});
+});
+test('summary draft points back at the card and asks for a 다른 점 line',()=>{
+ const c=A.group([{id:'1',authorId:'jihun',text:'[개인 업무] @GPT q'},{id:'2',authorId:'gpt',text:'[#1 GPT] a'}],'jihun',W)[0];
+ const d=A.summaryDraft(c,id=>id.toUpperCase());assert.match(d,/^\[종합 요청 #1\]/);assert.match(d,/#2 GPT/);assert.match(d,/\[#1 · 종합\]/);assert.match(d,/다른 점:/);
+ assert.equal(W.personalMultiPayload(d,['gpt']).startsWith('[개인 업무] @GPT [종합 요청 #1]'),true);
+});
