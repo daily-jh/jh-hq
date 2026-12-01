@@ -24,3 +24,4 @@ test('전체 메뉴 groups every former menu entry and shows live counts',()=>{c
 test('dark mode: shell tokens are redefined for data-theme=dark and the header gets a theme button',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8'),js=fs.readFileSync(path.join(__dirname,'..','js','hq-shell-v56.js'),'utf8');
  const dark=css.match(/html\.hq-shell56\[data-theme="dark"\]\{([^}]*)\}/);assert.ok(dark);for(const t of ['--g-ground','--g-surface','--g-label','--g-sep','--g-pri','--g-glass'])assert.ok(dark[1].includes(t+':'),t);
  assert.ok(!/background:rgba\(255,255,255,\.8/.test(css));assert.match(js,/hq-theme-btn/);assert.match(js,/'hq-theme'/);});
+test('phones: work board lets lanes take their natural height',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');assert.match(css,/#viewWork \.board--wide\{flex:none;overflow:visible;grid-template-rows:none/);});
