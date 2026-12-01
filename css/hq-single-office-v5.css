@@ -50,3 +50,10 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #hqSingleOffice #v5Chat{right:max(24px,env(safe-area-inset-right));background:linear-gradient(145deg,#5cc99bd9,#278f70ed);backdrop-filter:blur(14px);box-shadow:0 6px 22px #183d4138}
 #hqSingleOffice .v5-name{font-size:clamp(8px,1.15cqh,13px)}
 @media(max-width:600px){.v54-camera{left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));gap:1px;padding:3px}.v54-camera button{padding:4px 6px;min-width:27px;min-height:40px}#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right))}}
+
+/* Live state indicator and visual walking motion, independent from server writes. */
+.v5-name[data-live-status]:not([data-live-status=unknown])::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#71817c}
+.v5-name[data-live-status=busy]::before,.v5-name[data-live-status=online]::before{background:#29885e}.v5-name[data-live-status=meeting]::before{background:#536fbd}.v5-name[data-live-status=approval]::before{background:#bc852c}
+@keyframes v54-walk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.v5-actor[data-moving=true] img{animation:v54-walk-bob .36s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.v5-actor[data-moving=true] img{animation:none}}
