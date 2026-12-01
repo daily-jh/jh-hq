@@ -99,3 +99,214 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 
 /* V5.5 personal-first navigation */
 .v55-system-group{border-top:1px solid #d8e2d9;padding-top:5px;margin-top:4px}.v55-system-group>summary{font-size:12px;min-height:38px;display:block;white-space:normal;line-height:1.4;background:#edf2ed}.v55-system-group>button{font-size:12px;padding-left:14px}.v55-system-group:not([open])>button{display:none}.v54-dock-panel{width:min(238px,calc(100vw - 24px))}
+
+/* ===== V5.4.7 design layer (camera, mat, right dock, compact labels) ===== */
+/* V5: viewport shell, same 4:3 camera for all times. Never scale by depth. */
+html.hq-v5-active,html.hq-v5-active body{overflow:hidden!important;overscroll-behavior:none}
+html.hq-v5-active #app{visibility:hidden}
+html.hq-v5-active #chatJump{display:none!important}
+#hqSingleOffice{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;background:#e9e7df;isolation:isolate}
+#v5Stage{position:relative;width:min(100vw,calc(100dvh * 4 / 3));height:min(100dvh,calc(100vw * 3 / 4));aspect-ratio:4/3;overflow:hidden;container-type:size;background:#e9e7df}
+.v5-art,.v5-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.v5-art{object-fit:contain}
+.v5-light{z-index:2;transition:background 800ms ease;background:transparent}
+[data-mood=morning] .v5-light{background:rgba(255,226,162,.10)}
+[data-mood=day] .v5-light{background:transparent}
+[data-mood=evening] .v5-light{background:rgba(39,55,104,.23)}
+.v5-team{position:absolute;z-index:3;transform:translate(-50%,-50%);font-size:clamp(8px,1.5cqh,17px);font-weight:700;color:#273d37;background:#fffdf0dd;border-radius:6px;padding:.25em .5em;white-space:nowrap;pointer-events:none}
+.v5-actor{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:0;pointer-events:none}
+.v5-actor img{height:var(--actor-height);width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 2px 2px #0003)}
+.v5-name{position:absolute;top:100%;white-space:nowrap;font-size:clamp(8px,1.45cqh,15px);font-weight:700;background:#fffef5ee;color:#26372f;border-radius:5px;padding:.1em .4em}
+.v5-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.v5-pending{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;color:#4c625a;font:600 15px/1.6 system-ui;margin:0}
+#v5Chat{position:absolute;z-index:2000;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:62px;height:62px;border:1px solid #ffffffa0;border-radius:19px;color:white;background:linear-gradient(145deg,#68d7a3,#278f70);box-shadow:0 8px 24px #183d4150;display:grid;place-items:center;cursor:pointer}
+#v5Chat svg{width:38px;height:38px}#v5Chat:focus-visible{outline:3px solid #174c66;outline-offset:4px}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){width:min(510px,96vw);max-width:96vw;height:min(88dvh,900px);margin:auto max(12px,env(safe-area-inset-right)) auto auto}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-v5-active #hqWorkspaceDialog:has(#panel) .hq-ws-menu{max-height:24dvh;overflow:auto}
+@media(max-width:600px){#v5Chat{top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:56px;height:56px;border-radius:17px}html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){margin:auto;width:98vw;max-width:98vw;height:94dvh;max-height:94dvh}}
+@media(prefers-reduced-motion:reduce){.v5-light{transition:none}}
+
+/* Three verified-dimension files on a single immutable stage. No double tint. */
+#v5Stage[data-photo-moods=true] .v5-art{visibility:hidden}
+#hqSingleOffice[data-mood=morning] #v5Stage[data-photo-moods=true] .v5-art[data-time=morning],#hqSingleOffice[data-mood=day] #v5Stage[data-photo-moods=true] .v5-art[data-time=day],#hqSingleOffice[data-mood=evening] #v5Stage[data-photo-moods=true] .v5-art[data-time=evening]{visibility:visible}
+.v5-actor[data-sprite-error=true] img{visibility:hidden}
+
+#v5PendingBack{margin:12px auto 0;padding:9px 15px;border:1px solid #60766e;background:white;border-radius:8px;color:#304b40;cursor:pointer}
+/* Portrait mobile: full-height map with horizontal pan, preserving one camera and 4:3. */
+@media(max-width:600px) and (orientation:portrait){#hqSingleOffice{display:block;overflow:hidden}#v5Stage{width:calc(100dvh * 4 / 3);height:100dvh;max-width:none;flex:none}#v5MapViewport{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}#v5MapViewport::-webkit-scrollbar{display:none}.v5-pending{position:sticky;left:0;width:100vw;height:100dvh;box-sizing:border-box}}
+
+/* V5.3 independent labels: never clipped by an actor's stacking context. */
+.v5-team{z-index:1500}.v5-name{z-index:1501;transform:translateX(-50%);pointer-events:none;max-width:calc(100% - 6px)}
+#v5Stage[data-photo-moods=true] .v5-art{visibility:visible}#v5Stage .v5-art[hidden]{display:none!important}
+
+/* V5.4 camera and compact glass controls. */
+#hqSingleOffice #v5MapViewport{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:none;cursor:grab}
+#hqSingleOffice #v5MapViewport::-webkit-scrollbar{display:none}
+#hqSingleOffice #v5MapViewport:active{cursor:grabbing}
+#hqSingleOffice #v5Stage{max-width:none;flex:none}
+.v54-camera{position:absolute;z-index:2001;bottom:max(18px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #fff9;border-radius:16px;background:#ffffffe0;backdrop-filter:blur(16px);box-shadow:0 6px 24px #263d3925;color:#263d39;font:600 12px system-ui}
+.v54-camera button{min-height:36px;min-width:32px;padding:5px 9px;border:0;border-radius:10px;color:inherit;background:transparent;cursor:pointer;font:inherit}
+.v54-camera button[aria-pressed=true]{background:#d7e6df;color:#174b38}
+.v54-camera button:focus-visible{outline:2px solid #174c66;outline-offset:1px}
+.v54-camera output{min-width:35px;text-align:center;font-variant-numeric:tabular-nums}
+#hqSingleOffice #v5Chat{right:max(24px,env(safe-area-inset-right));background:linear-gradient(145deg,#5cc99bd9,#278f70ed);backdrop-filter:blur(14px);box-shadow:0 6px 22px #183d4138}
+#hqSingleOffice .v5-name{font-size:clamp(8px,1.15cqh,13px)}
+@media(max-width:600px){.v54-camera{left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));gap:1px;padding:3px}.v54-camera button{padding:4px 6px;min-width:27px;min-height:40px}#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right))}}
+
+/* Live state indicator and visual walking motion, independent from server writes. */
+.v5-name[data-live-status]:not([data-live-status=unknown])::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#71817c}
+.v5-name[data-live-status=busy]::before,.v5-name[data-live-status=online]::before{background:#29885e}.v5-name[data-live-status=meeting]::before{background:#536fbd}.v5-name[data-live-status=approval]::before{background:#bc852c}
+@keyframes v54-walk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.v5-actor[data-moving=true] img{animation:v54-walk-bob .36s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.v5-actor[data-moving=true] img{animation:none}}
+
+/* QA #563: keep chat out of the right-side actor row; reserve camera bar width. */
+#hqSingleOffice #v5Chat{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:none;right:max(24px,env(safe-area-inset-right))}
+#hqSingleOffice .v54-camera{max-width:calc(100% - 112px);overflow-x:auto;scrollbar-width:thin;box-sizing:border-box;white-space:nowrap}
+#hqSingleOffice .v54-camera>*{flex:none}
+@media(max-width:600px){#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}#hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}}
+
+.v5-team.v54-zone-link{pointer-events:auto;cursor:pointer;border:1px solid #c1d3c8;font-family:inherit;line-height:1.25}
+.v54-zone-link:hover,.v54-zone-link:focus-visible{background:white;outline:2px solid #35765e;outline-offset:2px}
+
+/* V5.4.6: actor name controls and role assignment evidence. */
+#v5Stage .v5-name{pointer-events:auto;cursor:pointer;border:1px solid #d3dbd1;font-family:inherit;line-height:1.2}
+#v5Stage .v5-name:focus-visible{outline:2px solid #276c54;outline-offset:2px}
+.v5-name[data-role-assignment=doing]::before,.v5-name[data-role-assignment=todo]::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#c19a43}
+.v5-name[data-role-assignment=doing]::before{background:#347fa3}
+.v54-actor-detail{width:min(440px,calc(100vw - 32px));max-height:75dvh;overflow:auto;box-sizing:border-box;border:1px solid #d5e2da;border-radius:20px;padding:22px;background:#fffef9;color:#243e34;box-shadow:0 16px 48px #223b3940;font:14px/1.6 system-ui}
+.v54-actor-detail::backdrop{background:#20372f55;backdrop-filter:blur(3px)}
+.v54-actor-detail h2{font-size:20px;margin:0 0 8px}.v54-detail-status{color:#566b60;margin:0 0 12px}.v54-actor-detail ul{padding-left:20px;margin:12px 0 20px}.v54-actor-detail li{overflow-wrap:anywhere;padding:5px 0}.v54-actor-detail>div{display:flex;justify-content:flex-end;gap:8px}.v54-actor-detail button{border:1px solid #c2d5c9;padding:8px 14px;background:#eef5ef;color:#234b39;border-radius:9px;cursor:pointer}
+
+/* V5.4.8: always-visible work navigation, separate from the map canvas. */
+#hqSingleOffice{--v54-dock-height:64px}
+#hqSingleOffice #v5MapViewport{top:var(--v54-dock-height)}
+.v54-work-dock{position:absolute;inset:0 0 auto;z-index:2100;height:var(--v54-dock-height);display:flex;align-items:center;gap:12px;padding:8px max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left));box-sizing:border-box;border-bottom:1px solid #d4e1d8;background:#f8faf6f5;color:#263f34;box-shadow:0 4px 18px #29453714;font:600 13px system-ui;backdrop-filter:blur(16px)}
+.v54-dock-brand{display:flex;flex-direction:column;gap:2px;flex:none;min-width:115px}.v54-dock-brand strong{font-size:17px;letter-spacing:.04em}.v54-dock-status{font-size:11px;font-weight:500;color:#587367;white-space:nowrap}
+.v54-dock-links{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}.v54-work-dock button,.v54-work-dock summary{appearance:none;white-space:nowrap;flex:none;min-height:40px;padding:8px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:inherit;font:inherit;cursor:pointer;box-sizing:border-box}.v54-work-dock button:hover,.v54-work-dock summary:hover{background:#e1eee5}.v54-work-dock button:focus-visible,.v54-work-dock summary:focus-visible{outline:2px solid #276c54;outline-offset:-2px}.v54-dock-links button[data-dock-view=work]{background:#e0eee5;color:#23543c}.v54-dock-more{flex:none;position:relative}.v54-dock-more summary{display:flex;align-items:center;list-style:none;background:#edf2ed;border-color:#d8e2d9}.v54-dock-more summary::-webkit-details-marker{display:none}.v54-dock-more summary::after{content:' ▾';margin-left:5px}.v54-dock-panel{position:absolute;right:0;top:calc(100% + 8px);width:180px;padding:7px;display:grid;gap:2px;background:#fffef9;border:1px solid #d6e1d7;border-radius:14px;box-shadow:0 12px 32px #20382e26}.v54-dock-panel button{text-align:left;width:100%}
+@media(max-width:600px){#hqSingleOffice{--v54-dock-height:96px}.v54-work-dock{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:36px 40px;gap:3px 8px;padding:7px 10px}.v54-dock-brand{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:10px;min-width:0}.v54-dock-links{grid-column:1/-1;grid-row:2;width:100%}.v54-dock-more{grid-column:2;grid-row:1}.v54-work-dock button,.v54-work-dock summary{padding:6px 9px;min-height:36px;font-size:12px}.v54-dock-brand strong{font-size:15px}}
+
+/* One visible sprite per actor. Do not interpolate opacity or filters between pose images. */
+#v5Stage .v5-actor img{transition:none!important;opacity:1;mix-blend-mode:normal}
+
+/* V5.4.9: optional split home, no duplicate API calls. */
+#hqSingleOffice{--v54-brief-width:340px}.v54-home-brief[hidden]{display:none!important}.v54-home-brief{position:absolute;right:0;top:var(--v54-dock-height);bottom:0;width:min(var(--v54-brief-width),100vw);z-index:2050;box-sizing:border-box;overflow:auto;padding:20px;background:#f9faf7;color:#243e34;border-left:1px solid #d4e1d8;font:13px/1.5 system-ui;overscroll-behavior:contain}.v54-home-brief h2{font-size:20px;margin:0 0 4px}.v54-brief-counts{font-size:12px;color:#61766a;margin:0 0 16px}.v54-brief-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v54-home-brief button{border:1px solid #d1e1d6;border-radius:9px;padding:8px 9px;background:#eaf1ea;color:#264b39;font:600 12px system-ui;cursor:pointer}.v54-home-brief button:focus-visible{outline:2px solid #276c54;outline-offset:2px}.v54-home-brief section{margin-top:20px}.v54-home-brief header{display:flex;justify-content:space-between;align-items:center;gap:8px}.v54-home-brief h3{font-size:14px;margin:0}.v54-home-brief ul{list-style:none;margin:8px 0 0;padding:0}.v54-home-brief li{padding:10px 0;border-bottom:1px solid #e0e7df;overflow-wrap:anywhere}.v54-home-brief li strong{display:block;font-weight:600;white-space:pre-wrap}.v54-home-brief li small{display:block;color:#62786a;margin-top:4px;font-size:11px}.v54-work-dock .v54-brief-toggle[aria-expanded=true]{background:#d9eadd;color:#23543c}
+@media(min-width:1100px){#hqSingleOffice.v54-brief-open #v5MapViewport{right:var(--v54-brief-width)}#hqSingleOffice.v54-brief-open #v5Chat{right:calc(var(--v54-brief-width) + 24px)}#hqSingleOffice.v54-brief-open .v54-camera{max-width:calc(100% - var(--v54-brief-width) - 112px)}}
+@media(max-width:1099px){.v54-home-brief{box-shadow:-8px 0 25px #20382e20;bottom:84px}}
+@media(max-width:600px){.v54-work-dock{grid-template-columns:minmax(0,1fr) auto auto}.v54-brief-toggle{grid-column:2;grid-row:1}.v54-dock-more{grid-column:3;grid-row:1}.v54-dock-links{grid-column:1/-1}.v54-home-brief{padding:16px;width:min(340px,100vw)}}
+
+/* ===== V5.4.7 design layer (camera, mat, right dock, compact labels) ===== */
+/* V5: viewport shell, same 4:3 camera for all times. Never scale by depth. */
+#hqSingleOffice[hidden],#v5Legacy[hidden],#v5Preview[hidden],html.hq-v5-active,html.hq-v5-active body{overflow:hidden!important;overscroll-behavior:none}
+html.hq-v5-active #app{visibility:hidden}
+html.hq-v5-active #chatJump{display:none!important}
+
+/* V5.4 stage frame: the master keeps its own 4:3. The leftover screen becomes an
+   atelier mat (warm vignette), never a stretched picture. */
+#hqSingleOffice{position:fixed;inset:0;z-index:90;overflow:hidden;isolation:isolate;background:radial-gradient(120% 95% at 50% -10%,#2e3430 0%,#1d2320 46%,#101413 100%)}
+#hqSingleOffice::before{content:'';position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(70% 60% at 50% 45%,rgba(255,226,180,.10) 0%,rgba(255,226,180,0) 62%),
+ repeating-linear-gradient(115deg,rgba(255,255,255,.020) 0 2px,rgba(255,255,255,0) 2px 5px);opacity:.85}
+#v5MapViewport{--v5-mat:clamp(8px,1.7vmin,26px);position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none;overscroll-behavior:contain;cursor:grab}
+#v5MapViewport[data-dragging=true]{cursor:grabbing}
+#v5Frame{position:relative;display:grid;place-items:center;padding:0;border-radius:clamp(8px,1.4vmin,18px);box-shadow:0 26px 70px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.06) inset,0 0 0 1px rgba(255,238,206,.18)}
+#v5Stage{position:relative;width:auto;height:min(calc(100dvh - var(--v54-dock-height,0px) - var(--v5-mat) * 2),calc((100vw - var(--v5-mat) * 2) * 3 / 4));aspect-ratio:4/3;overflow:visible;container-type:size;background:#efece3;border-radius:clamp(6px,1.2vmin,14px);box-shadow:0 0 0 1px rgba(38,52,45,.22)}
+/* One camera layer carries zoom and pan; its transform never changes the picture ratio. */
+#v5Camera{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform;backface-visibility:hidden}
+.v5-art,.v5-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.v5-art{object-fit:contain;border-radius:inherit}
+.v5-light{z-index:2;transition:background 800ms ease;background:transparent}
+[data-mood=morning] .v5-light{background:rgba(255,226,162,.10)}
+[data-mood=day] .v5-light{background:transparent}
+[data-mood=evening] .v5-light{background:rgba(39,55,104,.23)}
+.v5-pending{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;color:#4c625a;font:600 15px/1.6 system-ui;margin:0;pointer-events:auto}
+
+/* V5.4 compact space labels */
+.v5-team{position:absolute;z-index:1500;transform:translate(-50%,-50%);font-size:clamp(7px,1.25cqh,13px);font-weight:700;letter-spacing:.01em;color:#2a3d36;background:rgba(255,253,244,.78);border:1px solid rgba(40,60,50,.08);border-radius:999px;padding:.16em .5em;white-space:nowrap;pointer-events:none;box-shadow:0 1px 2px rgba(20,30,25,.10)}
+/* V5.4 compact name tag + real-data status dot */
+.v5-actor{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:0;pointer-events:auto;cursor:pointer;border-radius:10px}
+.v5-actor img{height:var(--actor-height);width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 2px 2px #0003);-webkit-user-drag:none;user-select:none}
+.v5-actor:focus-visible{outline:3px solid #1f7a5c;outline-offset:4px}
+.v5-name{position:absolute;z-index:1501;transform:translateX(-50%);display:inline-flex;align-items:center;gap:.26em;font-size:clamp(6.5px,1.05cqh,11px);font-weight:700;color:#22352d;background:rgba(255,254,246,.92);border:1px solid rgba(40,60,50,.10);border-radius:999px;padding:.1em .45em .1em .36em;white-space:nowrap;pointer-events:none;box-shadow:0 1px 2px rgba(20,30,25,.12);max-width:8.8em;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.v5-name__text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v5-dot{width:.5em;height:.5em;border-radius:50%;flex:none;background:#9aa8a1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.65)}
+.v5-dot[data-state=work]{background:#1fa973}
+.v5-dot[data-state=meeting]{background:#df9f25}
+.v5-dot[data-state=rest]{background:#5f83cf}
+.v5-dot[data-state=wait]{background:#aeb6b1}
+.v5-dot[data-state=unknown]{background:transparent;box-shadow:inset 0 0 0 1px #9aa8a1}
+.v5-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* V5.4 space hotspots: invisible until hover/focus, tied to layout.json areas. */
+.v5-zone{position:absolute;z-index:5;padding:0;border:1px dashed transparent;border-radius:10px;background:transparent;opacity:0;cursor:pointer;transition:opacity .16s ease,background .16s ease,border-color .16s ease}
+.v5-zone:hover,.v5-zone:focus-visible{opacity:1;border-color:rgba(31,122,92,.55);background:rgba(126,222,184,.20)}
+.v5-zone:focus-visible{outline:2px solid #1f7a5c;outline-offset:2px}
+.v5-zone__chip{position:absolute;left:3px;top:3px;font:700 9px/1.1 system-ui;color:#0f3b2c;background:rgba(255,255,255,.86);border:1px solid rgba(31,122,92,.25);border-radius:6px;padding:2px 5px;white-space:nowrap}
+
+/* V5.4 floating dock: iOS glass, never flush with the screen edge (16~24px + safe area). */
+#v5Dock{position:absolute;inset:0;z-index:2100;pointer-events:none}
+#v5DockTop{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);right:calc(env(safe-area-inset-right,0px) + 18px);display:grid;gap:9px;justify-items:end}
+#v5DockBottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);right:calc(env(safe-area-inset-right,0px) + 18px);display:grid;gap:10px;justify-items:end}
+#v5Living{position:absolute;left:calc(env(safe-area-inset-left,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);max-width:min(60vw,420px);padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(18,28,24,.42);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);color:#eaf3ee;font:600 11px/1.2 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.v5-fab{pointer-events:auto;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:16px;border:1px solid rgba(255,255,255,.62);background:rgba(252,253,249,.58);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);color:#17382d;box-shadow:0 10px 26px rgba(10,22,17,.30),inset 0 1px 0 rgba(255,255,255,.75);cursor:pointer;font:700 16px/1 system-ui;transition:background .15s ease,transform .15s ease}
+.v5-fab:hover{background:rgba(255,255,255,.76)}
+.v5-fab:active{transform:scale(.96)}
+.v5-fab:focus-visible{outline:3px solid #1f7a5c;outline-offset:3px}
+.v5-zoom{display:flex;gap:5px;padding:5px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(250,252,249,.40);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);box-shadow:0 10px 26px rgba(10,22,17,.24);pointer-events:auto}
+.v5-zoom .v5-fab{width:34px;height:34px;border-radius:11px;font-size:15px;background:rgba(255,255,255,.56);border-color:rgba(255,255,255,.46);box-shadow:none}
+.v5-zoom .v5-fab[aria-pressed=true]{background:#1f7a5c;color:#f4fffa;border-color:#2b9370}
+#v5Chat{position:static;transform:none;width:58px;height:58px;border:1px solid rgba(255,255,255,.72);border-radius:19px;color:#fff;background:linear-gradient(150deg,rgba(104,215,163,.92),rgba(31,143,112,.92));backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);box-shadow:0 14px 32px rgba(10,40,30,.38),inset 0 1px 0 rgba(255,255,255,.6);display:grid;place-items:center;cursor:pointer;pointer-events:auto}
+#v5Chat svg{width:34px;height:34px}#v5Chat:focus-visible{outline:3px solid #f0fff8;outline-offset:3px}
+#v5MenuBtn span,#v5DailyBtn span{font-size:15px}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){width:min(510px,96vw);max-width:96vw;height:min(88dvh,900px);margin:auto max(18px,env(safe-area-inset-right)) auto auto}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-v5-active #hqWorkspaceDialog:has(#panel) .hq-ws-menu{max-height:24dvh;overflow:auto}
+
+/* Three verified-dimension files on a single immutable stage. No double tint. */
+#v5Stage[data-photo-moods=true] .v5-art{visibility:hidden}
+#hqSingleOffice[data-mood=morning] #v5Stage[data-photo-moods=true] .v5-art[data-time=morning],#hqSingleOffice[data-mood=day] #v5Stage[data-photo-moods=true] .v5-art[data-time=day],#hqSingleOffice[data-mood=evening] #v5Stage[data-photo-moods=true] .v5-art[data-time=evening]{visibility:visible}
+.v5-actor[data-sprite-error=true] img{visibility:hidden}
+
+#v5PendingBack{margin:12px auto 0;padding:9px 15px;border:1px solid #60766e;background:white;border-radius:8px;color:#304b40;cursor:pointer}
+@media(max-width:600px){.v5-name{font-size:clamp(6px,1.0cqh,10px);max-width:12em}.v5-team{font-size:clamp(5.5px,1.05cqh,10px)}#v5DockTop{top:calc(env(safe-area-inset-top,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 16px);gap:7px}#v5DockBottom{bottom:calc(env(safe-area-inset-bottom,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 16px);gap:8px}#v5Living{left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);max-width:min(72vw,262px);font-size:9.5px;padding:6px 9px}#v5Chat{width:54px;height:54px;border-radius:18px}#v5Chat svg{width:31px;height:31px}.v5-fab{width:42px;height:42px;border-radius:14px}.v5-zoom .v5-fab{width:32px;height:32px;border-radius:10px}html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){margin:auto;width:98vw;max-width:98vw;height:94dvh;max-height:94dvh}}
+@media(prefers-reduced-motion:reduce){.v5-light{transition:none}#v5Camera{transition:none}}
+
+/* V5.3 independent labels: never clipped by an actor's stacking context. */
+.v5-team{z-index:1500}.v5-name{z-index:1501}
+#v5Stage[data-photo-moods=true] .v5-art{visibility:visible}#v5Stage .v5-art[hidden]{display:none!important}
+
+/* Released V5.4 draw order (Gemini layout zBias): nearer actors above furniture. */
+#hqSingleOffice .v5-actor{will-change:left,top}
+#hqSingleOffice .v5-fab--wide{width:auto;min-width:46px;padding:0 12px;font-size:12px;letter-spacing:.02em}
+#hqSingleOffice .v5-fab--wide:focus-visible{outline:3px solid #1f7a5c;outline-offset:3px}
+
+/* Released V5.4.6 features kept on top of the V5.4.7 shell. */
+#v5Stage .v5-name{pointer-events:auto;cursor:pointer;font-family:inherit;line-height:1.2}
+#v5Stage .v5-name:focus-visible{outline:2px solid #276c54;outline-offset:2px}
+.v5-name[data-live-status]:not([data-live-status=unknown])::before{content:'';display:inline-block;width:.46em;height:.46em;margin-right:.3em;border-radius:50%;background:#71817c}
+.v5-name[data-live-status=busy]::before,.v5-name[data-live-status=online]::before{background:#1fa973}.v5-name[data-live-status=meeting]::before{background:#df9f25}.v5-name[data-live-status=approval]::before{background:#bc852c}
+.v5-name[data-role-assignment=doing]::before,.v5-name[data-role-assignment=todo]::before{content:'';display:inline-block;width:.46em;height:.46em;margin-right:.3em;border-radius:50%;background:#c19a43}
+.v5-name[data-role-assignment=doing]::before{background:#347fa3}
+@keyframes v54-walk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.v5-actor[data-moving=true] img{animation:v54-walk-bob .36s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.v5-actor[data-moving=true] img{animation:none}}
+.v5-team.v54-zone-link{pointer-events:auto;cursor:pointer;border:1px solid #c1d3c8;font-family:inherit;line-height:1.25}
+.v54-zone-link:hover,.v54-zone-link:focus-visible{background:#fff;outline:2px solid #35765e;outline-offset:2px}
+.v54-actor-detail{width:min(440px,calc(100vw - 32px));max-height:75dvh;overflow:auto;box-sizing:border-box;border:1px solid #d5e2da;border-radius:20px;padding:22px;background:#fffef9;color:#243e34;box-shadow:0 16px 48px #223b3940;font:14px/1.6 system-ui}
+.v54-actor-detail::backdrop{background:#20372f55;backdrop-filter:blur(3px)}
+.v54-actor-detail h2{font-size:20px;margin:0 0 8px}.v54-detail-status{color:#566b60;margin:0 0 12px}.v54-actor-detail ul{padding-left:20px;margin:12px 0 20px}.v54-actor-detail li{overflow-wrap:anywhere;padding:5px 0}.v54-actor-detail>div{display:flex;justify-content:flex-end;gap:8px}
+.v54-actor-detail button{border:1px solid #c2d5c9;padding:8px 14px;background:#eef5ef;color:#234b39;border-radius:9px;cursor:pointer}
+.v54-actor-detail button:focus-visible{outline:3px solid #1f7a5c;outline-offset:2px}
+.v5-level{min-width:3.2em;text-align:center;font:700 10.5px/1 system-ui;color:#2a4a3d;font-variant-numeric:tabular-nums;padding:0 2px}
+#hqSingleOffice .v5-fab--wide{width:auto;min-width:46px;padding:0 12px;font-size:12px}
+@media(max-width:600px){.v5-level{display:none}}
+
+/* V5.4.8 top work dock is above the map: keep the right dock below it and on top. */
+#v5Dock{z-index:2200}
+#hqSingleOffice #v5DockTop{top:calc(var(--v54-dock-height,0px) + 18px)}
+@media(max-width:600px){#hqSingleOffice #v5DockTop{top:calc(var(--v54-dock-height,0px) + 16px)}}
+
+/* When the released split brief panel is open, float the right dock beside it, not on it. */
+@media(min-width:1100px){
+ #hqSingleOffice.v54-brief-open #v5DockTop,#hqSingleOffice.v54-brief-open #v5DockBottom{right:calc(var(--v54-brief-width) + 18px)}
+ #hqSingleOffice.v54-brief-open #v5Living{max-width:min(42vw,360px)}
+}
