@@ -50,3 +50,19 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #hqSingleOffice #v5Chat{right:max(24px,env(safe-area-inset-right));background:linear-gradient(145deg,#5cc99bd9,#278f70ed);backdrop-filter:blur(14px);box-shadow:0 6px 22px #183d4138}
 #hqSingleOffice .v5-name{font-size:clamp(8px,1.15cqh,13px)}
 @media(max-width:600px){.v54-camera{left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));gap:1px;padding:3px}.v54-camera button{padding:4px 6px;min-width:27px;min-height:40px}#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right))}}
+
+/* Live state indicator and visual walking motion, independent from server writes. */
+.v5-name[data-live-status]:not([data-live-status=unknown])::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#71817c}
+.v5-name[data-live-status=busy]::before,.v5-name[data-live-status=online]::before{background:#29885e}.v5-name[data-live-status=meeting]::before{background:#536fbd}.v5-name[data-live-status=approval]::before{background:#bc852c}
+@keyframes v54-walk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.v5-actor[data-moving=true] img{animation:v54-walk-bob .36s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.v5-actor[data-moving=true] img{animation:none}}
+
+/* QA #563: keep chat out of the right-side actor row; reserve camera bar width. */
+#hqSingleOffice #v5Chat{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:none;right:max(24px,env(safe-area-inset-right))}
+#hqSingleOffice .v54-camera{max-width:calc(100% - 112px);overflow-x:auto;scrollbar-width:thin;box-sizing:border-box;white-space:nowrap}
+#hqSingleOffice .v54-camera>*{flex:none}
+@media(max-width:600px){#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}#hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}}
+
+.v5-team.v54-zone-link{pointer-events:auto;cursor:pointer;border:1px solid #c1d3c8;font-family:inherit;line-height:1.25}
+.v54-zone-link:hover,.v54-zone-link:focus-visible{background:white;outline:2px solid #35765e;outline-offset:2px}
