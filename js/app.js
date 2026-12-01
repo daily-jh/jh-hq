@@ -926,15 +926,37 @@
   }
   function askName(id){var who=findMember(id);return who?who.name:(HQWorkspace.personalTargets[id]?HQWorkspace.personalTargets[id].label.replace(' · 기본 담당',''):String(id||'비서실'));}
   function renderAskCards(cards){
+    var when=function(m){return HQCollab.dayKey(m.at)+' '+fmtTime(m.at);};
+    function body(text){var full=String(text||''),short=full.length>220?full.slice(0,200).replace(/\s+\S*$/,'')+'…':'';return '<div class="hq-ask-body">'+renderText(short||full)+'</div>'+(short?'<details><summary>전체 보기</summary><div class="hq-ask-body">'+renderText(full)+'</div></details>':'');}
     return cards.map(function(c){
-      var q=c.question,when=function(m){return HQCollab.dayKey(m.at)+' '+fmtTime(m.at);};
-      var rows=c.answers.map(function(a){var m=a.message,full=a.text,short=full.length>220?full.slice(0,200).replace(/\s+\S*$/,'')+'…':'';
-        return '<section class="hq-ask-ans" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(short||full)+'</div>'+(short?'<details><summary>전체 보기</summary><div class="hq-ask-body">'+renderText(full)+'</div></details>':'')+'</section>';}).join('')
+      var q=c.question;
+      var rows=c.entries.map(function(e){var m=e.message;
+        if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
+        return '<section class="hq-ask-ans" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time></header>'+body(e.text)+'</section>';}).join('')
         +c.waiting.map(function(id){return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span></header></section>';}).join('');
       if(!q)return '<article class="hq-ask-card is-orphan">'+rows+'</article>';
-      var n=c.answers.length,meta=n?'답 '+c.answeredBy.length+'명'+(c.waiting.length?' · '+c.waiting.length+'명 기다리는 중':''):(c.waiting.length?c.waiting.length+'명에게 물어봄 · 아직 답 없음':'아직 답 없음');
-      return '<article class="hq-ask-card" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문</b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+esc(meta)+'</div>'+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'</article>';
+      var sum='';
+      if(c.summary){var parts=HQAskCards.splitSummary(c.summary.text),sm=c.summary.message;sum='<section class="hq-ask-sum" data-personal-id="'+esc(sm.id)+'"><header><b>종합 답</b><span>'+esc(askName(sm.authorId))+' 정리 · '+esc(when(sm))+'</span></header><div class="hq-ask-body">'+renderText(parts.body)+'</div>'+(parts.diff?'<div class="hq-ask-diff"><b>다른 점</b><div class="hq-ask-body">'+renderText(parts.diff)+'</div></div>':'')+'</section>';}
+      else if(c.summaryRequest)sum='<section class="hq-ask-sum is-wait"><header><b>종합 답</b><span>정리 기다리는 중</span></header></section>';
+      var acts=[];
+      if(!c.summary&&!c.summaryRequest&&c.answers.length>=2)acts.push('<button type="button" data-ask-sum="'+esc(c.id)+'">종합 요청</button>');
+      var base=c.summary?c.summary.message:(c.answers.length?c.answers[c.answers.length-1].message:null);
+      if(base)acts.push('<button type="button" data-ask-task="'+esc(base.id)+'">업무로 만들기</button>','<button type="button" data-ask-notion="'+esc(base.id)+'">노션에 저장</button>');
+      acts.push('<button type="button" data-ask-follow="'+esc(c.id)+'">이어서 묻기</button>');
+      var n=c.answeredBy.length,meta=n?'답 '+n+'명'+(c.waiting.length?' · '+c.waiting.length+'명 기다리는 중':''):(c.waiting.length?c.waiting.length+'명에게 물어봄 · 아직 답 없음':'아직 답 없음');
+      return '<article class="hq-ask-card" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문</b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+esc(meta)+'</div>'+sum+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'<div class="hq-ask-acts">'+acts.join('')+'</div></article>';
     }).join('');
+  }
+  function askCard(id){var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=0;i<cards.length;i++){var c=cards[i];if(c.id===id)return c;}return null;}
+  function askDraft(accounts,draft){if(readOnlyBlocked()){focusHomeChat();return;}var input=$('#homeChatInput');if(input&&input.value.trim()){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}setHomeAccounts(accounts);focusHomeChat(draft);toast('초안을 넣었습니다. 확인하고 보내기를 누르세요.');}
+  function onAskAction(e){
+    var b=e.target.closest('[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow]');if(!b||!state)return;
+    if(b.dataset.askSum){var c=askCard(b.dataset.askSum);if(c)askDraft(['gpt'],HQAskCards.summaryDraft(c,askName));return;}
+    if(b.dataset.askFollow){var fc=askCard(b.dataset.askFollow),to=fc?fc.asked.filter(function(k){return HQWorkspace.personalAccounts[k];}):[];askDraft(to.length?to:['gpt'],'[회신 #'+b.dataset.askFollow+'] ');return;}
+    var id=b.dataset.askTask||b.dataset.askNotion,msg=state.messages.find(function(m){return String(m.id)===String(id);});if(!msg)return;
+    if(b.dataset.askNotion){askDraft(['notion'],'[회신 #'+msg.id+'] 이 답을 노션 TASK에 정리해 저장하고, 저장한 페이지 링크를 회신해 주세요.');return;}
+    HQWorkspace.open('work','personal');var t=el.taskTitle2;if(!t)return;if(t.value.trim()){toast('기존 업무 초안을 먼저 저장하거나 지워 주세요.');return;}
+    t.value=('[메시지 #'+msg.id+'] '+HQAskCards.splitSummary(HQAskCards.answerText(msg.text)).body.replace(/[*`#]/g,'').replace(/\s+/g,' ')).slice(0,120);refreshRoutingPreview();t.focus();toast('업무 초안 생성 · 담당자를 고르고 업무 추가를 누르세요.');
   }
   function focusHomeChat(draft){if(window.HQSingleOffice&&HQSingleOffice.isActive()){if(!HQWorkspace.isOpen()||HQWorkspace.active()!=='personalChat')HQWorkspace.open('personalChat','personal');}else if(HQWorkspace.isOpen())HQWorkspace.close();var layout=$('#layout');if(layout&&layout.classList.contains('is-expand')){$('#expandBtn').click();}var input=$('#homeChatInput');if(!input)return;if(draft&&readOnlyBlocked()){var feedback=$('#homeChatFeedback');if(feedback)feedback.textContent='읽기 전용 · 역할 전용 키로 연결하면 확인 요청을 보낼 수 있습니다.';input.scrollIntoView({block:'nearest'});return;}if(draft){if(input.value.trim()&&input.value.trim()!==draft){toast('기존 개인 채팅 초안을 먼저 확인해 주세요.');}else input.value=draft;}input.scrollIntoView({block:'nearest'});input.focus({preventScroll:true});}
   var homeModelChoices={};
@@ -1179,6 +1201,7 @@
     $('#homeChatForm').addEventListener('submit',function(e){e.preventDefault();sendHomeChat();});
     renderHomeChatRoute();
     $('#homeChatInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendHomeChat();}});
+    $('#homeChatLog').addEventListener('click',onAskAction);
     $('#homeChatRoom').addEventListener('click',function(){HQWorkspace.open('chat','system');});
     $('#homeChatFull').addEventListener('click',function(){if(HQWorkspace.active()==='personalChat')HQWorkspace.close();else HQWorkspace.open('personalChat','personal');});
     document.addEventListener('hq:personal-draft',function(e){focusHomeChat(e.detail&&e.detail.text);});
