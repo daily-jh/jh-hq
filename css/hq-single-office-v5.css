@@ -36,3 +36,17 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 /* V5.3 independent labels: never clipped by an actor's stacking context. */
 .v5-team{z-index:1500}.v5-name{z-index:1501;transform:translateX(-50%);pointer-events:none;max-width:calc(100% - 6px)}
 #v5Stage[data-photo-moods=true] .v5-art{visibility:visible}#v5Stage .v5-art[hidden]{display:none!important}
+
+/* V5.4 camera and compact glass controls. */
+#hqSingleOffice #v5MapViewport{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:none;cursor:grab}
+#hqSingleOffice #v5MapViewport::-webkit-scrollbar{display:none}
+#hqSingleOffice #v5MapViewport:active{cursor:grabbing}
+#hqSingleOffice #v5Stage{max-width:none;flex:none}
+.v54-camera{position:absolute;z-index:2001;bottom:max(18px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #fff9;border-radius:16px;background:#ffffffe0;backdrop-filter:blur(16px);box-shadow:0 6px 24px #263d3925;color:#263d39;font:600 12px system-ui}
+.v54-camera button{min-height:36px;min-width:32px;padding:5px 9px;border:0;border-radius:10px;color:inherit;background:transparent;cursor:pointer;font:inherit}
+.v54-camera button[aria-pressed=true]{background:#d7e6df;color:#174b38}
+.v54-camera button:focus-visible{outline:2px solid #174c66;outline-offset:1px}
+.v54-camera output{min-width:35px;text-align:center;font-variant-numeric:tabular-nums}
+#hqSingleOffice #v5Chat{right:max(24px,env(safe-area-inset-right));background:linear-gradient(145deg,#5cc99bd9,#278f70ed);backdrop-filter:blur(14px);box-shadow:0 6px 22px #183d4138}
+#hqSingleOffice .v5-name{font-size:clamp(8px,1.15cqh,13px)}
+@media(max-width:600px){.v54-camera{left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));gap:1px;padding:3px}.v54-camera button{padding:4px 6px;min-width:27px;min-height:40px}#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right))}}
