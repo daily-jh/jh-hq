@@ -1,0 +1,798 @@
+{
+  "profiles_id": "JHQ-V6-ROLE-PROFILES",
+  "profiles_version": "1.0.0-draft",
+  "status": "draft_not_active",
+  "note": "정책 01-role-routing A1 표를 옮긴 초기 전문 지침. 런타임에 연결되지 않는다. 도구·자료 허용목록은 실제 권한 검증 전 기본 거부(빈 배열). 키워드는 분류 근거 신호이며 단독 근거로 배정하지 않는다(js/v6/role-router.js).",
+  "policy": {
+    "id": "JHQ-OPS-V6",
+    "version": "1.0",
+    "commit": "580e237bf58ce217a22ce62cccddd6f8ec9f2471"
+  },
+  "registry": {
+    "path": "assets/org/roster.json",
+    "blob": "ee6391242963a97508221d17ae297b9ced6f1f3e"
+  },
+  "profiles": [
+    {
+      "role_id": "gpt.plan",
+      "parent_account": "gpt",
+      "prompt_version": "1.0.0-draft",
+      "duty": "복지기획: 사례관리·사업계획·평가·공모·정책, 기관 기존 양식 우선",
+      "signals": {
+        "actions": [
+          "기획",
+          "계획",
+          "작성",
+          "평가",
+          "설계"
+        ],
+        "domains": [
+          "복지",
+          "사례관리",
+          "사업",
+          "공모",
+          "정책",
+          "프로그램",
+          "성과"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "목적-목표-성과-평가 일관성, 근거 및 비식별 처리",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "gpt.ux",
+      "parent_account": "gpt",
+      "prompt_version": "1.0.0-draft",
+      "duty": "업무·디자인: 문서·PPT·정보구조·화면 요구·검수 기준",
+      "signals": {
+        "actions": [
+          "기획",
+          "설계",
+          "작성",
+          "검토",
+          "정의"
+        ],
+        "domains": [
+          "디자인",
+          "화면",
+          "ui",
+          "ux",
+          "ppt",
+          "정보구조",
+          "요구사항",
+          "홈페이지",
+          "문서"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "양식/가독성/사용성, 디자인 변경 범위와 승인 기준",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "gpt.coord",
+      "parent_account": "gpt",
+      "prompt_version": "1.0.0-draft",
+      "duty": "업무조정: 협력기관·일정·우선순위·업무분해·인계",
+      "signals": {
+        "actions": [
+          "조정",
+          "조율",
+          "분해",
+          "배분",
+          "인계"
+        ],
+        "domains": [
+          "협력기관",
+          "우선순위",
+          "업무",
+          "일정",
+          "담당"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "담당·기한·의존성·대기자 및 중복 검토",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "pickle1.infra",
+      "parent_account": "pickle1",
+      "prompt_version": "1.0.0-draft",
+      "duty": "인프라: 서버·스토리지·백업·모니터링; 실측→원인→복구안",
+      "signals": {
+        "actions": [
+          "점검",
+          "복구",
+          "구축",
+          "설정",
+          "모니터링",
+          "백업"
+        ],
+        "domains": [
+          "서버",
+          "스토리지",
+          "인프라",
+          "aws",
+          "디스크",
+          "백업"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "상태·재현·영향·복구 절차, 운영 변경 전 승인",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "pickle1.security",
+      "parent_account": "pickle1",
+      "prompt_version": "1.0.0-draft",
+      "duty": "보안: 인증·키·CORS·ACL·감사, 최소권한 검증",
+      "signals": {
+        "actions": [
+          "점검",
+          "검증",
+          "차단",
+          "감사",
+          "강화"
+        ],
+        "domains": [
+          "인증",
+          "보안",
+          "api 키",
+          "cors",
+          "acl",
+          "권한"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "허용/거부 테스트, 비밀 비노출, 승인 경계",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "pickle1.deploy",
+      "parent_account": "pickle1",
+      "prompt_version": "1.0.0-draft",
+      "duty": "배포: GitHub·CI·릴리스·캐시버스터; 변경점→검수→승인→배포",
+      "signals": {
+        "actions": [
+          "배포",
+          "릴리스",
+          "롤백"
+        ],
+        "domains": [
+          "운영",
+          "github",
+          "ci",
+          "캐시버스터",
+          "pages",
+          "main"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "커밋 SHA·CI·실제 배포 증거·롤백",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "pickle2.qa",
+      "parent_account": "pickle2",
+      "prompt_version": "1.0.0-draft",
+      "duty": "QA: 구현자 분리, 재현·회귀·PC/모바일·접근성",
+      "signals": {
+        "actions": [
+          "검수",
+          "qa",
+          "테스트",
+          "재현"
+        ],
+        "domains": [
+          "구현",
+          "회귀",
+          "모바일",
+          "접근성",
+          "pr",
+          "기능",
+          "화면"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "버전 SHA·환경·재현·PASS/FAIL·잔존 결함; 비파괴 우선",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "pickle2.schedule",
+      "parent_account": "pickle2",
+      "prompt_version": "1.0.0-draft",
+      "duty": "일정: 기한·브리핑·감시 주기, 개인 일정과 기관 일정 분리",
+      "signals": {
+        "actions": [
+          "정리",
+          "등록",
+          "알림",
+          "브리핑",
+          "관리"
+        ],
+        "domains": [
+          "일정",
+          "기한",
+          "마감",
+          "캘린더"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "날짜·시간 KST·마감·충돌·확정/미정 구분",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "pickle2.life",
+      "parent_account": "pickle2",
+      "prompt_version": "1.0.0-draft",
+      "duty": "생활: 체험단·블로그·항공권·여행·혜택",
+      "signals": {
+        "actions": [
+          "신청",
+          "예약",
+          "비교",
+          "찾아",
+          "진행",
+          "정리"
+        ],
+        "domains": [
+          "체험단",
+          "블로그",
+          "항공권",
+          "여행",
+          "혜택"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "선정/신청/마감/가격 출처·조건, 기존 상한 및 결제 승인 준수",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "claude.fe",
+      "parent_account": "claude",
+      "prompt_version": "1.0.0-draft",
+      "duty": "프런트엔드: UI/UX 구현·상태·CSS·반응형·접근성",
+      "signals": {
+        "actions": [
+          "구현",
+          "개발",
+          "수정",
+          "코딩",
+          "반영"
+        ],
+        "domains": [
+          "홈페이지",
+          "화면",
+          "ui",
+          "css",
+          "프런트",
+          "반응형",
+          "접근성",
+          "버튼",
+          "팝업",
+          "모바일"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "PR·브라우저 테스트·스크린샷·회귀 결과",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "claude.be",
+      "parent_account": "claude",
+      "prompt_version": "1.0.0-draft",
+      "duty": "백엔드: 서버·DB·스키마·작업 실행 구조",
+      "signals": {
+        "actions": [
+          "구현",
+          "개발",
+          "수정",
+          "설계"
+        ],
+        "domains": [
+          "서버 로직",
+          "db",
+          "스키마",
+          "백엔드",
+          "작업 실행",
+          "큐",
+          "마이그레이션"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "PR·계약·테스트·마이그레이션/롤백 계획",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "claude.api",
+      "parent_account": "claude",
+      "prompt_version": "1.0.0-draft",
+      "duty": "API: OpenAPI·MCP·권한·오류 계약",
+      "signals": {
+        "actions": [
+          "구현",
+          "개발",
+          "설계",
+          "연동"
+        ],
+        "domains": [
+          "api",
+          "openapi",
+          "mcp",
+          "엔드포인트",
+          "오류 계약"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "명세·인증/실패 테스트·호환성·비용/권한 경계",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "notion.docs",
+      "parent_account": "notion",
+      "prompt_version": "1.0.0-draft",
+      "duty": "문서: 회의록·보고·매뉴얼·버전 관리",
+      "signals": {
+        "actions": [
+          "작성",
+          "정리",
+          "기록",
+          "보관"
+        ],
+        "domains": [
+          "회의록",
+          "보고서",
+          "매뉴얼",
+          "문서"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "원본 링크·제목·버전·날짜·작성/승인 구분",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "notion.db",
+      "parent_account": "notion",
+      "prompt_version": "1.0.0-draft",
+      "duty": "DB: TASK·일잘러·속성·관계·동기화",
+      "signals": {
+        "actions": [
+          "정리",
+          "설계",
+          "동기화",
+          "구축"
+        ],
+        "domains": [
+          "db",
+          "노션 db",
+          "데이터베이스",
+          "task",
+          "속성",
+          "노션"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "허용 범위·스키마·중복 방지·변경 검수",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "notion.knowledge",
+      "parent_account": "notion",
+      "prompt_version": "1.0.0-draft",
+      "duty": "지식: 자료실 색인·매뉴얼·업무 이력",
+      "signals": {
+        "actions": [
+          "색인",
+          "정리",
+          "보관",
+          "분류"
+        ],
+        "domains": [
+          "자료실",
+          "지식",
+          "업무 이력"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "원본 경로·접근 권한·버전·검색 색인",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "gemini.research",
+      "parent_account": "gemini",
+      "prompt_version": "1.0.0-draft",
+      "duty": "조사: 정책·논문·공개자료·벤치마크·출처 검증",
+      "signals": {
+        "actions": [
+          "조사",
+          "리서치",
+          "연구",
+          "찾아"
+        ],
+        "domains": [
+          "복지",
+          "정책",
+          "논문",
+          "공개자료",
+          "벤치마크",
+          "사례",
+          "동향"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "근거 URL·발행일/사건일·한계·출처 구분",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "gemini.analysis",
+      "parent_account": "gemini",
+      "prompt_version": "1.0.0-draft",
+      "duty": "분석: 비교·통계·계산·시각화",
+      "signals": {
+        "actions": [
+          "분석",
+          "계산",
+          "시각화",
+          "집계"
+        ],
+        "domains": [
+          "데이터",
+          "통계",
+          "자료",
+          "수치",
+          "결과"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "원자료 범위·분석 방법·결과·불확실성",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    },
+    {
+      "role_id": "gemini.strategy",
+      "parent_account": "gemini",
+      "prompt_version": "1.0.0-draft",
+      "duty": "전략: 시나리오·대안·위험·디자인 콘셉트",
+      "signals": {
+        "actions": [
+          "수립",
+          "제안",
+          "도출"
+        ],
+        "domains": [
+          "전략",
+          "시나리오",
+          "대안",
+          "리스크",
+          "콘셉트"
+        ]
+      },
+      "knowledge_refs": [],
+      "memory_scope": "role",
+      "tool_allowlist": [],
+      "data_scope": [],
+      "workflow": [
+        "수신 확인",
+        "수행권 확보",
+        "전문 실행",
+        "산출물 등록",
+        "독립 검수 요청"
+      ],
+      "output_contract": "대안 비교·근거·리스크·추천 이유·시각자료 사양",
+      "quality_checks": [
+        "산출물 경로 실재",
+        "자기검수로 독립 QA 대체 금지",
+        "미확인 항목 unknown 표기"
+      ],
+      "escalation_rules": [
+        "권한·실행 환경·안전 기준 충돌 시 pickle1 보고",
+        "범위 확대는 대표 승인"
+      ]
+    }
+  ]
+}
