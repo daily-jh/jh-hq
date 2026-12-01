@@ -1,7 +1,8 @@
 'use strict';
 // V6 오피스맵 바닥 슬롯(layout-slots.json) 계약 검증.
-// 스펙: 비서실 rnd #666 — 총 57석, 슬롯은 의자가 아닌 '바닥에 서는 자리',
-// 같은 줄 간격 1440px 기준 90px 이상, 필수 필드 id/zone/x/y/facing/capacity/kind.
+// 스펙: 비서실 rnd #666 — 총 58석(57석 + #694 사내카페 고정 NPC '바리스타' 1석),
+// 슬롯은 의자가 아닌 '바닥에 서는 자리', 같은 줄 간격 1440px 기준 90px 이상,
+// 필수 필드 id/zone/x/y/facing/capacity/kind.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,26 +19,29 @@ const MIN_GAP_PX = 60;                    // 서로 다른 줄 포함 최소 이
 
 const EXPECT_COUNTS = {
   entry: 2, ceo: 2, ops: 2, work: 15, main_conf: 8,
-  small_a: 4, small_b: 4, cafe: 6, lounge: 6, archive: 2, corridor: 6,
+  small_a: 4, small_b: 4, cafe: 7, lounge: 6, archive: 2, corridor: 6,
 };
 const FACINGS = ['front', 'back', 'left', 'right'];
-const KINDS = ['work', 'meeting', 'cafe', 'rest', 'talk', 'entry'];
+const KINDS = ['work', 'meeting', 'cafe', 'rest', 'talk', 'entry', 'npc'];
 const ZONE_KIND = {
   entry: ['entry'], main_conf: ['meeting'], small_a: ['meeting'], small_b: ['meeting'],
-  cafe: ['cafe'], lounge: ['rest'], archive: ['work'],
+  cafe: ['cafe', 'npc'], lounge: ['rest'], archive: ['work'],
 };
+/* 카페 카운터는 bbox가 주문 손님 자리(cafe.order.*)와 직원 자리(npc.barista)를 함께 덮는다.
+   손님은 카운터 앞, 바리스타는 카운터 뒤에 서는 의도된 배치라 이 bbox만 예외로 둔다(NPC 슬롯 테스트에서 따로 확인). */
+const OBSTACLE_EXCEPT = { 'cafe_counter': ['cafe.order.1', 'cafe.order.2', 'npc.barista'] };
 
 const slots = doc.slots;
 const px = (s) => [s.x * W, s.y * H];
 
-test('슬롯은 정확히 57개이고 존별 수량이 스펙과 같다', () => {
-  assert.equal(slots.length, 57);
-  assert.equal(doc.slotCount, 57);
+test('슬롯은 정확히 58개이고 존별 수량이 스펙과 같다', () => {
+  assert.equal(slots.length, 58);
+  assert.equal(doc.slotCount, 58);
   const counts = {};
   for (const s of slots) counts[s.zone] = (counts[s.zone] || 0) + 1;
   assert.deepEqual(counts, EXPECT_COUNTS);
   assert.deepEqual(doc.zoneCounts, EXPECT_COUNTS);
-  assert.equal(Object.values(EXPECT_COUNTS).reduce((a, b) => a + b, 0), 57);
+  assert.equal(Object.values(EXPECT_COUNTS).reduce((a, b) => a + b, 0), 58);
 });
 
 test('모든 슬롯이 필수 필드를 갖고 값이 유효하다', () => {
@@ -58,7 +62,7 @@ test('모든 슬롯이 필수 필드를 갖고 값이 유효하다', () => {
     assert.ok(ZONE_KIND[s.zone] ? ZONE_KIND[s.zone].includes(s.kind)
       : ['work', 'talk'].includes(s.kind), `${s.id}: zone/kind 불일치 ${s.zone}/${s.kind}`);
   }
-  assert.equal(ids.size, 57);
+  assert.equal(ids.size, 58);
 });
 
 test('같은 줄(|dy|<=30px) 슬롯은 1440 기준 90px 이상 떨어져 있다', () => {
@@ -104,6 +108,40 @@ test('모든 슬롯이 배경 안쪽(가장자리 2% 여백)에 있다', () => {
     assert.ok(s.x > 0.02 && s.x < 0.98, `${s.id}: x 여백`);
     assert.ok(s.y > 0.02 && s.y < 0.98, `${s.id}: y 여백`);
   }
+});
+
+test('사람이 쓰는 슬롯은 책상·서가·테이블 bbox 밖에 선다 (QA P1)', () => {
+  const layout = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'office', 'backgrounds', 'single', 'layout.json'), 'utf8'));
+  const bad = [];
+  for (const s of slots) {
+    for (const ob of layout.obstacles) {
+      const allowed = OBSTACLE_EXCEPT[ob.id] || [];
+      if (allowed.includes(s.id)) continue;
+      const [x1, y1, x2, y2] = ob.bbox;
+      if (s.x > x1 && s.x < x2 && s.y > y1 && s.y < y2) bad.push(`${s.id} ∈ ${ob.id}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('사내카페 고정 NPC(바리스타) 슬롯: 1석·카운터 뒤·주문 슬롯과 90px 이상 (rnd #694)', () => {
+  const npc = slots.filter((s) => s.kind === 'npc');
+  assert.equal(npc.length, 1, 'NPC 슬롯은 1개');
+  const barista = npc[0];
+  assert.equal(barista.id, 'npc.barista');
+  assert.equal(barista.zone, 'cafe');
+  assert.equal(barista.npc, 'barista');
+  assert.equal(barista.facing, 'front');
+  /* 카운터(직원 쪽) 뒤 — 카운터 bbox 안이고 주문 손님(y≈0.84~0.87)보다 뒤쪽(y 작음) */
+  const counter = { x1: 0.02, y1: 0.6, x2: 0.295, y2: 0.85 };
+  assert.ok(barista.x > counter.x1 && barista.x < counter.x2 && barista.y > counter.y1 && barista.y < counter.y2, '카운터 뒤가 아님');
+  for (const id of ['cafe.order.1', 'cafe.order.2']) {
+    const t = slots.find((s) => s.id === id);
+    const d = Math.hypot((barista.x - t.x) * W, (barista.y - t.y) * H);
+    assert.ok(d >= 90, `${id} 와 ${d.toFixed(1)}px — 90px 이상 필요`);
+  }
+  /* NPC 자리는 사람 배정(카페 정원 6)에 포함되지 않는다 — core 테스트에서 확인 */
+  assert.equal(doc.zoneCounts.cafe, 7);
 });
 
 test('배경 3장이 문서에 모두 등록되어 있고 경로가 실재한다', () => {

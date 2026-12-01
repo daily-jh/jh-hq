@@ -1,10 +1,11 @@
 /*!
  * HQ Office Map v6 — 목업 (mockup)
- *  · assets/office/layout-slots.json 57개 바닥 슬롯 기반 점유 (의자 좌표 사용 안 함)
+ *  · assets/office/layout-slots.json 58개 바닥 슬롯 기반 점유 (57석 + 사내카페 고정 NPC 1석)
  *  · 1슬롯 1명 · 점유 중이면 같은 존의 빈 다음 슬롯 · 정원 초과 시 복도/출입구 대기
  *  · 서울 시간 일과 연출 (rnd #666 시간표) — 실제 상태(working/busy/meeting/approval)가 항상 우선
- *  · 캐릭터당 흰 상태칩 1개 (모델/역할 아이콘 + 이름 + 상태[/%]) · 말풍선 화면 전체 동시 1개
- *  · ?office=debug (또는 ?debug=1) 로 57개 슬롯 점·id·존 경계 오버레이
+ *  · 캐릭터당 흰 상태칩 1개 (모델/역할 아이콘 + 이름 + 상태 한 단어) · 말풍선 화면 전체 동시 1개
+ *  · 사내카페 고정 NPC '바리스타' (08:30~19:00, 상태 칩·%·업무/결재 집계 제외, 이름표만)
+ *  · ?office=debug (또는 ?debug=1) 로 58개 슬롯 점·id·존 경계 오버레이
  *
  * main 미병합 목업입니다. DOM 상태를 서버에 쓰지 않습니다.
  */
@@ -31,6 +32,42 @@
     working: '업무', busy: '업무', doing: '업무', reporting: '보고', review: '검토',
     meeting: '회의', approval: '결재', idle: '대기', away: '자리 비움', offline: '오프라인'
   };
+  /* 상태 칩은 '상태 한 단어'만 쓴다 — '연출·' 접두와 % 는 칩 글자에서 뺀다(툴팁으로만). */
+  var STATUS_WORD = {
+    '업무': '업무', '보고': '보고', '검토': '검토', '회의': '회의', '결재': '결재',
+    '대기': '대기', '자리 비움': '외출', '오프라인': '오프라인', '퇴근': '퇴근',
+    '점심': '점심', '아침 회의': '회의', '팀 회의': '회의', '야간 당직': '당직',
+    '커피': '커피', '휴식': '휴식', '자료': '자료', '자료 확인': '자료', '환기': '환기',
+    '잡담': '잡담', '대화': '잡담'
+  };
+  /* 상태 칩을 숨길 계정 — '피클2 일상지원'은 이름표가 겹치고 정보량이 낮아 칩을 띄우지 않는다. */
+  var CHIP_HIDDEN = { 'pickle2.life': true };
+  /* 사내카페 고정 NPC — AI 가 아니며 상태 칩·%·업무/결재 집계에서 제외한다. */
+  var BARISTA = {
+    id: 'barista', name: '바리스타', slotId: 'npc.barista',
+    from: 510, to: 1140,                 /* 08:30~19:00 근무 */
+    orderSlots: ['cafe.order.2'],        /* 주문 슬롯 2에 손님이 오면 서빙 */
+    serveMs: 2400, serveFrameMs: 300,
+    art: 'assets/plush-v3/characters/barista/',
+    idle: 'idle/front/01.webp',
+    serve: ['cafe/serve-tray/01.webp', 'cafe/serve-latte/01.webp', 'cafe/hold-mug/01.webp'],
+    height: 0.100
+  };
+  function baristaOnDuty(minute) {
+    var m = ((minute % 1440) + 1440) % 1440;
+    return m >= BARISTA.from && m < BARISTA.to;
+  }
+  function statusWord(label) {
+    var s = String(label == null ? '업무' : label).trim();
+    if (STATUS_WORD[s]) return STATUS_WORD[s];
+    if (s.indexOf('회의') >= 0) return '회의';
+    if (s.indexOf('당직') >= 0) return '당직';
+    if (s.indexOf('점심') >= 0) return '점심';
+    if (s.indexOf('커피') >= 0) return '커피';
+    if (s.indexOf('잡담') >= 0 || s.indexOf('대화') >= 0) return '잡담';
+    if (s.indexOf('자료') >= 0) return '자료';
+    return s.split(/[·,/]/)[0] || '업무';
+  }
   var PHASE_LABEL = {
     night: '야간 당직', prework: '출근 전', arrive: '출근', work: '업무',
     lead_meeting: '리드 아침 회의', lunch: '점심', team_meeting: '팀 회의',
@@ -162,7 +199,11 @@
   /* ── 1슬롯 1명 점유 엔진 ───────────────────────────────── */
   function zoneMap(slots) {
     var m = {};
-    slots.forEach(function (s) { (m[s.zone] || (m[s.zone] = [])).push(s); });
+    slots.forEach(function (s) {
+      /* 고정 NPC 자리는 사람이 쓰는 좌석이 아니다 — 배정 대상에서 뺀다. */
+      if (s.kind === 'npc') return;
+      (m[s.zone] || (m[s.zone] = [])).push(s);
+    });
     return m;
   }
   function zoneCenter(list) {
@@ -242,6 +283,11 @@
     var p = pad || 0.5;
     return a.left < b.right - p && a.right > b.left + p && a.top < b.bottom - p && a.bottom > b.top + p;
   }
+  /** 두 사각형이 gap 보다 가까운지(맞닿음 포함) — 칩 사이 최소 간격 보장용. */
+  function near(a, b, gap) {
+    var g = gap == null ? 2 : gap;
+    return a.left < b.right + g && a.right > b.left - g && a.top < b.bottom + g && a.bottom > b.top - g;
+  }
   /**
    * boxes: [{id, x, y, w, h, priority}]  (x,y = 희망 중심)
    * stage: {w,h}
@@ -249,13 +295,17 @@
    */
   function layoutChips(boxes, stage, opts) {
     var o = opts || {}, pad = o.pad || 1, maxR = o.maxRadius || 44;
+    /* 칩 사이 최소 간격 — QA P2의 '0.7~0.9px 맞닿음'을 없애려면 후보 사각형끼리 최소 gap 만큼 띄운다. */
+    var gap = o.gap == null ? 2 : o.gap;
     var placed = {}, out = {};
+    /* 아래쪽(발이 낮은) 칩을 먼저 고정하고 위쪽 칩이 그 위로 올라가게 한다 —
+       같은 줄 책상 옆 칩이 서로 맞닿지 않게 하는 편이 낮은 칩부터 쌓는 쪽이 안정적이다. */
     var order = boxes.slice().sort(function (a, b) {
       if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
-      if (a.y !== b.y) return a.y - b.y;
+      if (a.y !== b.y) return b.y - a.y;
       return String(a.id).localeCompare(String(b.id));
     });
-    var radii = [0, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 24, 28, 32, 36, 40, 44];
+    var radii = [0, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 66, 72];
     var angles = [270, 90, 180, 0, 300, 240, 60, 120, 315, 225, 45, 135];
     order.forEach(function (b) {
       var bestZero = null, zeroR = Infinity, bestAny = null, bestScore = Infinity;
@@ -268,7 +318,7 @@
           var rect = { left: cx - b.w / 2, top: cy - b.h / 2, right: cx + b.w / 2, bottom: cy + b.h / 2 };
           if (rect.left < pad || rect.top < pad || rect.right > stage.w - pad || rect.bottom > stage.h - pad) continue;
           var hit = 0;
-          for (var id in placed) if (overlaps(rect, placed[id], 0.5)) hit++;
+          for (var id in placed) if (near(rect, placed[id], gap)) hit++;
           if (hit === 0) {
             if (r < zeroR) { zeroR = r; bestZero = rect; }
           } else if (hit * 1000 + r < bestScore) {
@@ -384,6 +434,8 @@
     'walk/right': 'walk/right/01.webp', 'walk/left': 'walk/right/01.webp',
     'walk/front': 'walk/back/01.webp', 'walk/back': 'walk/back/01.webp'
   };
+  /* 포즈 세트가 일부만 있는 신규 아트 — 없는 포즈는 보유한 idle/front 로 대체 */
+  var NO_POSE_FALLBACK = { otter: 'idle/front/01.webp', barista: 'idle/front/01.webp' };
   function plushAgent(actor) {
     var m = String(actor.image || '').match(/assets\/plush-v3\/characters\/([^/]+)\//);
     if (m) return m[1];
@@ -410,6 +462,12 @@
         'walk/front': 'walk/walk-back-01', 'walk/back': 'walk/walk-back-01'
       }[pose];
       if (claude) return 'assets/characters/claude/' + claude + '.webp';
+    }
+    /* 카탈로그 로드 전이거나 포즈가 비어 있는 신규 아트(수달)는 보유한 idle/front 로 대체한다.
+       POSE_PATHS 의 빈 포즈 경로를 그대로 쓰면 404 가 나므로 여기서 먼저 받아낸다. */
+    if (agent && NO_POSE_FALLBACK[agent] && POSE_PATHS[pose]) {
+      var exists = plush && typeof plush.ready === 'function' && plush.ready() && plush.resolve(agent, pose);
+      if (!exists) return 'assets/plush-v3/characters/' + agent + '/' + NO_POSE_FALLBACK[agent];
     }
     if (agent && POSE_PATHS[pose]) return 'assets/plush-v3/characters/' + agent + '/' + POSE_PATHS[pose];
     return actor.image;
@@ -516,7 +574,7 @@
     this.bubbleEl = d.createElement('div'); this.bubbleEl.className = 'v6-bubble'; this.bubbleEl.hidden = true; stage.append(this.bubbleEl);
     this.actors.forEach(function (a) {
       var el = d.createElement('div');
-      el.className = 'v6-actor'; el.dataset.actor = a.id;
+      el.className = 'v6-actor' + (a.art === 'otter' ? ' v6-art-otter' : ''); el.dataset.actor = a.id;
       el.style.left = (a.x * 100) + '%'; el.style.top = (a.y * 100) + '%';
       el.style.setProperty('--h', (a.h * 100) + 'cqh');
       el.style.zIndex = String(10 + Math.round(a.y * 1000));
@@ -538,6 +596,7 @@
         walkKey: null, facing: 'front', pose: 'idle/front', temp: null, off: false
       };
     });
+    this.buildNpc();
     this.buildDebug();
     this.resize();
     var m = this.minuteNow();
@@ -549,6 +608,62 @@
     if (root.ResizeObserver) {
       this.ro = new root.ResizeObserver(function () { self.resize(); self.layoutChipLayer(); });
       this.ro.observe(stage);
+    }
+  };
+  /* ── 고정 NPC: 사내카페 바리스타 ──────────────────────
+     AI 캐릭터가 아니므로 state/actors/칩/집계에 넣지 않는다. 슬롯 1곳(npc.barista)에만 서고,
+     근무 시간(08:30~19:00) 밖에는 사라진다. 주문 슬롯(cafe.order.2)에 사람이 서면 2.4초 서빙한다. */
+  Scene.prototype.buildNpc = function () {
+    var d = this.doc, self = this, slot = null;
+    this.slots.forEach(function (s) { if (s.id === BARISTA.slotId) slot = s; });
+    this.npc = null;
+    if (!slot) return;
+    var el = d.createElement('div');
+    el.className = 'v6-actor v6-npc';
+    el.dataset.npc = BARISTA.id;
+    el.style.left = (slot.x * 100) + '%';
+    el.style.top = (slot.y * 100) + '%';
+    el.style.setProperty('--h', (BARISTA.height * 100) + 'cqh');
+    el.style.zIndex = String(10 + Math.round(slot.y * 1000));
+    var img = d.createElement('img');
+    img.alt = ''; img.draggable = false; img.src = BARISTA.art + BARISTA.idle;
+    el.append(img);
+    this.actorLayer.append(el);
+    var tag = d.createElement('span');
+    tag.className = 'v6-npc-tag'; tag.textContent = BARISTA.name;
+    this.chipLayer.append(tag);
+    this.npc = {
+      id: BARISTA.id, name: BARISTA.name, slot: slot, el: el, img: img, tag: tag,
+      visible: true, pose: 'idle', frame: 0, servingUntil: 0, serveStart: 0, lastOrderActor: null
+    };
+  };
+  /** 근무 시간·주문 손님 여부로 NPC 상태를 정한다(렌더 없이 값만). */
+  Scene.prototype.updateNpc = function (now, minute) {
+    var n = this.npc;
+    if (!n) return;
+    n.visible = baristaOnDuty(minute);
+    if (!n.visible) { n.pose = 'idle'; n.frame = 0; n.servingUntil = 0; n.lastOrderActor = null; return; }
+    var occupant = null;
+    for (var i = 0; i < this.actors.length; i++) {
+      var a = this.actors[i], s = this.state[a.id];
+      if (!s.off && !s.moving && s.slotId && BARISTA.orderSlots.indexOf(s.slotId) >= 0) { occupant = a.id; break; }
+    }
+    if (occupant && occupant !== n.lastOrderActor) { n.servingUntil = now + BARISTA.serveMs; n.serveStart = now; }
+    n.lastOrderActor = occupant;
+    var serving = now < n.servingUntil;
+    n.pose = serving ? 'serve' : 'idle';
+    n.frame = serving ? Math.floor((now - n.serveStart) / BARISTA.serveFrameMs) % BARISTA.serve.length : 0;
+  };
+  Scene.prototype.renderNpc = function (now) {
+    var n = this.npc;
+    if (!n) return;
+    var src = BARISTA.art + (n.pose === 'serve' ? BARISTA.serve[n.frame] : BARISTA.idle);
+    if (n.img.getAttribute('src') !== src) n.img.src = src;
+    n.el.hidden = !n.visible;
+    n.tag.hidden = !n.visible;
+    if (n.visible && this.size) {
+      n.tag.style.left = (n.slot.x * this.size.w) + 'px';
+      n.tag.style.top = Math.max(10, (n.slot.y - BARISTA.height) * this.size.h - 3) + 'px';
     }
   };
   Scene.prototype.chipIcon = function (a) {
@@ -681,6 +796,7 @@
       self.startMove(s, got.slot);
     });
     this.updateMicro(now, phase);
+    this.updateNpc(now, minute);
     this.render(now, minute);
     if (immediate) this.layoutChipLayer();
   };
@@ -791,6 +907,7 @@
       s.el.classList.toggle('v6-moving', !!s.moving);
     });
     this.layoutChipLayer(now);
+    this.renderNpc(now);
     this.updateBubble(now);
     this.updateStatus(minute);
     if (this.debug) this.updateDebug();
@@ -801,11 +918,8 @@
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
-    var label = intent.label || '업무';
-    var text = real ? label : ('연출·' + label);
-    var q = this.quotaOf(s.cfg.id);
-    if (real && typeof q === 'number' && q >= 0) text += ' ' + Math.round(q) + '%';
-    return { text: text, kind: real ? 'real' : 'staged' };
+    /* 칩 글자는 상태 한 단어. 실제/연출 구분은 칩 색·점으로 하고, 한도 % 는 툴팁에만 둔다. */
+    return { text: statusWord(intent.label || '업무'), kind: real ? 'real' : 'staged' };
   };
   Scene.prototype.layoutChipLayer = function (now) {
     if (!this.size) this.resize();
@@ -813,10 +927,13 @@
     var self = this, stage = this.size, boxes = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      if (s.off) { s.chip.hidden = true; return; }
+      if (s.off || CHIP_HIDDEN[a.id]) { s.chip.hidden = true; return; }
       s.chip.hidden = false;
       var info = self.chipText(s);
       if (s.status.textContent !== info.text) { s.status.textContent = info.text; s._measure = true; }
+      var q = self.quotaOf(a.id);
+      var tip = a.name + ' · ' + info.text + (typeof q === 'number' && q >= 0 ? ' · 한도 ' + Math.round(q) + '%' : '');
+      if (s.chip.getAttribute('title') !== tip) s.chip.setAttribute('title', tip);
       var iconKey = stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
       if (s.iconKey !== iconKey) {
         s.iconKey = iconKey;
@@ -833,7 +950,7 @@
       var cy = (s.y - a.h) * stage.h - 6;
       boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'real' ? 20 : 10 });
     });
-    var rects = layoutChips(boxes, stage, { pad: 1, maxRadius: 48 });
+    var rects = layoutChips(boxes, stage, { pad: 1, maxRadius: 72 });
     boxes.forEach(function (b) {
       var r = rects[b.id], s = self.state[b.id];
       if (!r) return;
@@ -883,6 +1000,10 @@
         self.debugSlots[s.slotId].dataset.actor = a.id;
       }
     });
+    if (this.npc && this.npc.visible && this.debugSlots[this.npc.slot.id]) {
+      this.debugSlots[this.npc.slot.id].dataset.occupied = 'true';
+      this.debugSlots[this.npc.slot.id].dataset.actor = this.npc.id;
+    }
   };
   Scene.prototype.loop = function (rafNow) {
     if (!this.running) return;
@@ -929,6 +1050,11 @@
       assignments: assignments,
       actors: actors,
       bubble: this.bubbleEl.hidden ? null : this.bubbleEl.dataset.actor,
+      npc: this.npc ? {
+        id: this.npc.id, visible: !!this.npc.visible, pose: this.npc.pose, frame: this.npc.frame,
+        slotId: this.npc.slot.id, serving: !!this.npc.servingUntil && this.npc.pose === 'serve',
+        hasChip: !!this.npc.el.querySelector('.v6-chip'), tag: this.npc.tag ? this.npc.tag.textContent : null
+      } : null,
       slotsUsed: Object.keys(this.prevAssign || {}).length,
       moving: this.actors.filter(function (a) { return self.state[a.id].moving; }).length,
       size: this.size
@@ -991,6 +1117,10 @@
     flipFor: flipFor,
     stateIconKey: stateIconKey,
     STATE_ICON: STATE_ICON,
+    BARISTA: BARISTA,
+    CHIP_HIDDEN: CHIP_HIDDEN,
+    baristaOnDuty: baristaOnDuty,
+    statusWord: statusWord,
     Scene: Scene,
     boot: boot
   };

@@ -5,7 +5,7 @@
   "approved": false,
   "branch": "pickle1/v6-office-slots",
   "specRef": "비서실 rnd #666 (Claude 슬롯 스펙)",
-  "slotCount": 57,
+  "slotCount": 58,
   "coordinateSpace": {
     "type": "normalized",
     "width": 1448,
@@ -26,7 +26,7 @@
     "main_conf": 8,
     "small_a": 4,
     "small_b": 4,
-    "cafe": 6,
+    "cafe": 7,
     "lounge": 6,
     "archive": 2,
     "corridor": 6
@@ -56,13 +56,15 @@
     "cafe",
     "rest",
     "talk",
-    "entry"
+    "entry",
+    "npc"
   ],
   "notes": [
     "모든 슬롯은 의자가 아닌 바닥에 서는 자리입니다. 같은 줄(|dy|<=30px) 슬롯은 가로 간격 96px 이상(1440 기준 95.4px)입니다.",
     "대회의실 8석은 테이블·의자가 방을 가득 채워 바닥 둘레(서·남·동)로 배치했고, 발표자는 스크린 아래에 섭니다.",
     "휴게 라운지의 창가 2석은 라운지 안에 창이 없어, 라운지 바로 위 창가 통로 바닥을 씁니다.",
-    "대표실·운영총괄실·자료·인쇄실은 실내 바닥 폭이 좁아 책상/서가 옆 바닥 1~2석만 가능합니다."
+    "대표실·운영총괄실·자료·인쇄실은 실내 바닥 폭이 좁아 책상/서가 옆 바닥 1~2석만 가능합니다.",
+    "npc.barista는 사내카페 카운터 뒤 고정 NPC 자리입니다(이동·업무 집계 제외, 카운터 bbox 안에 서는 유일한 슬롯)."
   ],
   "slots": [
     {
@@ -273,12 +275,12 @@
     {
       "id": "work.talk.2",
       "zone": "work",
-      "x": 0.6664,
-      "y": 0.3941,
+      "x": 0.71,
+      "y": 0.497,
       "facing": "front",
       "capacity": 1,
       "kind": "talk",
-      "label": "업무존 잡담2",
+      "label": "업무존 잡담2(문서존 남쪽)",
       "area": "업무존 중앙"
     },
     {
@@ -531,6 +533,17 @@
       "label": "카페·테이블4"
     },
     {
+      "id": "npc.barista",
+      "zone": "cafe",
+      "x": 0.166,
+      "y": 0.748,
+      "facing": "front",
+      "capacity": 1,
+      "kind": "npc",
+      "label": "카페·바리스타(카운터 뒤)",
+      "npc": "barista"
+    },
+    {
       "id": "lounge.sofa.1",
       "zone": "lounge",
       "x": 0.8598,
@@ -594,21 +607,21 @@
       "id": "archive.1",
       "zone": "archive",
       "x": 0.1036,
-      "y": 0.5599,
+      "y": 0.5625,
       "facing": "back",
       "capacity": 1,
       "kind": "work",
-      "label": "자료·인쇄실·자리1"
+      "label": "자료·인쇄실·자리1(서가 앞)"
     },
     {
       "id": "archive.2",
       "zone": "archive",
       "x": 0.1727,
-      "y": 0.5378,
+      "y": 0.5599,
       "facing": "back",
       "capacity": 1,
       "kind": "work",
-      "label": "자료·인쇄실·자리2"
+      "label": "자료·인쇄실·자리2(서가 앞)"
     },
     {
       "id": "corridor.1",

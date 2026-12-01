@@ -63,6 +63,17 @@ html.v6-page body {
 @keyframes v6-walk-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
 @media (prefers-reduced-motion: reduce) { .v6-actor.v6-moving img { animation: none; } }
 
+/* ── 고정 NPC: 바리스타 (상태 칩 대신 이름표만) ─────────── */
+.v6-actor.v6-npc[hidden] { display: none !important; }
+.v6-npc-tag {
+  position: absolute; z-index: 1500; transform: translate(-50%, -100%);
+  padding: .1em .45em; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: #fffdf3f2; color: #4a3a28; border: 1px solid #d8c9ae; border-left: 3px solid #a8663a;
+  box-shadow: 0 2px 5px #16241d2e;
+  font: 700 clamp(7px, 1.2cqh, 11px)/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+.v6-npc-tag[hidden] { display: none !important; }
+
 /* ── 상태칩: 캐릭터당 흰 칩 1개 ─────────────────────────── */
 .v6-chips { z-index: 1500; pointer-events: none; }
 .v6-chip {

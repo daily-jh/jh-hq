@@ -70,11 +70,14 @@ class PlushAssetTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_registered_characters_ship_plush_frames(self):
-        """계정 6종 + ZIP 03 에 함께 제작된 후보 6종 = 12종. Claude 는 기존 원화 폴백(legacy)."""
+        """계정 6종 + ZIP 03 에 함께 제작된 후보 6종 = 12종 + v6 목업 수달 1종. Claude 는 기존 원화 폴백(legacy)."""
         self.assertEqual(sorted(self.cat["characters"].keys()),
                          ["gemini", "gemini-flash", "gemini-lite", "gemini-pro", "gpt", "jihun",
-                          "notion", "openai-astra", "openai-general", "openai-mini", "pickle1", "pickle2"])
+                          "notion", "openai-astra", "openai-general", "openai-mini", "otter", "pickle1", "pickle2"])
         self.assertIn("claude", self.cat["legacy_agents"])
+        # otter 는 #693 지시로 pickle2.life 아트로만 쓴다(운영 캐릭터 편입 아님, 목업 전용).
+        self.assertTrue(self.cat["characters"]["otter"]["poses"]["idle/front"])
+        self.assertFalse(self.cat["characters"]["otter"]["candidate"])
 
     def test_split_furniture_has_both_parts(self):
         """좌석이 붙은 가구 6종은 전부 back/front 파츠를 가진다(미구현 split 0건)."""

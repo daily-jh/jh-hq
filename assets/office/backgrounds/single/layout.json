@@ -141,12 +141,13 @@
     {
       "id": "pickle2.life",
       "name": "피클2 일상지원",
-      "image": "assets/plush-v3/characters/gemini-lite/idle/front/01.webp",
+      "image": "assets/plush-v3/characters/otter/idle/front/01.webp",
       "x": 0.943,
       "y": 0.57,
       "h": 0.094,
       "parent": "pickle2",
-      "zBias": 20
+      "zBias": 20,
+      "art": "otter"
     }
   ],
   "labels": [
@@ -468,11 +469,12 @@
       "id": "archive_room",
       "label": "자료·인쇄실 서가",
       "bbox": [
-        0.01,
-        0.365,
-        0.195,
-        0.58
-      ]
+        0.012,
+        0.367,
+        0.188,
+        0.548
+      ],
+      "note": "서가·복사기 실루엣만(방 바닥 제외). 슬롯은 서가 앞 바닥(y≈0.56)에 선다."
     }
   ],
   "navigation": {

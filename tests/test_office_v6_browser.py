@@ -147,7 +147,7 @@ async def run(outdir):
         await page.screenshot(path=os.path.join(outdir, "v6-debug-overlay-1440x900.png"))
         await page.click("#v6DebugBtn")
         off = await page.evaluate("() => document.querySelector('.v6-debug').hasAttribute('hidden')")
-        if dbg["slots"] != 57 or dbg["zones"] != len(LAYOUT.get("zones", [])) or not off:
+        if dbg["slots"] != 58 or dbg["zones"] != len(LAYOUT.get("zones", [])) or not off:
             failures.append(f"디버그 오버레이: {dbg} / off={off}")
         report.append({"debugOverlay": dbg, "toggledOff": off})
         await page.close()
@@ -238,6 +238,135 @@ async def run(outdir):
         if bad:
             failures.append(f"로직 계약 미충족: {bad} / {logic}")
         report.append({"logic": logic, "logicChecks": expect})
+        await page.close()
+
+        # ── #693 수달·칩 정리 / #694 바리스타 ─────────────────────────
+        for w, h, tag in ((1440, 900, "1440x900"), (390, 844, "390x844")):
+            page = await browser.new_page(viewport={"width": w, "height": h})
+            errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            await page.goto(f"{base}?t=09:20&panel=0")
+            await page.wait_for_function("document.documentElement.dataset.v6ready==='1'", timeout=20000)
+            await settle(page)
+            await page.wait_for_timeout(300)
+            # 수달·Gemini 가 나란힌 장면을 찍기 위해 미세 이동(연출)을 잠시 멈춘다.
+            await page.evaluate("""() => { const s = window.HQOfficeV6Scene; s.nextMicro = Date.now() + 600000;
+              s.actors.forEach(a => { s.state[a.id].temp = null; }); s.tick(Date.now(), true); }""")
+            await settle(page)
+            await page.wait_for_timeout(500)
+            info = await page.evaluate("""() => {
+              const s = window.HQOfficeV6Scene, st = s.debugState();
+              const chipBys = id => { const c = document.querySelector('.v6-chip[data-actor="'+id+'"]'); return c ? {hidden: c.hidden, status: c.querySelector('.v6-chip__status').textContent, title: c.getAttribute('title')} : null; };
+              const life = document.querySelector('.v6-actor[data-actor="pickle2.life"] img');
+              const gem = document.querySelector('.v6-actor[data-actor="gemini"] img');
+              function palette(img) {
+                const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+                const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+                const d = g.getImageData(0, 0, c.width, c.height).data;
+                let n = 0, r = 0, gg = 0, b = 0;
+                for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200) { n++; r += d[i]; gg += d[i + 1]; b += d[i + 2]; } }
+                return n ? [r / n, gg / n, b / n] : null;
+              }
+              const statusTexts = Array.from(document.querySelectorAll('.v6-chip:not([hidden]) .v6-chip__status')).map(e => e.textContent);
+              const rects = st.chips.map(c => ({id: c.id, l: c.left, t: c.top, r: c.right, b: c.bottom}));
+              let minGap = Infinity, pair = null;
+              for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+                const a = rects[i], b2 = rects[j];
+                const gx = Math.max(a.l, b2.l) - Math.min(a.r, b2.r);
+                const gy = Math.max(a.t, b2.t) - Math.min(a.b, b2.b);
+                const gap = Math.max(gx, gy);
+                if (gap < minGap) { minGap = gap; pair = [a.id, b2.id]; }
+              }
+              return {
+                chips: st.chips.length, chipOverlaps: st.chipOverlaps, minGap, minGapPair: pair,
+                npc: st.npc, lifeChip: chipBys('pickle2.life'), gemChip: chipBys('gemini'),
+                statusTexts, statusLine: document.getElementById('v6Status').textContent,
+                lifeSrc: life && life.getAttribute('src'), lifeLoaded: !!(life && life.naturalWidth),
+                lifePalette: life ? palette(life) : null, gemPalette: gem ? palette(gem) : null,
+                npcCount: document.querySelectorAll('.v6-actor.v6-npc').length,
+                tagTexts: Array.from(document.querySelectorAll('.v6-npc-tag')).map(e => e.textContent),
+                npcHasChip: !!document.querySelector('.v6-npc .v6-chip')
+              };
+            }""")
+            # 수달 ↔ Gemini 구분 캡처 (두 캐릭터가 같이 보이는 영역)
+            try:
+                box = await page.evaluate("""() => {
+                  const a = document.querySelector('.v6-actor[data-actor="pickle2.life"]').getBoundingClientRect();
+                  const b = document.querySelector('.v6-actor[data-actor="gemini"]').getBoundingClientRect();
+                  const vp = document.getElementById('v6Viewport');
+                  if (vp && vp.scrollWidth > vp.clientWidth) vp.scrollLeft = Math.max(0, (a.left + b.left) / 2 + vp.scrollLeft - vp.clientWidth / 2);
+                  const a2 = document.querySelector('.v6-actor[data-actor="pickle2.life"]').getBoundingClientRect();
+                  const b2 = document.querySelector('.v6-actor[data-actor="gemini"]').getBoundingClientRect();
+                  return {x: Math.min(a2.left, b2.left), y: Math.min(a2.top, b2.top), w: Math.max(a2.right, b2.right) - Math.min(a2.left, b2.left), h: Math.max(a2.bottom, b2.bottom) - Math.min(a2.top, b2.top)};
+                }""")
+                await page.wait_for_timeout(250)
+                m = 40
+                clip = {"x": max(0, box["x"] - m), "y": max(0, box["y"] - m), "width": min(w, box["w"] + 2 * m), "height": min(h, box["h"] + 2 * m)}
+                await page.screenshot(path=os.path.join(outdir, f"v6-otter-next-gemini-closeup-{tag}.png"), clip=clip)
+            except Exception as exc:  # 캡처 실패는 검증 실패로 기록
+                failures.append(f"수달·Gemini 근접 캡처 실패 {tag}: {exc}")
+            await page.screenshot(path=os.path.join(outdir, f"v6-otter-next-gemini-{tag}.png"))
+
+            checks = {
+                "chips 12 (일상지원 칩 숨김)": info["chips"] == 12,
+                "일상지원 칩 hidden": bool(info["lifeChip"] and info["lifeChip"]["hidden"]),
+                "칩 글자 한 단어": all((not t.strip()) or len(t.split()) == 1 for t in info["statusTexts"]),
+                "칩 0겹침": info["chipOverlaps"] == 0,
+                "칩 최소 간격 >= 2px": info["minGap"] >= 2,
+                "바리스타 표시": bool(info["npc"] and info["npc"]["visible"]),
+                "바리스타 이름표": info["tagTexts"] == ["바리스타"],
+                "바리스타 칩 없음": info["npcHasChip"] is False,
+                "바리스타 1명뿐": info["npcCount"] == 1,
+                "집계에 바리스타 없음": "바리스타" not in info["statusLine"],
+                "수달 이미지 로드": info["lifeLoaded"] and "characters/otter/" in (info["lifeSrc"] or ""),
+                "수달 갈색(R-B>=25, R>G>B)": bool(info["lifePalette"]) and info["lifePalette"][0] > info["lifePalette"][1] > info["lifePalette"][2] and info["lifePalette"][0] - info["lifePalette"][2] >= 25,
+                "Gemini는 갈색 아님": bool(info["gemPalette"]) and not (info["gemPalette"][0] > info["gemPalette"][1] > info["gemPalette"][2] and info["gemPalette"][0] - info["gemPalette"][2] >= 25),
+                "페이지 오류 없음": not errs,
+            }
+            badC = [k for k, v in checks.items() if not v]
+            if badC:
+                failures.append(f"수달·바리스타·칩 검증 미충족 {tag}: {badC} / {info}")
+            report.append({"otterBaristaChips": checks, "detail": info, "viewport": tag})
+            await page.close()
+
+        # 바리스타 서빙: 주문 슬롯 2에 사람이 오면 2.4초 서빙 프레임
+        page = await browser.new_page(viewport={"width": 1440, "height": 900})
+        await page.goto(f"{base}?t=12:20&panel=0")
+        await page.wait_for_function("document.documentElement.dataset.v6ready==='1'", timeout=20000)
+        await settle(page)
+        await page.evaluate("""() => {
+          const s = window.HQOfficeV6Scene;
+          s.state['gpt'].temp = {slotId: 'cafe.order.2', zone: 'cafe', kind: 'cafe', label: '점심', until: Date.now() + 30000};
+          s.tick(Date.now(), true);
+        }""")
+        await page.wait_for_timeout(350)
+        serving = await page.evaluate("() => ({pose: window.HQOfficeV6Scene.npc.pose, src: window.HQOfficeV6Scene.npc.img.getAttribute('src'), npc: window.HQOfficeV6Scene.debugState().npc})")
+        await page.screenshot(path=os.path.join(outdir, "v6-barista-serving-1440x900.png"))
+        await page.wait_for_timeout(2600)
+        after = await page.evaluate("() => ({pose: window.HQOfficeV6Scene.npc.pose, src: window.HQOfficeV6Scene.npc.img.getAttribute('src')})")
+        svc = {
+            "서빙 프레임 재생": serving["pose"] == "serve" and "cafe/serve" in (serving["src"] or ""),
+            "2.4초 뒤 대기 복귀": after["pose"] == "idle" and "idle/front" in (after["src"] or ""),
+        }
+        if not all(svc.values()):
+            failures.append(f"바리스타 서빙 동작 미충족: {svc} / {serving} {after}")
+        report.append({"baristaServing": svc, "serving": serving, "after": after})
+        await page.close()
+
+        # 근무 시간 밖: 20:00에는 바리스타가 사라진다
+        page = await browser.new_page(viewport={"width": 1440, "height": 900})
+        await page.goto(f"{base}?t=20:00&panel=0")
+        await page.wait_for_function("document.documentElement.dataset.v6ready==='1'", timeout=20000)
+        await settle(page)
+        offinfo = await page.evaluate("""() => {
+          const s = window.HQOfficeV6Scene, n = s.npc;
+          return {visible: n.visible, elHidden: n.el.hidden, tagHidden: n.tag.hidden, rc: n.el.getBoundingClientRect().width, tagRc: n.tag.getBoundingClientRect().width};
+        }""")
+        await page.screenshot(path=os.path.join(outdir, "v6-barista-off-1440x900.png"))
+        offc = {"퇴근 후 숨김": (not offinfo["visible"]) and offinfo["elHidden"] and offinfo["tagHidden"] and offinfo["rc"] == 0 and offinfo["tagRc"] == 0}
+        if not all(offc.values()):
+            failures.append(f"바리스타 퇴근 미충족: {offinfo}")
+        report.append({"baristaOffDuty": offc, "detail": offinfo})
         await page.close()
         await browser.close()
     httpd.shutdown()

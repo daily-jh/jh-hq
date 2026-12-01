@@ -134,8 +134,8 @@ test('말풍선은 우선순위대로 하나씩만 표시된다', () => {
   assert.equal(q.tick(1000).id, 'b');
   assert.equal(q.tick(1500).id, 'b', 'ttl 전에는 같은 말풍선');
   assert.equal(q.tick(2100), null, '사이 간격');
-  assert.equal(q.tick(2600).id, 'a');
-  assert.equal(q.tick(3700), null);
+  assert.equal(q.tick(3400).id, 'a');
+  assert.equal(q.tick(4500), null);
 });
 
 test('Claude 좌/우 이동 원화와 반전 규칙', () => {
@@ -165,4 +165,52 @@ test('모든 캐릭터가 배치될 수 있는 유효 슬롯을 갖는다', () =
   });
   const deskIds = Object.values(ctx.desk).map((s) => s.id);
   assert.equal(new Set(deskIds).size, deskIds.length, '책상 슬롯 중복 배정');
+});
+
+/* ── #693 수달·칩 정리 ─────────────────────────────────── */
+test('피클2 일상지원은 수달(otter) 아트를 쓰고 카탈로그에 등재되어 있다', () => {
+  const life = ACTORS.find((a) => a.id === 'pickle2.life');
+  assert.ok(life, 'pickle2.life 없음');
+  assert.match(life.image, /assets\/plush-v3\/characters\/otter\//);
+  const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'plush-v3', 'catalogue.json'), 'utf8'));
+  const otter = cat.characters.otter;
+  assert.ok(otter, 'catalogue characters.otter 없음');
+  assert.ok(otter.poses['idle/front'].length, 'idle/front 없음');
+  for (const [key, seq] of Object.entries(otter.poses)) {
+    for (const rel of seq) assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'plush-v3', rel)), `${key} ${rel}`);
+  }
+  for (const key of Object.keys(otter.poses)) assert.ok(key in otter.content_top, `content_top ${key}`);
+});
+
+test('상태 칩 글자는 한 단어이고, 일상지원 칩은 숨긴다', () => {
+  const cases = {
+    '업무': '업무', '아침 회의': '회의', '팀 회의': '회의', '점심': '점심', '야간 당직': '당직',
+    '커피·잡담': '커피', '보고': '보고', '결재': '결재', '자리 비움': '외출', '자료 확인': '자료', '휴식': '휴식'
+  };
+  for (const [label, word] of Object.entries(cases)) assert.equal(V.statusWord(label), word, label);
+  for (const w of Object.values(cases)) assert.ok(!/\s/.test(w) && !w.includes('·'), '한 단어 아님: ' + w);
+  assert.equal(V.CHIP_HIDDEN['pickle2.life'], true);
+});
+
+/* ── #694 사내카페 고정 NPC 바리스타 ─────────────────────── */
+test('바리스타는 08:30~19:00에만 근무한다', () => {
+  assert.equal(V.baristaOnDuty(at('08:29')), false);
+  assert.equal(V.baristaOnDuty(at('08:30')), true);
+  assert.equal(V.baristaOnDuty(at('12:20')), true);
+  assert.equal(V.baristaOnDuty(at('18:59')), true);
+  assert.equal(V.baristaOnDuty(at('19:00')), false);
+  assert.equal(V.baristaOnDuty(at('23:00')), false);
+  assert.equal(V.BARISTA.slotId, 'npc.barista');
+  assert.deepEqual(V.BARISTA.orderSlots, ['cafe.order.2']);
+  assert.ok(V.BARISTA.serveMs >= 2000 && V.BARISTA.serveMs <= 3000, '서빙 2~3초');
+  assert.equal(V.BARISTA.serve.length, 3);
+});
+
+test('NPC 슬롯은 사람 배정에서 제외된다(카페 정원 6 유지)', () => {
+  const intents = {};
+  ACTORS.forEach((a) => { intents[a.id] = { zone: 'cafe', kind: 'cafe', label: '점심' }; });
+  const got = V.assignSlots(ACTORS, intents, SLOTS, {});
+  const ids = Object.values(got).map((g) => g.slot.id);
+  assert.ok(!ids.includes('npc.barista'), 'NPC 자리에 사람이 들어갔다');
+  assert.equal(ids.filter((id) => id.startsWith('cafe.') && id !== 'npc.barista').length <= 6, true);
 });

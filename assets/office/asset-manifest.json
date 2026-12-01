@@ -2396,11 +2396,11 @@
   "spec": "비서실 rnd #666 (Claude 슬롯 스펙)",
   "status": "candidate",
   "approved": false,
-  "slotCount": 57,
+  "slotCount": 58,
   "coordinateSpace": "1448x1086 정규화 0~1 · pivot 하단 중앙(캐릭터 발)",
   "backgrounds": "assets/office/backgrounds/single/{morning,noon,evening}.png (변경 없음)",
   "test": "tests/office-layout-slots-v6.test.cjs",
   "branch": "pickle1/v6-office-slots",
-  "note": "main 미병합·운영 배포 없음(대표 승인 전). 같은 줄(|dy|<=30px) 최소 95.5px(1440 기준 90 이상), 슬롯 간 최소 65.8px."
+  "note": "main 미병합·운영 배포 없음(대표 승인 전). 같은 줄(|dy|<=30px) 최소 95.5px(1440 기준 90 이상), 슬롯 간 최소 65.8px. 58석 = 57석 + 사내카페 고정 NPC(바리스타) 1석."
  }
 }
