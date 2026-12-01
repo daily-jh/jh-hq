@@ -1,0 +1,15 @@
+/* JH-HQ V6 S3-2 — 폰 내 업무 보드 단계 전환. PC(601px 이상)에서는 숨기고 세 칸을 그대로 둔다. */
+.v6-lanes{display:none}
+@media(max-width:600px){
+ #hqWorkspaceDialog .v6-lanes:not([hidden]){position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 10px;padding:4px;border-radius:12px;background:var(--g-fill,#eef0f3);box-shadow:0 0 0 6px var(--g-surface,#fff)}
+ .v6-lanes button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--g-label2,#5b6470);font:600 14px/1.2 inherit;cursor:pointer}
+ .v6-lanes button b{font-variant-numeric:tabular-nums;font-weight:700}
+ .v6-lanes button[aria-selected=true]{background:var(--g-surface,#fff);color:var(--g-label,#1b1f24);box-shadow:0 1px 3px #0000001f}
+ .v6-lanes button:focus-visible{outline:2px solid var(--g-pri,#1f7a55);outline-offset:1px}
+ #boardWide[data-v6-lane=todo] .lane:not(.lane--todo),
+ #boardWide[data-v6-lane=doing] .lane:not(.lane--doing),
+ #boardWide[data-v6-lane=done] .lane:not(.lane--done){display:none}
+ #boardWide[data-v6-lane] .lane__head{display:none}
+ /* 페이지 제목(내 업무)과 같은 "작업실" 제목·건수 카드는 전환 버튼과 겹치므로 폰에서 숨긴다 */
+ #hqWorkspaceDialog #viewWork:has(.v6-lanes:not([hidden])) .stage__head{display:none}
+}
