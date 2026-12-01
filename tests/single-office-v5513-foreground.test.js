@@ -17,6 +17,9 @@ test('alpha pixel checks reject empty, opaque or incomplete layers',()=>{
  pixels[(2*8+2)*4+3]=255;assert.equal(o.alphaCoverage(pixels,8,8,p),false);
  pixels[(5*8+5)*4+3]=255;assert.equal(o.alphaCoverage(pixels,8,8,p),true);
  assert.equal(o.alphaCoverage(new Uint8Array(256).fill(255),8,8,p),false);
+ pixels[3]=255;assert.equal(o.alphaCoverage(pixels,8,8,p),false,'stray alpha outside measured rectangles');pixels[3]=0;
+ const fullDesk=pixels.slice();for(let y=1;y<4;y++)for(let x=1;x<4;x++)fullDesk[(y*8+x)*4+3]=255;
+ assert.equal(o.alphaCoverage(fullDesk,8,8,p),false,'opaque rectangular copy is not a foreground silhouette');
 });
 test('seat pose only on exact stationary approved seat with matching mask',()=>{
  const p={x:.2,y:.3};assert.equal(o.seatPresentation(c(),'gpt','home',p,'busy',false).pose,'work/sit');
