@@ -32,8 +32,8 @@ html.hq-shell56.hq-workspace-open,html.hq-shell56.hq-workspace-open body{overflo
  html.hq-shell56{--shell-chat-w:0px}
  html.hq-shell56 #hqSingleOffice #v5Chat{display:grid}
  html.hq-shell56 #hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}
- #hqShellChat{top:auto;left:0;width:auto;height:min(72dvh,620px);border-left:0;border-top:1px solid var(--shell-line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #20382e30;transform:translateY(105%);transition:transform .2s ease;z-index:2300;padding-bottom:env(safe-area-inset-bottom)}
- html.hq-shell-chat-open #hqShellChat{transform:none}
+ #hqShellChat{top:auto;left:0;width:auto;height:min(72dvh,620px);border-left:0;border-top:1px solid var(--shell-line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #20382e30;transform:translateY(calc(100% + var(--shell-tabbar-h,0px) + 12px));visibility:hidden;transition:transform .2s ease,visibility 0s .2s;z-index:2300;padding-bottom:env(safe-area-inset-bottom)}
+ html.hq-shell-chat-open #hqShellChat{transform:none;visibility:visible;transition:transform .2s ease}
  .hq-shell-chat-close{display:block;align-self:flex-end;margin:8px 10px 0;min-height:40px;padding:6px 14px;border:1px solid var(--shell-line);border-radius:10px;background:#fff;font:inherit}
  html.hq-shell56 #hqWorkspaceDialog[open]{inset:var(--shell-dock-h) 0 0 0}
 }
@@ -47,3 +47,23 @@ html.hq-shell56 #v5Stage .v5-name[data-role-assignment]:not([data-role-assignmen
 html.hq-shell56 #v5Stage .v5-actor[data-role-parent]:is(:hover,:focus-visible)+.v5-name{opacity:1;pointer-events:auto}
 /* demo buttons (이동 시연, 생활 연출) are development tools, not office controls */
 html.hq-shell56 .v54-camera button:not([data-camera]){display:none}
+/* step 3: tab pages read as one product, not versioned prototypes */
+html.hq-shell56 #hqWorkspaceDialog .hpill,html.hq-shell56 #hqWorkspaceDialog .stage__title>p{display:none}
+html.hq-shell56 #hqWorkspaceDialog .ldg-filters{flex-wrap:wrap;overflow:visible}
+html.hq-shell56 #hqWorkspaceDialog .ldg-cols,html.hq-shell56 #hqWorkspaceDialog .ldg-main{min-width:0}
+/* step 4: phones get one header row and a bottom tab bar */
+@media(max-width:600px){
+ html.hq-shell56{--shell-dock-h:52px;--shell-tabbar-h:calc(58px + env(safe-area-inset-bottom))}
+ html.hq-shell56 #hqSingleOffice{--v54-dock-height:52px}
+ html.hq-shell56 .v54-work-dock{grid-template-rows:38px;backdrop-filter:none;padding-top:6px;padding-bottom:6px}
+ html.hq-shell56 .v54-dock-links{position:fixed;left:0;right:0;bottom:0;z-index:2200;height:var(--shell-tabbar-h);display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);background:#f8faf6;border-top:1px solid #d4e1d8;overflow:visible;box-sizing:border-box}
+ html.hq-shell56 .v54-dock-links button{min-height:58px;border-radius:0;font-size:13px;padding:0}
+ html.hq-shell56 .v54-dock-links button[aria-current=page]{background:transparent;color:var(--shell-accent);box-shadow:inset 0 3px 0 var(--shell-accent)}
+ html.hq-shell56 .v54-dock-panel .v54-mobile-shortcut{display:none}
+ html.hq-shell56 #hqSingleOffice #v5MapViewport{bottom:var(--shell-tabbar-h)}
+ html.hq-shell56 #hqSingleOffice .v54-camera{bottom:calc(var(--shell-tabbar-h) + 10px)}
+ html.hq-shell56 #hqSingleOffice #v5Chat{bottom:calc(var(--shell-tabbar-h) + 12px)}
+ html.hq-shell56 #hqWorkspaceDialog[open]{bottom:var(--shell-tabbar-h)}
+ #hqShellChat{bottom:var(--shell-tabbar-h);height:min(68dvh,580px)}
+ html.hq-shell56 #hqWorkspaceDialog .stats{flex-wrap:wrap}
+}
