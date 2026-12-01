@@ -1,0 +1,11 @@
+/* V6 S3-1 (claude.fe): 업무 카드 실행 근거 칩. 상태 칸 값과 실제 기록 근거를 구분해 보여 준다. */
+.tcard__v6{margin:2px 0 4px}
+.v6-ev{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 8px;border-radius:999px;border:1px solid;font-size:11.5px;line-height:1.5;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v6-ev i{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.v6-ev--reviewed{color:#1d5c3c;background:#e3f3e9;border-color:#a9d4b9}
+.v6-ev--reported{color:#6b4a07;background:#fdf3dc;border-color:#ecd39a}
+.v6-ev--none{color:#5b6170;background:#f1f2f5;border-color:#d5d8df}
+.v6-ev--none i{background:transparent;border:1.5px dashed currentColor;box-sizing:border-box}
+.v6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.v6-ev-detail ul{margin:6px 0 4px;padding-left:18px}
+.v6-ev-detail small{color:#5b6170}
