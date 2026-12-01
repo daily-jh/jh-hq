@@ -576,6 +576,114 @@ def clip(s: Any, n: int = 400) -> str:
     return s[:n]
 
 
+# Optional owner-only, read-only Notion recent activity. No page content leaves this function.
+# Dedicated private sources only; empty configuration disables the feature.
+NOTION_RECENT_LABELS = {"task": "개인 TASK", "blog": "블로그", "daily": "일상 기록"}
+NOTION_RECENT_LOCK = threading.Lock()
+NOTION_RECENT_CACHE = None
+
+def notion_recent_window(now=None):
+    from datetime import timedelta
+    kst = timezone(timedelta(hours=9))
+    current = (now or datetime.now(timezone.utc)).astimezone(kst)
+    first = (current - timedelta(days=13)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return first, current
+
+def notion_recent_sources():
+    # Strictly configured source IDs; do not discover or recursively query workspace pages.
+    token = os.environ.get("JHQ_NOTION_RECENT_TOKEN", "").strip()
+    sources = {}
+    for category in NOTION_RECENT_LABELS:
+        raw = os.environ.get("JHQ_NOTION_RECENT_" + category.upper() + "_SOURCE", "").strip()
+        if raw:
+            if not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|[0-9a-fA-F]{32}", raw):
+                raise ValueError("invalid source config")
+            sources[category] = raw
+    if len(set(v.replace("-", "").lower() for v in sources.values())) != len(sources):
+        raise ValueError("duplicate source config")
+    return token, sources
+
+def notion_recent_query(token, source, first, current, query=None):
+    # Notion query is a read operation despite using POST. Never update/create a page.
+    if query is None:
+        def query(payload):
+            req = urllib.request.Request(
+                "https://api.notion.com/v1/data_sources/" + source + "/query",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Authorization": "Bearer " + token, "Notion-Version": "2025-09-03",
+                         "Content-Type": "application/json"}, method="POST")
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    raise ValueError("unexpected redirect")
+            with urllib.request.build_opener(NoRedirect()).open(req, timeout=5) as res:
+                raw = res.read(4 * 1024 * 1024 + 1)
+                if len(raw) > 4 * 1024 * 1024:
+                    raise ValueError("response limit")
+                return json.loads(raw)
+    from datetime import timedelta
+    days = {(first + timedelta(days=i)).date().isoformat(): 0 for i in range(14)}
+    cursor, seen, cursors = None, set(), set()
+    for _ in range(5):
+        body = {"page_size": 100, "filter": {"and": [
+            {"timestamp": "last_edited_time", "last_edited_time": {"on_or_after": first.isoformat()}},
+            {"timestamp": "last_edited_time", "last_edited_time": {"on_or_before": current.isoformat()}}]}}
+        if cursor:
+            body["start_cursor"] = cursor
+        data = query(body)
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list) or not isinstance(data.get("has_more"), bool):
+            raise ValueError("invalid query response")
+        for item in data["results"]:
+            if not isinstance(item, dict) or item.get("object") != "page" or item.get("archived") or item.get("in_trash"):
+                continue
+            ident, edited = item.get("id"), item.get("last_edited_time")
+            if not isinstance(ident, str) or not isinstance(edited, str) or ident in seen:
+                continue
+            try:
+                stamp = datetime.fromisoformat(edited.replace("Z", "+00:00"))
+                if stamp.tzinfo is None or not first <= stamp <= current:
+                    continue
+            except ValueError:
+                continue
+            day = stamp.astimezone(first.tzinfo).date().isoformat()
+            if day in days:
+                days[day] += 1
+                seen.add(ident)
+        if not data["has_more"]:
+            return {"count": sum(days.values()), "days": days, "partial": False}
+        cursor = data.get("next_cursor")
+        if not isinstance(cursor, str) or not cursor or cursor in cursors:
+            raise ValueError("invalid cursor")
+        cursors.add(cursor)
+    return {"count": sum(days.values()), "days": days, "partial": True}
+
+def notion_recent_summary():
+    global NOTION_RECENT_CACHE
+    first, current = notion_recent_window()
+    try:
+        token, sources = notion_recent_sources()
+    except ValueError:
+        return {"status": "configuration_error", "window_days": 14, "categories": []}
+    if not token or not sources:
+        return {"status": "not_configured", "window_days": 14, "categories": []}
+    config_hash = hashlib.sha256((token + json.dumps(sources, sort_keys=True)).encode()).hexdigest()
+    with NOTION_RECENT_LOCK:
+        cached = NOTION_RECENT_CACHE
+        if cached and cached[0] == config_hash and cached[1] == first.date().isoformat() and time.monotonic() - cached[2] < 300:
+            return cached[3]
+        rows = []
+        for category, source in sources.items():
+            try:
+                result = notion_recent_query(token, source, first, current)
+                rows.append(dict(result, category=category, status="ok"))
+            except Exception:
+                # Never disclose upstream response, token, database ID, or record names.
+                rows.append({"category": category, "status": "unavailable"})
+        status = "ok" if all(x["status"] == "ok" and not x.get("partial") for x in rows) else "partial" if any(x["status"] == "ok" for x in rows) else "unavailable"
+        result = {"status": status, "window_days": 14, "start": first.date().isoformat(),
+                  "end": current.date().isoformat(), "checked_at": current.isoformat(), "categories": rows}
+        NOTION_RECENT_CACHE = (config_hash, first.date().isoformat(), time.monotonic(), result)
+        return result
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "JH-HQ-Upgrade/1.0"
     protocol_version = "HTTP/1.1"
@@ -739,6 +847,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.meeting_sessions(method, query=query)
             if re.fullmatch(r"/api/rooms/meeting/sessions/mtg_[0-9]+", path) and method in ("GET", "POST"):
                 return self.meeting_sessions(method, path.rsplit("/", 1)[-1], query=query)
+            if path == "/api/notion/recent" and method == "GET":
+                actor = self.require_auth()
+                if not actor:
+                    return
+                if actor != "jihun" or not self.is_owner(actor):
+                    return self.error(403, "owner key required")
+                return self.send_json(200, notion_recent_summary())
             if path == "/api/reports":
                 if method == "GET":
                     return self.get_reports(query)
