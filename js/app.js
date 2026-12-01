@@ -718,7 +718,6 @@
   function renderFloor() {
     if (!state) return;
     if (window.HQSingleOffice) HQSingleOffice.sync(state.members.map(displayMember),HQDB.getMode()==='office_api'&&serverDataKnown(),state.tasks,state.messages);
-    if (window.HQOfficeV7) HQOfficeV7.sync(state.members.map(displayMember),HQDB.getMode()==='office_api'&&serverDataKnown(),state.tasks,state.messages);
     if (window.HQEngine && HQEngine.ready()) HQEngine.sync(state.members.map(displayMember),state.tasks,state.messages,HQDB.getMode()==='office_api'&&serverDataKnown());
   }
 
