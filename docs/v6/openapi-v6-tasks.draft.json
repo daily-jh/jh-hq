@@ -1,0 +1,813 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "JH-HQ V6 업무 API (초안)",
+    "version": "0.1.0-draft",
+    "x-status": "draft",
+    "description": "정책 JHQ-OPS-V6 v1.0 (580e237) 기반 V6 업무 API 계약 초안. **서버에 노출되지 않음**. 기존 openapi.json(/api/state·tasks 등)은 그대로 유지되며, 레거시 todo/doing/done 투영은 docs/v6/contract-v6.json legacy 규칙을 따른다. 실제 노출은 G5 및 pickle1.deploy 승인 후."
+  },
+  "x-policy": {
+    "id": "JHQ-OPS-V6",
+    "version": "1.0",
+    "commit": "580e237bf58ce217a22ce62cccddd6f8ec9f2471",
+    "documents": {
+      "docs/v6-operations/README.md": "8d135221ad9eae86e56760933db596d1bc951ba1",
+      "docs/v6-operations/01-role-routing.md": "7dce2c38a415a3b073059709ce3ffc4be3fc0f14",
+      "docs/v6-operations/02-release-gate.md": "44bde9515e9454222506a20dfb954cd72e5b470e"
+    }
+  },
+  "x-error-status": {
+    "invalid_task": 422,
+    "missing_evidence": 422,
+    "invalid_transition": 409,
+    "version_conflict": 409,
+    "idempotency_conflict": 409,
+    "stale_fencing_token": 409,
+    "policy_mismatch": 409,
+    "forbidden": 403,
+    "task_not_found": 404
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v6/tasks": {
+      "post": {
+        "operationId": "v6CreateTask",
+        "summary": "업무 생성(QUEUED/WAITING*). Idempotency-Key 지원",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V6TaskCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Task"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "같은 키·같은 내용 재전송: 기존 업무",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Task"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_task missing_evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "policy_mismatch idempotency_conflict invalid_transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "task_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "x-api-key 없음/무효"
+          }
+        }
+      },
+      "get": {
+        "operationId": "v6ListTasks",
+        "summary": "업무 목록(호출자 ACL 기준으로 걸러짐)",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "ACKNOWLEDGED",
+                "RUNNING",
+                "REVIEW",
+                "COMPLETED",
+                "WAITING",
+                "WAITING_FOR_EXECUTION",
+                "APPROVAL",
+                "FAILED",
+                "TIMED_OUT",
+                "CANCELLED",
+                "HANDOFF"
+              ]
+            }
+          },
+          {
+            "name": "assigned_account",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parent_task_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/V6Task"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "x-api-key 없음/무효"
+          }
+        }
+      }
+    },
+    "/api/v6/tasks/{task_id}": {
+      "parameters": [
+        {
+          "name": "task_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "v6GetTask",
+        "responses": {
+          "200": {
+            "description": "업무",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Task"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "task_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "x-api-key 없음/무효"
+          }
+        }
+      }
+    },
+    "/api/v6/tasks/{task_id}/transitions": {
+      "parameters": [
+        {
+          "name": "task_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "v6TransitionTask",
+        "summary": "상태 전이. 행위자는 x-api-key 로 인증된 계정(본문으로 위조 불가)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V6Transition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "전이 후 업무",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Task"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_task missing_evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "invalid_transition version_conflict idempotency_conflict stale_fencing_token policy_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "task_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V6Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "x-api-key 없음/무효"
+          }
+        }
+      },
+      "get": {
+        "operationId": "v6TaskHistory",
+        "summary": "전이 감사 기록",
+        "responses": {
+          "200": {
+            "description": "기록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "transitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "task_not_found"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
+    },
+    "schemas": {
+      "V6Task": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "requester",
+          "assigned_account",
+          "assigned_role",
+          "policy_version",
+          "role_profile_version",
+          "status",
+          "priority",
+          "created_at",
+          "version",
+          "fencing_token"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "requester": {
+            "type": "string"
+          },
+          "assigned_account": {
+            "type": "string"
+          },
+          "assigned_role": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "role_profile_version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "ACKNOWLEDGED",
+              "RUNNING",
+              "REVIEW",
+              "COMPLETED",
+              "WAITING",
+              "WAITING_FOR_EXECUTION",
+              "APPROVAL",
+              "FAILED",
+              "TIMED_OUT",
+              "CANCELLED",
+              "HANDOFF"
+            ]
+          },
+          "priority": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parent_task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "executing_account": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "executing_role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dependency_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting_for": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wait_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lease_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "fencing_token": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "idempotency_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "artifact_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "review_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "approved",
+              "changes_requested",
+              "rejected",
+              null
+            ]
+          },
+          "reviewer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cost_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "measured",
+              "estimated",
+              "unknown",
+              "not_applicable",
+              null
+            ]
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legacy_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "todo",
+              "doing",
+              "done",
+              null
+            ]
+          },
+          "evidence_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "verified",
+              "reported",
+              "legacy_unverified",
+              "unknown",
+              null
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "낙관적 동시성 버전"
+          }
+        }
+      },
+      "V6TaskCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "requester",
+          "assigned_account",
+          "assigned_role",
+          "policy_version",
+          "role_profile_version",
+          "priority"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "parent_task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requester": {
+            "type": "string"
+          },
+          "assigned_account": {
+            "type": "string"
+          },
+          "assigned_role": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "role_profile_version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "WAITING",
+              "WAITING_FOR_EXECUTION"
+            ],
+            "default": "QUEUED"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "dependency_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting_for": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wait_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "idempotency_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "V6Transition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "to_status"
+        ],
+        "properties": {
+          "to_status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "ACKNOWLEDGED",
+              "RUNNING",
+              "REVIEW",
+              "COMPLETED",
+              "WAITING",
+              "WAITING_FOR_EXECUTION",
+              "APPROVAL",
+              "FAILED",
+              "TIMED_OUT",
+              "CANCELLED",
+              "HANDOFF"
+            ]
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fencing_token": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "RUNNING 에서 나가는 전이에 필수. 현재 토큰과 다르면 409 stale_fencing_token"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "executing_account": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "executing_role": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "waiting_for": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "wait_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "review_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "pending",
+                  "approved",
+                  "changes_requested",
+                  "rejected",
+                  null
+                ]
+              },
+              "reviewer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cost_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "measured",
+                  "estimated",
+                  "unknown",
+                  "not_applicable",
+                  null
+                ]
+              },
+              "error_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "artifact_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "assigned_account": {
+                "type": "string"
+              },
+              "assigned_role": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "V6Error": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "invalid_task",
+              "missing_evidence",
+              "invalid_transition",
+              "version_conflict",
+              "idempotency_conflict",
+              "stale_fencing_token",
+              "policy_mismatch",
+              "forbidden",
+              "task_not_found"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
