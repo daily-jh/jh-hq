@@ -23,3 +23,8 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #h
 html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-v5-active #hqWorkspaceDialog:has(#panel) .hq-ws-menu{max-height:24dvh;overflow:auto}
 @media(max-width:600px){#v5Chat{top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:56px;height:56px;border-radius:17px}html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){margin:auto;width:98vw;max-width:98vw;height:94dvh;max-height:94dvh}}
 @media(prefers-reduced-motion:reduce){.v5-light{transition:none}}
+
+/* Three verified-dimension files on a single immutable stage. No double tint. */
+#v5Stage[data-photo-moods=true] .v5-art{visibility:hidden}
+#hqSingleOffice[data-mood=morning] #v5Stage[data-photo-moods=true] .v5-art[data-time=morning],#hqSingleOffice[data-mood=day] #v5Stage[data-photo-moods=true] .v5-art[data-time=day],#hqSingleOffice[data-mood=evening] #v5Stage[data-photo-moods=true] .v5-art[data-time=evening]{visibility:visible}
+.v5-actor[data-sprite-error=true] img{visibility:hidden}

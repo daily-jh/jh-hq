@@ -1,10 +1,163 @@
 {
   "version": "5.0",
   "approved": false,
-  "width": 0,
-  "height": 0,
-  "image": null,
-  "actors": [],
+  "previewReady": true,
+  "width": 1448,
+  "height": 1086,
+  "image": "assets/office/backgrounds/single/noon.png",
+  "backgrounds": {
+    "morning": "assets/office/backgrounds/single/morning.png",
+    "day": "assets/office/backgrounds/single/noon.png",
+    "evening": "assets/office/backgrounds/single/evening.png"
+  },
+  "assets": {
+    "morning": {
+      "sha": "793a49a58285e4ab6c55dfc3a89945e2e4f97921",
+      "size": 2581034
+    },
+    "day": {
+      "sha": "55a3d24d0707eb69fb89830bbba1e4dc0261ac5d",
+      "size": 2593760
+    },
+    "evening": {
+      "sha": "d8671d9ba03f21da79c0527d772f32a04924b5aa",
+      "size": 2425747
+    }
+  },
+  "actors": [
+    {
+      "id": "jihun",
+      "name": "지훈",
+      "image": "assets/plush-v3/characters/jihun/idle/front/01.webp",
+      "x": 0.235,
+      "y": 0.312,
+      "h": 0.13
+    },
+    {
+      "id": "gpt",
+      "name": "GPT",
+      "image": "assets/plush-v3/characters/gpt/idle/front/01.webp",
+      "x": 0.715,
+      "y": 0.325,
+      "h": 0.13
+    },
+    {
+      "id": "pickle1",
+      "name": "피클1",
+      "image": "assets/plush-v3/characters/pickle1/idle/front/01.webp",
+      "x": 0.445,
+      "y": 0.432,
+      "h": 0.125
+    },
+    {
+      "id": "pickle2",
+      "name": "피클2",
+      "image": "assets/plush-v3/characters/pickle2/idle/front/01.webp",
+      "x": 0.805,
+      "y": 0.538,
+      "h": 0.125
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "image": "assets/characters/claude/idle/stand-front-01.webp",
+      "x": 0.352,
+      "y": 0.635,
+      "h": 0.125
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "image": "assets/plush-v3/characters/notion/idle/front/01.webp",
+      "x": 0.59,
+      "y": 0.478,
+      "h": 0.125
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "image": "assets/plush-v3/characters/gemini/idle/front/01.webp",
+      "x": 0.652,
+      "y": 0.498,
+      "h": 0.125
+    },
+    {
+      "id": "gpt.plan",
+      "name": "복지기획 담당",
+      "image": "assets/plush-v3/characters/openai-general/idle/front/01.webp",
+      "x": 0.33,
+      "y": 0.478,
+      "h": 0.12,
+      "parent": "gpt"
+    },
+    {
+      "id": "gpt.ux",
+      "name": "업무·디자인 담당",
+      "image": "assets/plush-v3/characters/openai-astra/idle/front/01.webp",
+      "x": 0.362,
+      "y": 0.456,
+      "h": 0.12,
+      "parent": "gpt"
+    },
+    {
+      "id": "pickle1.infra",
+      "name": "피클1 실무지원",
+      "image": "assets/plush-v3/characters/openai-mini/idle/front/01.webp",
+      "x": 0.482,
+      "y": 0.412,
+      "h": 0.12,
+      "parent": "pickle1"
+    },
+    {
+      "id": "claude.fe",
+      "name": "프론트엔드 담당",
+      "image": "assets/plush-v3/characters/gemini-flash/idle/front/01.webp",
+      "x": 0.418,
+      "y": 0.602,
+      "h": 0.12,
+      "parent": "claude"
+    },
+    {
+      "id": "claude.be",
+      "name": "백엔드 담당",
+      "image": "assets/plush-v3/characters/gemini-pro/idle/front/01.webp",
+      "x": 0.938,
+      "y": 0.578,
+      "h": 0.12,
+      "parent": "claude"
+    },
+    {
+      "id": "pickle2.life",
+      "name": "피클2 일상지원",
+      "image": "assets/plush-v3/characters/gemini-lite/idle/front/01.webp",
+      "x": 0.972,
+      "y": 0.562,
+      "h": 0.12,
+      "parent": "pickle2"
+    }
+  ],
   "labels": [],
-  "note": "승인된 단층 마스터 파일 및 실측 좌표 인계 전. 임시 원화나 임의 좌석을 사용하지 않는다."
+  "labelNames": [
+    "대표실",
+    "소회의실 A",
+    "소회의실 B",
+    "운영총괄실",
+    "자료·인쇄실",
+    "경영전략존",
+    "시스템·인프라존",
+    "기술개발존",
+    "문서·전략연구존",
+    "운영지원·QA존",
+    "대회의실",
+    "사내 카페",
+    "휴게 라운지"
+  ],
+  "pending": [
+    "13 label coordinates",
+    "9 obstacle bounds",
+    "14 waypoints / 16 edges",
+    "visual overlap / right edge / asset geometry QA",
+    "independent approval"
+  ],
+  "note": "Gemini MD 인계 좌표 및 실제 roster ID/파일 매칭. 배경 Git 객체 크기/SHA 확인. 상세 장애물·이동 그래프·라벨 좌표 JSON 미수신. 운영 승인 전 ?office=v5 에서만 표시."
 }
