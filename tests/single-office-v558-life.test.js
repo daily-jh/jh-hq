@@ -31,7 +31,9 @@ test('life visits never interrupt active, queued, offline, meeting or unknown wo
  assert.ok(!may(gpt,member,[{...task,status:'todo'}]));
  assert.ok(!may(gpt,{...member,status:'offline'},[]));
  assert.ok(!may(gpt,member,[],true,{status:'meeting'}));
- assert.ok(!may(gpt,member,[],false));
+ // V5.7 (지훈 2026-12-01): with no verified server state, staging life runs for everyone but 지훈.
+ assert.ok(may(gpt,member,[],false));
+ assert.ok(!may(actor('jihun'),member,[],false));
  assert.ok(!may(gpt,member,[],true,activity,{kind:'sent'}));
 });
 test('fresh assignment bubbles match exact role and verified data',()=>{
