@@ -38,3 +38,15 @@ test('perf uses explicit denominators',()=>{
   const p=A.model(state,[],now,14).perf;
   assert.equal(p.done,3);assert.equal(p.reviewed,1);assert.equal(p.bare,1);assert.equal(p.touched,5);
 });
+test('runs API: KPI, perf and drawer data come from real runs only',()=>{
+  const runs={state:'ok',list:[
+    {id:'run_1',task_id:'3',agent:'claude',status:'succeeded',started_at:'2026-12-02T01:00:00Z',finished_at:'2026-12-02T01:30:00Z',duration_ms:1800000,evidence:[{kind:'pr',ref:'https://github.com/x/pull/9'}],usage:{input_tokens:100,output_tokens:50,cost:null}},
+    {id:'run_2',task_id:'4',agent:'claude',status:'failed',error:'timeout',started_at:'2026-12-02T02:00:00Z',finished_at:'2026-12-02T02:10:00Z',duration_ms:600000,evidence:[]},
+    {id:'run_3',task_id:'4',agent:'gpt',delegated_from:'claude',retry_of:'run_2',status:'succeeded',started_at:'2026-12-02T03:00:00Z',finished_at:'2026-12-02T03:05:00Z',duration_ms:300000,evidence:[{kind:'url',ref:'https://a.test/x'}]}]};
+  const M=A.model(state,[],now,14,runs);
+  assert.equal(M.kpi.failed,1);assert.equal(M.kpi.runsToday,3);
+  const r3=M.rows.find(x=>x.id==='3');assert.equal(r3.st,'review');assert.ok(r3.links.includes('https://github.com/x/pull/9'));
+  assert.equal(M.rows.find(x=>x.id==='4').run.id,'run_3');
+  const p=M.perf;assert.equal(p.failed,1);assert.equal(p.fin,3);assert.equal(p.retries,1);assert.equal(p.delegOk,1);assert.equal(p.tokens,150);assert.equal(p.tokN,1);assert.equal(p.costN,0);
+  assert.equal(A.model(state,[],now,14,{state:'error',list:[]}).kpi.failed,null);
+});

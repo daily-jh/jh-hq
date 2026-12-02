@@ -19,6 +19,10 @@ JH-HQ P5~P6 서버 업그레이드 — 결재/보고, 자료실, 조직, 이벤�
     GET    /api/agents
     POST   /api/agents                      {id, parent_id, kind, name, role, capabilities, concurrency, connection_status}
     GET    /api/events?since=&limit=        (호출자 ACL 로 걸러서 반환 — private/ceo_only 은 차단)
+    GET    /api/runs?task_id=&agent=&limit= (실행기록 — legacy 공용키 읽기 허용)
+    GET    /api/runs/{run_id}
+    POST   /api/runs                        {task_id, idem_key, title, delegated_from, retry_of, checkpoint}  (역할키 — agent 는 키에서)
+    PATCH  /api/runs/{run_id}               {version(필수), status, error, evidence[{kind,ref}], usage{input_tokens,output_tokens,cost,currency,source}, checkpoint}
     GET    /api/events/stream               (SSE, Last-Event-ID·?since= 지원, 같은 ACL 적용)
 
 의존성 없음 — Python 3.9+ 표준 라이브러리만 쓴다. 데이터는 JSON 한 파일과
@@ -100,7 +104,7 @@ MAX_BODY = MAX_UPLOAD + 1024 * 1024
 # /api/health 의 서비스 식별자. 설치 스크립트(install-or-update.sh)와 점검 도구는 `ok:true` 만이 아니라
 # 이 값으로 “:8788 신 서비스가 답했는지”를 확인한다 — 기존 :8787 Node 의 ok:true 오탐을 막는다(M-2).
 SERVICE_NAME = "jhq-upgrade"
-SERVICE_VERSION = "1.1"
+SERVICE_VERSION = "1.2"
 
 # 기존 메인 서버(/api/tasks/{id}) 동기화 설정. 비어 있으면 아웃박스는 pending 으로만 쌓인다.
 TASKS_URL = os.environ.get("JHQ_TASKS_URL", "").strip().rstrip("/")
@@ -229,6 +233,7 @@ class Store:
             "idempotency": {},
             "sync_outbox": [],
             "meeting_sessions": [],
+            "runs": [],
         }
         self._load()
 
@@ -576,6 +581,137 @@ def clip(s: Any, n: int = 400) -> str:
     return s[:n]
 
 
+# ── 실행기록(run) 규칙 ──────────────────────────────────────
+RUN_STATUSES = ("running", "succeeded", "failed", "blocked", "canceled")
+RUN_NEXT = {"running": ("succeeded", "failed", "blocked", "canceled"),
+            "blocked": ("running", "failed", "canceled")}
+RUN_EVIDENCE_KINDS = ("pr", "commit", "notion", "file", "url", "report", "artifact", "message")
+SECRET_RE = re.compile(r"(?i)(api[_-]?key|token|secret|password|authorization)\s*[=:]\s*\S+|[A-Za-z0-9_\-]{40,}")
+
+
+def mask(text: Any, n: int = 300) -> str:
+    return SECRET_RE.sub("***", clip(text, n))
+
+
+def run_evidence(items: Any) -> Tuple[Optional[List[Dict[str, str]]], str]:
+    if items is None:
+        return [], ""
+    if not isinstance(items, list) or len(items) > 20:
+        return None, "evidence must be a list (max 20)"
+    out = []
+    for it in items:
+        if not isinstance(it, dict) or it.get("kind") not in RUN_EVIDENCE_KINDS:
+            return None, "evidence item needs kind in " + "/".join(RUN_EVIDENCE_KINDS)
+        ref = clip(it.get("ref"), 500)
+        if not ref or re.search(r"(?i)[?&](key|token|sig|signature|auth)=", ref):
+            return None, "evidence ref missing or carries a credential"
+        out.append({"kind": it["kind"], "ref": ref, "label": clip(it.get("label"), 120)})
+    return out, ""
+
+
+def run_usage(u: Any) -> Tuple[Optional[Dict[str, Any]], str]:
+    keys = ("input_tokens", "output_tokens", "cost")
+    if u is None:
+        return None, ""
+    if not isinstance(u, dict):
+        return None, "usage must be an object"
+    out: Dict[str, Any] = {}
+    for k in keys:
+        v = u.get(k)
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0):
+            return None, "usage.%s must be a non-negative number or null" % k
+        out[k] = v
+    out["currency"] = clip(u.get("currency"), 8) or None
+    out["source"] = clip(u.get("source"), 60) or None
+    return out, ""
+
+
+def run_create(actor: str, body: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+    task_id = clip(body.get("task_id"), 80)
+    idem = clip(body.get("idem_key"), 120)
+    if not task_id or not idem:
+        return 422, {"error": "task_id and idem_key are required"}
+    for r in STORE.data["runs"]:
+        if r["agent"] == actor and r["idem_key"] == idem:
+            if r["task_id"] != task_id:
+                return 409, {"error": "idem_key already used for another task"}
+            return 200, {"run": r, "idempotent": True}
+    deleg = clip(body.get("delegated_from"), 40) or None
+    if deleg and (deleg == actor or not known_actor(deleg)):
+        return 422, {"error": "delegated_from must be another known agent"}
+    retry = clip(body.get("retry_of"), 40) or None
+    if retry and not any(r["id"] == retry and r["task_id"] == task_id for r in STORE.data["runs"]):
+        return 422, {"error": "retry_of must be an earlier run of the same task"}
+    if any(r["task_id"] == task_id and r["status"] == "running" and r["agent"] == actor for r in STORE.data["runs"]):
+        return 409, {"error": "this agent already has a running run for the task"}
+    ts = now_iso()
+    run = {"id": "run_%d" % STORE.next_seq("run"), "task_id": task_id, "idem_key": idem,
+           "title": clip(body.get("title"), 200), "agent": actor, "delegated_from": deleg,
+           "retry_of": retry, "status": "running", "started_at": ts, "finished_at": None,
+           "duration_ms": None, "error": None, "evidence": [], "usage": None,
+           "checkpoint": mask(body.get("checkpoint")) or None, "version": 1,
+           "created_at": ts, "updated_at": ts}
+    STORE.data["runs"].append(run)
+    STORE.data["runs"] = STORE.data["runs"][-5000:]
+    STORE.event("run.started", run["id"], actor, {"task_id": task_id, "delegated_from": deleg, "retry_of": retry})
+    return 201, {"run": run, "changed": True}
+
+
+def run_update(actor: str, owner: bool, run_id: str, body: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+    run = next((r for r in STORE.data["runs"] if r["id"] == run_id), None)
+    if run is None:
+        return 404, {"error": "run not found"}
+    if run["agent"] != actor and not owner:
+        return 403, {"error": "only the running agent (or owner) can update this run"}
+    try:
+        version = int(body.get("version"))
+    except (TypeError, ValueError):
+        return 422, {"error": "version is required"}
+    status = body.get("status") or run["status"]
+    if version == run["version"] - 1 and status == run["status"]:
+        return 200, {"run": run, "idempotent": True}
+    if version != run["version"]:
+        return 409, {"error": "version mismatch", "current_version": run["version"]}
+    if status not in RUN_STATUSES:
+        return 422, {"error": "status must be one of " + "/".join(RUN_STATUSES)}
+    if status != run["status"] and status not in RUN_NEXT.get(run["status"], ()):
+        return 409, {"error": "cannot move run from %s to %s" % (run["status"], status)}
+    ev, e1 = run_evidence(body.get("evidence"))
+    if ev is None:
+        return 422, {"error": e1}
+    usage, e2 = run_usage(body.get("usage"))
+    if e2:
+        return 422, {"error": e2}
+    if status == "failed" and not (body.get("error") or run["error"]):
+        return 422, {"error": "failed runs need a short error reason"}
+    if status == "succeeded" and not (ev or run["evidence"]):
+        return 422, {"error": "succeeded runs need at least one evidence item"}
+    ts = now_iso()
+    seen = {(x["kind"], x["ref"]) for x in run["evidence"]}
+    run["evidence"] += [x for x in ev if (x["kind"], x["ref"]) not in seen]
+    if usage is not None:
+        run["usage"] = usage
+    if body.get("error"):
+        run["error"] = mask(body.get("error"))
+    if body.get("checkpoint"):
+        run["checkpoint"] = mask(body.get("checkpoint"))
+    old = run["status"]
+    run["status"] = status
+    if status in ("succeeded", "failed", "canceled"):
+        run["finished_at"] = ts
+        try:
+            start = datetime.fromisoformat(run["started_at"].replace("Z", "+00:00"))
+            end = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            run["duration_ms"] = max(0, int((end - start).total_seconds() * 1000))
+        except Exception:
+            run["duration_ms"] = None
+    run["version"] += 1
+    run["updated_at"] = ts
+    STORE.event("run." + status if status != old else "run.updated", run["id"], actor,
+                {"task_id": run["task_id"], "from": old, "to": status})
+    return 200, {"run": run, "changed": True}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "JH-HQ-Upgrade/1.0"
     protocol_version = "HTTP/1.1"
@@ -739,6 +875,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.meeting_sessions(method, query=query)
             if re.fullmatch(r"/api/rooms/meeting/sessions/mtg_[0-9]+", path) and method in ("GET", "POST"):
                 return self.meeting_sessions(method, path.rsplit("/", 1)[-1], query=query)
+            if path == "/api/runs" and method in ("GET", "POST"):
+                return self.runs(method, query=query)
+            if re.fullmatch(r"/api/runs/run_[0-9]+", path) and method in ("GET", "PATCH"):
+                return self.runs(method, path.rsplit("/", 1)[-1], query=query)
             if path == "/api/reports":
                 if method == "GET":
                     return self.get_reports(query)
@@ -897,6 +1037,57 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"session": row})
 
     # ── reports ───────────────────────────────────────────
+    # ── 실행기록(run): 업무(task) 한 번의 실제 실행 시도. AI 업무성과 화면이 읽는다 ──
+    def runs(self, method, run_id=None, query=None):
+        actor = self.require_auth()
+        if not actor:
+            return
+        query = query or {}
+        if method == "GET":  # legacy 공용키 포함 읽기 허용 — 본문·로그 원문은 저장하지 않는다
+            with STORE.lock:
+                rows = STORE.data["runs"]
+                if run_id is not None:
+                    row = next((r for r in rows if r["id"] == run_id), None)
+                    if row is None:
+                        return self.error(404, "run not found")
+                    return self.send_json(200, {"run": json.loads(json.dumps(row)), "contract": 1})
+                task = (query.get("task_id") or [""])[0]
+                agent = (query.get("agent") or [""])[0]
+                try:
+                    limit = max(1, min(500, int((query.get("limit") or ["200"])[0])))
+                except ValueError:
+                    return self.error(400, "limit must be a number")
+                out = [r for r in rows if (not task or r["task_id"] == task) and (not agent or r["agent"] == agent)]
+                return self.send_json(200, {"runs": json.loads(json.dumps(out[-limit:][::-1])),
+                                            "total": len(out), "contract": 1})
+        if actor == LEGACY_ACTOR:
+            return self.error(403, "role key required to write runs")
+        body, err = self.read_json()
+        if body is None:
+            return self.error(400, err)
+        if any(k in body for k in ("agent", "actor", "sender")) and str(body.get("agent") or body.get("actor") or body.get("sender")) != actor:
+            return self.error(403, "agent comes from the key, not the body")
+        with STORE.lock:
+            before = json.loads(json.dumps(STORE.data["runs"]))
+            seq_before = dict(STORE.data["seq"])
+            ev_len = len(STORE.data["events"])
+            try:
+                if method == "POST":
+                    code, payload = run_create(actor, body)
+                else:
+                    code, payload = run_update(actor, self.is_owner(actor), run_id, body)
+                if code in (200, 201) and payload.get("changed"):
+                    STORE.save()
+            except OSError:
+                STORE.data["runs"] = before
+                STORE.data["seq"] = seq_before
+                del STORE.data["events"][ev_len:]
+                return self.error(503, "run not saved")
+        if code >= 400:
+            return self.error(code, payload.get("error", "invalid run"))
+        payload.pop("changed", None)
+        return self.send_json(code, payload)
+
     def get_reports(self, query):
         actor = self.require_auth()
         if not actor:
