@@ -1,0 +1,77 @@
+/* V6.2 디자인 다듬기: 토큰 한 곳 + 버튼·클릭·포커스·모션 통일.
+   페이지(탭 화면)·채팅·전체 메뉴·헤더에만 적용하고 오피스 지도(#v5Stage)는 건드리지 않는다. */
+html.hq-shell56{
+ /* 간격(4/8 기준) */
+ --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+ /* 글자 크기 */
+ --fs-cap:12px;--fs-sm:13px;--fs-body:15px;--fs-lg:17px;--fs-h3:20px;--fs-h1:28px;
+ /* 모서리: 카드 20 · 안쪽 카드 14 · 컨트롤 12 · 작은 칩 8 · 알약 */
+ --r-inner:14px;--r-chip:8px;
+ /* 그림자: 카드(elev-1) · 떠 있는 것(elev-2: 메뉴·시트·팝업) */
+ --elev-2:0 2px 6px rgba(0,0,0,.06),0 16px 40px rgba(0,0,0,.14);
+ /* 움직임 */
+ --dur-1:120ms;--dur-2:200ms;--dur-3:280ms;
+ --focus-ring:0 0 0 3px color-mix(in srgb,var(--g-pri) 35%,transparent);
+ /* 예전 화면이 쓰던 이름 → 지금 토큰 (없어서 다크 모드에서 흰 칸이 생기던 문제) */
+ --g-card:var(--g-surface);--g-line:var(--g-sep);--g-muted:var(--g-label2);
+}
+html.hq-shell56[data-theme="dark"]{--elev-2:0 0 0 1px rgba(255,255,255,.06),0 16px 40px rgba(0,0,0,.6)}
+
+/* ---------- 버튼·클릭 반응 ---------- */
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) :is(button,.btn,summary,a.btn,[role=tab]){
+ transition:background-color var(--dur-1) ease,color var(--dur-1) ease,border-color var(--dur-1) ease,box-shadow var(--dur-1) ease,transform var(--dur-1) var(--ease);
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) :is(button,.btn,a.btn):not(:disabled):active{transform:scale(.97)}
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) :is(button,.btn):disabled{opacity:.45;cursor:not-allowed}
+/* 포커스: 키보드일 때만 초록 링, 마우스·터치 클릭 뒤 파란 기본 테두리는 없앤다 */
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) :is(button,a,summary,[tabindex],select,input,textarea):focus:not(:focus-visible){outline:none}
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) :is(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--g-pri);outline-offset:2px}
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat) :is(input,select,textarea):focus-visible,
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat) :is(input,select,textarea):focus{outline:none;border-color:var(--g-pri)!important;box-shadow:var(--focus-ring)}
+/* 일반 버튼 hover: 살짝 채움 */
+@media(hover:hover){
+ html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat) .btn:not(.btn--primary):not(:disabled):hover{background:var(--g-fill);border-color:var(--g-sep2)}
+ html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat) .btn--primary:not(:disabled):hover{filter:brightness(1.06)}
+ .hq-tool:hover{box-shadow:var(--elev-2)}
+}
+.hq-tool{transition:transform var(--dur-1) var(--ease),box-shadow var(--dur-2) ease}
+
+/* ---------- 탭 화면 공통 ---------- */
+/* 페이지 제목(상단 큰 제목)과 카드 안 제목이 똑같이 두 번 나오던 것 정리 */
+html.hq-shell56 #hqWorkspaceBody .stage__title h1{display:none}
+/* 폰: 오른쪽 아래 채팅 버튼이 마지막 내용을 가리지 않게 */
+@media(max-width:760px){html.hq-shell56 #hqWorkspaceBody{padding-bottom:96px}}
+
+/* 자료실: 출력물·노션·시스템 파일 탭 (다크에서 흰 바탕 흰 글씨였음) */
+html.hq-shell56 #viewReports .lib-tabs button{background:var(--g-surface);border-color:var(--g-sep2);color:var(--g-label)}
+html.hq-shell56 #viewReports .lib-tabs button[aria-selected=true]{background:var(--g-pri);border-color:var(--g-pri);color:#fff}
+/* 자료실 목록 카드: 모서리·안 읽음 표시를 다른 카드와 맞춤, 날짜는 고정폭 숫자 */
+html.hq-shell56 #hqWorkspaceDialog .rep{border-radius:var(--r-inner);border-color:var(--g-sep);background:var(--g-surface)}
+html.hq-shell56 #hqWorkspaceDialog .rep.is-unread{border-color:var(--g-sep);box-shadow:inset 3px 0 0 #3b82f6}
+html.hq-shell56 #hqWorkspaceDialog .rep.is-open{border-color:var(--g-pri);box-shadow:inset 3px 0 0 var(--g-pri)}
+html.hq-shell56 #hqWorkspaceDialog .rep__top time{font-family:inherit;font-variant-numeric:tabular-nums;color:var(--g-label2)}
+/* 상황판 연결 폼: 저장 버튼이 글자처럼 보이던 것 → 주 버튼 */
+html.hq-shell56 #sbCfg button[type=submit]{min-height:44px;border:0;border-radius:var(--r-ctl);background:var(--g-pri);color:#fff;font-weight:700;cursor:pointer}
+
+/* ---------- 채팅 ---------- */
+html.hq-shell56 #hqShellChat .btn--primary{min-height:44px;padding:0 20px}
+html.hq-shell56 #hqShellChat textarea{transition:border-color var(--dur-1) ease,box-shadow var(--dur-1) ease}
+
+/* ---------- 움직임: 탭 화면 전환 때 살짝 떠오름 ---------- */
+@keyframes hq62-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+html.hq-shell56 #hqWorkspaceBody>:not([hidden]),html.hq-shell56 #hqShellTools:not([hidden])>*{animation:hq62-rise var(--dur-3) var(--ease) both}
+html.hq-shell56 .v54-dock-panel{animation:hq62-rise var(--dur-2) var(--ease) both;box-shadow:var(--elev-2)}
+
+/* 움직임 줄이기 설정을 켠 사람에게는 애니메이션·전환을 끈다 */
+@media(prefers-reduced-motion:reduce){
+ html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) *,
+ html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) *::before,
+ html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,.v54-work-dock) *::after{animation:none!important;transition:none!important}
+ html.hq-shell56 #hqWorkspaceBody>*,html.hq-shell56 #hqShellTools>*,.hq-tool{animation:none!important;transform:none!important}
+}
+
+/* 폰 자료실: 목록이 아래 본문 칸 밑으로 겹쳐 보이던 것 → 목록·본문을 차례로 쌓고 페이지가 스크롤 */
+@media(max-width:760px){
+ html.hq-shell56 #hqWorkspaceBody>#viewReports.stage{height:auto;overflow:visible}
+ html.hq-shell56 #viewReports :is(.ldg-cols,.ldg-main,.lib-panel){flex:none;height:auto;max-height:none;overflow:visible;min-height:0}
+}
