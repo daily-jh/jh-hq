@@ -268,3 +268,18 @@ test('출근/퇴근 버튼: 출근은 전원 자리로, 퇴근은 상시 운영�
   });
   assert.equal(V.shiftIntent('gpt', null, null, ctx), null, '자동 일과');
 });
+
+test('실제 상태가 있어도 맞는 연출만 움직인다: 업무=잡담·보고·자료, 대기=휴식, 회의/오프라인=정지', () => {
+  assert.equal(V.microKinds(undefined), null);
+  assert.deepEqual(V.microKinds('working'), ['chat', 'report', 'print']);
+  assert.deepEqual(V.microKinds('idle'), ['coffee', 'lounge', 'window']);
+  assert.deepEqual(V.microKinds('meeting'), []);
+  assert.deepEqual(V.microKinds('offline'), []);
+  const rng = seeded(21);
+  for (let i = 0; i < 200; i++) {
+    const o = microInput('work', rng);
+    o.allow = Object.fromEntries(o.movers.map((id) => [id, ['chat', 'report', 'print']]));
+    const p = V.planMicro(o);
+    assert.ok(p && ['chat', 'report', 'print'].includes(p.kind), p && p.kind);
+  }
+});
