@@ -110,3 +110,6 @@ button.aip-tr{cursor:pointer}button.aip-tr:hover{background:var(--g-fill,#f5f5f7
  .aip-d{top:auto;left:0;width:100%;max-height:86dvh;border-radius:18px 18px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));animation-name:aipUp}
  @keyframes aipUp{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
 }
+.aip-runs{margin:0;padding-left:18px;font-size:13px;line-height:1.55}
+.aip-runs li{margin-bottom:6px}.aip-runs small{color:var(--g-label2,#6e6e73)}
+.aip-err{color:var(--aip-err,#b4372f)}

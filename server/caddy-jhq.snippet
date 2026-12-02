@@ -44,6 +44,12 @@ route {
 		}
 	}
 
+	# 실행기록(run) — AI 업무성과 화면
+	@jhq_runs path /api/runs /api/runs/*
+	handle @jhq_runs {
+		reverse_proxy 127.0.0.1:8788
+	}
+
 	@jhq_misc path /api/whoami /api/sync-outbox
 	handle @jhq_misc {
 		reverse_proxy 127.0.0.1:8788

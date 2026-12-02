@@ -1332,6 +1332,223 @@
           }
         }
       }
+    },
+    "/api/runs": {
+      "get": {
+        "operationId": "listRuns",
+        "summary": "실행기록 목록 (최근순)",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "runs"
+          }
+        }
+      },
+      "post": {
+        "operationId": "startRun",
+        "summary": "업무 실행 시작 기록 (agent 는 키에서 정해짐, 같은 idem_key 재전송은 기존 run 반환)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "task_id",
+                  "idem_key"
+                ],
+                "properties": {
+                  "task_id": {
+                    "type": "string"
+                  },
+                  "idem_key": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "delegated_from": {
+                    "type": "string"
+                  },
+                  "retry_of": {
+                    "type": "string"
+                  },
+                  "checkpoint": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "started"
+          },
+          "200": {
+            "description": "idempotent replay"
+          },
+          "409": {
+            "description": "already running / idem_key conflict"
+          }
+        }
+      }
+    },
+    "/api/runs/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getRun",
+        "summary": "실행기록 하나",
+        "responses": {
+          "200": {
+            "description": "run"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateRun",
+        "summary": "실행 상태·근거·사용량 갱신 (succeeded 는 근거 1개 이상, failed 는 사유 필수)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "running",
+                      "succeeded",
+                      "failed",
+                      "blocked",
+                      "canceled"
+                    ]
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "checkpoint": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "ref"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "pr",
+                            "commit",
+                            "notion",
+                            "file",
+                            "url",
+                            "report",
+                            "artifact",
+                            "message"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "usage": {
+                    "type": "object",
+                    "properties": {
+                      "input_tokens": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "output_tokens": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "cost": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "currency": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "source": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated"
+          },
+          "409": {
+            "description": "version mismatch / bad transition"
+          }
+        }
+      }
     }
   },
   "components": {
