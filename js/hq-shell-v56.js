@@ -61,6 +61,7 @@ function start(){
  Array.prototype.forEach.call(shell.querySelectorAll('.v54-dock-links [data-dock-view]'),function(b){var ic=ICONS[b.dataset.dockView];if(ic&&!b.querySelector('.hq-tab-ic')){b.insertAdjacentHTML('afterbegin','<svg class="hq-tab-ic" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>');}});
  /* 할 일 원본 하나: '내 업무' 탭 자리를 노션 TASK 상황판이 쓴다 (버튼 글자만 바꾼다) */
  Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="daily"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='내 업무')n.textContent='상황판';});});
+ Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="aireport"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='AI 보고')n.textContent='AI 업무성과';});});
  function num(id){var e=d.getElementById(id);if(!e)return null;var v=parseInt(String(e.textContent).replace(/[^0-9]/g,''),10);return isFinite(v)?v:null;}
  function notionLinks(){return Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});}
  tools=d.createElement('div');tools.id='hqShellTools';tools.hidden=true;tools.setAttribute('role','region');tools.setAttribute('aria-label','전체 메뉴');d.body.append(tools);
