@@ -51,7 +51,7 @@ function start(){
     if(code===401){keyForm('<b>키가 맞지 않아요 (401).</b><br>저장된 키가 틀렸거나 바뀌었어요. 공용키를 다시 넣어 주세요.',c);return;}
     if(code===403){keyForm('<b>이 키에는 상황판 권한이 없어요 (403).</b><br>AI 역할키는 상황판을 읽을 수 없어요. 사무실 공용키를 넣어 주세요.',c);return;}
     msg('<b>상황판을 불러오지 못했어요'+(code?' ('+code+')':'')+'.</b><br>'+esc(ERR[x.j&&x.j.error]||'서버 응답을 확인해 주세요.'));return;}
-   data=x.j;box.innerHTML=boardHTML(data);var t=new Date(data.updatedAt);sync.textContent='노션 기준 · '+(isNaN(t)?'':t.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))+' 갱신'+(data.stale?' (이전 값)':'');
+   data=x.j;box.innerHTML=boardHTML(data);sync.innerHTML=root.HQFresh?root.HQFresh.html('노션 TASK',data.updatedAt,Date.now(),data.stale?'노션 응답 없음 · 이전 값':''):'노션 TASK';
    if(area&&sheet.open)paintSheet();
   }).catch(function(){msg('<b>서버에 연결하지 못했어요.</b><br>네트워크나 서버 상태를 확인해 주세요.');sync.textContent='';}).then(function(){btn.disabled=false;});}
  box.addEventListener('click',function(e){var b=e.target.closest('[data-area]');if(!b||!data)return;area=b.dataset.area;tab='open';paintSheet();sheet.showModal();});

@@ -681,6 +681,7 @@
     if (window.HQOrg) HQOrg.render(state.members);
     if (window.HQLedger) HQLedger.render();
     if (window.HQAIReport) { try { HQAIReport.render(state); } catch (e) {} }
+    if (window.HQFresh) { try { HQFresh.paint(); } catch (e) {} }
   }
 
   function renderStatus(st) {

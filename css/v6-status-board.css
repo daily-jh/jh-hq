@@ -44,3 +44,7 @@ body{margin:0;background:var(--sb-bg);color:var(--sb-text);font:15px/1.45 "Prete
 .sb-empty{color:var(--sb-muted);padding:16px 0;font-size:14px}
 @media(min-width:761px){.sb-sheet[open]{align-items:center}.sb-panel{border-radius:20px}}
 @media(max-width:760px){.sb-kpis{grid-template-columns:repeat(2,1fr)}.sb-grid{grid-template-columns:1fr}.sb-pct{font-size:26px}}
+.sb-sync{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.hq-fresh__src{font-weight:600}
+.hq-fresh__old{padding:2px 8px;border-radius:999px;background:#fff1e6;color:#a64600;font-weight:700}
+:root[data-theme="dark"] .hq-fresh__old{background:#3a2412;color:#ffb27a}

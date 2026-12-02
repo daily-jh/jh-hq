@@ -37,7 +37,7 @@ function start(){
  var loaded=false,cur='out';
  function show(k){cur=k;var t=TABS.filter(function(x){return x[0]===k;})[0];note.textContent=t[2];if(sub)sub.textContent=t[2];
   Array.prototype.forEach.call(bar.children,function(b){b.setAttribute('aria-selected',String(b.dataset.lib===k));});
-  cols.hidden=k!=='out';notion.hidden=k!=='notion';sys.hidden=k!=='system';
+  cols.hidden=k!=='out';var fr=view.querySelector('.hq-fresh');if(fr)fr.hidden=k!=='out';notion.hidden=k!=='notion';sys.hidden=k!=='system';
   if(k==='notion'){var links=Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});notion.innerHTML=notionHTML(links);}
   if(k==='system'&&!loaded){loaded=true;sys.innerHTML='<p class="lib-empty">문서 목록을 불러오는 중…</p>';
    root.fetch(TREE).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){sys.innerHTML='<p class="lib-hint">GitHub 저장소 docs 폴더 기준이에요. 누르면 새 창에서 읽기 좋게 열려요.</p>'+docsHTML(groupDocs(j.tree));})
