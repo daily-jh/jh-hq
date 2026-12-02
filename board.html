@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>상황판 · JH-HQ</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/v6-status-board.css?v=1">
+</head>
+<body>
+<main class="sb">
+  <nav class="sb-nav"><a class="sb-btn" href="./#menu">← 사무실</a><button type="button" class="sb-btn" id="sbReload">새로고침</button></nav>
+  <div class="sb-head"><div><h1>상황판</h1><p class="sb-sub">노션 TASK를 업무 폴더별로 모아 진행 상황을 보여줘요. 카드를 누르면 할 일 목록이 열려요.</p></div><span class="sb-sync" id="sbSync" role="status"></span></div>
+  <div id="sbRoot"></div>
+</main>
+<dialog class="sb-sheet" id="sbSheet" aria-labelledby="sbSheetTitle"><div class="sb-panel">
+  <header><h3 id="sbSheetTitle"></h3><button type="button" class="sb-x" data-sb-close aria-label="닫기">✕</button></header>
+  <div class="sb-tabs" role="tablist"><button type="button" class="sb-tab" role="tab" data-tab="open">남은 일</button><button type="button" class="sb-tab" role="tab" data-tab="done">완료</button></div>
+  <div id="sbList"></div>
+</div></dialog>
+<script src="js/v6/status-board.js?v=1"></script>
+</body>
+</html>
