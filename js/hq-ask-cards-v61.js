@@ -11,7 +11,7 @@ function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.sou
 // Question text without routing tags: "[개인 업무] [모델 요청: …] @피클1 @피클2 체험단" -> "체험단 …"
 function questionText(text){return String(text||'').replace(/^\s*\[개인 업무\]\s*/,'').replace(/^\[모델 요청: [^\]\n]+\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();}
 // Answer text without the AI's own reply label: "[#651 · pickle2.life · 피클2] 본문" -> "본문"
-function answerText(text){var s=String(text||'').trim();var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);return s.trim();}
+function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);return s.trim();}
 // 3단계: the owner's follow-ups ("[회신 #651] …", "[종합 요청 #651] …") join the card they point at instead of opening a new one.
 // A summary is the reply whose own label says 종합 after a 종합 request on that card.
 var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
@@ -28,6 +28,8 @@ function group(messages,owner,ws){
    if(refs.length){var c0=byRoot.get(rootOf.get(refs[0]));rootOf.set(id,c0.id);var follow=body.replace(/^\[(?:회신|종합 요청) #[^\]]+\]\s*/,'');if(sr)c0.summaryRequest=m;c0.entries.push({kind:sr?'summary-request':'ask',message:m,text:follow});asked(m.text).forEach(function(a){if(c0.asked.indexOf(a)<0)c0.asked.push(a);});return;}
    rootOf.set(id,id);card(id,m,body,asked(m.text));return;}
   var rs=ws.replyRefs(m.text).filter(function(r){return rootOf.has(r);}),r=rs.length?rootOf.get(rs[0]):null,a={kind:'answer',message:m,text:answerText(m.text)};
+  /* 번호표(#id)를 못 다는 AI(웹 화면으로만 쓰는 Gemini 등)의 답: 그 AI를 불렀는데 아직 답이 없는 가장 최근 질문에 붙인다. */
+  if(!r){var who=String(m.authorId);for(var k=cards.length-1;k>=0;k--){var ck=cards[k];if(!ck.question||ck.asked.indexOf(who)<0)continue;if(ck.answers.some(function(x){return String(x.message.authorId)===who;}))continue;r=ck.id;break;}}
   if(!r){var c2=card(id,null,'',[]);c2.answers.push(a);c2.entries.push(a);rootOf.set(id,id);return;}
   rootOf.set(id,r);var c=byRoot.get(r);
   if(c.summaryRequest&&!c.summary&&isSummaryLabel(m.text)){a.kind='summary';c.summary=a;return;}

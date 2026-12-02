@@ -37,3 +37,11 @@ test('summary draft points back at the card and asks for a 다른 점 line',()=>
  const d=A.summaryDraft(c,id=>id.toUpperCase());assert.match(d,/^\[종합 요청 #1\]/);assert.match(d,/#2 GPT/);assert.match(d,/\[#1 · 종합\]/);assert.match(d,/다른 점:/);
  assert.equal(W.personalMultiPayload(d,['gpt']).startsWith('[개인 업무] @GPT [종합 요청 #1]'),true);
 });
+
+test('an AI answer without a #id label joins the latest question that asked that AI and is still waiting',()=>{
+  const W=require('../js/hq-workspace-v32.js');const A=require('../js/hq-ask-cards-v61.js');
+  const ms=[{id:'1',authorId:'jihun',text:'@제미나이 첫 질문'},{id:'2',authorId:'jihun',text:'@제미나이 @피클1 숙박 체험단 정리'},{id:'3',authorId:'pickle1',text:'[#2 · pickle1] 답1'},{id:'4',authorId:'gemini',text:'[개인 업무] @제미나이 [Gemini · 숙박] 1) 답'}];
+  const c=A.group(ms,'jihun',W);
+  assert.equal(c.length,2);assert.deepEqual(c[1].waiting,[]);assert.deepEqual(c[0].waiting,['gemini']);
+  assert.equal(c[1].answers[1].text,'[Gemini · 숙박] 1) 답');
+});
