@@ -31,3 +31,4 @@
 .hq-ask-acts button[data-ask-sum]{background:var(--g-pri,#1f7a55);border-color:var(--g-pri,#1f7a55);color:#fff}
 html[data-theme=dark] .hq-ask-sum{background:#4a3c00;color:#fff1b8}
 html[data-theme=dark] .hq-ask-diff{border-top-color:rgba(255,241,184,.25)}
+.hq-ask-reply{margin-left:auto;border:0;border-radius:999px;background:var(--shell-accent,#23543c);color:#fff;font:600 12px/1 inherit;padding:6px 12px;cursor:pointer;min-height:28px}

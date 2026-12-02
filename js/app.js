@@ -919,7 +919,7 @@
     setTimeout(function(){node.classList.remove('hq-workflow-target');},1800);
   }
   function workspaceFilter(scope){var classify=HQWorkspace.classifier(state.tasks,state.messages);return function(r){return scope==='all'||classify(r)===scope;};}
-  function renderHomeChat(){
+  function renderHomeChat(){var phIn=$('#homeChatInput');if(phIn){var ai=actingAsAI(),ph=ai?askName(ui.actorId)+'(으)로 답하는 중 · 쓰면 기다리는 질문 아래에 답이 붙어요':'예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘.';if(phIn.placeholder!==ph)phIn.placeholder=ph;}
     var log=$('#homeChatLog');if(!log||!state)return;var showAcks=$('#homeShowAcks')&&$('#homeShowAcks').checked;var messages=state.messages.filter(workspaceFilter('personal')).filter(function(m){return showAcks||m.authorId===OWNER_ID||!/^\[ACK\b/i.test(String(m.text||'').trim());}).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
     var cards=window.HQAskCards?HQAskCards.group(messages,OWNER_ID,HQWorkspace):null;
     var html=cards?renderAskCards(cards):messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">'+(serverDataKnown()?'개인 업무 대화가 없습니다.':'대화 데이터 미확인 · 연결 설정을 확인하세요.')+'</p>';
@@ -935,7 +935,7 @@
       var rows=c.entries.map(function(e){var m=e.message;
         if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
         return '<section class="hq-ask-ans" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time></header>'+body(e.text)+'</section>';}).join('')
-        +c.waiting.map(function(id){return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span></header></section>';}).join('');
+        +c.waiting.map(function(id){var me=ui.actorId===id&&id!==OWNER_ID;return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span>'+(me?'<button type="button" class="hq-ask-reply" data-ask-reply="'+esc(c.id)+'">'+esc(askName(id))+'(으)로 답 달기</button>':'')+'</header></section>';}).join('');
       if(!q)return '<article class="hq-ask-card is-orphan">'+rows+'</article>';
       var sum='';
       if(c.summary){var parts=HQAskCards.splitSummary(c.summary.text),sm=c.summary.message;sum='<section class="hq-ask-sum" data-personal-id="'+esc(sm.id)+'"><header><b>종합 답</b><span>'+esc(askName(sm.authorId))+' 정리 · '+esc(when(sm))+'</span></header><div class="hq-ask-body">'+renderText(parts.body)+'</div>'+(parts.diff?'<div class="hq-ask-diff"><b>다른 점</b><div class="hq-ask-body">'+renderText(parts.diff)+'</div></div>':'')+'</section>';}
@@ -952,7 +952,8 @@
   function askCard(id){var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=0;i<cards.length;i++){var c=cards[i];if(c.id===id)return c;}return null;}
   function askDraft(accounts,draft){if(readOnlyBlocked()){focusHomeChat();return;}var input=$('#homeChatInput');if(input&&input.value.trim()){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}setHomeAccounts(accounts);focusHomeChat(draft);toast('초안을 넣었습니다. 확인하고 보내기를 누르세요.');}
   function onAskAction(e){
-    var b=e.target.closest('[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow]');if(!b||!state)return;
+    var b=e.target.closest('[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply]');if(!b||!state)return;
+    if(b.dataset.askReply){var input0=$('#homeChatInput');if(input0&&input0.value.trim()&&!/^\[#/.test(input0.value.trim())){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}if(input0)input0.value='';focusHomeChat(aiReplyLabel(b.dataset.askReply));toast('답 머리말을 넣었습니다. 내용을 쓰고 보내기를 누르세요.');return;}
     if(b.dataset.askSum){var c=askCard(b.dataset.askSum);if(c)askDraft(['gpt'],HQAskCards.summaryDraft(c,askName));return;}
     if(b.dataset.askFollow){var fc=askCard(b.dataset.askFollow),to=fc?fc.asked.filter(function(k){return HQWorkspace.personalAccounts[k];}):[];askDraft(to.length?to:['gpt'],'[회신 #'+b.dataset.askFollow+'] ');return;}
     var id=b.dataset.askTask||b.dataset.askNotion,msg=state.messages.find(function(m){return String(m.id)===String(id);});if(!msg)return;
@@ -967,7 +968,15 @@
   function homeTargetIds(){return homeAccounts().map(function(k){var choice=HQWorkspace.personalTargets[homeModelChoices[k]];return choice&&choice.account===k?homeModelChoices[k]:k;});}
   function renderHomeChatModels(accounts){var host=$('#homeChatModels');if(!host)return;var sig=accounts.join('|'),ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(host.dataset.accounts!==sig){host.innerHTML=accounts.map(function(account){var groups={};HQWorkspace.modelsFor(account).forEach(function(x){(groups[x.group]||(groups[x.group]=[])).push(x);});var label=HQWorkspace.personalTargets[account].label.replace(' · 기본 담당','');return '<label><span>'+esc(label)+'</span><select data-home-model="'+esc(account)+'" aria-label="'+esc(label)+' 모델"><option value="">기본 / 자동</option>'+Object.keys(groups).map(function(group){return '<optgroup label="'+esc(group)+'">'+groups[group].map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></label>';}).join('');host.dataset.accounts=sig;host.querySelectorAll('[data-home-model]').forEach(function(s){s.value=homeModelChoices[s.dataset.homeModel]||'';});}host.querySelectorAll('[data-home-model]').forEach(function(s){s.disabled=ro;});}
   function renderHomeChatRoute(){var note=$('#homeChatRouteNote'),all=$('#homeChatAll'),summary=$('#homeChatSelected');if(!note||!HQWorkspace.personalTargets)return;var accounts=homeAccounts();renderHomeChatModels(accounts);var names=accounts.map(function(k){return HQWorkspace.personalTargets[k].label.replace(' · 기본 담당','');});var meta=$('#homeChatAccountMeta');if(meta)meta.textContent=names.length?'선택 '+names.length+'명 · '+names.join(' · '):'담당 비서 선택 필요';if(summary){summary.textContent=accounts.length===6?'전체 6명':accounts.length?names.join(' · ')+' ('+accounts.length+'명)':'선택 없음';summary.title=names.join(', ');}if(all)all.setAttribute('aria-pressed',String(accounts.length===6));var picker=$('#homeChatRecipients'),ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(picker){picker.setAttribute('aria-disabled',String(ro));if(ro)picker.open=false;}var specified=homeTargetIds().filter(function(k){return HQWorkspace.personalTargets[k].model;}).length;note.textContent=!accounts.length?'담당 비서를 선택해 주세요.':accounts.length+'명에게 메시지 1건 공동 전달'+(specified?' · 모델 지정 '+specified+'건(실행 별도 확인)':'')+(catalogFailures?' · 서버 모델 목록 미확인':'');}
-  function sendHomeChat(){var input=$('#homeChatInput'),button=$('#homeChatSend'),status=$('#homeChatFeedback');if(!state||!input||!input.value.trim()||officeSending)return;if(readOnlyBlocked()){status.textContent='읽기 전용 연결입니다. 역할 전용 키로 연결해 주세요.';return;}var original=input.value.trim(),payload;try{payload=HQWorkspace.personalMultiPayload(original,homeTargetIds());}catch(err){status.textContent=err.message;return;}
+  /* AI 전용 키(예: 웹 화면으로 일하는 Gemini)로 접속하면 이 입력칸은 '답하기' 칸이 된다:
+     그 AI를 기다리는 가장 최근 질문에 [#번호 · 이름] 머리말을 붙여 보내 질문 카드 아래에 답이 달린다. */
+  function aiReplyLabel(qid){return '[#'+qid+' · '+askName(ui.actorId)+'] ';}
+  function aiWaitingCard(){if(!window.HQAskCards)return null;var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=cards.length-1;i>=0;i--){if(cards[i].question&&cards[i].waiting.indexOf(ui.actorId)>=0)return cards[i];}return null;}
+  function aiPayload(text){var s=String(text||'').trim();if(/^\[#[0-9A-Za-z._:-]+/.test(s))return s;var c=aiWaitingCard();if(c)return aiReplyLabel(c.id)+s;return '[개인 업무] '+s;}
+  function actingAsAI(){return HQDB.getMode()==='office_api'&&ui.actorId&&ui.actorId!==OWNER_ID&&!!findMember(ui.actorId);}
+  function sendHomeChat(){var input=$('#homeChatInput'),button=$('#homeChatSend'),status=$('#homeChatFeedback');if(!state||!input||!input.value.trim()||officeSending)return;if(readOnlyBlocked()){status.textContent='읽기 전용 연결입니다. 역할 전용 키로 연결해 주세요.';return;}var original=input.value.trim(),payload;
+    if(actingAsAI()){payload=aiPayload(original);if(payload.length>2000){status.textContent='메시지는 2,000자 이내로 입력해 주세요.';return;}submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?askName(ui.actorId)+' 이름으로 답을 올렸습니다.':'전송 실패 · '+msg;}});return;}
+    try{payload=HQWorkspace.personalMultiPayload(original,homeTargetIds());}catch(err){status.textContent=err.message;return;}
     if(HQDB.getMode()==='office_api'){submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?'비서실에 전달했습니다. 비서의 실제 회신을 기다리는 중입니다.':'전송 실패 · '+msg;}});return;}
     commit(function(s){s.messages.push({id:'msg_'+uid(),authorId:OWNER_ID,text:payload,at:nowIso(),room:'lounge'});});input.value='';status.textContent='로컬 데모에 저장했습니다. 실제 비서에게 전송되지 않았습니다.';
   }
@@ -1512,6 +1521,7 @@
       if (identity && identity.actor && findMember(identity.actor) && !findMember(identity.actor).scenePlaceholder) {
         el.senderSelect.value = identity.actor;
         ui.lastSenderId = identity.actor;
+        ui.actorId = identity.actor; renderHomeChat();
         el.senderSelect.disabled = true;
         return;
       }
