@@ -75,3 +75,15 @@ html.hq-shell56 .v54-dock-panel{animation:hq62-rise var(--dur-2) var(--ease) bot
  html.hq-shell56 #hqWorkspaceBody>#viewReports.stage{height:auto;overflow:visible}
  html.hq-shell56 #viewReports :is(.ldg-cols,.ldg-main,.lib-panel){flex:none;height:auto;max-height:none;overflow:visible;min-height:0}
 }
+
+/* ---------- 팝업·시트 통일 (2차) ---------- */
+/* 폰 채팅 시트 뒤 배경: 눌러서 닫기 */
+#hqShellScrim{position:fixed;inset:0;z-index:2250;background:rgba(0,0,0,.32);opacity:0;visibility:hidden;transition:opacity var(--dur-2) ease,visibility 0s var(--dur-2)}
+@media(max-width:760px){html.hq-shell-chat-open #hqShellScrim{opacity:1;visibility:visible;transition:opacity var(--dur-2) ease}}
+@media(max-width:760px){#hqShellChat{box-shadow:var(--elev-2);transition:transform var(--dur-3) var(--ease),visibility 0s var(--dur-3)}html.hq-shell-chat-open #hqShellChat{transition:transform var(--dur-3) var(--ease)}}
+html.hq-shell56 .v54-dock-brand:focus-visible{outline:2px solid var(--g-pri);outline-offset:4px;border-radius:8px}
+/* 상황판 상세 시트: 다른 팝업과 같은 배경·그림자·등장 모션, PC에서는 네 모서리 둥글게 */
+html.hq-shell56 .sb-sheet::backdrop{background:rgba(0,0,0,.32)}
+html.hq-shell56 .sb-sheet[open] .sb-panel{box-shadow:var(--elev-2);animation:hq62-rise var(--dur-3) var(--ease) both}
+@media(min-width:761px){html.hq-shell56 .sb-panel{border-radius:var(--r-card)}}
+@media(prefers-reduced-motion:reduce){#hqShellScrim,#hqShellChat{transition:none!important}html.hq-shell56 .sb-sheet[open] .sb-panel{animation:none}}
