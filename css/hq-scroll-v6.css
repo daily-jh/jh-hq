@@ -18,8 +18,8 @@ html.hq-shell56 #hqShellTools:not([hidden]){overflow:auto;overscroll-behavior-y:
  html.hq-shell56 #hqWorkspaceBody :is(#viewOrg .org-wrap,#viewApproval .ldg-cols,#viewReports .ldg-cols){grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:760px){
- html.hq-shell56 #hqWorkspaceBody:not([hidden]){padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:96px}
- html.hq-shell56 #hqShellTools:not([hidden]){padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+ html.hq-shell56 #hqWorkspaceBody:not([hidden]){padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:24px}
+ html.hq-shell56 #hqShellTools:not([hidden]){padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
  html.hq-shell56 #hqWorkspaceBody #viewWork .board--wide{grid-template-columns:minmax(0,1fr)}
 }
 /* No changes to #v5MapViewport, #hqShellChat, #chatScroll or drawer scroll. */
