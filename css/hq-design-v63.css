@@ -24,7 +24,7 @@ html.hq-shell56 #hqWorkspaceBody>.stage:not(#viewMap){border:1px solid var(--g-s
 html.hq-shell56 #hqWorkspaceBody :is(.stage__head,.aip-bar-top){gap:12px}
 html.hq-shell56 #hqWorkspaceBody :is(.tcard,.lane,.stat,.rep,.aip-card,.aip-kpi,.aip-m){border-color:var(--g-sep);border-radius:var(--hq63-radius)}
 html.hq-shell56 #hqWorkspaceBody :is(.tcard__title,.rep__title,.aip-t b,.aip-ai-n b){font-size:15px;line-height:1.45;overflow-wrap:anywhere}
-html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi span,.aip-m span,.aip-when,.aip-lv,.aip-count,.aip-note,.stat__k){font-size:13px;color:var(--g-label2)}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi span,.aip-m span,.aip-when,.aip-count,.aip-note,.stat__k){font-size:13px;color:var(--g-label2)}
 html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi small,.aip-m small,.aip-t small,.aip-ai-n small){font-size:12px;line-height:1.45;color:var(--g-label2)}
 html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi b,.aip-m b,.stat__v){font-variant-numeric:tabular-nums;font-weight:750}
 html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi b,.aip-m b){font-size:clamp(22px,2.1vw,30px)}
