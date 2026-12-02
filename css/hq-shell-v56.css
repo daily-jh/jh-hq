@@ -180,3 +180,5 @@ html.hq-shell56 #hqWorkspaceDialog .taskadd{background:var(--g-fill);border-colo
 
 /* 페이지(내 업무·자료실 등)가 열리면 지도용 출근/퇴근 버튼을 숨긴다 */
 html.hq-shell-page .v6-shift-bar{display:none}
+html.hq-shell56 .v54-dock-links:has(.hq-board-tab){grid-template-columns:repeat(5,1fr)}
+html.hq-shell56 .v54-dock-links .hq-board-tab{background:transparent;color:inherit}
