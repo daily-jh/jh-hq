@@ -1146,7 +1146,7 @@
     var time = t ? parseMinute(t) : null;
     return Promise.all([
       o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.4'),
-      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json')
+      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=2')
     ]).then(function (res) {
       var scene = new Scene({
         doc: doc, stage: stage, viewport: o.viewport, config: res[0], slots: res[1],
