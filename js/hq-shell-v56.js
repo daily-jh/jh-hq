@@ -25,6 +25,7 @@ function toolGroups(c,notion){c=c||{};var n=function(v){return typeof v==='numbe
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
 function toolsHTML(groups){return '<header class="hq-tools-head"><h2>전체 메뉴</h2><p>자주 쓰는 일부터 모았어요. 누르면 바로 열려요.</p></header>'+groups.map(function(g){return '<section class="hq-tools-group"><h3>'+esc(g.title)+'</h3><div class="hq-tools-grid">'+g.items.map(function(t){var ic=TI[t.icon||t.id]||TI.notion;var inner='<span class="ti g-'+esc(t.g)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><b>'+esc(t.label)+'</b><small>'+esc(t.sub)+'</small>'+(t.badge?'<em class="hq-tools-badge">'+esc(t.badge)+'</em>':'');
   return t.href?'<a class="hq-tool" href="'+esc(t.href)+'"'+(t.self?'':' target="_blank" rel="noopener noreferrer"')+'>'+inner+'</a>':'<button type="button" class="hq-tool" data-tool="'+esc(t.id)+'" data-scope="'+esc(t.scope||'personal')+'">'+inner+'</button>';}).join('')+'</div></section>';}).join('');}
+function matchesMenu(label,query){var q=String(query||'').trim().toLowerCase().split(/\s+/).filter(Boolean),v=String(label||'').toLowerCase();return q.every(function(word){return v.indexOf(word)>=0;});}
 function tabFor(isOpen,active){return isOpen&&active?active:'personalChat';}
 function wrap(base,hooks){
  var api={};Object.keys(base).forEach(function(k){api[k]=base[k];});
@@ -69,7 +70,9 @@ function start(){
  function notionLinks(){return Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});}
  tools=d.createElement('div');tools.id='hqShellTools';tools.hidden=true;tools.setAttribute('role','region');tools.setAttribute('aria-label','전체 메뉴');d.body.append(tools);
  tools.addEventListener('click',function(e){var b=e.target.closest('[data-tool]');if(!b)return;toolsOn=false;root.HQWorkspace.open(b.dataset.tool,b.dataset.scope);if(b.dataset.tool!=='personalChat'||b.dataset.scope!=='personal')return;sync();});
- function showTools(){tools.innerHTML=toolsHTML(toolGroups({approval:num('apprPending'),qa:num('apprQa'),unread:num('reportUnread')},notionLinks()));if(base.isOpen())base.close();toolsOn=true;sync();tools.scrollTop=0;}
+ function showTools(){tools.innerHTML=toolsHTML(toolGroups({approval:num('apprPending'),qa:num('apprQa'),unread:num('reportUnread')},notionLinks()));var head=tools.querySelector('.hq-tools-head'),search=d.createElement('input'),empty=d.createElement('p');search.type='search';search.className='hq-menu-search';search.placeholder='메뉴 이름 또는 기능 검색';search.setAttribute('aria-label','전체 메뉴 검색');empty.className='hq-menu-empty';empty.setAttribute('role','status');empty.hidden=true;head.append(search,empty);
+ function filter(){var count=0;Array.prototype.forEach.call(tools.querySelectorAll('.hq-tools-group'),function(group){var visible=0;Array.prototype.forEach.call(group.querySelectorAll('.hq-tool'),function(tile){var ok=matchesMenu(tile.textContent+' '+group.querySelector('h3').textContent,search.value);tile.hidden=!ok;if(ok){visible++;count++;}});group.hidden=visible===0;});empty.hidden=count!==0;empty.textContent=count?'':'검색 결과가 없습니다. 다른 검색어를 입력해 주세요.';}
+ search.addEventListener('input',filter);if(base.isOpen())base.close();toolsOn=true;sync();tools.scrollTop=0;}
  var moreSummary=shell.querySelector('.v54-dock-more > summary');if(moreSummary){moreSummary.textContent='전체 메뉴';moreSummary.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var det=moreSummary.parentNode;if(det)det.open=false;if(toolsOn){toolsOn=false;sync();}else showTools();},true);}
  var more=shell.querySelector('.v54-dock-more');if(more&&!shell.querySelector('.hq-theme-btn')){var tb=d.createElement('button');tb.type='button';tb.className='hq-theme-btn';
   var SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',MOON='<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
@@ -83,5 +86,5 @@ function start(){
 }
 function watch(){if(!d)return;start();if(started)return;var mo=new root.MutationObserver(function(){start();if(started)mo.disconnect();});mo.observe(d.documentElement,{attributes:true,attributeFilter:['class']});}
 if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){root.setTimeout(watch,0);});else root.setTimeout(watch,0);}
-return Object.freeze({tabFor:tabFor,wrap:wrap,TABS:TABS,hashFor:hashFor,viewFromHash:viewFromHash,toolGroups:toolGroups,toolsHTML:toolsHTML});
+return Object.freeze({tabFor:tabFor,wrap:wrap,TABS:TABS,hashFor:hashFor,viewFromHash:viewFromHash,toolGroups:toolGroups,toolsHTML:toolsHTML,matchesMenu:matchesMenu});
 });
