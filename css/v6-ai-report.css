@@ -1,0 +1,24 @@
+/* AI 보고 */
+#viewAireport .air-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+#viewAireport .air-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:16px;background:var(--g-card,#fff);border:1px solid var(--g-line,#e3e3de);font:inherit;color:inherit;text-align:left}
+#viewAireport button.air-kpi{cursor:pointer}
+#viewAireport .air-kpi b{font-size:24px;font-variant-numeric:tabular-nums}
+#viewAireport .air-kpi span{font-size:12px;color:var(--g-muted,#6b6b66)}
+#viewAireport .air-kpi.is-warn{border-color:#e9a23b;background:#fff7ea}
+#viewAireport .air-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding-bottom:24px}
+.air-card{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:var(--g-card,#fff);border:1px solid var(--g-line,#e3e3de)}
+.air-card header{display:flex;justify-content:space-between;align-items:center}
+.air-card header b{font-size:16px}
+.air-st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#eceee9;color:#5d625b}
+.air-st.t-on{background:#e0eee5;color:#23543c}.air-st.t-warn{background:#fdeccf;color:#8a5a12}.air-st.t-off{background:#efefef;color:#8a8a85}
+.air-now{margin:0;font-weight:600;line-height:1.4}
+.air-dim{color:var(--g-muted,#8a8a85);font-weight:400}
+.air-sec h4{margin:0 0 4px;font-size:12px;color:var(--g-muted,#6b6b66)}
+.air-sec ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
+.air-more{list-style:none;margin-left:-18px;color:var(--g-muted,#8a8a85)}
+.air-card footer{display:flex;gap:12px;font-size:12px;color:var(--g-muted,#6b6b66)}
+.air-last{margin:0;font-size:12px;color:var(--g-muted,#6b6b66);border-top:1px solid var(--g-line,#eee);padding-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.air-last time{font-variant-numeric:tabular-nums;margin-right:4px}
+@media(max-width:600px){#viewAireport .air-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+[data-theme=dark] .air-card,[data-theme=dark] #viewAireport .air-kpi{background:#23262a;border-color:#3a3d42}
+[data-theme=dark] #viewAireport .air-kpi.is-warn{background:#3a2f1c}

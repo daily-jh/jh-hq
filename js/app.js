@@ -680,6 +680,7 @@
     if (window.HQBrief) { try { HQBrief.refresh(state); } catch (e) {} }
     if (window.HQOrg) HQOrg.render(state.members);
     if (window.HQLedger) HQLedger.render();
+    if (window.HQAIReport) { try { HQAIReport.render(state); } catch (e) {} }
   }
 
   function renderStatus(st) {
@@ -2152,7 +2153,7 @@
       return null;
     }
     var sig=currentAuditScope();
-    if(!sig){renderHomeDaily(null,{connection:'offline'});if(dailyTab){dailyTab.destroy();dailyTab=null;dailySig='';}host.textContent='일상업무 보고는 AWS 비서실 연결 후 이용할 수 있습니다.';return null;}
+    if(!sig){renderHomeDaily(null,{connection:'offline'});if(dailyTab){dailyTab.destroy();dailyTab=null;dailySig='';}host.textContent='서버에 연결되면 지훈님 할 일이 여기에 보여요.';return null;}
     if (dailyTab && sig !== dailySig) {
       /* 설정에서 서버·키를 바꿨으면 새 설정으로 다시 붙인다 */
       try { dailyTab.destroy(); } catch (e) {}

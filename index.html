@@ -447,7 +447,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
  #homePersonalChat .hq-personal-form textarea{font-size:16px}
 }
 </style><link rel="stylesheet" href="css/hq-single-office-v5.css?v=5.5.11"><link rel="stylesheet" href="css/hq-office-v6.css?v=4">
-<link rel="stylesheet" href="css/hq-shell-v56.css?v=9">
+<link rel="stylesheet" href="css/hq-shell-v56.css?v=10"><link rel="stylesheet" href="css/v6-library.css?v=1"><link rel="stylesheet" href="css/v6-ai-report.css?v=1">
 <link rel="stylesheet" href="css/v6-evidence.css?v=1">
 <link rel="stylesheet" href="css/v6-work-lanes.css?v=1">
 </head>
@@ -668,8 +668,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     <section class="stage view" id="viewOrg" data-view="org" aria-label="조직도" hidden>
       <div class="stage__head">
         <div class="stage__title">
-          <h1>조직도 <span class="hpill">P5</span></h1>
-          <p>ORG CHART · 6 ACCOUNTS + 18 VIRTUAL JOBS</p>
+          <h1>조직도</h1>
+          <p>대표 1명 · AI 계정 6개 · 계정별 가상 역할 18개. 사무실 지도에는 13명이 캐릭터로 있어요.</p>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">실제 계정</span><span class="stat__v" id="orgReal">–</span></div>
@@ -690,8 +690,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     <section class="stage view" id="viewApproval" data-view="approval" aria-label="결재함" hidden>
       <div class="stage__head">
         <div class="stage__title">
-          <h1>결재함 <span class="hpill">P5</span></h1>
-          <p>APPROVAL · HUMAN-IN-THE-LOOP</p>
+          <h1>결재함</h1>
+          <p>AI가 올린 결재·검수 요청을 지훈님이 확인해요.</p>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">결재 대기</span><span class="stat__v" id="apprPending">0</span></div>
@@ -740,8 +740,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     <section class="stage view" id="viewReports" data-view="reports" aria-label="보고함" hidden>
       <div class="stage__head">
         <div class="stage__title">
-          <h1>보고함 <span class="hpill">P5</span></h1>
-          <p>REPORTS · DAILY / WEEKLY / INCIDENT</p>
+          <h1>자료실</h1>
+          <p>AI에게 요청한 결과물(보고서·md·이미지)이 모여요.</p>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">안 읽음</span><span class="stat__v" id="reportUnread">0</span></div>
@@ -759,11 +759,16 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     </section>
 
     <!-- ═══════════ VIEW : 일상업무 보고 (V3 daily room · js/daily-room-v3.js) ═══════════ -->
-    <section class="stage view" id="viewDaily" data-view="daily" aria-label="일상업무 보고">
+    <section class="stage view" id="viewAireport" data-view="aireport" aria-label="AI 보고" hidden>
+      <div class="stage__head"><div class="stage__title"><h1>AI 보고</h1><p>AI들이 오늘 한 일, 지금 하는 일, 지훈님 확인이 필요한 것을 모았어요.</p></div></div>
+      <div id="airBody"></div>
+    </section>
+
+    <section class="stage view" id="viewDaily" data-view="daily" aria-label="내 업무">
       <div class="stage__head">
         <div class="stage__title">
-          <h1>일상업무</h1>
-          <p>처리할 일 · 분야별 보고 · 기록</p>
+          <h1>내 할 일</h1>
+          <p>지훈님이 직접 챙길 마감·일정이에요. 오늘·이번 주·나중으로 나눠 봐요.</p>
         </div>
         <div class="stage__tools">
           
@@ -777,7 +782,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       <div class="stage__head">
         <div class="stage__title">
           <h1>대회의실</h1>
-          <p>STRATEGY &amp; MEETING · ROOM 02</p>
+          <p>안건을 올리면 AI들이 함께 논의해요.</p>
         </div>
         <div class="stage__tools">
           <button class="btn btn--sm btn--meet" data-meeting-btn type="button" title="전원을 대회의실로 부릅니다">
@@ -826,7 +831,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       <div class="stage__head">
         <div class="stage__title">
           <h1>작업실</h1>
-          <p>AI OPERATIONS · SHARED TASK BOARD</p>
+          <p>AI들이 맡은 업무를 할 일·진행 중·완료로 보여줘요.</p>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">할 일</span><span class="stat__v" id="workTodo">–</span></div>
@@ -850,7 +855,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       <div class="stage__head">
         <div class="stage__title">
           <h1>비서현황</h1>
-          <p>SECRETARIAT STATUS · 7 MEMBERS</p>
+          <p>대표와 AI 6명이 지금 무엇을 하는지 보여줘요.</p>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat__k">가동</span><span class="stat__v" id="crewActive">–</span></div>
@@ -1155,7 +1160,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <dialog id="hqInstallHelp" class="hq-install-help" aria-labelledby="hqInstallTitle"><h2 id="hqInstallTitle">휴대폰 홈 화면에 추가</h2><p>iPhone: Safari에서 이 페이지를 열고 공유 버튼 → 홈 화면에 추가 → 추가를 선택하세요.</p><p>Android: Chrome 메뉴 → 홈 화면에 추가 또는 앱 설치를 선택하세요. 이미 설치된 경우 홈 화면 아이콘을 이용하세요.</p><p>설치한 앱에서도 AWS 역할 키 연결이 필요할 수 있습니다. 업무 데이터는 오프라인에 별도 저장하지 않습니다.</p><button class="btn btn--primary" type="button">닫기</button></dialog>
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
-<script src="js/hq-shell-v56.js?v=7"></script>
+<script src="js/hq-shell-v56.js?v=9"></script><script src="js/v6/library.js?v=1"></script><script src="js/v6/ai-report.js?v=1"></script>
 <script src="js/quota.js?v=6-connection"></script>
 <script src="js/db.js?v=416-timeout"></script>
 <script src="js/readonly-guard.js?v=43-identity"></script>
@@ -1167,8 +1172,8 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-model-evidence-v32.js?v=1"></script>
 <script src="js/hq-receipts-v32.js?v=1"></script>
 <script src="js/hq-collab-v32.js?v=43-meeting"></script>
-<script src="js/hq-workspace-v32.js?v=6.1-owner-thread"></script><script src="js/hq-ask-cards-v61.js?v=2"></script>
-<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=1"></script><script src="js/app.js?v=6.0.5"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workspace-v32.js?v=6.3-aireport"></script><script src="js/hq-ask-cards-v61.js?v=2"></script>
+<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=1"></script><script src="js/app.js?v=6.0.6"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1182,5 +1187,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-office-life-v57.js?v=2"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=421-compact"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-single-nav-v5.js?v=1"></script><script src="js/hq-single-office-v5.js?v=5.7.0"></script><script src="js/hq-office-v6.js?v=8"></script><script src="js/hq-office-v6-live.js?v=3"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-single-nav-v5.js?v=1"></script><script src="js/hq-single-office-v5.js?v=5.7.2"></script><script src="js/hq-office-v6.js?v=8"></script><script src="js/hq-office-v6-live.js?v=3"></script></body>
 </html>
