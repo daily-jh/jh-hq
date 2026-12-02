@@ -31,7 +31,7 @@ function line(view,cls){var d=root.document,v=d&&d.getElementById(view);if(!v)re
  if(!p){var head=v.querySelector('.stage__head');if(!head)return null;p=d.createElement('p');p.className='hq-fresh'+(cls?' '+cls:'');p.setAttribute('role','status');head.after(p);}return p;}
 function put(p,s,now){if(!p)return;p.innerHTML=html(s.source,s.t,now,s.extra);p.classList.toggle('is-old',isStale(s.t,now));}
 function paint(){var now=Date.now(),st=root.HQDB&&root.HQDB.getStatus?root.HQDB.getStatus():null,ss=stateSource(st);
- ['viewDaily','viewWork','viewAireport'].forEach(function(id){put(line(id),ss,now);});
+ ['viewWork','viewAireport'].forEach(function(id){put(line(id),ss,now);});
  if(root.HQLedger&&root.HQLedger.apiState)put(line('viewReports'),reportsSource(root.HQLedger.apiState()),now);}
 if(root.document&&root.setInterval)root.setInterval(function(){try{paint();}catch(e){}},60000);
 return Object.freeze({STALE_MS:STALE_MS,isStale:isStale,when:when,html:html,stateSource:stateSource,reportsSource:reportsSource,paint:paint});

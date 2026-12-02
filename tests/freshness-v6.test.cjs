@@ -22,3 +22,8 @@ test('sources: server vs local vs reports fallback',()=>{
   assert.equal(F.reportsSource({state:'ok',at:'2026-12-02T04:00:00Z'}).source,'사무실 서버 자료실');
   assert.match(F.reportsSource({state:'unauthorized'}).extra,/401/);
 });
+test('header label uses Notion board totals',()=>{
+  const B=require('../js/v6/board-tab.js'),S=require('../js/v6/status-board.js');
+  const t=S.totals([{total:5,done:2,doing:1,waiting:1,overdue:0},{total:3,done:0,doing:2,waiting:0,overdue:1}]);
+  assert.equal(B.label(t),'진행 3 · 남은 일 6');
+});
