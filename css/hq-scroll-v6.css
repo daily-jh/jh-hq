@@ -1,0 +1,25 @@
+/* V6 workspace scroll contract. Last stylesheet; leave map drag, fixed chat and dialogs alone. */
+html.hq-shell56 #hqWorkspaceDialog[open]{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+html.hq-shell56 #hqWorkspaceDialog[open]>.hq-ws-head{flex:0 0 auto;min-width:0}
+html.hq-shell56 #hqWorkspaceBody:not([hidden]){flex:1 1 0;min-height:0;min-width:0;overflow:auto;overscroll-behavior-y:contain;scrollbar-width:thin;box-sizing:border-box}
+html.hq-shell56 #hqWorkspaceBody:focus-visible{outline:2px solid var(--g-pri,#285f9d);outline-offset:-2px}
+/* The content grows with real rows. The workspace body is the vertical scroll owner. */
+html.hq-shell56 #hqWorkspaceBody>.stage:not([hidden]):not(#viewMap){flex:0 0 auto;height:auto;min-height:0;max-height:none;overflow:visible}
+html.hq-shell56 #hqWorkspaceBody>.stage:not([hidden]):not(#viewMap)>.stage__head{flex:0 0 auto}
+html.hq-shell56 #hqWorkspaceBody :is(#viewOrg .org-wrap,#viewApproval .ldg-cols,#viewReports .ldg-cols,#viewMeeting .meeting,#viewWork .board--wide,#viewCrew .crew,#viewQuota .quota,#viewMemo .memo){flex:none;height:auto;min-height:0;max-height:none;overflow:visible;align-content:start}
+html.hq-shell56 #hqWorkspaceBody :is(#viewOrg .org-chart,#viewOrg .org-detail,#viewApproval .ldg-main,#viewApproval .ldg-side,#viewReports .ldg-main,#viewReports .ldg-side,#viewReports .lib-panel,#viewQuota .quota__body,#viewMemo .memo__list,#viewWork .lane__body){flex:none;height:auto;min-height:0;max-height:none;overflow:visible;min-width:0}
+html.hq-shell56 #hqWorkspaceDialog #viewWork .board--wide{grid-template-rows:none;grid-auto-rows:auto}
+html.hq-shell56 #hqWorkspaceDialog #viewWork .lane{min-height:0;max-height:none;overflow:visible}
+html.hq-shell56 #hqWorkspaceBody #viewMemo .memo{grid-template-rows:auto;grid-auto-rows:auto}
+html.hq-shell56 #hqWorkspaceBody #viewMeeting .meeting>section{flex:0 0 auto}
+html.hq-shell56 #hqShellTools:not([hidden]){overflow:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
+/* Narrow workspace shares width with the fixed chat column on tablet/desktop. */
+@media(max-width:1250px){
+ html.hq-shell56 #hqWorkspaceBody :is(#viewOrg .org-wrap,#viewApproval .ldg-cols,#viewReports .ldg-cols){grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ html.hq-shell56 #hqWorkspaceBody:not([hidden]){padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:24px}
+ html.hq-shell56 #hqShellTools:not([hidden]){padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ html.hq-shell56 #hqWorkspaceBody #viewWork .board--wide{grid-template-columns:minmax(0,1fr)}
+}
+/* No changes to #v5MapViewport, #hqShellChat, #chatScroll or drawer scroll. */
