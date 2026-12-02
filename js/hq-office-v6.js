@@ -854,6 +854,29 @@
     if (slot && slot.kind === 'work' && slot.member === cfg.id && typeof cfg.x === 'number' && typeof cfg.y === 'number') return { x: cfg.x, y: cfg.y };
     return slot;
   }
+  /* 몸통 겹침 해소 — 순수 함수. 서로 MIN_DX(가로)·MIN_DY(세로) 안에 들어온 멈춘 사람 쌍을 좌우로 민다.
+     의자에 앉은 사람은 덜(0.35) 밀고, 서 있는 방문자·라운지 인원이 더 비켜선다. 반환: id → x 오프셋(정규화). */
+  var SEP_DX = 62 / MAP_W, SEP_DY = 46 / MAP_H;
+  function separate(pts, minDx, minDy) {
+    minDx = minDx || SEP_DX; minDy = minDy || SEP_DY;
+    var list = pts.filter(function (p) { return !p.skip; }).map(function (p) { return { id: p.id, x: p.x, y: p.y, w: p.seated ? 0.35 : 1, ox: 0 }; });
+    for (var it = 0; it < 8; it++) {
+      var any = false;
+      for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+        var a = list[i], b = list[j];
+        var dx = (b.x + b.ox) - (a.x + a.ox), dy = b.y - a.y;
+        if (Math.abs(dy) >= minDy || Math.abs(dx) >= minDx - 1e-6) continue;
+        any = true;
+        var need = minDx - Math.abs(dx), dir = dx > 0 || (dx === 0 && a.id < b.id) ? 1 : -1;
+        var wa = a.w / (a.w + b.w), wb = 1 - wa;
+        a.ox -= dir * need * wa; b.ox += dir * need * wb;
+      }
+      if (!any) break;
+    }
+    var out = {};
+    list.forEach(function (p) { out[p.id] = p.ox; });
+    return out;
+  }
   Scene.prototype.startMove = function (s, slot) {
     var start = { x: s.x, y: s.y };
     var end = seatPoint(s.cfg, slot);
@@ -1021,7 +1044,6 @@
       if (multi) frame = Math.floor(now / (pose.indexOf('walk/') === 0 ? 110 : 260)) % 4;
       var url = spriteFor(a, pose, frame);
       if (s.img.getAttribute('src') !== url) s.img.src = url;
-      s.el.style.left = (s.x * 100) + '%';
       s.el.style.top = (s.y * 100) + '%';
       s.el.style.zIndex = String(10 + Math.round(s.y * 1000));
       s.el.dataset.pose = pose;
@@ -1038,6 +1060,16 @@
         if (pid) { s.prop.src = propUrl(pid); s.prop.hidden = false; s.prop.dataset.prop = pid; }
         else { s.prop.hidden = true; s.prop.removeAttribute('src'); }
       }
+    });
+    /* 겹침 방지: 멈춰 있는 사람끼리 몸통 폭보다 가까우면 좌우로 벌려 그린다(그림 위치만, 슬롯·경로는 그대로). */
+    var pts = this.actors.map(function (a) { var s = self.state[a.id]; return { id: a.id, x: s.x, y: s.y, skip: !!(s.off || s.moving), seated: !!(s.slot && seatPoint(a, s.slot) !== s.slot) }; });
+    var offs = separate(pts);
+    this.actors.forEach(function (a) {
+      var s = self.state[a.id];
+      var target = offs[a.id] || 0;
+      s.ox = (s.ox || 0) + (target - (s.ox || 0)) * 0.3;
+      if (Math.abs(s.ox - target) < 0.0002) s.ox = target;
+      s.el.style.left = ((s.x + s.ox) * 100) + '%';
     });
     this.layoutChipLayer(now);
     this.renderNpc(now);
@@ -1079,7 +1111,7 @@
       s.chip.dataset.real = info.kind === 'real' ? 'true' : 'false';
       if (!s._w || s._measure) { s._w = s.chip.offsetWidth; s._h = s.chip.offsetHeight; s._measure = false; }
       var w = s._w, h = s._h;
-      var cx = s.x * stage.w;
+      var cx = (s.x + (s.ox || 0)) * stage.w;
       var cy = (s.y - a.h) * stage.h - 6;
       boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'real' ? 20 : 10 });
     });
@@ -1113,7 +1145,7 @@
     var stage = this.size;
     var left, top;
     if (r) { left = (r.left + r.right) / 2; top = r.top - 8; }
-    else { left = s.x * stage.w; top = (s.y - s.cfg.h) * stage.h - 24; }
+    else { left = (s.x + (s.ox || 0)) * stage.w; top = (s.y - s.cfg.h) * stage.h - 24; }
     this.bubbleEl.style.left = clamp(left, 60, stage.w - 60) + 'px';
     this.bubbleEl.style.top = Math.max(24, top) + 'px';
     this.bubbleActor = item.actor;
@@ -1250,6 +1282,7 @@
     routineIntent: routineIntent,
     shiftIntent: shiftIntent,
     seatPoint: seatPoint,
+    separate: separate,
     propFor: propFor,
     planMicro: planMicro,
     microKinds: microKinds,
