@@ -276,6 +276,11 @@
   OfficeApiAdapter.prototype._request = function (method, path, body) {
     var opt = { method: method, headers: this._headers(!!body) };
     if (body !== undefined && body !== null) opt.body = JSON.stringify(body);
+    /* 모바일에서 네트워크가 바뀌거나 앱이 잠깐 백그라운드로 가면 fetch 가 끝나지 않을 수 있다.
+       그러면 _busy 가 풀리지 않아 폴링이 멈추고 '서버 상태 미확인'이 계속 뜬다 → 시간 제한을 둔다. */
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? global.setTimeout(function () { ctl.abort(); }, method === 'GET' ? 12000 : 20000) : null;
+    if (ctl) opt.signal = ctl.signal;
     return fetch(this.base + path, opt).then(function (res) {
       return res.text().then(function (t) {
         var data = null;
@@ -293,7 +298,7 @@
         }
         return data;
       });
-    });
+    }).finally(function () { if (timer) global.clearTimeout(timer); });
   };
 
   OfficeApiAdapter.prototype.test = function () {
