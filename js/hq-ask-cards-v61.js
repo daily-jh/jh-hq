@@ -15,17 +15,19 @@ function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업�
 // 3단계: the owner's follow-ups ("[회신 #651] …", "[종합 요청 #651] …") join the card they point at instead of opening a new one.
 // A summary is the reply whose own label says 종합 after a 종합 request on that card.
 var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
+// 4단계: "[질문 취소 #651] …" from the owner cancels that card on every device (AIs see it too).
+var cancelRe=/\[질문 취소 #([0-9A-Za-z._:-]{1,120})\]/;
 function isSummaryLabel(text){var h=/^[\[(]([^\])\n]{0,160})[\])]/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[1]));}
 function group(messages,owner,ws){
  owner=owner||'jihun';ws=ws||root.HQWorkspace;if(!ws||!ws.ownerThread)return [];
  var mine=ws.ownerThread(messages,owner),rootOf=new Map(),cards=[],byRoot=new Map();
  var list=(messages||[]).filter(function(m){return m&&mine.has(String(m.id));});
  if(list.every(function(m){return /^\d+$/.test(String(m.id));}))list.sort(function(a,b){return Number(a.id)-Number(b.id);});
- function card(id,q,text,askedList){var c={id:id,question:q,text:text,asked:askedList,answers:[],entries:[],summaryRequest:null,summary:null};cards.push(c);byRoot.set(id,c);return c;}
+ function card(id,q,text,askedList){var c={id:id,question:q,text:text,asked:askedList,answers:[],entries:[],summaryRequest:null,summary:null,cancelled:null};cards.push(c);byRoot.set(id,c);return c;}
  list.forEach(function(m){var id=String(m.id);
   if(String(m.authorId)===owner){
-   var body=questionText(m.text),sr=sumReqRe.exec(body),refs=(sr?[sr[1]]:[]).concat(ws.replyRefs(body)).filter(function(r){return rootOf.has(r);});
-   if(refs.length){var c0=byRoot.get(rootOf.get(refs[0]));rootOf.set(id,c0.id);var follow=body.replace(/^\[(?:회신|종합 요청) #[^\]]+\]\s*/,'');if(sr)c0.summaryRequest=m;c0.entries.push({kind:sr?'summary-request':'ask',message:m,text:follow});asked(m.text).forEach(function(a){if(c0.asked.indexOf(a)<0)c0.asked.push(a);});return;}
+   var body=questionText(m.text),sr=sumReqRe.exec(body),cx=cancelRe.exec(body),refs=(cx?[cx[1]]:sr?[sr[1]]:[]).concat(ws.replyRefs(body)).filter(function(r){return rootOf.has(r);});
+   if(refs.length){var c0=byRoot.get(rootOf.get(refs[0]));rootOf.set(id,c0.id);if(cx){c0.cancelled=m;return;}var follow=body.replace(/^\[(?:회신|종합 요청) #[^\]]+\]\s*/,'');if(sr)c0.summaryRequest=m;c0.entries.push({kind:sr?'summary-request':'ask',message:m,text:follow});asked(m.text).forEach(function(a){if(c0.asked.indexOf(a)<0)c0.asked.push(a);});return;}
    rootOf.set(id,id);card(id,m,body,asked(m.text));return;}
   var rs=ws.replyRefs(m.text).filter(function(r){return rootOf.has(r);}),r=rs.length?rootOf.get(rs[0]):null,a={kind:'answer',message:m,text:answerText(m.text)};
   /* 번호표(#id)를 못 다는 AI(웹 화면으로만 쓰는 Gemini 등)의 답: 그 AI를 불렀는데 아직 답이 없는 가장 최근 질문에 붙인다. */
@@ -38,8 +40,10 @@ function group(messages,owner,ws){
  return cards;
 }
 // Draft for asking one AI to combine a card's answers. Starts with the card's own id so the reply files back here.
+// Draft telling the AIs a card is cancelled; group() files it back as the card's cancel mark.
+function cancelDraft(c){return '[질문 취소 #'+c.id+'] 이 질문은 취소했어요. 답하지 않아도 됩니다.';}
 function summaryDraft(c,name){var refs=c.answers.map(function(a){return '#'+a.message.id+' '+name(a.message.authorId);}).join(', ');return '[종합 요청 #'+c.id+'] 이 질문에 온 답('+refs+')을 지훈 님이 바로 쓸 수 있게 한 답으로 종합해 주세요. 첫 줄은 [#'+c.id+' · 종합]으로 시작하고, 답끼리 다른 점이 있으면 마지막에 "다른 점:" 줄로 따로 적어 주세요.';}
 // Splits a summary into the combined answer and its "다른 점:" lines.
 function splitSummary(text){var s=String(text||''),i=s.search(/(^|\n)\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]/);if(i<0)return {body:s.trim(),diff:''};return {body:s.slice(0,i).trim(),diff:s.slice(i).replace(/^\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]\s*/,'').trim()};}
-return Object.freeze({group:group,asked:asked,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
+return Object.freeze({group:group,asked:asked,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
 });

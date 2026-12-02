@@ -32,3 +32,18 @@
 html[data-theme=dark] .hq-ask-sum{background:#4a3c00;color:#fff1b8}
 html[data-theme=dark] .hq-ask-diff{border-top-color:rgba(255,241,184,.25)}
 .hq-ask-reply{margin-left:auto;border:0;border-radius:999px;background:var(--shell-accent,#23543c);color:#fff;font:600 12px/1 inherit;padding:6px 12px;cursor:pointer;min-height:28px}
+/* 4단계: 질문 취소 · 그만 기다리기 · 답 확인 표시 */
+.hq-ask-mini{margin-left:auto;font:inherit;font-size:12px;line-height:1;border:1px solid var(--g-sep2,#d1d1d6);background:var(--g-surface,#fff);color:var(--g-label2,#5b6470);border-radius:999px;padding:6px 10px;min-height:28px;cursor:pointer;white-space:nowrap}
+.hq-ask-mini:hover{border-color:var(--g-pri,#1f7a55);color:var(--g-label,#1d1d1f)}
+.hq-ask-ans header time+.hq-ask-mini,.hq-ask-ans.is-wait header span+.hq-ask-mini{margin-left:0}
+.hq-ask-ans.is-wait header span{margin-left:auto}
+.hq-ask-ans header time{margin-left:auto}
+.hq-ask-ans.is-wait.is-off{opacity:.55}
+.hq-ask-ans.is-wait.is-off header b{text-decoration:line-through}
+.hq-ask-ans.is-ok{opacity:.62}
+.hq-ask-okbtn[aria-pressed=true]{color:var(--g-pri-ink,#17603f);border-color:var(--g-pri,#1f7a55)}
+.hq-ask-tidy{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.hq-ask-tidy .hq-ask-mini{margin-left:0}
+.hq-ask-card.is-cancelled{background:transparent;border-style:dashed;gap:4px}
+.hq-ask-card.is-cancelled .hq-ask-qtext{font-weight:500;color:var(--g-label2,#5b6470);text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hq-ask-fold summary{cursor:pointer;font-size:12px;color:var(--g-pri-ink,#17603f);margin:2px 0 6px}

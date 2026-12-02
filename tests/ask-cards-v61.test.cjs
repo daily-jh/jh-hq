@@ -45,3 +45,8 @@ test('an AI answer without a #id label joins the latest question that asked that
   assert.equal(c.length,2);assert.deepEqual(c[1].waiting,[]);assert.deepEqual(c[0].waiting,['gemini']);
   assert.equal(c[1].answers[1].text,'[Gemini · 숙박] 1) 답');
 });
+test('[질문 취소 #id] from the owner cancels that card instead of opening a new one',()=>{
+ const m=[{id:'1',authorId:'jihun',text:'[개인 업무] @GPT @제미나이 q'},{id:'2',authorId:'jihun',text:'[개인 업무] @GPT @제미나이 [질문 취소 #1] 이 질문은 취소했어요.'}];
+ const c=A.group(m,'jihun',W);assert.equal(c.length,1);assert.equal(c[0].cancelled.id,'2');assert.deepEqual(c[0].entries,[]);
+ assert.match(A.cancelDraft(c[0]),/^\[질문 취소 #1\]/);
+});
