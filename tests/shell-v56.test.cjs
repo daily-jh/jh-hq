@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),S=require('../js/hq-shell-v56.js');
 function fakeBase(){const calls=[];let open=false,active='';return {calls,api:Object.freeze({open(n,s){calls.push(['open',n,s]);open=true;active=n;},close(){calls.push(['close']);open=false;},isOpen(){return open;},active(){return active;},scope(){return 'personal';},personalTargets:{gpt:{}}})};}
-test('four top tabs keep the V6 menu order',()=>{assert.deepEqual(Object.values(S.TABS),['내 비서','내 업무','일상 보고','내 자료']);});
+test('four top tabs keep the V6 menu order',()=>{assert.deepEqual(Object.values(S.TABS),['내 비서','내 업무','일상 보고','자료실']);});
 test('closed workspace means the office map tab (내 비서) is current',()=>{assert.equal(S.tabFor(false,'work'),'personalChat');assert.equal(S.tabFor(true,'work'),'work');assert.equal(S.tabFor(true,''),'personalChat');});
 test('personal chat focuses the fixed chat instead of opening a popup',()=>{const b=fakeBase(),h={chat:0,sync:0};const w=S.wrap(b.api,{chat(){h.chat++;},sync(){h.sync++;}});
  w.open('work','personal');assert.equal(w.isOpen(),true);assert.equal(w.active(),'work');

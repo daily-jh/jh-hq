@@ -1,5 +1,5 @@
 /* V5.6 shell: four tabs switch the main pane, the secretary chat stays fixed on the right. Active only with html.hq-shell56 (V5 single office). */
-html.hq-shell56{--shell-dock-h:64px;--shell-chat-w:360px;--shell-line:#d9ddd6;--shell-bg:#fbfbf8;--shell-accent:#23543c;--shell-accent-soft:#e0eee5}
+html.hq-shell56{--shell-dock-h:64px;--shell-chat-w:clamp(400px,30vw,520px);--shell-line:#d9ddd6;--shell-bg:#fbfbf8;--shell-accent:#23543c;--shell-accent-soft:#e0eee5}
 /* tabs: highlight the real current tab, not a fixed one */
 html.hq-shell56 .v54-dock-links button[data-dock-view]{background:transparent;color:inherit}
 html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--shell-accent-soft);color:var(--shell-accent)}
@@ -27,7 +27,7 @@ html.hq-shell56 #hqWorkspaceDialog:not([data-shell-view=reports]) .hq-notion-lin
 html.hq-shell56 #hqWorkspaceDialog::backdrop{display:none}
 html.hq-shell56.hq-workspace-open,html.hq-shell56.hq-workspace-open body{overflow:hidden}
 /* narrow screens: chat column becomes a sheet opened from the chat button */
-@media(max-width:1100px){html.hq-shell56{--shell-chat-w:300px}}
+@media(max-width:1100px){html.hq-shell56{--shell-chat-w:340px}}
 @media(max-width:760px){
  html.hq-shell56{--shell-chat-w:0px}
  html.hq-shell56 #hqSingleOffice #v5Chat{display:grid}
@@ -177,3 +177,6 @@ html.hq-shell56 .v54-work-dock .hq-theme-btn:hover{background:var(--g-sep);color
 }
 /* 업무 추가 bar: legacy dark fill showed as a gray slab on the light theme */
 html.hq-shell56 #hqWorkspaceDialog .taskadd{background:var(--g-fill);border-color:transparent;border-radius:var(--r-card)}
+
+/* 페이지(내 업무·자료실 등)가 열리면 지도용 출근/퇴근 버튼을 숨긴다 */
+html.hq-shell-page .v6-shift-bar{display:none}

@@ -3,7 +3,7 @@
    and "personalChat" no longer opens a popup but focuses the fixed chat. Applies only while the V5 single office is active. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQShell56=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
-var TABS={personalChat:'내 비서',work:'내 업무',daily:'일상 보고',reports:'내 자료'};
+var TABS={personalChat:'내 비서',work:'내 업무',daily:'일상 보고',reports:'자료실'};
 var SECONDARY={approval:'결재함',meeting:'회의실',memo:'메모'};
 var HASH={tools:'menu',work:'work',daily:'daily',reports:'files',approval:'approval',meeting:'meeting',memo:'memo'};
 function hashFor(name){return HASH[name]?'#'+HASH[name]:'';}
@@ -16,7 +16,7 @@ function toolGroups(c,notion){c=c||{};var n=function(v){return typeof v==='numbe
  return [
   {title:'오늘 할 일',items:[{id:'work',label:'내 업무',sub:'할 일·진행 업무 보드',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'결재·검수 대기':'결재 '+appr+' · 검수 '+(qa||0),g:'orange',badge:appr?appr:0},{id:'daily',label:'일상 보고',sub:'분야별 보고·기록',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 업무 영역별 현황',g:'blue'}]},
   {title:'함께',items:[{id:'personalChat',icon:'chat',label:'내 비서 채팅',sub:'일상 대화·업무 지시',g:'teal'},{id:'meeting',label:'회의실',sub:'대회의실 안건·기록',g:'blue'}]},
-  {title:'자료',items:[{id:'reports',label:'내 자료',sub:unread===null?'보고서·검수 기록':'안 읽음 '+unread,g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
+  {title:'자료',items:[{id:'reports',label:'자료실',sub:unread===null?'출력물·노션·시스템 파일':'안 읽은 출력물 '+unread,g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
   {title:'시스템 개발',items:[{id:'system',scope:'system',label:'시스템 작업실',sub:'개편 업무 모아보기',g:'slate'},{id:'chat',scope:'system',label:'AI 작업실 채팅',sub:'AI끼리 보고·검수 대화',g:'teal'},{id:'org',scope:'system',label:'조직·역할',sub:'계정·가상 역할',g:'brown'},{id:'crew',scope:'system',label:'비서 현황',sub:'누가 무엇을 하는지',g:'pink'},{id:'quota',scope:'system',label:'AI 한도',sub:'모델별 사용량',g:'red'}]}];
 }
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
