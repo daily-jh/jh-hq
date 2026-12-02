@@ -1,0 +1,8 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const css=read('css/hq-scroll-v6.css'),html=read('index.html');
+test('scroll stylesheet loaded after existing layout and polish',()=>{assert.ok(html.indexOf('css/hq-scroll-v6.css')>html.indexOf('css/hq-polish-v62.css'));assert.match(html,/<div id="hqWorkspaceBody" tabindex="0" aria-label="작업창 본문" hidden>/);});
+test('all visible non-map stages can grow; body is vertical scroll owner',()=>{assert.match(css,/#hqWorkspaceBody:not\(\[hidden\]\)\{[^}]*overflow:auto/);assert.match(css,/\.stage:not\(\[hidden\]\):not\(#viewMap\)\{[^}]*height:auto[^}]*overflow:visible/);for(const id of ['Org','Approval','Reports','Meeting','Work','Crew','Quota','Memo'])assert.ok(css.includes('#view'+id),'missing view '+id);assert.ok(html.includes('id="viewDaily"'));});
+test('nested data lists grow and narrow columns do not overlap',()=>{for(const s of ['.org-chart','.org-detail','.ldg-main','.ldg-side','.quota__body','.memo__list','.lane__body'])assert.ok(css.includes(s),s);assert.match(css,/@media\(max-width:1250px\)/);assert.match(css,/@media\(max-width:760px\)/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);});
+test('no change to fixed chat, map drag or drawer scroll owners',()=>{const rules=css.replace(/\/\*[\s\S]*?\*\//g,'');for(const s of ['#v5MapViewport','#hqShellChat','#chatScroll','.aip-d'])assert.ok(!rules.includes(s),s);assert.match(rules,/#hqShellTools:not\(\[hidden\]\)\{overflow:auto/);});
