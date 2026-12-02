@@ -177,3 +177,6 @@ html.hq-shell56 .v54-work-dock .hq-theme-btn:hover{background:var(--g-sep);color
 }
 /* 업무 추가 bar: legacy dark fill showed as a gray slab on the light theme */
 html.hq-shell56 #hqWorkspaceDialog .taskadd{background:var(--g-fill);border-color:transparent;border-radius:var(--r-card)}
+
+html.hq-shell56 .v54-dock-links:has(.hq-board-tab){grid-template-columns:repeat(5,1fr)}
+html.hq-shell56 .v54-dock-links .hq-board-tab{background:transparent;color:inherit}
