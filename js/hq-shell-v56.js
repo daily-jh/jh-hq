@@ -3,7 +3,7 @@
    and "personalChat" no longer opens a popup but focuses the fixed chat. Applies only while the V5 single office is active. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQShell56=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
-var TABS={personalChat:'내 비서',daily:'상황판',aireport:'AI 보고',reports:'자료실'};
+var TABS={personalChat:'내 비서',daily:'상황판',aireport:'AI 업무성과',reports:'자료실'};
 var SECONDARY={approval:'결재함',meeting:'회의실',memo:'메모',work:'AI 작업 보드'};
 var HASH={tools:'menu',daily:'work',aireport:'report',work:'aiwork',reports:'files',approval:'approval',meeting:'meeting',memo:'memo'};
 function hashFor(name){return HASH[name]?'#'+HASH[name]:'';}
@@ -14,7 +14,7 @@ var TI={work:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="m8.5 12 
 function toolGroups(c,notion){c=c||{};var n=function(v){return typeof v==='number'&&isFinite(v)?v:null;};
  var appr=n(c.approval),qa=n(c.qa),unread=n(c.unread);
  return [
-  {title:'오늘 할 일',items:[{id:'daily',icon:'work',label:'상황판',sub:'노션 TASK 진행 현황',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'결재·검수 대기':'결재 '+appr+' · 검수 '+(qa||0),g:'orange',badge:appr?appr:0},{id:'aireport',icon:'daily',label:'AI 보고',sub:'AI들이 오늘 한 일',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 업무 영역별 현황',g:'blue'}]},
+  {title:'오늘 할 일',items:[{id:'daily',icon:'work',label:'상황판',sub:'노션 TASK 진행 현황',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'결재·검수 대기':'결재 '+appr+' · 검수 '+(qa||0),g:'orange',badge:appr?appr:0},{id:'aireport',icon:'daily',label:'AI 업무성과',sub:'실행·근거·검수',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 업무 영역별 현황',g:'blue'}]},
   {title:'함께',items:[{id:'personalChat',icon:'chat',label:'내 비서 채팅',sub:'일상 대화·업무 지시',g:'teal'},{id:'meeting',label:'회의실',sub:'대회의실 안건·기록',g:'blue'}]},
   {title:'자료',items:[{id:'reports',label:'자료실',sub:unread===null?'출력물·노션·시스템 파일':'안 읽은 출력물 '+unread,g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
   {title:'시스템 개발',items:[{id:'work',scope:'system',label:'AI 작업 보드',sub:'AI가 맡은 개발 업무',g:'slate'},{id:'system',scope:'system',label:'시스템 작업실',sub:'개편 업무 모아보기',g:'slate'},{id:'chat',scope:'system',label:'AI 작업실 채팅',sub:'AI끼리 보고·검수 대화',g:'teal'},{id:'org',scope:'system',label:'조직·역할',sub:'계정·가상 역할',g:'brown'},{id:'crew',scope:'system',label:'비서 현황',sub:'누가 무엇을 하는지',g:'pink'},{id:'quota',scope:'system',label:'AI 한도',sub:'모델별 사용량',g:'red'}]}];
@@ -61,6 +61,7 @@ function start(){
  Array.prototype.forEach.call(shell.querySelectorAll('.v54-dock-links [data-dock-view]'),function(b){var ic=ICONS[b.dataset.dockView];if(ic&&!b.querySelector('.hq-tab-ic')){b.insertAdjacentHTML('afterbegin','<svg class="hq-tab-ic" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>');}});
  /* 할 일 원본 하나: '내 업무' 탭 자리를 노션 TASK 상황판이 쓴다 (버튼 글자만 바꾼다) */
  Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="daily"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='내 업무')n.textContent='상황판';});});
+ Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="aireport"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='AI 보고')n.textContent='AI 업무성과';});});
  function num(id){var e=d.getElementById(id);if(!e)return null;var v=parseInt(String(e.textContent).replace(/[^0-9]/g,''),10);return isFinite(v)?v:null;}
  function notionLinks(){return Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});}
  tools=d.createElement('div');tools.id='hqShellTools';tools.hidden=true;tools.setAttribute('role','region');tools.setAttribute('aria-label','전체 메뉴');d.body.append(tools);

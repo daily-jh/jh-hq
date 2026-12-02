@@ -1,53 +1,218 @@
-/* AI 보고: AI 6명이 오늘 한 일·하는 일·지훈님 확인이 필요한 것을 한 화면에 모은다.
-   데이터는 app.js 의 state(members·tasks·messages)와 결재함·자료실 숫자만 읽는다(쓰기 없음). */
+/* AI 업무성과 (구 AI 보고): 종합 현황 · 실행 이력 · 성과 분석 + 상세 패널.
+   읽기 전용. 실제로 있는 데이터만 쓴다.
+   - 업무: 사무실 서버 tasks (id·title·assignee·status todo/doing/done·created/updated)
+   - 근거: 비서실 메시지의 [업무 #id] 연결 (HQV6TaskEvidence: 검수 기록 / 자기 보고 / 미확인)
+   - 보고·검수: 자료실 /api/reports (task_id 로 연결)
+   서버에 실행기록(run)이 아직 없으므로 실행ID·소요시간·실패·재시도·대행·토큰·비용은 '미확인'으로만 표시한다(0 으로 만들지 않음). */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQAIReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var AIS=['gpt','pickle1','pickle2','claude','notion','gemini'];
-var ST={online:'온라인',busy:'업무 중',approval:'결재 대기',meeting:'회의 중',idle:'대기',waiting:'합류 대기',away:'자리 비움',offline:'오프라인'};
-var TONE={busy:'on',meeting:'on',approval:'warn',online:'on',idle:'calm',waiting:'calm',away:'off',offline:'off'};
+var NAMES={gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion',gemini:'Gemini'};
+var MST={online:'온라인',busy:'업무 중',approval:'결재 대기',meeting:'회의 중',idle:'대기',waiting:'합류 대기',away:'자리 비움',offline:'오프라인'};
+/* 화면 상태: 색 + 글자 함께 */
+var ST={ok:['완료 · 검수 기록','ok'],review:['검수 대기 · 자기 보고','warn'],bare:['완료 표시 · 근거 없음','mute'],run:['진행 중 · 보고 있음','run'],idle:['진행 표시 · 기록 없음','mute'],wait:['대기','mute']};
+var LV={reviewed:'검수 기록',reported:'자기 보고',none:'미확인'};
+var PERIODS=[[7,'최근 7일'],[14,'최근 14일'],[30,'최근 30일'],[0,'전체']];
+var DAY=864e5,STALE=48*36e5,PAGE=20;
+var UNKNOWN_RUN='서버에 실행기록(run)이 아직 없어요';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function kstDay(iso){var t=Date.parse(iso||'');if(!isFinite(t))return '';return new Date(t+9*3600e3).toISOString().slice(0,10);}
-function hm(iso){var t=Date.parse(iso||'');if(!isFinite(t))return '';var d=new Date(t+9*3600e3);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');}
-/* 순수 함수: state → AI별 요약 */
-function build(state,now){
- state=state||{};var today=kstDay(new Date(now||Date.now()).toISOString());
- var members=state.members||[],tasks=state.tasks||[],msgs=state.messages||[];
- return AIS.map(function(id){var m=members.filter(function(x){return x.id===id;})[0];if(!m)return null;
-  var mine=tasks.filter(function(t){return t.assigneeId===id;});
-  var said=msgs.filter(function(x){return x.authorId===id&&kstDay(x.at)===today;});
-  var last=said.slice().sort(function(a,b){return String(b.at).localeCompare(String(a.at));})[0];
-  var doneToday=mine.filter(function(t){return t.status==='done'&&kstDay(t.updatedAt)===today;});
-  return {id:id,name:m.name||id,status:m.status||'offline',label:ST[m.status]||'오프라인',tone:TONE[m.status]||'off',task:String(m.task||'').trim(),updatedAt:m.updatedAt,
-   doing:mine.filter(function(t){return t.status==='doing';}).map(function(t){return t.title;}),
-   todo:mine.filter(function(t){return t.status==='todo';}).length,
-   doneToday:doneToday.map(function(t){return t.title;}),
-   messages:said.length,last:last?{at:last.at,text:String(last.text||'').replace(/\s+/g,' ').slice(0,90)}:null};
- }).filter(Boolean);
+function t(iso){var n=Date.parse(iso||'');return isFinite(n)?n:NaN;}
+function kday(ms){return new Date(ms+9*36e5).toISOString().slice(0,10);}
+function when(iso,now){var n=t(iso);if(!isFinite(n))return '미확인';var k=new Date(n+9*36e5),hm=String(k.getUTCHours()).padStart(2,'0')+':'+String(k.getUTCMinutes()).padStart(2,'0');
+ return kday(n)===kday(now)?hm:(k.getUTCMonth()+1)+'/'+k.getUTCDate()+' '+hm;}
+function dur(ms){if(!isFinite(ms)||ms<0)return '미확인';var h=ms/36e5;return h<1?Math.round(ms/6e4)+'분':h<48?Math.round(h*10)/10+'시간':Math.round(h/24*10)/10+'일';}
+function pct(a,b){return b?Math.round(a/b*100)+'%':'—';}
+function evOf(task,msgs){var E=root.HQV6TaskEvidence;if(E&&E.evidence)return E.evidence(task,msgs);
+ return {level:'none',label:'근거 확인 불가',counts:{linked:0,assignee:0,review:0},last:null};}
+function viewState(task,ev){
+ if(task.status==='done')return ev.level==='reviewed'?'ok':ev.level==='reported'?'review':'bare';
+ if(task.status==='doing')return ev.level==='none'?'idle':'run';
+ return 'wait';}
+function refs(text,id){var re=/\[업무 #([A-Za-z0-9._:-]{1,120})\]/g,m,s=String(text||'');while((m=re.exec(s)))if(m[1]===String(id))return true;return false;}
+function urls(text){return (String(text||'').match(/https?:\/\/[^\s<>"')\]]+/g)||[]);}
+
+/* ── 순수 함수: state + reports → 화면 모델 ── */
+function model(state,reports,now,days){
+ state=state||{};now=now||Date.now();
+ var members=state.members||[],msgs=(state.messages||[]).filter(function(m){return m&&m.authorId;});
+ var from=days?now-days*DAY:-Infinity,today=kday(now);
+ var rows=(state.tasks||[]).map(function(task){
+  var ev=evOf(task,msgs),st=viewState(task,ev),id=String(task.id);
+  var linked=msgs.filter(function(m){return refs(m.text,id);});
+  var reps=(reports||[]).filter(function(r){return r&&String(r.taskId||'')===id;});
+  var links=[];linked.forEach(function(m){urls(m.text).forEach(function(u){if(links.indexOf(u)<0)links.push(u);});});
+  return {id:id,title:String(task.title||'(제목 없음)'),assigneeId:task.assigneeId||'',assignee:NAMES[task.assigneeId]||task.assigneeId||'담당 미정',
+   raw:task.status,st:st,ev:ev,createdAt:task.createdAt||null,updatedAt:task.updatedAt||null,linked:linked,reports:reps,links:links,
+   inPeriod:(t(task.updatedAt)||0)>=from};
+ }).sort(function(a,b){return (t(b.updatedAt)||0)-(t(a.updatedAt)||0);});
+ var per=rows.filter(function(r){return r.inPeriod;});
+ var done=per.filter(function(r){return r.raw==='done';});
+ var kpi={today:rows.filter(function(r){return isFinite(t(r.updatedAt))&&kday(t(r.updatedAt))===today;}).length,
+  doing:rows.filter(function(r){return r.raw==='doing';}).length,
+  done:done.length,review:done.filter(function(r){return r.st==='review';}).length,
+  wait:rows.filter(function(r){return r.raw==='todo';}).length,failed:null};
+ /* 일별 처리량: 접수 = 등록일, 완료 = 완료 업무의 마지막 갱신일(완료 시각 기록이 없어서) */
+ var n=Math.min(days||14,14),daily=[];
+ for(var i=n-1;i>=0;i--){var d=kday(now-i*DAY);daily.push({day:d,created:rows.filter(function(r){return isFinite(t(r.createdAt))&&kday(t(r.createdAt))===d;}).length,
+  done:rows.filter(function(r){return r.raw==='done'&&isFinite(t(r.updatedAt))&&kday(t(r.updatedAt))===d;}).length});}
+ var ais=AIS.map(function(id){var m=members.filter(function(x){return x.id===id;})[0];if(!m)return null;
+  var mine=rows.filter(function(r){return r.assigneeId===id;}),mineP=mine.filter(function(r){return r.inPeriod;});
+  var lastMsg=msgs.filter(function(x){return x.authorId===id;}).reduce(function(a,x){return Math.max(a,t(x.at)||0);},0);
+  var lastTask=mine.reduce(function(a,r){return Math.max(a,t(r.updatedAt)||0);},0),last=Math.max(lastMsg,lastTask);
+  return {id:id,name:m.name||NAMES[id],status:MST[m.status]||'오프라인',now:String(m.task||'').trim(),
+   done:mineP.filter(function(r){return r.raw==='done';}).length,reviewed:mineP.filter(function(r){return r.st==='ok';}).length,
+   review:mineP.filter(function(r){return r.st==='review';}).length,bare:mineP.filter(function(r){return r.st==='bare';}).length,
+   doing:mine.filter(function(r){return r.raw==='doing';}).length,wait:mine.filter(function(r){return r.raw==='todo';}).length,
+   last:last?new Date(last).toISOString():null};}).filter(Boolean);
+ var stuck=rows.filter(function(r){return r.st==='idle'&&now-(t(r.updatedAt)||0)>STALE;});
+ var nobody=rows.filter(function(r){return r.raw!=='done'&&(!r.assigneeId||r.assigneeId==='all');});
+ var alerts=[];
+ if(kpi.review)alerts.push({k:'review',text:'완료 보고만 있고 독립 검수가 없는 업무 '+kpi.review+'건'});
+ if(stuck.length)alerts.push({k:'idle',text:'진행 표시인데 담당 기록 없이 48시간 넘게 그대로인 업무 '+stuck.length+'건'});
+ if(nobody.length)alerts.push({k:'nobody',text:'담당이 정해지지 않은 업무 '+nobody.length+'건'});
+ /* 성과: 분모·기간 명시, 처리시간은 등록→마지막 갱신(근사) */
+ var spans=done.map(function(r){return t(r.updatedAt)-t(r.createdAt);}).filter(function(x){return isFinite(x)&&x>=0;}).sort(function(a,b){return a-b;});
+ var perf={touched:per.length,done:done.length,reviewed:done.filter(function(r){return r.st==='ok';}).length,
+  selfOnly:kpi.review,bare:done.filter(function(r){return r.st==='bare';}).length,
+  median:spans.length?spans[Math.floor(spans.length/2)]:NaN,spanN:spans.length};
+ return {rows:rows,per:per,kpi:kpi,daily:daily,ais:ais,alerts:alerts,perf:perf};
 }
-function num(id){var d=root.document,el=d&&d.getElementById(id);var n=el?parseInt(el.textContent,10):NaN;return isFinite(n)?n:0;}
-function cardHTML(a){
- var list=function(arr,max){return arr.slice(0,max).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+(arr.length>max?'<li class="air-more">외 '+(arr.length-max)+'건</li>':'');};
- return '<article class="air-card"><header><b>'+esc(a.name)+'</b><span class="air-st t-'+a.tone+'">'+esc(a.label)+'</span></header>'+
-  '<p class="air-now">'+(a.task?esc(a.task):'<span class="air-dim">지금 맡은 일 없음</span>')+'</p>'+
-  (a.doneToday.length?'<div class="air-sec"><h4>오늘 끝낸 일 '+a.doneToday.length+'</h4><ul>'+list(a.doneToday,3)+'</ul></div>':'')+
-  (a.doing.length?'<div class="air-sec"><h4>진행 중 '+a.doing.length+'</h4><ul>'+list(a.doing,3)+'</ul></div>':'')+
-  '<footer><span>오늘 메시지 '+a.messages+'건</span><span>대기 업무 '+a.todo+'건</span></footer>'+
-  (a.last?'<p class="air-last"><time>'+hm(a.last.at)+'</time> '+esc(a.last.text)+'</p>':'')+'</article>';
+
+/* ── 화면 조각 ── */
+function chip(st){var s=ST[st]||ST.wait;return '<span class="aip-chip c-'+s[1]+'">'+esc(s[0])+'</span>';}
+function face(id){return AIS.indexOf(id)>=0?'<img class="aip-face" src="assets/avatars/'+id+'.png" alt="" width="28" height="28" loading="lazy">':'<span class="aip-face aip-face--x" aria-hidden="true">?</span>';}
+function kpiBox(label,val,sub,go,tone){var v=val==null?'<b class="is-unk">미확인</b>':'<b>'+val+'</b>';
+ return (go?'<button type="button" class="aip-kpi t-'+tone+'" data-aip-go="'+go+'">':'<div class="aip-kpi t-'+tone+'">')+'<span>'+esc(label)+'</span>'+v+'<small>'+esc(sub)+'</small>'+(go?'</button>':'</div>');}
+function overview(M,ui){
+ var k=M.kpi,max=Math.max(1,Math.max.apply(null,M.daily.map(function(d){return Math.max(d.created,d.done);})));
+ var pname=PERIODS.filter(function(p){return p[0]===ui.days;})[0][1];
+ var bars=M.daily.map(function(d){return '<div class="aip-bar" title="'+esc(d.day+' 접수 '+d.created+' · 완료 '+d.done)+'"><i class="b-in" style="height:'+Math.round(d.created/max*100)+'%"></i><i class="b-done" style="height:'+Math.round(d.done/max*100)+'%"></i><span>'+esc(d.day.slice(8))+'</span></div>';}).join('');
+ var tot=M.daily.reduce(function(a,d){return [a[0]+d.created,a[1]+d.done];},[0,0]);
+ return '<section class="aip-kpis">'+
+  kpiBox('오늘 갱신된 업무',k.today,'실행 기록이 없어 업무 갱신 기준',null,'base')+
+  kpiBox('진행 중',k.doing,'지금 · 진행 표시된 업무','doing','run')+
+  kpiBox('완료',k.done,pname+' · 완료 표시된 업무','done','ok')+
+  kpiBox('검수 대기',k.review,pname+' · 자기 보고만 있음','review','warn')+
+  kpiBox('오류·중단',k.failed,'서버에 실패 기록 항목이 없어요',null,'err')+'</section>'+
+  (M.alerts.length?'<section class="aip-alert" role="status"><b>확인 필요</b><ul>'+M.alerts.map(function(a){return '<li><button type="button" data-aip-go="'+a.k+'">'+esc(a.text)+' ›</button></li>';}).join('')+'</ul></section>'
+   :'<p class="aip-ok">지금 따로 확인할 것은 없어요.</p>')+
+  '<div class="aip-two"><section class="aip-card"><h3>업무 처리량 <small>최근 '+M.daily.length+'일 · 접수 '+tot[0]+' · 완료 '+tot[1]+'</small></h3>'+
+  '<div class="aip-bars" role="img" aria-label="최근 '+M.daily.length+'일 접수 '+tot[0]+'건, 완료 '+tot[1]+'건">'+bars+'</div>'+
+  '<p class="aip-legend"><i class="b-in"></i>접수(등록일) <i class="b-done"></i>완료(완료 표시 업무의 마지막 갱신일) · 실패·재시도는 미확인</p></section>'+
+  '<section class="aip-card"><h3>AI별 현황 <small>'+pname+' · 대행 여부 미확인</small></h3><ul class="aip-ais">'+M.ais.map(function(a){
+   return '<li><button type="button" data-aip-ai="'+a.id+'">'+face(a.id)+'<span class="aip-ai-n"><b>'+esc(a.name)+'</b><small>'+esc(a.status)+' · 마지막 활동 '+esc(when(a.last,ui.now))+'</small></span>'+
+    '<span class="aip-ai-c"><span>완료 '+a.done+'</span><span>진행 '+a.doing+'</span>'+(a.review?'<span class="w">검수 대기 '+a.review+'</span>':'')+'</span></button></li>';}).join('')+'</ul></section></div>'+
+  '<section class="aip-card"><h3>최근 움직인 업무</h3>'+listRows(M.rows.slice(0,6),ui)+'</section>';
 }
-function render(state){
- var d=root.document,view=d&&d.getElementById('viewAireport');if(!view)return;
- var box=view.querySelector('#airBody');if(!box)return;
- var ais=build(state),appr=num('apprPending'),qa=num('apprQa'),unread=num('reportUnread');
- var active=ais.filter(function(a){return a.tone==='on'||a.tone==='warn';}).length,done=ais.reduce(function(s,a){return s+a.doneToday.length;},0);
- box.innerHTML='<section class="air-kpis">'+
-  '<button type="button" class="air-kpi'+(appr?' is-warn':'')+'" data-air-open="approval"><b>'+appr+'</b><span>결재 대기'+(qa?' · 검수 '+qa:'')+'</span></button>'+
-  '<button type="button" class="air-kpi" data-air-open="reports"><b>'+unread+'</b><span>안 읽은 결과물</span></button>'+
-  '<div class="air-kpi"><b>'+active+'/'+ais.length+'</b><span>지금 일하는 AI</span></div>'+
-  '<div class="air-kpi"><b>'+done+'</b><span>오늘 끝낸 일</span></div></section>'+
-  '<section class="air-grid">'+ais.map(cardHTML).join('')+'</section>';
+function listRows(rows,ui){
+ if(!rows.length)return '<p class="aip-empty">조건에 맞는 업무가 없어요.</p>';
+ return '<div class="aip-table" role="table"><div class="aip-tr aip-th" role="row"><span role="columnheader">상태</span><span role="columnheader">업무</span><span role="columnheader">담당</span><span role="columnheader">근거</span><span role="columnheader">갱신</span></div>'+
+  rows.map(function(r){return '<button type="button" class="aip-tr" role="row" data-aip-task="'+esc(r.id)+'"><span role="cell">'+chip(r.st)+'</span>'+
+   '<span role="cell" class="aip-t"><b>'+esc(r.title)+'</b><small>업무 #'+esc(r.id)+' · 실행ID 미확인</small></span>'+
+   '<span role="cell" class="aip-who">'+face(r.assigneeId)+esc(r.assignee)+'</span>'+
+   '<span role="cell" class="aip-lv lv-'+r.ev.level+'">'+esc(LV[r.ev.level]||'미확인')+(r.reports.length?' · 보고 '+r.reports.length:'')+'</span>'+
+   '<span role="cell" class="aip-when">'+esc(when(r.updatedAt,ui.now))+'</span></button>';}).join('')+'</div>';
 }
+var OPEN={idle:1,nobody:1,'raw:doing':1,run:1,wait:1};
+function filtered(M,ui){var q=ui.q.trim().toLowerCase();
+ return (OPEN[ui.st]?M.rows:M.per).filter(function(r){
+  if(ui.ai&&r.assigneeId!==ui.ai)return false;
+  if(ui.st==='raw:doing'||ui.st==='raw:done'){if(r.raw!==ui.st.slice(4))return false;}
+  else if(ui.st==='nobody'){if(r.raw==='done'||(r.assigneeId&&r.assigneeId!=='all'))return false;}
+  else if(ui.st&&r.st!==ui.st)return false;
+  if(ui.lv&&r.ev.level!==ui.lv)return false;
+  if(q&&r.title.toLowerCase().indexOf(q)<0&&('#'+r.id).indexOf(q.replace(/^#?/,'#'))<0)return false;
+  return true;});}
+function sel(name,cur,opts){return '<select data-aip-f="'+name+'" aria-label="'+esc(opts[0][1])+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
+function history(M,ui){
+ var list=filtered(M,ui),shown=list.slice(0,ui.page*PAGE);
+ return '<section class="aip-filters"><input type="search" data-aip-f="q" value="'+esc(ui.q)+'" placeholder="업무명 또는 #번호 검색" aria-label="업무명 또는 번호 검색">'+
+  sel('ai',ui.ai,[['','전체 AI']].concat(AIS.map(function(a){return [a,NAMES[a]];})))+
+  sel('st',ui.st,[['','전체 상태'],['raw:doing','진행 표시 전체'],['raw:done','완료 표시 전체'],['nobody','담당 미정']].concat(Object.keys(ST).map(function(k){return [k,ST[k][0]];})))+
+  sel('lv',ui.lv,[['','전체 근거'],['reviewed','검수 기록'],['reported','자기 보고'],['none','미확인']])+
+  (ui.ai||ui.st||ui.lv||ui.q?'<button type="button" class="aip-btn" data-aip-reset>필터 지우기</button>':'')+'</section>'+
+  '<p class="aip-count">'+list.length+'건 · '+(OPEN[ui.st]?'지금 열린 업무(기간 무관)':'기간 안에 갱신된 업무 '+M.per.length+'건 중')+' · 최근 갱신순</p>'+
+  listRows(shown,ui)+(list.length>shown.length?'<button type="button" class="aip-btn aip-more" data-aip-more>'+Math.min(PAGE,list.length-shown.length)+'건 더 보기</button>':'')+
+  '<p class="aip-note">실행ID·시작/종료·소요시간·대행·토큰은 '+UNKNOWN_RUN+'. 생기면 이 표에 함께 나와요.</p>';
+}
+function metric(label,val,sub,unk){return '<div class="aip-m"><span>'+esc(label)+'</span><b'+(unk?' class="is-unk"':'')+'>'+esc(val)+'</b><small>'+esc(sub)+'</small></div>';}
+function perf(M,ui){var p=M.perf,pname=PERIODS.filter(function(x){return x[0]===ui.days;})[0][1];
+ return '<section class="aip-metrics">'+
+  metric('완료 업무',String(p.done),pname+' · 완료 표시 기준')+
+  metric('완료율',pct(p.done,p.touched),'완료 '+p.done+' / 기간 안에 갱신된 업무 '+p.touched)+
+  metric('독립 검수 기록',pct(p.reviewed,p.done),'검수 기록 '+p.reviewed+' / 완료 '+p.done)+
+  metric('자기 보고만',pct(p.selfOnly,p.done),'자기 보고 '+p.selfOnly+' / 완료 '+p.done)+
+  metric('근거 없는 완료',pct(p.bare,p.done),'근거 없음 '+p.bare+' / 완료 '+p.done)+
+  metric('처리시간 중앙값',dur(p.median),'등록→마지막 갱신(근사, 대기 포함) · '+p.spanN+'건')+
+  metric('오류·실패율','미확인','실패 기록 없음',1)+metric('재작업률','미확인','재시도 기록 없음',1)+
+  metric('대행 성공률','미확인','인계 기록 없음',1)+metric('토큰·비용','미확인','공급자 사용량 미연동',1)+'</section>'+
+  '<section class="aip-card"><h3>AI별 처리 <small>'+pname+' · 역할·난이도가 달라 순위로 보지 않아요</small></h3><div class="aip-ptable" role="table">'+
+  '<div class="aip-pr aip-th" role="row"><span>AI</span><span>완료</span><span>검수 기록</span><span>자기 보고</span><span>근거 없음</span><span>진행</span><span>대기</span></div>'+
+  M.ais.map(function(a){return '<div class="aip-pr" role="row"><span class="aip-who">'+face(a.id)+esc(a.name)+'</span><span>'+a.done+'</span><span>'+a.reviewed+'</span><span>'+a.review+'</span><span>'+a.bare+'</span><span>'+a.doing+'</span><span>'+a.wait+'</span></div>';}).join('')+
+  '</div><p class="aip-note">메시지 수는 성과로 세지 않아요. 분야별 처리량은 업무에 분류 항목이 없어 미확인이에요.</p></section>';
+}
+function drawer(r,ui){
+ var tl=[];if(r.createdAt)tl.push({at:r.createdAt,h:'업무 등록',s:'서버 업무 #'+r.id});
+ r.linked.forEach(function(m){tl.push({at:m.at,h:(NAMES[m.authorId]||m.authorId)+(m.authorId===r.assigneeId?' · 담당 기록':m.authorId==='jihun'?' · 지훈님':' · 다른 계정'),s:String(m.text||'').replace(/\s+/g,' ').slice(0,140)});});
+ r.reports.forEach(function(p){tl.push({at:p.createdAt,h:'자료실 보고 · '+(p.status||''),s:p.title});});
+ if(r.updatedAt&&r.updatedAt!==r.createdAt)tl.push({at:r.updatedAt,h:'마지막 상태 갱신',s:'현재 표시 상태: '+({todo:'대기',doing:'진행',done:'완료'}[r.raw]||r.raw)});
+ tl.sort(function(a,b){return (t(a.at)||0)-(t(b.at)||0);});
+ var rev=r.reports.filter(function(p){return p.reviewerId;});
+ return '<header><p class="aip-d-k">실행기록 상세</p><button type="button" class="aip-x" data-aip-close aria-label="닫기">✕</button></header>'+
+  '<h2 id="aipDTitle">'+esc(r.title)+'</h2><p class="aip-d-meta">'+chip(r.st)+' <span class="aip-who">'+face(r.assigneeId)+esc(r.assignee)+'</span></p>'+
+  '<dl class="aip-dl"><dt>업무ID</dt><dd>#'+esc(r.id)+'</dd><dt>실행ID</dt><dd class="is-unk">미확인</dd><dt>등록</dt><dd>'+esc(when(r.createdAt,ui.now))+'</dd><dt>갱신</dt><dd>'+esc(when(r.updatedAt,ui.now))+'</dd><dt>대행</dt><dd class="is-unk">미확인</dd></dl>'+
+  '<h3>처리 과정 <small>기록이 있는 단계만</small></h3>'+(tl.length?'<ol class="aip-tl">'+tl.map(function(x){return '<li><time>'+esc(when(x.at,ui.now))+'</time><b>'+esc(x.h)+'</b><span>'+esc(x.s)+'</span></li>';}).join('')+'</ol>':'<p class="aip-empty">기록 없음</p>')+
+  '<h3>산출물 · 실행 근거</h3>'+(r.links.length||r.reports.length?'<ul class="aip-ev">'+r.links.slice(0,8).map(function(u){return '<li><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u.replace(/^https?:\/\//,'').slice(0,80))+'</a></li>';}).join('')+
+   r.reports.map(function(p){return '<li>자료실 보고 · '+esc(p.title)+'</li>';}).join('')+'</ul>':'<p class="aip-empty">연결된 링크·보고 없음 ([업무 #'+esc(r.id)+'] 표시가 붙은 기록만 셉니다)</p>')+
+  '<h3>검수</h3><p>'+esc(LV[r.ev.level]||'미확인')+' · 담당 기록 '+r.ev.counts.assignee+'건 · 다른 계정 검수·승인 '+r.ev.counts.review+'건'+(rev.length?' · 자료실 검수 담당 '+esc(rev.map(function(p){return NAMES[p.reviewerId]||p.reviewerId;}).join(', ')):'')+'</p>'+
+  '<p class="aip-note">자기 보고는 독립 검수가 아니에요.</p>'+
+  '<div class="aip-d-act">'+(r.reports.length?'<button type="button" class="aip-btn is-pri" data-aip-reports="'+esc(r.id)+'">자료실 보고 열기</button>':'')+
+  '<button type="button" class="aip-btn" disabled title="실행기가 연결되면 쓸 수 있어요">재실행 · 담당 변경 (실행기 없음)</button></div>';
+}
+
+/* ── 상태·이벤트 ── */
+var ui={tab:'overview',days:14,q:'',ai:'',st:'',lv:'',page:1,now:Date.now(),open:null},last=null,lastFocus=null;
+try{var saved=root.localStorage&&root.localStorage.getItem('hq-aip-v1');if(saved){saved=JSON.parse(saved);if(['overview','history','perf'].indexOf(saved.tab)>=0)ui.tab=saved.tab;if([7,14,30,0].indexOf(saved.days)>=0)ui.days=saved.days;}}catch(e){}
+function save(){try{root.localStorage.setItem('hq-aip-v1',JSON.stringify({tab:ui.tab,days:ui.days}));}catch(e){}}
+function reports(){try{return root.HQLedger&&root.HQLedger.reports?root.HQLedger.reports():[];}catch(e){return [];}}
+var M=null;
+function paint(){
+ var d=root.document,view=d&&d.getElementById('viewAireport'),box=view&&view.querySelector('#airBody');if(!box||!last)return;
+ ui.now=Date.now();M=model(last,reports(),ui.now,ui.days);
+ var tabs=[['overview','종합 현황'],['history','실행 이력'],['perf','성과 분석']];
+ var keep=d.activeElement&&box.contains(d.activeElement)&&d.activeElement.getAttribute('data-aip-f')==='q';
+ box.innerHTML='<div class="aip-bar-top"><div class="aip-tabs" role="tablist">'+tabs.map(function(x){return '<button type="button" role="tab" id="aipTab-'+x[0]+'" aria-selected="'+(ui.tab===x[0])+'" tabindex="'+(ui.tab===x[0]?0:-1)+'" data-aip-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+  '<div class="aip-tools">'+sel('days',String(ui.days),PERIODS.map(function(p){return [String(p[0]),p[1]];}))+'<button type="button" class="aip-btn" data-aip-refresh>새로고침</button><button type="button" class="aip-btn" data-aip-old>이전 보고 기록</button></div></div>'+
+  '<div class="aip-panel" role="tabpanel" aria-labelledby="aipTab-'+ui.tab+'">'+(ui.tab==='history'?history(M,ui):ui.tab==='perf'?perf(M,ui):overview(M,ui))+'</div>';
+ if(keep){var i=box.querySelector('[data-aip-f="q"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
+ if(ui.open)openDrawer(ui.open,true);
+}
+function render(state){if(state)last=state;paint();}
+function sheet(){var d=root.document,s=d.getElementById('aipDrawer');if(!s){s=d.createElement('div');s.id='aipDrawer';s.className='aip-drawer';s.hidden=true;
+ s.innerHTML='<div class="aip-scrim" data-aip-close></div><aside class="aip-d" role="dialog" aria-modal="true" aria-labelledby="aipDTitle" tabindex="-1"></aside>';d.body.appendChild(s);
+ s.addEventListener('click',onClick);s.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();closeDrawer();}});}return s;}
+function openDrawer(id,quiet){var r=M&&M.rows.filter(function(x){return x.id===id;})[0];if(!r){ui.open=null;return;}
+ var s=sheet(),a=s.querySelector('.aip-d');if(!quiet)lastFocus=root.document.activeElement;ui.open=id;a.innerHTML=drawer(r,ui);s.hidden=false;if(!quiet)a.focus();}
+function closeDrawer(){var s=root.document.getElementById('aipDrawer');if(s)s.hidden=true;ui.open=null;if(lastFocus&&lastFocus.focus){var sel2=lastFocus.getAttribute&&lastFocus.getAttribute('data-aip-task');var box=root.document.getElementById('airBody');var el=sel2&&box&&box.querySelector('[data-aip-task="'+sel2+'"]');(el||lastFocus).focus();}}
+function onClick(e){var b=e.target.closest('button,[data-aip-close]');if(!b)return;var ds=b.dataset;
+ if(ds.aipTab){ui.tab=ds.aipTab;save();paint();var tb=root.document.getElementById('aipTab-'+ui.tab);if(tb)tb.focus();return;}
+ if(ds.aipGo){var g=ds.aipGo;ui.tab='history';ui.page=1;ui.ai='';ui.q='';ui.lv='';ui.st={doing:'raw:doing',done:'raw:done',review:'review',idle:'idle',nobody:'nobody'}[g]||'';save();paint();return;}
+ if(ds.aipAi){ui.tab='history';ui.ai=ds.aipAi;ui.st='';ui.lv='';ui.q='';ui.page=1;save();paint();return;}
+ if(ds.aipTask){openDrawer(ds.aipTask);return;}
+ if('aipClose' in ds){closeDrawer();return;}
+ if('aipMore' in ds){ui.page++;paint();return;}
+ if('aipReset' in ds){ui.q='';ui.ai='';ui.st='';ui.lv='';ui.page=1;paint();return;}
+ if('aipRefresh' in ds){b.disabled=true;b.textContent='불러오는 중…';var p=root.HQLedger&&root.HQLedger.reload?root.HQLedger.reload():null;Promise.resolve(p).catch(function(){}).then(paint);return;}
+ if('aipOld' in ds){if(root.HQWorkspace)root.HQWorkspace.open('reports','personal');return;}
+ if(ds.aipReports){closeDrawer();if(root.HQLedger&&root.HQLedger.showTaskReports)root.HQLedger.showTaskReports(ds.aipReports);return;}
+}
+function onInput(e){var f=e.target.getAttribute&&e.target.getAttribute('data-aip-f');if(!f)return;
+ if(f==='days'){ui.days=Number(e.target.value)||0;save();}else ui[f]=e.target.value;ui.page=1;paint();}
+function onKey(e){var tb=e.target.closest&&e.target.closest('[role=tab][data-aip-tab]');if(!tb||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;
+ var order=['overview','history','perf'],i=order.indexOf(ui.tab)+(e.key==='ArrowRight'?1:-1);ui.tab=order[(i+3)%3];save();paint();var n=root.document.getElementById('aipTab-'+ui.tab);if(n)n.focus();}
 function start(){var d=root.document,view=d&&d.getElementById('viewAireport');if(!view||view.dataset.air)return;view.dataset.air='1';
- view.addEventListener('click',function(e){var b=e.target.closest('[data-air-open]');if(b&&root.HQWorkspace)root.HQWorkspace.open(b.dataset.airOpen,'personal');});}
+ view.addEventListener('click',onClick);view.addEventListener('change',onInput);view.addEventListener('keydown',onKey);
+ view.addEventListener('input',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-aip-f')==='q')onInput(e);});}
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
-return Object.freeze({build:build,render:render,cardHTML:cardHTML});
+return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState});
 });

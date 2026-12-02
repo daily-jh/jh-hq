@@ -804,6 +804,7 @@
     /* 결재·보고가 바뀌면 사옥 퀵 핀과 브리핑의 실시간 카운트도 같은 순간에 맞춘다 */
     if (window.HQBrief && HQBrief.refresh) { try { HQBrief.refresh(); } catch (e) {} }
     if (window.HQFresh) { try { HQFresh.paint(); } catch (e) {} }
+    if (window.HQAIReport && HQAIReport.refresh) { try { HQAIReport.refresh(); } catch (e) {} }
   }
 
   function bind() {
@@ -1069,6 +1070,7 @@
     counts: pendingCounts,
     unread: unreadCount,
     apiState: function () { return S.api; },
+    reports: function () { return (S.serverReports || []).slice(); },
     openReport: openReport,
     openLinkedReport: openLinkedReport,
     showTaskReports: showTaskReports,
