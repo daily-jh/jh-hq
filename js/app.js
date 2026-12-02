@@ -928,16 +928,30 @@
     var room=$('#homeChatRoom');if(room){var others=state.messages.filter(workspaceFilter('system')).length;room.hidden=!others;room.textContent='AI끼리 나눈 대화 '+others+'건은 AI 작업실에 있어요 →';}
   }
   function askName(id){var who=findMember(id);return who?who.name:(HQWorkspace.personalTargets[id]?HQWorkspace.personalTargets[id].label.replace(' · 기본 담당',''):String(id||'비서실'));}
+  /* 4단계: 내 질문 정리. 질문 접기·AI별 '그만 기다리기'·답 '확인' 표시는 이 기기에만 저장(되돌리기 가능).
+     AI들에게도 알리려면 '[질문 취소 #id]' 초안을 보내면 모든 기기에서 취소로 보인다. */
+  var ASK_MARK_KEY='hq-ask-marks-v1',askMarkCache=null;
+  function askMarks(){if(askMarkCache)return askMarkCache;var v={};try{v=JSON.parse(localStorage.getItem(ASK_MARK_KEY)||'{}')||{};}catch(e){v={};}askMarkCache=v;return v;}
+  function setAskMark(k,on){var v=askMarks();if(on)v[k]=1;else delete v[k];try{localStorage.setItem(ASK_MARK_KEY,JSON.stringify(v));}catch(e){}var log=$('#homeChatLog');if(log)log._html=null;renderHomeChat();}
+  function askWaiting(c){var mk=askMarks();return c.waiting.filter(function(id){return !mk['w:'+c.id+':'+id];});}
   function renderAskCards(cards){
     var when=function(m){return HQCollab.dayKey(m.at)+' '+fmtTime(m.at);};
     function body(text){var full=String(text||''),short=full.length>220?full.slice(0,200).replace(/\s+\S*$/,'')+'…':'';return '<div class="hq-ask-body">'+renderText(short||full)+'</div>'+(short?'<details><summary>전체 보기</summary><div class="hq-ask-body">'+renderText(full)+'</div></details>':'');}
+    var mk=askMarks();
     return cards.map(function(c){
-      var q=c.question;
+      var q=c.question,live=askWaiting(c);
       var rows=c.entries.map(function(e){var m=e.message;
         if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
-        return '<section class="hq-ask-ans" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time></header>'+body(e.text)+'</section>';}).join('')
-        +c.waiting.map(function(id){var me=ui.actorId===id&&id!==OWNER_ID;return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span>'+(me?'<button type="button" class="hq-ask-reply" data-ask-reply="'+esc(c.id)+'">'+esc(askName(id))+'(으)로 답 달기</button>':'')+'</header></section>';}).join('');
+        var ok=!!mk['ok:'+m.id];
+        return '<section class="hq-ask-ans'+(ok?' is-ok':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';}).join('')
+        +c.waiting.map(function(id){var me=ui.actorId===id&&id!==OWNER_ID,off=!!mk['w:'+c.id+':'+id],key=esc(c.id+'|'+id);
+          if(off)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>기다리지 않음</span><button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="0">되돌리기</button></header></section>';
+          return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span>'+(me?'<button type="button" class="hq-ask-reply" data-ask-reply="'+esc(c.id)+'">'+esc(askName(id))+'(으)로 답 달기</button>':'<button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="1" aria-label="'+esc(askName(id))+' 그만 기다리기">그만 기다리기</button>')+'</header></section>';}).join('');
       if(!q)return '<article class="hq-ask-card is-orphan">'+rows+'</article>';
+      if(c.cancelled||mk['x:'+c.id]){var na=c.answers.length;
+        return '<article class="hq-ask-card is-cancelled" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>취소한 질문</b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+esc(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+(c.cancelled?'AI들에게 취소를 알렸어요':'이 기기에서만 접어 둠')+(na?' · 받은 답 '+na+'건':'')+'</div>'
+          +(rows&&na?'<details class="hq-ask-fold"><summary>받은 답 보기</summary><div class="hq-ask-answers">'+rows+'</div></details>':'')
+          +(c.cancelled?'':'<div class="hq-ask-acts"><button type="button" data-ask-uncancel="'+esc(c.id)+'">되돌리기</button>'+(c.waiting.length?'<button type="button" data-ask-notify="'+esc(c.id)+'">AI에게 취소 알리기</button>':'')+'</div>')+'</article>';}
       var sum='';
       if(c.summary){var parts=HQAskCards.splitSummary(c.summary.text),sm=c.summary.message;sum='<section class="hq-ask-sum" data-personal-id="'+esc(sm.id)+'"><header><b>종합 답</b><span>'+esc(askName(sm.authorId))+' 정리 · '+esc(when(sm))+'</span></header><div class="hq-ask-body">'+renderText(parts.body)+'</div>'+(parts.diff?'<div class="hq-ask-diff"><b>다른 점</b><div class="hq-ask-body">'+renderText(parts.diff)+'</div></div>':'')+'</section>';}
       else if(c.summaryRequest)sum='<section class="hq-ask-sum is-wait"><header><b>종합 답</b><span>정리 기다리는 중</span></header></section>';
@@ -946,14 +960,21 @@
       var base=c.summary?c.summary.message:(c.answers.length?c.answers[c.answers.length-1].message:null);
       if(base)acts.push('<button type="button" data-ask-task="'+esc(base.id)+'">업무로 만들기</button>','<button type="button" data-ask-notion="'+esc(base.id)+'">노션에 저장</button>');
       acts.push('<button type="button" data-ask-follow="'+esc(c.id)+'">이어서 묻기</button>');
-      var n=c.answeredBy.length,meta=n?'답 '+n+'명'+(c.waiting.length?' · '+c.waiting.length+'명 기다리는 중':''):(c.waiting.length?c.waiting.length+'명에게 물어봄 · 아직 답 없음':'아직 답 없음');
-      return '<article class="hq-ask-card" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문</b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+esc(meta)+'</div>'+sum+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'<div class="hq-ask-acts">'+acts.join('')+'</div></article>';
+      var tidy=(live.length>=2?'<button type="button" class="hq-ask-mini" data-ask-waitall="'+esc(c.id)+'">모두 그만 기다리기</button>':'')+'<button type="button" class="hq-ask-mini" data-ask-cancel="'+esc(c.id)+'">질문 취소</button>';
+      var n=c.answeredBy.length,meta=n?'답 '+n+'명'+(live.length?' · '+live.length+'명 기다리는 중':''):(live.length?live.length+'명에게 물어봄 · 아직 답 없음':(c.waiting.length?'기다리기 끝냄':'아직 답 없음'));
+      return '<article class="hq-ask-card" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문</b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+esc(meta)+'</div>'+sum+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'<div class="hq-ask-acts">'+acts.join('')+'</div><div class="hq-ask-tidy">'+tidy+'</div></article>';
     }).join('');
   }
   function askCard(id){var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=0;i<cards.length;i++){var c=cards[i];if(c.id===id)return c;}return null;}
   function askDraft(accounts,draft){if(readOnlyBlocked()){focusHomeChat();return;}var input=$('#homeChatInput');if(input&&input.value.trim()){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}setHomeAccounts(accounts);focusHomeChat(draft);toast('초안을 넣었습니다. 확인하고 보내기를 누르세요.');}
   function onAskAction(e){
-    var b=e.target.closest('[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply]');if(!b||!state)return;
+    var b=e.target.closest('[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply],[data-ask-wait],[data-ask-waitall],[data-ask-ok],[data-ask-cancel],[data-ask-uncancel],[data-ask-notify]');if(!b||!state)return;
+    if(b.dataset.askWait){var wp=b.dataset.askWait.split('|');setAskMark('w:'+wp[0]+':'+wp[1],b.dataset.on==='1');return;}
+    if(b.dataset.askWaitall){var wc=askCard(b.dataset.askWaitall);if(wc){wc.waiting.forEach(function(id){askMarks()['w:'+wc.id+':'+id]=1;});setAskMark('w:'+wc.id+':-',false);toast('이 질문은 더 기다리지 않아요. 늦게 온 답은 그대로 붙어요.');}return;}
+    if(b.dataset.askOk){setAskMark('ok:'+b.dataset.askOk,b.getAttribute('aria-pressed')!=='true');return;}
+    if(b.dataset.askCancel){setAskMark('x:'+b.dataset.askCancel,true);toast('질문을 접었어요. 되돌리기도 할 수 있어요.');return;}
+    if(b.dataset.askUncancel){setAskMark('x:'+b.dataset.askUncancel,false);return;}
+    if(b.dataset.askNotify){var nc=askCard(b.dataset.askNotify),nto=nc?nc.waiting.filter(function(k){return HQWorkspace.personalAccounts[k];}):[];if(nc)askDraft(nto.length?nto:['gpt'],HQAskCards.cancelDraft(nc));return;}
     if(b.dataset.askReply){var input0=$('#homeChatInput');if(input0&&input0.value.trim()&&!/^\[#/.test(input0.value.trim())){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}if(input0)input0.value='';focusHomeChat(aiReplyLabel(b.dataset.askReply));toast('답 머리말을 넣었습니다. 내용을 쓰고 보내기를 누르세요.');return;}
     if(b.dataset.askSum){var c=askCard(b.dataset.askSum);if(c)askDraft(['gpt'],HQAskCards.summaryDraft(c,askName));return;}
     if(b.dataset.askFollow){var fc=askCard(b.dataset.askFollow),to=fc?fc.asked.filter(function(k){return HQWorkspace.personalAccounts[k];}):[];askDraft(to.length?to:['gpt'],'[회신 #'+b.dataset.askFollow+'] ');return;}
@@ -972,7 +993,7 @@
   /* AI 전용 키(예: 웹 화면으로 일하는 Gemini)로 접속하면 이 입력칸은 '답하기' 칸이 된다:
      그 AI를 기다리는 가장 최근 질문에 [#번호 · 이름] 머리말을 붙여 보내 질문 카드 아래에 답이 달린다. */
   function aiReplyLabel(qid){return '[#'+qid+' · '+askName(ui.actorId)+'] ';}
-  function aiWaitingCard(){if(!window.HQAskCards)return null;var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=cards.length-1;i>=0;i--){if(cards[i].question&&cards[i].waiting.indexOf(ui.actorId)>=0)return cards[i];}return null;}
+  function aiWaitingCard(){if(!window.HQAskCards)return null;var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=cards.length-1;i>=0;i--){if(cards[i].question&&!cards[i].cancelled&&cards[i].waiting.indexOf(ui.actorId)>=0)return cards[i];}return null;}
   function aiPayload(text){var s=String(text||'').trim();if(/^\[#[0-9A-Za-z._:-]+/.test(s))return s;var c=aiWaitingCard();if(c)return aiReplyLabel(c.id)+s;return '[개인 업무] '+s;}
   function actingAsAI(){return HQDB.getMode()==='office_api'&&ui.actorId&&ui.actorId!==OWNER_ID&&!!findMember(ui.actorId);}
   function sendHomeChat(){var input=$('#homeChatInput'),button=$('#homeChatSend'),status=$('#homeChatFeedback');if(!state||!input||!input.value.trim()||officeSending)return;if(readOnlyBlocked()){status.textContent='읽기 전용 연결입니다. 역할 전용 키로 연결해 주세요.';return;}var original=input.value.trim(),payload;
