@@ -27,7 +27,7 @@ test('period filters done count; open tasks still counted',()=>{
 });
 test('alerts only when something needs attention',()=>{
   const ks=A.model(state,[],now,14).alerts.map(a=>a.k);
-  assert.deepEqual(ks,['review','idle','nobody']);
+  assert.deepEqual(ks,['review','bare','idle','nobody']);
   assert.deepEqual(A.model({members:[],tasks:[],messages:[]},[],now,14).alerts,[]);
 });
 test('links and reports are attached to the task',()=>{
