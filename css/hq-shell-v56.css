@@ -182,3 +182,10 @@ html.hq-shell56 #hqWorkspaceDialog .taskadd{background:var(--g-fill);border-colo
 html.hq-shell-page .v6-shift-bar{display:none}
 html.hq-shell56 .v54-dock-links:has(.hq-board-tab){grid-template-columns:repeat(5,1fr)}
 html.hq-shell56 .v54-dock-links .hq-board-tab{background:transparent;color:inherit}
+/* 글자 크게·또렷하게 (2026-12-02 지훈 요청): 페이지·채팅·전체 메뉴를 15% 키우고(지도는 그대로), 보조 글자색을 진하게 */
+html.hq-shell56{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;--hq-text-zoom:1.15}
+html.hq-shell56:not([data-theme=dark]){--g-label2:rgba(40,40,46,.9)}
+html.hq-shell56[data-theme=dark]{--g-label2:rgba(240,240,248,.82)}
+html.hq-shell56 #hqWorkspaceDialog[open]>*,html.hq-shell56 #hqShellChat>*,html.hq-shell56 #hqShellTools>*{zoom:var(--hq-text-zoom)}
+html.hq-shell56 .v54-work-dock{font-size:15.5px}
+@media(max-width:760px){html.hq-shell56{--hq-text-zoom:1.06}}
