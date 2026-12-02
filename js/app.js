@@ -2404,6 +2404,13 @@
     }
   }
 
+  /* V6 오피스맵에서 캐릭터를 눌러 상태를 바꿀 때 쓰는 창구(서버 연결 시 PATCH 로 저장된다). */
+  window.HQCrewStatus = {
+    has: function (id) { return !!findMember(id); },
+    get: function (id) { var m = findMember(id); return m ? m.status : null; },
+    apply: function (id, key) { applyCrewStatus(id, key); return !!findMember(id); }
+  };
+
   function saveCrewTask(id) {
     var m = findMember(id);
     if (!m) return;

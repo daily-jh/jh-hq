@@ -297,3 +297,14 @@ test('separate: no two stationary actors closer than body width (all seats + cro
   }
   for (const p of pts.filter(p => p.seated)) assert.ok(Math.abs(off[p.id] * W) <= 30, `${p.id} pushed off chair`);
 });
+
+test('team sessions: teams rotate into meeting rooms during work hours; real working keeps the session room', () => {
+  const ses = V.teamSessions('2026-12-02');
+  assert.equal(ses.length, 7);
+  assert.ok(ses.some(s => s.room === 'main_conf'));
+  assert.ok(new Set(ses.map(s => s.team.id)).size === 4);
+  for (const s of ses) {
+    assert.ok(s.from >= 615 && s.to <= 1080, 'inside work hours');
+    assert.ok(!(s.from < 720 && s.to > 720) && !(s.from < 920 && s.to > 900), 'not over lunch or team meeting');
+  }
+});
