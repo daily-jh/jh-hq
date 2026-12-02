@@ -283,3 +283,28 @@ test('실제 상태가 있어도 맞는 연출만 움직인다: 업무=잡담·�
     assert.ok(p && ['chat', 'report', 'print'].includes(p.kind), p && p.kind);
   }
 });
+
+test('separate: no two stationary actors closer than body width (all seats + crowd)', () => {
+  const W = 1448, H = 1086;
+  const pts = ACTORS.map(a => ({ id: a.id, x: a.x, y: a.y, seated: true }));
+  pts.push({ id: 'v1', x: pts[0].x + 0.005, y: pts[0].y, seated: false }, { id: 'v2', x: 0.5, y: 0.5 }, { id: 'v3', x: 0.5, y: 0.5 }, { id: 'mv', x: 0.5, y: 0.5, skip: true });
+  const off = V.separate(pts);
+  assert.equal(off.mv, undefined);
+  const live = pts.filter(p => !p.skip).map(p => ({ id: p.id, x: (p.x + off[p.id]) * W, y: p.y * H, seated: p.seated }));
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const a = live[i], b = live[j];
+    assert.ok(Math.abs(a.y - b.y) >= 46 || Math.abs(a.x - b.x) >= 61.5, `${a.id}~${b.id} overlap`);
+  }
+  for (const p of pts.filter(p => p.seated)) assert.ok(Math.abs(off[p.id] * W) <= 30, `${p.id} pushed off chair`);
+});
+
+test('team sessions: teams rotate into meeting rooms during work hours; real working keeps the session room', () => {
+  const ses = V.teamSessions('2026-12-02');
+  assert.equal(ses.length, 7);
+  assert.ok(ses.some(s => s.room === 'main_conf'));
+  assert.ok(new Set(ses.map(s => s.team.id)).size === 4);
+  for (const s of ses) {
+    assert.ok(s.from >= 615 && s.to <= 1080, 'inside work hours');
+    assert.ok(!(s.from < 720 && s.to > 720) && !(s.from < 920 && s.to > 900), 'not over lunch or team meeting');
+  }
+});

@@ -148,8 +148,28 @@
     });
     return {
       config: config, slots: slots, slotById: slotById, desk: desk, confSlot: confSlot,
-      team: team, nightAi: nightAi, arrival: arrival, leave: leave, dayKey: dayKey
+      team: team, nightAi: nightAi, arrival: arrival, leave: leave, dayKey: dayKey,
+      sessions: teamSessions(dayKey)
     };
+  }
+  /* 팀 단위 작업 세션(연출): 업무 시간 중 팀이 돌아가며 소회의실·대회의실로 가서 같이 일한다.
+     세 번째 세션마다 대회의실, 나머지는 팀 전용 소회의실. 날짜별로 팀 순서가 바뀐다. */
+  var SESSION_TIMES = [[630, 655], [675, 700], [800, 830], [850, 875], [960, 990], [1010, 1035], [1050, 1075]];
+  function teamSessions(dayKey) {
+    var base = hash(dayKey + ':sessions') % TEAMS.length;
+    return SESSION_TIMES.map(function (t, i) {
+      var team = TEAMS[(base + i) % TEAMS.length];
+      var big = i % 3 === 2;
+      return { from: t[0], to: t[1], team: team, room: big ? 'main_conf' : team.room, label: big ? '팀 작업' : '팀 회의' };
+    });
+  }
+  function sessionFor(id, minute, ctx) {
+    var list = ctx.sessions || [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (minute >= s.from && minute < s.to && s.team.members.indexOf(id) >= 0) return s;
+    }
+    return null;
   }
   function workIntent(id, ctx) {
     var s = ctx.desk[id];
@@ -167,7 +187,11 @@
     var core = NIGHT_CORE.indexOf(id) >= 0;
     if (phase === 'prework') return core ? workIntent(id, ctx) : null;
     if (phase === 'arrive') return (core || minute >= ctx.arrival[id]) ? workIntent(id, ctx) : null;
-    if (phase === 'work') return workIntent(id, ctx);
+    if (phase === 'work') {
+      var ses = sessionFor(id, minute, ctx);
+      if (ses) return { zone: ses.room, kind: 'meeting', label: ses.label, team: ses.team.id };
+      return workIntent(id, ctx);
+    }
     if (phase === 'lead_meeting') {
       if (LEADERS.indexOf(id) < 0) return workIntent(id, ctx);
       var s = ctx.confSlot[id];
@@ -217,6 +241,8 @@
     if (live === 'approval') { return { zone: 'ceo', kind: 'work', label: LIVE_LABEL.approval, real: true }; }
     if (live === 'idle') return { zone: 'lounge', kind: 'rest', label: LIVE_LABEL.idle, real: true };
     if (live === 'away') return { zone: 'cafe', kind: 'rest', label: LIVE_LABEL.away, real: true };
+    /* 실제로 업무 중이면 팀 작업 세션 자리(회의실)에서 일해도 된다 — 상태 글자는 실제 값. */
+    if (staged && staged.team) return { zone: staged.zone, kind: 'meeting', label: LIVE_LABEL[live] || '업무', team: staged.team, real: true };
     var s = ctx.desk[id];
     return s ? { zone: s.zone, kind: 'work', slotId: s.id, label: LIVE_LABEL[live] || '업무', real: true }
              : { zone: 'work', kind: 'work', label: LIVE_LABEL[live] || '업무', real: true };
@@ -384,6 +410,8 @@
     if (this.current && now >= this.until) { this.current = null; this.lastIdle = now; }
     if (this.current) return this.current;
     if (now - this.lastIdle < 1200) return null;
+    /* 너무 오래 밀린 연출 말풍선(15초+)은 버려 대화 흐름이 꼬이지 않게 한다. */
+    while (this.items.length && (this.items[0].priority || 0) <= 2 && this.items[0].at && now - this.items[0].at > 15000) this.items.shift();
     var next = this.items.shift();
     if (!next) return null;
     this.current = next;
@@ -615,6 +643,20 @@
       self.labelLayer.append(el);
     });
     this.actorLayer = d.createElement('div'); this.actorLayer.className = 'v6-actors'; stage.append(this.actorLayer);
+    /* 지도 끌기(포인터 캡처)가 click 을 가로채므로, 문서 캡처 단계에서 '거의 안 움직인 탭'을 직접 판정한다. */
+    var downAt = null;
+    d.addEventListener('pointerdown', function (ev) {
+      var t = ev.target;
+      var chip = t && t.closest && t.closest('.v6-chip[data-actor]');
+      var hit = chip || (t && t.closest && t.closest('.v6-actor[data-actor]'));
+      var ok = hit && stage.contains(hit) && (chip || (t.tagName === 'IMG' && !t.classList.contains('v6-prop')));
+      downAt = ok ? { id: hit.dataset.actor, el: hit, x: ev.clientX, y: ev.clientY } : null;
+    }, true);
+    d.addEventListener('pointerup', function (ev) {
+      var p = downAt; downAt = null;
+      if (!p || !self.onPick || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 8) return;
+      self.onPick(p.id, p.el);
+    }, true);
     this.chipLayer = d.createElement('div'); this.chipLayer.className = 'v6-chips'; stage.append(this.chipLayer);
     this.bubbleEl = d.createElement('div'); this.bubbleEl.className = 'v6-bubble'; this.bubbleEl.hidden = true; stage.append(this.bubbleEl);
     this.actors.forEach(function (a) {
@@ -854,6 +896,29 @@
     if (slot && slot.kind === 'work' && slot.member === cfg.id && typeof cfg.x === 'number' && typeof cfg.y === 'number') return { x: cfg.x, y: cfg.y };
     return slot;
   }
+  /* 몸통 겹침 해소 — 순수 함수. 서로 MIN_DX(가로)·MIN_DY(세로) 안에 들어온 멈춘 사람 쌍을 좌우로 민다.
+     의자에 앉은 사람은 덜(0.35) 밀고, 서 있는 방문자·라운지 인원이 더 비켜선다. 반환: id → x 오프셋(정규화). */
+  var SEP_DX = 62 / MAP_W, SEP_DY = 46 / MAP_H;
+  function separate(pts, minDx, minDy) {
+    minDx = minDx || SEP_DX; minDy = minDy || SEP_DY;
+    var list = pts.filter(function (p) { return !p.skip; }).map(function (p) { return { id: p.id, x: p.x, y: p.y, w: p.seated ? 0.35 : 1, ox: 0 }; });
+    for (var it = 0; it < 8; it++) {
+      var any = false;
+      for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+        var a = list[i], b = list[j];
+        var dx = (b.x + b.ox) - (a.x + a.ox), dy = b.y - a.y;
+        if (Math.abs(dy) >= minDy || Math.abs(dx) >= minDx - 1e-6) continue;
+        any = true;
+        var need = minDx - Math.abs(dx), dir = dx > 0 || (dx === 0 && a.id < b.id) ? 1 : -1;
+        var wa = a.w / (a.w + b.w), wb = 1 - wa;
+        a.ox -= dir * need * wa; b.ox += dir * need * wb;
+      }
+      if (!any) break;
+    }
+    var out = {};
+    list.forEach(function (p) { out[p.id] = p.ox; });
+    return out;
+  }
   Scene.prototype.startMove = function (s, slot) {
     var start = { x: s.x, y: s.y };
     var end = seatPoint(s.cfg, slot);
@@ -870,13 +935,16 @@
     print: ['📁 자료 확인', '🖨️ 출력 뽑는 중'],
     window: ['🪟 창가 환기', '🪟 바깥 구경 잠깐'],
     chat: ['💬 잠깐 얘기 가능해요?', '💬 이거 한번 봐주세요', '💬 의견 듣고 싶어요'],
-    chatReply: ['좋아요, 같이 봐요', '아 그거 제가 볼게요', '오 괜찮은데요?'],
+    chatReply: ['좋아요, 같이 봐요', '아 그거 제가 볼게요', '오 괜찮은데요?', '방금 저도 그 생각 했어요', '자료 링크 보내드릴게요'],
+    chatFollow: ['그럼 그렇게 진행할게요', '고마워요! 정리해서 올릴게요', '오후에 한 번 더 맞춰봐요'],
+    banter: ['오늘 커피 맛 괜찮네요', '어제 배포 잘 끝났죠?', '점심 뭐 먹을까요', '이번 주 일정 빡빡하네요', '이 자리 햇살 좋다'],
+    banterReply: ['그러니까요 ㅎㅎ', '네, 깔끔하게 끝났어요', '국수 어때요?', '그래도 할 만해요', '여기 명당이에요'],
     report: ['📋 보고드릴 게 있어요', '📋 진행 상황 공유드립니다'],
     reportReply: ['확인했어요, 계속 가요', '좋아요, 수고했어요']
   };
   var MICRO_WEIGHT = {
-    day: { coffee: 3, chat: 3, report: 1.5, print: 1.5, window: 1.5, lounge: 1 },
-    night: { lounge: 3, coffee: 2, window: 1, chat: 1 }
+    day: { coffee: 2.5, chat: 5, report: 2, print: 1.5, window: 1.2, lounge: 1 },
+    night: { lounge: 3, coffee: 2, window: 1, chat: 2 }
   };
   function pick(list, rng) { return list[Math.floor(rng() * list.length) % list.length]; }
   function planMicro(o) {
@@ -909,7 +977,8 @@
         reply = { actor: partner, text: pick(MICRO_LINES[kind === 'report' ? 'reportReply' : 'chatReply'], rng) };
       }
       if (!slot) continue;
-      return { actor: actor, kind: kind, slot: slot, label: label, text: pick(MICRO_LINES[kind], rng), reply: reply, dwell: 16000 + rng() * 14000 };
+      var follow = kind === 'chat' ? pick(MICRO_LINES.chatFollow, rng) : null;
+      return { actor: actor, kind: kind, slot: slot, label: label, text: pick(MICRO_LINES[kind], rng), reply: reply, follow: follow, dwell: 16000 + rng() * 14000 };
     }
     return null;
     function pick0(list) { return list.length ? pick(list, rng) : null; }
@@ -930,10 +999,11 @@
     if (phase === 'lunch' || phase === 'lead_meeting' || phase === 'team_meeting') return;
     if (phase === 'lunch') return;
     if (now < this.nextMicro) return;
-    this.nextMicro = now + 7000 + Math.random() * 11000; /* 7~18초마다 한 명씩 */
+    this.nextMicro = now + 4000 + Math.random() * 5000; /* 4~9초마다 한 번 */
+    if (Math.random() < 0.3 && this.banter(now)) return;
     var busyTemps = 0;
     this.actors.forEach(function (a) { if (self.state[a.id].temp) busyTemps++; });
-    if (busyTemps >= 3) return;
+    if (busyTemps >= 4) return;
     var taken = {}, partners = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
@@ -959,10 +1029,34 @@
     var s = this.state[plan.actor];
     s.temp = { slotId: plan.slot.id, zone: plan.slot.zone, kind: plan.slot.kind, label: plan.label, action: plan.kind, until: now + plan.dwell };
     var key = Math.round(now / 1000);
+    if (this.queue.items.length >= 2) return; /* 말풍선이 밀려 있으면 이동만 하고 대사는 생략 */
     this.queue.push({ id: 'micro:' + plan.actor + ':' + key, actor: plan.actor, text: plan.text, icon: MICRO_EVENT[plan.kind], priority: 2, at: now });
     if (plan.reply && partners.indexOf(plan.reply.actor) >= 0) {
       this.queue.push({ id: 'micro-r:' + plan.reply.actor + ':' + key, actor: plan.reply.actor, text: plan.reply.text, icon: MICRO_EVENT.reply, priority: 2, at: now + 4500 });
+      if (plan.follow) this.queue.push({ id: 'micro-f:' + plan.actor + ':' + key, actor: plan.actor, text: plan.follow, icon: MICRO_EVENT.chat, priority: 2, at: now + 9000 });
     }
+  };
+  /* 같은 휴게 구역(카페·라운지)·회의실에 함께 있는 두 명이 자리에서 그대로 수다를 나눈다(이동 없음). */
+  Scene.prototype.banter = function (now) {
+    var self = this, groups = {};
+    this.actors.forEach(function (a) {
+      var s = self.state[a.id];
+      if (s.off || s.moving || !s.slot) return;
+      var z = s.slot.zone;
+      if (z !== 'cafe' && z !== 'lounge' && z !== 'small_a' && z !== 'small_b' && z !== 'main_conf') return;
+      (groups[z] || (groups[z] = [])).push(a.id);
+    });
+    if (this.queue.current || this.queue.items.length) return false;
+    var zones = Object.keys(groups).filter(function (z) { return groups[z].length >= 2; });
+    if (!zones.length) return false;
+    var z = zones[Math.floor(Math.random() * zones.length)], g = groups[z].slice().sort(function () { return Math.random() - 0.5; });
+    var meet = z === 'small_a' || z === 'small_b' || z === 'main_conf';
+    var i = Math.floor(Math.random() * MICRO_LINES.banter.length), key = Math.round(now / 1000);
+    var a = meet ? pick(MICRO_LINES.chat, Math.random) : MICRO_LINES.banter[i];
+    var b = meet ? pick(MICRO_LINES.chatReply, Math.random) : MICRO_LINES.banterReply[i];
+    this.queue.push({ id: 'banter:' + g[0] + ':' + key, actor: g[0], text: a, icon: MICRO_EVENT.chat, priority: 2, at: now });
+    this.queue.push({ id: 'banter-r:' + g[1] + ':' + key, actor: g[1], text: b, icon: MICRO_EVENT.reply, priority: 2, at: now + 4000 });
+    return true;
   };
   Scene.prototype.clearTemp = function (now) {
     var self = this;
@@ -1021,7 +1115,6 @@
       if (multi) frame = Math.floor(now / (pose.indexOf('walk/') === 0 ? 110 : 260)) % 4;
       var url = spriteFor(a, pose, frame);
       if (s.img.getAttribute('src') !== url) s.img.src = url;
-      s.el.style.left = (s.x * 100) + '%';
       s.el.style.top = (s.y * 100) + '%';
       s.el.style.zIndex = String(10 + Math.round(s.y * 1000));
       s.el.dataset.pose = pose;
@@ -1038,6 +1131,16 @@
         if (pid) { s.prop.src = propUrl(pid); s.prop.hidden = false; s.prop.dataset.prop = pid; }
         else { s.prop.hidden = true; s.prop.removeAttribute('src'); }
       }
+    });
+    /* 겹침 방지: 멈춰 있는 사람끼리 몸통 폭보다 가까우면 좌우로 벌려 그린다(그림 위치만, 슬롯·경로는 그대로). */
+    var pts = this.actors.map(function (a) { var s = self.state[a.id]; return { id: a.id, x: s.x, y: s.y, skip: !!(s.off || s.moving), seated: !!(s.slot && seatPoint(a, s.slot) !== s.slot) }; });
+    var offs = separate(pts);
+    this.actors.forEach(function (a) {
+      var s = self.state[a.id];
+      var target = offs[a.id] || 0;
+      s.ox = (s.ox || 0) + (target - (s.ox || 0)) * 0.3;
+      if (Math.abs(s.ox - target) < 0.0002) s.ox = target;
+      s.el.style.left = ((s.x + s.ox) * 100) + '%';
     });
     this.layoutChipLayer(now);
     this.renderNpc(now);
@@ -1079,7 +1182,7 @@
       s.chip.dataset.real = info.kind === 'real' ? 'true' : 'false';
       if (!s._w || s._measure) { s._w = s.chip.offsetWidth; s._h = s.chip.offsetHeight; s._measure = false; }
       var w = s._w, h = s._h;
-      var cx = s.x * stage.w;
+      var cx = (s.x + (s.ox || 0)) * stage.w;
       var cy = (s.y - a.h) * stage.h - 6;
       boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'real' ? 20 : 10 });
     });
@@ -1113,7 +1216,7 @@
     var stage = this.size;
     var left, top;
     if (r) { left = (r.left + r.right) / 2; top = r.top - 8; }
-    else { left = s.x * stage.w; top = (s.y - s.cfg.h) * stage.h - 24; }
+    else { left = (s.x + (s.ox || 0)) * stage.w; top = (s.y - s.cfg.h) * stage.h - 24; }
     this.bubbleEl.style.left = clamp(left, 60, stage.w - 60) + 'px';
     this.bubbleEl.style.top = Math.max(24, top) + 'px';
     this.bubbleActor = item.actor;
@@ -1237,6 +1340,7 @@
   return {
     VERSION: VERSION,
     ROUTINE: ROUTINE,
+    teamSessions: teamSessions,
     LEADERS: LEADERS,
     TEAMS: TEAMS,
     PHASE_LABEL: PHASE_LABEL,
@@ -1250,6 +1354,7 @@
     routineIntent: routineIntent,
     shiftIntent: shiftIntent,
     seatPoint: seatPoint,
+    separate: separate,
     propFor: propFor,
     planMicro: planMicro,
     microKinds: microKinds,

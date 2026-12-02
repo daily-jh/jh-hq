@@ -8,7 +8,7 @@
   if (!d) return;
   var params = new URLSearchParams(root.location.search);
   if (params.get('office') === 'v5') return;
-  var scene = null, pending = null, lastKey = '';
+  var scene = null, pending = null, lastKey = '', lastLive = {}, localLive = {};
   var MAP = { busy: 'working', working: 'working', review: 'working', reporting: 'working',
     meeting: 'meeting', approval: 'approval', idle: 'idle', waiting: 'idle', away: 'away', offline: 'offline' };
 
@@ -23,7 +23,15 @@
     return out;
   }
   function apply(live) {
+    lastLive = live;
     if (!scene) { pending = live; return; }
+    var now = Date.now(), merged = Object.assign({}, live);
+    Object.keys(localLive).forEach(function (id) {
+      var o = localLive[id];
+      if (o.until && now > o.until) { delete localLive[id]; return; }
+      merged[id] = o.v;
+    });
+    live = merged;
     var key = JSON.stringify(live);
     if (key === lastKey) return;
     lastKey = key;
@@ -46,11 +54,62 @@
       scene = s;
       root.HQOfficeV6Scene = s;
       if (pending) apply(pending);
+      s.onPick = function (id, anchor) { openPicker(id, anchor, stage); };
       buildShiftBar(stage.parentNode && stage.closest ? (stage.closest('#hqSingleOffice') || stage.parentNode) : stage);
     }).catch(function () {
       stage.dataset.office = 'v5';
       if (host.parentNode) host.parentNode.removeChild(host);
     });
+  }
+  /* ── 캐릭터를 눌러 상태 변경 ─────────────────────────────
+     실제 멤버는 app.js(HQCrewStatus)로 저장 → 서버 연결 시 PATCH. 보조 역할처럼 멤버 목록에 없는 캐릭터는 이 화면에서만 바뀐다. */
+  var PICK = [['busy', '업무', 'working'], ['meeting', '회의', 'meeting'], ['approval', '결재 대기', 'approval'],
+    ['idle', '휴식', 'idle'], ['away', '자리 비움', 'away'], ['offline', '오프라인', 'offline']];
+  var picker = null;
+  function closePicker() { if (picker) { picker.remove(); picker = null; } }
+  function openPicker(id, anchor, stage) {
+    closePicker();
+    var actor = scene.actors.filter(function (a) { return a.id === id; })[0];
+    if (!actor) return;
+    var crew = root.HQCrewStatus, real = !!(crew && crew.has(id));
+    var cur = real ? crew.get(id) : (localLive[id] ? PICK.filter(function (p) { return p[2] === localLive[id].v; }).map(function (p) { return p[0]; })[0] : null);
+    var box = d.createElement('div');
+    box.className = 'v6-pick'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', actor.name + ' 상태 변경');
+    var head = d.createElement('div'); head.className = 'v6-pick__head';
+    var b = d.createElement('b'); b.textContent = actor.name; head.append(b);
+    var x = d.createElement('button'); x.type = 'button'; x.className = 'v6-pick__x'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
+    x.addEventListener('click', closePicker); head.append(x);
+    box.append(head);
+    var grid = d.createElement('div'); grid.className = 'v6-pick__grid';
+    PICK.forEach(function (p) {
+      var btn = d.createElement('button'); btn.type = 'button'; btn.textContent = p[1];
+      btn.setAttribute('aria-pressed', String(cur === p[0]));
+      btn.addEventListener('click', function () {
+        /* 실제 멤버도 서버 반영이 돌아올 때까지 90초간 화면에 먼저 보여 준다. */
+        if (real) crew.apply(id, p[0]);
+        localLive[id] = { v: p[2], until: real ? Date.now() + 90000 : 0 };
+        lastKey = '';
+        apply(lastLive);
+        closePicker();
+      });
+      grid.append(btn);
+    });
+    box.append(grid);
+    var auto = d.createElement('button'); auto.type = 'button'; auto.className = 'v6-pick__auto';
+    auto.textContent = real ? '고르면 실제 상태로 저장돼요' : '자동 일과로 되돌리기 (화면 전용)';
+    auto.disabled = real;
+    auto.addEventListener('click', function () { delete localLive[id]; lastKey = ''; apply(lastLive); closePicker(); });
+    box.append(auto);
+    var host = stage.closest ? (stage.closest('#hqSingleOffice') || stage.parentNode) : stage.parentNode;
+    host.append(box);
+    var hr = host.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+    var left = Math.max(8, Math.min(hr.width - 228, ar.left - hr.left + ar.width / 2 - 110));
+    var top = ar.bottom - hr.top + 6;
+    if (top + 170 > hr.height) top = Math.max(8, ar.top - hr.top - 176);
+    box.style.left = left + 'px'; box.style.top = top + 'px';
+    picker = box;
+    root.setTimeout(function () { d.addEventListener('click', outside, true); }, 0);
+    function outside(ev) { if (picker && !picker.contains(ev.target)) { d.removeEventListener('click', outside, true); closePicker(); } else if (!picker) d.removeEventListener('click', outside, true); }
   }
   /* ── 출근/퇴근 버튼 (연출 전용, 오늘 하루만 기억) ─────────── */
   var SHIFT_KEY = 'hq-v6-shift';
