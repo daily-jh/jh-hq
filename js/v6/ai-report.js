@@ -52,7 +52,7 @@ function model(state,reports,now,days,runsApi){
  var done=per.filter(function(r){return r.raw==='done';});
  var kpi={today:rows.filter(function(r){return isFinite(t(r.updatedAt))&&kday(t(r.updatedAt))===today;}).length,
   doing:rows.filter(function(r){return r.raw==='doing';}).length,
-  done:done.length,review:done.filter(function(r){return r.st==='review';}).length,
+  done:done.length,review:done.filter(function(r){return r.st==='review';}).length,bare:done.filter(function(r){return r.st==='bare';}).length,
   wait:rows.filter(function(r){return r.raw==='todo';}).length,failed:null,runsToday:null};
  var perRuns=allRuns.filter(function(r){return (t(r.started_at)||0)>=from;});
  if(RA){kpi.failed=perRuns.filter(function(r){return r.status==='failed'||r.status==='blocked';}).length;kpi.runsToday=allRuns.filter(function(r){return isFinite(t(r.started_at))&&kday(t(r.started_at))===today;}).length;}
@@ -73,6 +73,7 @@ function model(state,reports,now,days,runsApi){
  var nobody=rows.filter(function(r){return r.raw!=='done'&&(!r.assigneeId||r.assigneeId==='all');});
  var alerts=[];
  if(kpi.review)alerts.push({k:'review',text:'완료 보고만 있고 독립 검수가 없는 업무 '+kpi.review+'건'});
+ if(kpi.bare)alerts.push({k:'bare',text:'완료 표시인데 근거(보고·검수·실행기록)가 없는 업무 '+kpi.bare+'건'});
  if(stuck.length)alerts.push({k:'idle',text:'진행 표시인데 담당 기록 없이 48시간 넘게 그대로인 업무 '+stuck.length+'건'});
  if(nobody.length)alerts.push({k:'nobody',text:'담당이 정해지지 않은 업무 '+nobody.length+'건'});
  /* 성과: 분모·기간 명시, 처리시간은 등록→마지막 갱신(근사) */
@@ -102,13 +103,13 @@ function overview(M,ui){
  var tot=M.daily.reduce(function(a,d){return [a[0]+d.created,a[1]+d.done];},[0,0]);
  return '<section class="aip-kpis">'+
   (k.runsToday!=null?kpiBox('오늘 실행',k.runsToday,'오늘 시작된 실행기록',null,'base'):kpiBox('오늘 갱신된 업무',k.today,'실행 기록이 없어 업무 갱신 기준',null,'base'))+
-  kpiBox('진행 중',k.doing,'지금 · 진행 표시된 업무','doing','run')+
-  kpiBox('완료',k.done,pname+' · 완료 표시된 업무','done','ok')+
+  kpiBox('진행 중',k.doing,'지금 · 사무실 업무 기준(노션 TASK와 별도)','doing','run')+
+  kpiBox('완료',k.done,pname+' · 완료 표시'+(k.bare?' · 근거 없음 '+k.bare:''),'done','ok')+
   kpiBox('검수 대기',k.review,pname+' · 자기 보고만 있음','review','warn')+
   kpiBox('오류·중단',k.failed,k.failed==null?ui.runsNote:pname+' · 실패·중단된 실행',k.failed?'failed':null,'err')+'</section>'+
   (M.alerts.length?'<section class="aip-alert" role="status"><b>확인 필요</b><ul>'+M.alerts.map(function(a){return '<li><button type="button" data-aip-go="'+a.k+'">'+esc(a.text)+' ›</button></li>';}).join('')+'</ul></section>'
    :'<p class="aip-ok">지금 따로 확인할 것은 없어요.</p>')+
-  '<div class="aip-two"><section class="aip-card"><h3>업무 처리량 <small>최근 '+M.daily.length+'일 · 접수 '+tot[0]+' · 완료 '+tot[1]+'</small></h3>'+
+  '<div class="aip-two"><section class="aip-card"><h3>업무 처리량 <small>최근 '+M.daily.length+'일'+(ui.days!==M.daily.length?'(그래프는 14일까지)':'')+' · 접수 '+tot[0]+' · 완료 '+tot[1]+'</small></h3>'+
   '<div class="aip-bars" role="img" aria-label="최근 '+M.daily.length+'일 접수 '+tot[0]+'건, 완료 '+tot[1]+'건">'+bars+'</div>'+
   '<p class="aip-legend"><i class="b-in"></i>접수(등록일) <i class="b-done"></i>완료(완료 표시 업무의 마지막 갱신일) · 실패·재시도는 미확인</p></section>'+
   '<section class="aip-card"><h3>AI별 현황 <small>'+pname+' · 대행 여부 미확인</small></h3><ul class="aip-ais">'+M.ais.map(function(a){
@@ -223,7 +224,7 @@ function openDrawer(id,quiet){var r=M&&M.rows.filter(function(x){return x.id===i
 function closeDrawer(){var s=root.document.getElementById('aipDrawer');if(s)s.hidden=true;ui.open=null;if(lastFocus&&lastFocus.focus){var sel2=lastFocus.getAttribute&&lastFocus.getAttribute('data-aip-task');var box=root.document.getElementById('airBody');var el=sel2&&box&&box.querySelector('[data-aip-task="'+sel2+'"]');(el||lastFocus).focus();}}
 function onClick(e){var b=e.target.closest('button,[data-aip-close]');if(!b)return;var ds=b.dataset;
  if(ds.aipTab){ui.tab=ds.aipTab;save();paint();var tb=root.document.getElementById('aipTab-'+ui.tab);if(tb)tb.focus();return;}
- if(ds.aipGo){var g=ds.aipGo;ui.tab='history';ui.page=1;ui.ai='';ui.q='';ui.lv='';ui.st={doing:'raw:doing',done:'raw:done',review:'review',idle:'idle',nobody:'nobody',failed:'run:failed'}[g]||'';save();paint();return;}
+ if(ds.aipGo){var g=ds.aipGo;ui.tab='history';ui.page=1;ui.ai='';ui.q='';ui.lv='';ui.st={doing:'raw:doing',done:'raw:done',review:'review',bare:'bare',idle:'idle',nobody:'nobody',failed:'run:failed'}[g]||'';save();paint();return;}
  if(ds.aipAi){ui.tab='history';ui.ai=ds.aipAi;ui.st='';ui.lv='';ui.q='';ui.page=1;save();paint();return;}
  if(ds.aipTask){openDrawer(ds.aipTask);return;}
  if('aipClose' in ds){closeDrawer();return;}

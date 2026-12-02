@@ -3,6 +3,8 @@
 html[data-theme=dark] #viewAireport,html[data-theme=dark] #aipDrawer{--aip-ok:#5fd49a;--aip-ok-bg:rgba(48,164,108,.2);--aip-run:#8db6f0;--aip-run-bg:rgba(80,130,210,.22);--aip-warn:#f0c071;--aip-warn-bg:rgba(220,160,60,.2);--aip-err:#f08a80;--aip-err-bg:rgba(220,90,80,.2);--aip-mute:#a1a1a8;--aip-mute-bg:#2c2c2e}
 #aipDrawer{--aip-ok:#1f7a55;--aip-ok-bg:#e3f1ea;--aip-run:#2f5f9e;--aip-run-bg:#e6eef9;--aip-warn:#8a5a12;--aip-warn-bg:#fdf0d8;--aip-mute:#6e6e73;--aip-mute-bg:#efeff2}
 #airBody{padding-bottom:28px}
+/* 왼쪽 본문이 잘리지 않게: 업무성과 화면은 작업창 본문과 함께 스크롤 */
+html.hq-shell56 #hqWorkspaceBody>#viewAireport.stage{height:auto;overflow:visible}
 .aip-bar-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 12px;border-bottom:1px solid var(--g-sep,#e5e5ea);margin:2px 0 14px}
 .aip-tabs{display:flex;gap:4px}
 .aip-tabs button{appearance:none;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--g-label2,#6e6e73);padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
