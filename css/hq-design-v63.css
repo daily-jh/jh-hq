@@ -1,0 +1,80 @@
+/* JH-HQ V6.3 — scoped visual layer. Preserve V6 scroll ownership and the office scene. */
+html.hq-shell56{
+ --hq63-gap:12px;--hq63-pad:18px;--hq63-radius:14px;
+ --g-ground:#f4f5f7;--g-surface:#fff;--g-fill:#edf0f3;
+ --g-label:#1b2431;--g-label2:#4d5968;--g-sep:#dfe4e9;--g-sep2:#c4ccd5;
+ --g-pri:#17694c;--g-pri-soft:#e3f2ea;--g-pri-ink:#145c43;
+ --elev-1:0 1px 3px rgba(21,34,48,.045);
+ --r-card:16px;--r-inner:12px;--r-ctl:10px;
+}
+html.hq-shell56[data-theme=dark]{
+ --g-ground:#11171e;--g-surface:#1a222c;--g-fill:#242f3a;--g-label:#edf3f9;--g-label2:#bac6d2;
+ --g-sep:#34414d;--g-sep2:#4a5967;--g-pri:#23835e;--g-pri-soft:#223e34;--g-pri-ink:#9adfbc;
+ --g-glass:rgba(26,34,44,.88);--g-glass-solid:#1a222c;--elev-1:0 1px 3px rgba(0,0,0,.15);
+}
+html.hq-shell56:not([data-theme=dark]){--g-label2:#4d5968}
+html.hq-shell56 .v54-work-dock{font-size:14px}
+html.hq-shell56 .v54-dock-brand strong{font-size:17px;font-weight:750;letter-spacing:-.025em}
+/* Use explicit type sizes, not CSS zoom which changes width and scroll geometry. */
+html.hq-shell56 #hqWorkspaceDialog[open]>*,html.hq-shell56 #hqShellChat>*,html.hq-shell56 #hqShellTools>*{zoom:1}
+html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{padding:18px 20px 8px}
+html.hq-shell56 #hqWorkspaceTitle{font-size:clamp(22px,2vw,28px);line-height:1.3;font-weight:750;color:var(--g-label)}
+html.hq-shell56 #hqWorkspaceBody{padding-inline:20px;font-size:15px;line-height:1.55}
+html.hq-shell56 #hqWorkspaceBody>.stage:not(#viewMap){border:1px solid var(--g-sep);padding:var(--hq63-pad);box-shadow:var(--elev-1)}
+html.hq-shell56 #hqWorkspaceBody :is(.stage__head,.aip-bar-top){gap:12px}
+html.hq-shell56 #hqWorkspaceBody :is(.tcard,.lane,.stat,.rep,.aip-card,.aip-kpi,.aip-m){border-color:var(--g-sep);border-radius:var(--hq63-radius)}
+html.hq-shell56 #hqWorkspaceBody :is(.tcard__title,.rep__title,.aip-t b,.aip-ai-n b){font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi span,.aip-m span,.aip-when,.aip-lv,.aip-count,.aip-note,.stat__k){font-size:13px;color:var(--g-label2)}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi small,.aip-m small,.aip-t small,.aip-ai-n small){font-size:12px;line-height:1.45;color:var(--g-label2)}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi b,.aip-m b,.stat__v){font-variant-numeric:tabular-nums;font-weight:750}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-kpi b,.aip-m b){font-size:clamp(22px,2.1vw,30px)}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-tabs button,.aip-btn,.sb-btn,.lib-tabs button){min-height:44px}
+html.hq-shell56 #hqWorkspaceBody .aip-card h3{font-size:16px;font-weight:700}
+html.hq-shell56 #hqWorkspaceBody .aip-kpis,html.hq-shell56 #hqWorkspaceBody .aip-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--hq63-gap)}
+/* Responsive to left panel width, not full browser width (right-hand chat consumes width). */
+html.hq-shell56 #viewAireport{container:performance / inline-size}
+@container performance (max-width:860px){
+ html.hq-shell56 #viewAireport .aip-two{grid-template-columns:1fr}
+ html.hq-shell56 #viewAireport .aip-tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "c w" "who lv";gap:6px 12px;padding:12px 6px}
+ html.hq-shell56 #viewAireport .aip-th{display:none}
+ html.hq-shell56 #viewAireport .aip-tr>:nth-child(1){grid-area:c}
+ html.hq-shell56 #viewAireport .aip-tr>:nth-child(2){grid-area:t}
+ html.hq-shell56 #viewAireport .aip-tr>:nth-child(3){grid-area:who}
+ html.hq-shell56 #viewAireport .aip-tr>:nth-child(4){grid-area:lv;justify-self:end}
+ html.hq-shell56 #viewAireport .aip-tr>:nth-child(5){grid-area:w;justify-self:end}
+ html.hq-shell56 #viewAireport .aip-t b{white-space:normal}
+ html.hq-shell56 #viewAireport .aip-chip{white-space:normal}
+}
+html.hq-shell56 #viewAireport .aip-ptable{max-width:100%}
+html.hq-shell56 #viewAireport .aip-pr{min-width:500px}
+html.hq-shell56 #viewAireport .aip-legend{font-size:12px}
+html.hq-shell56 #hqShellChat .hq-personal-head h2{font-size:21px;font-weight:750}
+html.hq-shell56 #hqShellChat .hq-personal-msg{font-size:15px;line-height:1.55;border:1px solid var(--g-sep);box-shadow:none;overflow-wrap:anywhere}
+html.hq-shell56 #hqShellChat .hq-personal-msg header{font-size:12px}
+html.hq-shell56 #hqShellChat textarea{font-size:16px;line-height:1.5}
+html.hq-shell56 #hqShellTools{padding-inline:20px}
+html.hq-shell56 #hqShellTools .hq-tools-head h2{font-size:26px;font-weight:750}
+html.hq-shell56 #hqShellTools .hq-tools-head p{font-size:14px}
+html.hq-shell56 #hqShellTools .hq-menu-search{display:block;width:100%;min-height:44px;margin-top:14px;padding:10px 14px;border:1px solid var(--g-sep2);border-radius:12px;background:var(--g-surface);color:var(--g-label);font:inherit;font-size:16px;box-sizing:border-box}
+html.hq-shell56 #hqShellTools .hq-menu-empty{padding:14px 0;color:var(--g-label2)}
+html.hq-shell56 #hqShellTools :is(.hq-tools-group,.hq-tool,.hq-menu-empty)[hidden]{display:none!important}
+html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px}
+html.hq-shell56 #hqShellTools .hq-tools-group{margin-top:24px}
+html.hq-shell56 #hqShellTools .hq-tools-group h3{font-size:13px;font-weight:750;color:var(--g-label2);margin-bottom:8px}
+html.hq-shell56 #hqShellTools .hq-tool{min-height:98px;border:1px solid var(--g-sep);border-radius:var(--hq63-radius);padding:12px;gap:4px;box-shadow:none;min-width:0}
+html.hq-shell56 #hqShellTools .hq-tool .ti{width:32px;height:32px;background:var(--g-fill);color:var(--g-pri-ink);border:1px solid var(--g-sep)}
+html.hq-shell56 #hqShellTools .hq-tool b{margin-top:4px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+html.hq-shell56 #hqShellTools .hq-tool small{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+html.hq-shell56 #hqShellTools .hq-tool:hover{border-color:var(--g-pri);background:var(--g-surface)}
+html.hq-shell56 #hqShellTools .hq-tool[href][target="_blank"]::after{content:"↗";position:absolute;right:10px;top:10px;color:var(--g-label2);font-size:14px}
+html.hq-shell56 #hqShellTools .hq-tool:has(.hq-tools-badge)::after{content:none}
+@media(max-width:760px){
+ html.hq-shell56{--hq63-pad:12px;--hq63-gap:10px}
+ html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{padding:12px 14px 4px}
+ html.hq-shell56 #hqWorkspaceBody,html.hq-shell56 #hqShellTools{padding-inline:12px}
+ html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.hq-shell56 #hqShellTools .hq-tool{min-height:104px}
+ html.hq-shell56 #hqWorkspaceBody :is(input,select,textarea){font-size:16px}
+}
+@media(max-width:340px){html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html.hq-shell56 #hqShellTools .hq-tool{transition:none}}
