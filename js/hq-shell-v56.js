@@ -59,6 +59,7 @@ function start(){
  dlg.addEventListener('close',sync);
  root.HQWorkspace=wrap(base,{chat:focusChat,sync:sync});
  Array.prototype.forEach.call(shell.querySelectorAll('.v54-dock-links [data-dock-view]'),function(b){var ic=ICONS[b.dataset.dockView];if(ic&&!b.querySelector('.hq-tab-ic')){b.insertAdjacentHTML('afterbegin','<svg class="hq-tab-ic" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>');}});
+ var links=shell.querySelector('.v54-dock-links');if(links&&!links.querySelector('.hq-board-tab')){var bt=d.createElement('button');bt.type='button';bt.className='hq-board-tab';bt.innerHTML='<svg class="hq-tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>상황판';bt.addEventListener('click',function(){root.location.href='board.html';});links.appendChild(bt);}
  function num(id){var e=d.getElementById(id);if(!e)return null;var v=parseInt(String(e.textContent).replace(/[^0-9]/g,''),10);return isFinite(v)?v:null;}
  function notionLinks(){return Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});}
  tools=d.createElement('div');tools.id='hqShellTools';tools.hidden=true;tools.setAttribute('role','region');tools.setAttribute('aria-label','전체 메뉴');d.body.append(tools);
