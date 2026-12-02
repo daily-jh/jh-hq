@@ -185,6 +185,23 @@
     if (phase === 'leave') return (core || minute < ctx.leave[id]) ? workIntent(id, ctx) : null;
     return core ? workIntent(id, ctx) : null; // off: 상시 운영만 남음
   }
+  /* ── 소품·이벤트 아이콘 (assets/plush-v3/props, 피클1 알파 정리본) ──────────── */
+  var PROP_DIR = 'assets/plush-v3/props/';
+  var MICRO_PROP = { coffee: 'takeaway-cup', lounge: 'mug', print: 'folder', window: 'phone', chat: 'notebook', report: 'clipboard' };
+  var MICRO_EVENT = { coffee: 'break', lounge: 'break', print: 'memo', window: 'location', chat: 'chat', report: 'report', reply: 'talk' };
+  /* 손에 드는 소품: 지금 하는 일을 한눈에 보이게. 자기 책상 업무 중에는 모니터가 있으니 없음. */
+  function propFor(id, intent, temp, phase) {
+    if (temp && MICRO_PROP[temp.action]) return MICRO_PROP[temp.action];
+    if (!intent) return null;
+    if (intent.kind === 'meeting') return 'laptop-open';
+    if (intent.label === '결재') return 'paper-stack';
+    if (intent.zone === 'cafe') return phase === 'lunch' ? 'tray' : 'latte';
+    if (intent.zone === 'lounge') return phase === 'lunch' ? 'donuts' : 'mug';
+    if (phase === 'night' && intent.kind === 'work' && id === 'pickle1') return 'flashlight';
+    return null;
+  }
+  function propUrl(id) { return id ? PROP_DIR + id + '.webp' : ''; }
+  function eventUrl(id) { return id ? PROP_DIR + 'event/' + id + '.webp' : ''; }
   /* 대표의 수동 출근/퇴근 버튼(연출). 'in' = 아직 안 온 사람도 자리로, 'out' = 상시 운영만 남기고 퇴근.
      점심·회의처럼 이미 정해진 일과는 'in' 에서도 그대로 둔다. 실제 상태는 resolveIntent 에서 여전히 우선. */
   function shiftIntent(id, staged, mode, ctx) {
@@ -562,8 +579,8 @@
     var self = this;
     if (m === 'out') this.actors.forEach(function (a) { if (self.state[a.id]) self.state[a.id].temp = null; });
     var now = Date.now();
-    if (m === 'in') this.queue.push({ id: 'shift:in:' + now, actor: 'jihun', text: '다들 출근! 오늘도 잘 부탁해요', priority: 6, at: now });
-    if (m === 'out') this.queue.push({ id: 'shift:out:' + now, actor: 'pickle1', text: '수고하셨어요, 야간은 저희가 볼게요', priority: 6, at: now });
+    if (m === 'in') this.queue.push({ id: 'shift:in:' + now, actor: 'jihun', text: '다들 출근! 오늘도 잘 부탁해요', icon: 'arrive', priority: 6, at: now });
+    if (m === 'out') this.queue.push({ id: 'shift:out:' + now, actor: 'pickle1', text: '수고하셨어요, 야간은 저희가 볼게요', icon: 'done', priority: 6, at: now });
     this.lastPhase = null;
     this.tick(now, true);
     return m;
@@ -608,6 +625,7 @@
       el.style.zIndex = String(10 + Math.round(a.y * 1000));
       var img = d.createElement('img'); img.alt = ''; img.draggable = false; img.src = spriteFor(a, 'idle/front', 0);
       el.append(img);
+      var prop = d.createElement('img'); prop.className = 'v6-prop'; prop.alt = ''; prop.draggable = false; prop.hidden = true; el.append(prop);
       self.actorLayer.append(el);
       var chip = d.createElement('button');
       chip.type = 'button'; chip.className = 'v6-chip'; chip.dataset.actor = a.id;
@@ -619,7 +637,7 @@
       var st = d.createElement('span'); st.className = 'v6-chip__status'; chip.append(st);
       self.chipLayer.append(chip);
       self.state[a.id] = {
-        cfg: a, el: el, img: img, chip: chip, icon: iconImg, status: st,
+        cfg: a, el: el, img: img, prop: prop, chip: chip, icon: iconImg, status: st,
         x: a.x, y: a.y, slotId: null, path: null, pathIndex: 0, moving: false,
         walkKey: null, facing: 'front', pose: 'idle/front', temp: null, off: false
       };
@@ -941,9 +959,9 @@
     var s = this.state[plan.actor];
     s.temp = { slotId: plan.slot.id, zone: plan.slot.zone, kind: plan.slot.kind, label: plan.label, action: plan.kind, until: now + plan.dwell };
     var key = Math.round(now / 1000);
-    this.queue.push({ id: 'micro:' + plan.actor + ':' + key, actor: plan.actor, text: plan.text, priority: 2, at: now });
+    this.queue.push({ id: 'micro:' + plan.actor + ':' + key, actor: plan.actor, text: plan.text, icon: MICRO_EVENT[plan.kind], priority: 2, at: now });
     if (plan.reply && partners.indexOf(plan.reply.actor) >= 0) {
-      this.queue.push({ id: 'micro-r:' + plan.reply.actor + ':' + key, actor: plan.reply.actor, text: plan.reply.text, priority: 2, at: now + 4500 });
+      this.queue.push({ id: 'micro-r:' + plan.reply.actor + ':' + key, actor: plan.reply.actor, text: plan.reply.text, icon: MICRO_EVENT.reply, priority: 2, at: now + 4500 });
     }
   };
   Scene.prototype.clearTemp = function (now) {
@@ -957,15 +975,15 @@
     var now = Date.now(), label = PHASE_LABEL[phase] || phase;
     var targets = { lead_meeting: 'lead', lunch: null, team_meeting: 'team', arrive: null, leave: null, night: null };
     if (phase === 'lead_meeting') {
-      this.queue.push({ id: 'phase:lead:' + Math.round(minute), actor: 'gpt', text: '리드 아침 회의 시작', priority: 5, at: now });
+      this.queue.push({ id: 'phase:lead:' + Math.round(minute), actor: 'gpt', text: '리드 아침 회의 시작', icon: 'meeting', priority: 5, at: now });
     } else if (phase === 'lunch') {
-      this.queue.push({ id: 'phase:lunch:' + Math.round(minute), actor: 'jihun', text: '점심 시간', priority: 4, at: now });
+      this.queue.push({ id: 'phase:lunch:' + Math.round(minute), actor: 'jihun', text: '점심 시간', icon: 'break', priority: 4, at: now });
     } else if (phase === 'team_meeting') {
-      this.queue.push({ id: 'phase:team:' + Math.round(minute), actor: this.ctx.team.members[0], text: this.ctx.team.label + ' 팀 회의', priority: 4, at: now });
+      this.queue.push({ id: 'phase:team:' + Math.round(minute), actor: this.ctx.team.members[0], text: this.ctx.team.label + ' 팀 회의', icon: 'meeting', priority: 4, at: now });
     } else if (phase === 'night') {
-      this.queue.push({ id: 'phase:night:' + Math.round(minute), actor: 'pickle1', text: '야간 당직 시작', priority: 4, at: now });
+      this.queue.push({ id: 'phase:night:' + Math.round(minute), actor: 'pickle1', text: '야간 당직 시작', icon: 'time', priority: 4, at: now });
     } else if (phase === 'arrive') {
-      this.queue.push({ id: 'phase:arrive:' + Math.round(minute), actor: 'jihun', text: '출근 시간', priority: 3, at: now });
+      this.queue.push({ id: 'phase:arrive:' + Math.round(minute), actor: 'jihun', text: '출근 시간', icon: 'arrive', priority: 3, at: now });
     }
     if (this.onStatus) this.onStatus({ phase: phase, label: label });
   };
@@ -1014,6 +1032,12 @@
       s.el.classList.toggle('v6-flip', flipFor(pose, facing));
       s.el.classList.toggle('v6-off', !!s.off);
       s.el.classList.toggle('v6-moving', !!s.moving);
+      var pid = (s.off || s.moving) ? null : propFor(a.id, s.intent, s.temp, self.lastPhase);
+      if (s.propId !== pid) {
+        s.propId = pid;
+        if (pid) { s.prop.src = propUrl(pid); s.prop.hidden = false; s.prop.dataset.prop = pid; }
+        else { s.prop.hidden = true; s.prop.removeAttribute('src'); }
+      }
     });
     this.layoutChipLayer(now);
     this.renderNpc(now);
@@ -1074,7 +1098,16 @@
     var s = this.state[item.actor];
     if (!s) { this.bubbleEl.hidden = true; return; }
     this.bubbleEl.hidden = false;
-    this.bubbleEl.textContent = item.text;
+    if (this.bubbleShown !== item) {
+      this.bubbleShown = item;
+      this.bubbleEl.textContent = '';
+      if (item.icon) {
+        var ic = this.doc.createElement('img'); ic.className = 'v6-bubble__icon'; ic.alt = ''; ic.src = eventUrl(item.icon);
+        this.bubbleEl.append(ic);
+      }
+      /* 아이콘이 있으면 문장 앞 이모지는 뺀다 */
+      this.bubbleEl.append(this.doc.createTextNode(item.icon ? String(item.text).replace(/^[^\uAC00-\uD7A3A-Za-z0-9]+\s*/, '') : item.text));
+    }
     this.bubbleEl.dataset.actor = item.actor;
     var r = this.chipRects && this.chipRects[item.actor];
     var stage = this.size;
@@ -1217,6 +1250,7 @@
     routineIntent: routineIntent,
     shiftIntent: shiftIntent,
     seatPoint: seatPoint,
+    propFor: propFor,
     planMicro: planMicro,
     microKinds: microKinds,
     resolveIntent: resolveIntent,
