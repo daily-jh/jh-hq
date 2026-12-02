@@ -1,0 +1,1484 @@
+{
+ "version": "6.0-props-706",
+ "generated_at": "2026-12-02T09:31:43+09:00",
+ "source": {
+  "sheets": [
+   "props_30.png",
+   "event_icons.png"
+  ],
+  "origin": "Google Drive V6 후보 시트 (2026-12-02 배포분)",
+  "local_sources": [
+   "downloads/v6-assets/batch2/20261202_props_30.png",
+   "downloads/v6-assets/batch2/20261202_event_icons.png"
+  ],
+  "task": "#706"
+ },
+ "alpha_rule": {
+  "plate_threshold": "alpha ≤ 12 → 0, 실루엣(alpha≥100) 2px 팽창 밖의 반투명 픽셀은 전부 제거",
+  "normalize": "원본 불투명부 alpha 253 → 255 정규화",
+  "measure": "plate_ratio = 실루엣에서 2.5px 넘게 떨어진 반투명 픽셀 / 캔버스 픽셀 (전 항목 0.00%)"
+ },
+ "canvas": {
+  "props": [
+   256,
+   256
+  ],
+  "event": [
+   192,
+   192
+  ]
+ },
+ "anchor_note": {
+  "props": "바닥 접점 = 내용 bbox 하단 중앙 (x=128, y=244)",
+  "event": "(x=96, y=176)"
+ },
+ "counts": {
+  "props": 30,
+  "events": 30,
+  "excluded": 0
+ },
+ "items": [
+  {
+   "id": "laptop-open",
+   "file": "laptop-open.webp",
+   "url": "assets/plush-v3/props/laptop-open.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "노트북(열림)",
+   "content": [
+    12,
+    35,
+    231,
+    209
+   ],
+   "sha256": "c182ffa3546307bae13b50452df4af77fb895e86c198edde1b83a79a6e49b97e",
+   "source": "props_30.png"
+  },
+  {
+   "id": "laptop-closed",
+   "file": "laptop-closed.webp",
+   "url": "assets/plush-v3/props/laptop-closed.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "노트북(닫힘)",
+   "content": [
+    23,
+    105,
+    210,
+    139
+   ],
+   "sha256": "1f75501907217d46a94a244fb89867e00885e892194e7c3c6f9268a78c36f07a",
+   "source": "props_30.png"
+  },
+  {
+   "id": "tablet",
+   "file": "tablet.webp",
+   "url": "assets/plush-v3/props/tablet.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "태블릿",
+   "content": [
+    20,
+    69,
+    215,
+    175
+   ],
+   "sha256": "24501cdf0fd9acfeeae024d453042c5e59c7cb0d7e2a0825a9ca7371c9227d3d",
+   "source": "props_30.png"
+  },
+  {
+   "id": "phone",
+   "file": "phone.webp",
+   "url": "assets/plush-v3/props/phone.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "lounge"
+   ],
+   "ko": "스마트폰",
+   "content": [
+    67,
+    52,
+    122,
+    192
+   ],
+   "sha256": "1a83d7cd329a7916d393d41e6e1167c75ff083630f475d2689fd4e5bf5aca3b7",
+   "source": "props_30.png"
+  },
+  {
+   "id": "clipboard",
+   "file": "clipboard.webp",
+   "url": "assets/plush-v3/props/clipboard.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "클립보드",
+   "content": [
+    40,
+    31,
+    175,
+    213
+   ],
+   "sha256": "b9a7d69564065cd9ff125afd36b9697f975ab53fc5bab9e477febbbb7b827042",
+   "source": "props_30.png"
+  },
+  {
+   "id": "notebook",
+   "file": "notebook.webp",
+   "url": "assets/plush-v3/props/notebook.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "노트",
+   "content": [
+    39,
+    52,
+    177,
+    192
+   ],
+   "sha256": "1f48d4fcfbbb4a4a8024b4163de0001ca7a26c017e62ca217e7c12ac7767657a",
+   "source": "props_30.png"
+  },
+  {
+   "id": "folder",
+   "file": "folder.webp",
+   "url": "assets/plush-v3/props/folder.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "archive",
+    "desk"
+   ],
+   "ko": "폴더",
+   "content": [
+    22,
+    62,
+    211,
+    182
+   ],
+   "sha256": "aa60ff7b27ba404e71f47e267bdf54ebbb14ff3171239feb5075f8852b4bd769",
+   "source": "props_30.png"
+  },
+  {
+   "id": "envelope",
+   "file": "envelope.webp",
+   "url": "assets/plush-v3/props/envelope.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "archive",
+    "desk"
+   ],
+   "ko": "서류 봉투",
+   "content": [
+    29,
+    54,
+    197,
+    190
+   ],
+   "sha256": "7b3c302424ae621f89220adffacc725e24b5cf610e7e92845fcd642f187458d9",
+   "source": "props_30.png"
+  },
+  {
+   "id": "paper-stack",
+   "file": "paper-stack.webp",
+   "url": "assets/plush-v3/props/paper-stack.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "archive"
+   ],
+   "ko": "서류 더미",
+   "content": [
+    24,
+    74,
+    208,
+    170
+   ],
+   "sha256": "8d1176604bc309fee3374e18a0939416aeba2a881be115059e9930866844bf9a",
+   "source": "props_30.png"
+  },
+  {
+   "id": "binder",
+   "file": "binder.webp",
+   "url": "assets/plush-v3/props/binder.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "archive",
+    "meeting"
+   ],
+   "ko": "바인더",
+   "content": [
+    43,
+    23,
+    169,
+    221
+   ],
+   "sha256": "181da4189f3fd7e2db1dfab77b6ad07158cbc45cd059e94786c6e4e398405284",
+   "source": "props_30.png"
+  },
+  {
+   "id": "id-lanyard",
+   "file": "id-lanyard.webp",
+   "url": "assets/plush-v3/props/id-lanyard.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "사원증 목걸이",
+   "content": [
+    52,
+    13,
+    151,
+    231
+   ],
+   "sha256": "a552e9df0fd8daa91bc494509f9dcd055df64db3882683b2da804ebd4e445dd5",
+   "source": "props_30.png"
+  },
+  {
+   "id": "headset",
+   "file": "headset.webp",
+   "url": "assets/plush-v3/props/headset.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "meeting"
+   ],
+   "ko": "헤드셋",
+   "content": [
+    21,
+    31,
+    214,
+    213
+   ],
+   "sha256": "8345fb46066273f4b0cd0ea575a9d571384a93fe5c99a99845c09dc7845af6bc",
+   "source": "props_30.png"
+  },
+  {
+   "id": "pen-cup",
+   "file": "pen-cup.webp",
+   "url": "assets/plush-v3/props/pen-cup.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk"
+   ],
+   "ko": "필통",
+   "content": [
+    52,
+    34,
+    151,
+    210
+   ],
+   "sha256": "82528cc2a2c5be36724186fc4ef68e32509aeb9b4d2cd2d898297da3342bb485",
+   "source": "props_30.png"
+  },
+  {
+   "id": "desk-lamp",
+   "file": "desk-lamp.webp",
+   "url": "assets/plush-v3/props/desk-lamp.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk"
+   ],
+   "ko": "스탠드",
+   "content": [
+    35,
+    28,
+    185,
+    216
+   ],
+   "sha256": "1cf0b4d8699480026eb83655dc4b2e9a933e5c5fa6ea1aba8014bf8452b6b05b",
+   "source": "props_30.png"
+  },
+  {
+   "id": "mug",
+   "file": "mug.webp",
+   "url": "assets/plush-v3/props/mug.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "cafe",
+    "lounge"
+   ],
+   "ko": "머그컵",
+   "content": [
+    37,
+    84,
+    182,
+    160
+   ],
+   "sha256": "9d90f8cb48dcc1035ad3493f010c301e8f8802ac39c7d19baeac5c84e5c1e68d",
+   "source": "props_30.png"
+  },
+  {
+   "id": "takeaway-cup",
+   "file": "takeaway-cup.webp",
+   "url": "assets/plush-v3/props/takeaway-cup.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe",
+    "lounge"
+   ],
+   "ko": "테이크아웃 컵",
+   "content": [
+    54,
+    46,
+    148,
+    198
+   ],
+   "sha256": "c689d730a949cb1f25ea7cb5ae933abf4164b5629fc638fca99fb8a04bd7389f",
+   "source": "props_30.png"
+  },
+  {
+   "id": "latte",
+   "file": "latte.webp",
+   "url": "assets/plush-v3/props/latte.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe",
+    "lounge"
+   ],
+   "ko": "라떼",
+   "content": [
+    24,
+    81,
+    207,
+    163
+   ],
+   "sha256": "9ee89bff4f3a5e7b78d3f53aeea647242a016e8276d3d104136c74a694dc3eb6",
+   "source": "props_30.png"
+  },
+  {
+   "id": "milk-pitcher",
+   "file": "milk-pitcher.webp",
+   "url": "assets/plush-v3/props/milk-pitcher.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe"
+   ],
+   "ko": "밀크 피처",
+   "content": [
+    37,
+    66,
+    181,
+    178
+   ],
+   "sha256": "3bcf906c9cfa2653812f4ebad1e18327ba7487efa391283c0a7cc3637613b5df",
+   "source": "props_30.png"
+  },
+  {
+   "id": "portafilter",
+   "file": "portafilter.webp",
+   "url": "assets/plush-v3/props/portafilter.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe"
+   ],
+   "ko": "포터필터",
+   "content": [
+    19,
+    101,
+    217,
+    143
+   ],
+   "sha256": "62c758ef1a5808737619ad2ac544b676f21be72d58e5c637120fa312514682e8",
+   "source": "props_30.png"
+  },
+  {
+   "id": "cake",
+   "file": "cake.webp",
+   "url": "assets/plush-v3/props/cake.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe",
+    "lounge"
+   ],
+   "ko": "케이크",
+   "content": [
+    24,
+    72,
+    208,
+    172
+   ],
+   "sha256": "551fa7a9cb8eeea7e885d77aed951d31e7fe957330f7864ec6543febbe09924c",
+   "source": "props_30.png"
+  },
+  {
+   "id": "donuts",
+   "file": "donuts.webp",
+   "url": "assets/plush-v3/props/donuts.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe",
+    "lounge"
+   ],
+   "ko": "도넛",
+   "content": [
+    17,
+    109,
+    222,
+    135
+   ],
+   "sha256": "628d34be3a70d5acfb4c29e3c11393eb5d597a9a4e41b73fa4dfec535f6decc0",
+   "source": "props_30.png"
+  },
+  {
+   "id": "tray",
+   "file": "tray.webp",
+   "url": "assets/plush-v3/props/tray.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "cafe",
+    "lounge",
+    "meeting"
+   ],
+   "ko": "트레이",
+   "content": [
+    17,
+    118,
+    221,
+    126
+   ],
+   "sha256": "2dbb4c54c2960477ce9073ddd9d304cd2b443fb3cc40ee07b4b5c29d56047595",
+   "source": "props_30.png"
+  },
+  {
+   "id": "satchel",
+   "file": "satchel.webp",
+   "url": "assets/plush-v3/props/satchel.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "lounge",
+    "archive"
+   ],
+   "ko": "숄더백",
+   "content": [
+    17,
+    82,
+    221,
+    162
+   ],
+   "sha256": "580c88ab8794e746984df6ef28c9eab7731d75fad72d307dd2698a04ac9306af",
+   "source": "props_30.png"
+  },
+  {
+   "id": "tote",
+   "file": "tote.webp",
+   "url": "assets/plush-v3/props/tote.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "lounge",
+    "archive"
+   ],
+   "ko": "토트백",
+   "content": [
+    42,
+    46,
+    172,
+    198
+   ],
+   "sha256": "3dd6cc4aee7b674c15bcc962e7c2d654ee0294c24045b67951035b39364f03b6",
+   "source": "props_30.png"
+  },
+  {
+   "id": "parcel",
+   "file": "parcel.webp",
+   "url": "assets/plush-v3/props/parcel.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "archive",
+    "desk"
+   ],
+   "ko": "택배 상자",
+   "content": [
+    26,
+    72,
+    203,
+    172
+   ],
+   "sha256": "a80114d1b3ab4ec02ab3c901f04d74c23fa17350fb8fbdda87537014b123b034",
+   "source": "props_30.png"
+  },
+  {
+   "id": "camera",
+   "file": "camera.webp",
+   "url": "assets/plush-v3/props/camera.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "lounge"
+   ],
+   "ko": "카메라",
+   "content": [
+    28,
+    87,
+    200,
+    157
+   ],
+   "sha256": "3f0518dea9bc48364c21167d1d2aed71772f76a6a5f92373827c16301d1ae501",
+   "source": "props_30.png"
+  },
+  {
+   "id": "remote",
+   "file": "remote.webp",
+   "url": "assets/plush-v3/props/remote.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "meeting",
+    "lounge"
+   ],
+   "ko": "리모컨",
+   "content": [
+    61,
+    54,
+    134,
+    190
+   ],
+   "sha256": "992d03ff02523d1fb4e89baa2d37eaf6f76ac74466e83627b8e63130c2d21467",
+   "source": "props_30.png"
+  },
+  {
+   "id": "tape",
+   "file": "tape.webp",
+   "url": "assets/plush-v3/props/tape.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk"
+   ],
+   "ko": "테이프",
+   "content": [
+    28,
+    82,
+    199,
+    162
+   ],
+   "sha256": "89dde8e33583b9488a51caf62e869bda98d83cf42ec389b73b5b861ba17ad494",
+   "source": "props_30.png"
+  },
+  {
+   "id": "scissors",
+   "file": "scissors.webp",
+   "url": "assets/plush-v3/props/scissors.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk"
+   ],
+   "ko": "가위",
+   "content": [
+    34,
+    65,
+    187,
+    179
+   ],
+   "sha256": "12e15f435ccaa15f4027131138e1c3776dd4db200eb5cafbb95f84d22a7954b6",
+   "source": "props_30.png"
+  },
+  {
+   "id": "flashlight",
+   "file": "flashlight.webp",
+   "url": "assets/plush-v3/props/flashlight.webp",
+   "w": 256,
+   "h": 256,
+   "anchor": [
+    128,
+    244
+   ],
+   "tags": [
+    "desk",
+    "archive"
+   ],
+   "ko": "손전등",
+   "content": [
+    25,
+    97,
+    206,
+    147
+   ],
+   "sha256": "501115ad03ef03b4d790e2fb77154629699f775864cf1594bab835af0e2a360a",
+   "source": "props_30.png"
+  },
+  {
+   "id": "event-work",
+   "file": "event/work.webp",
+   "url": "assets/plush-v3/props/event/work.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "업무",
+   "content": [
+    16,
+    30,
+    160,
+    146
+   ],
+   "sha256": "f13b240d7e6f9d3a3861243cb035dd6ac6b59e8fe9c61329ac1390910a2690e6",
+   "source": "event_icons.png",
+   "scale": 0.758
+  },
+  {
+   "id": "event-meeting",
+   "file": "event/meeting.webp",
+   "url": "assets/plush-v3/props/event/meeting.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event",
+    "meeting"
+   ],
+   "ko": "회의",
+   "content": [
+    16,
+    22,
+    160,
+    154
+   ],
+   "sha256": "10d53de978cfd50c4811fa6062b72667eb5453ff0ceafaad79e033512b61c621",
+   "source": "event_icons.png",
+   "scale": 0.796
+  },
+  {
+   "id": "event-review",
+   "file": "event/review.webp",
+   "url": "assets/plush-v3/props/event/review.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "검토",
+   "content": [
+    16,
+    34,
+    160,
+    142
+   ],
+   "sha256": "4fc8fc28ed8f1c75c8692cb445be5f27dfa46e54aec27dec68efe43668ccdde7",
+   "source": "event_icons.png",
+   "scale": 0.804
+  },
+  {
+   "id": "event-approval",
+   "file": "event/approval.webp",
+   "url": "assets/plush-v3/props/event/approval.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "결재",
+   "content": [
+    27,
+    16,
+    138,
+    160
+   ],
+   "sha256": "2660535b36dddc8c7a26cd125247261317695fafa668506153496711594427b3",
+   "source": "event_icons.png",
+   "scale": 0.825
+  },
+  {
+   "id": "event-done",
+   "file": "event/done.webp",
+   "url": "assets/plush-v3/props/event/done.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "완료",
+   "content": [
+    16,
+    18,
+    160,
+    158
+   ],
+   "sha256": "024bdaa3b163956972bbdca5e3e2d632d3b741a1eb88a77a9b4c5d34b1b84a32",
+   "source": "event_icons.png",
+   "scale": 0.851
+  },
+  {
+   "id": "event-problem",
+   "file": "event/problem.webp",
+   "url": "assets/plush-v3/props/event/problem.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "문제",
+   "content": [
+    16,
+    20,
+    160,
+    156
+   ],
+   "sha256": "d01dfa1f558abd4528cc07341fd168146b5b03c29e3e15ca4100956042d6c61c",
+   "source": "event_icons.png",
+   "scale": 0.899
+  },
+  {
+   "id": "event-alert",
+   "file": "event/alert.webp",
+   "url": "assets/plush-v3/props/event/alert.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "경보",
+   "content": [
+    16,
+    24,
+    160,
+    152
+   ],
+   "sha256": "54ee58369b5153a67794e47cf30a9a3adb3d87cf7314571792eedb2f0c709ba4",
+   "source": "event_icons.png",
+   "scale": 0.889
+  },
+  {
+   "id": "event-report",
+   "file": "event/report.webp",
+   "url": "assets/plush-v3/props/event/report.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "보고",
+   "content": [
+    16,
+    40,
+    160,
+    136
+   ],
+   "sha256": "101e23dca972f03ca45679bdd9db5e10c3a502fbf726dc479ae1943dda872c2e",
+   "source": "event_icons.png",
+   "scale": 0.8
+  },
+  {
+   "id": "event-chat",
+   "file": "event/chat.webp",
+   "url": "assets/plush-v3/props/event/chat.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event",
+    "lounge"
+   ],
+   "ko": "잡담",
+   "content": [
+    16,
+    53,
+    160,
+    123
+   ],
+   "sha256": "547c59a578dac377d637dcef0a9ad4fc0ae5724c18a891fba5cd1d76f123845b",
+   "source": "event_icons.png",
+   "scale": 0.812
+  },
+  {
+   "id": "event-break",
+   "file": "event/break.webp",
+   "url": "assets/plush-v3/props/event/break.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event",
+    "cafe"
+   ],
+   "ko": "휴식(커피)",
+   "content": [
+    16,
+    32,
+    160,
+    144
+   ],
+   "sha256": "e53272532be60ff2cf9ef5a88b06cbaf1523c076d468bb43c76239feebdbe2b5",
+   "source": "event_icons.png",
+   "scale": 0.816
+  },
+  {
+   "id": "event-delivery",
+   "file": "event/delivery.webp",
+   "url": "assets/plush-v3/props/event/delivery.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "배송",
+   "content": [
+    16,
+    58,
+    160,
+    118
+   ],
+   "sha256": "67f5b8e3658ba0495669ae0e309aba94fcf3d08af0b6520526f225bdab188e94",
+   "source": "event_icons.png",
+   "scale": 0.769
+  },
+  {
+   "id": "event-arrive",
+   "file": "event/arrive.webp",
+   "url": "assets/plush-v3/props/event/arrive.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "출근·복귀",
+   "content": [
+    16,
+    44,
+    160,
+    132
+   ],
+   "sha256": "42f8678e6af565f143d44ad249a0f23dc379f90cc80c06906e2b799cc1d7d384",
+   "source": "event_icons.png",
+   "scale": 0.808
+  },
+  {
+   "id": "event-online",
+   "file": "event/online.webp",
+   "url": "assets/plush-v3/props/event/online.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "접속",
+   "content": [
+    16,
+    84,
+    160,
+    92
+   ],
+   "sha256": "b7a1c1ab908610735b0313ed9187af9dd83a82f037655dff5008a7c105fc850c",
+   "source": "event_icons.png",
+   "scale": 0.731
+  },
+  {
+   "id": "event-offline",
+   "file": "event/offline.webp",
+   "url": "assets/plush-v3/props/event/offline.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "오프라인",
+   "content": [
+    16,
+    86,
+    160,
+    90
+   ],
+   "sha256": "39cde2306bddae258225e29dbe970b63471f977c67883659373c3fe72d040352",
+   "source": "event_icons.png",
+   "scale": 0.711
+  },
+  {
+   "id": "event-checked",
+   "file": "event/checked.webp",
+   "url": "assets/plush-v3/props/event/checked.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "체크 완료",
+   "content": [
+    16,
+    40,
+    160,
+    136
+   ],
+   "sha256": "8756b2066f42fad368385f912d072ae69228acac8b9ecca730a0997c8dc24f87",
+   "source": "event_icons.png",
+   "scale": 0.8
+  },
+  {
+   "id": "event-handoff",
+   "file": "event/handoff.webp",
+   "url": "assets/plush-v3/props/event/handoff.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "인계",
+   "content": [
+    16,
+    93,
+    160,
+    83
+   ],
+   "sha256": "a35b850b90728da142990e7d86c03d79f3f74b6ddf0952c56c5604d1c854d9fe",
+   "source": "event_icons.png",
+   "scale": 0.702
+  },
+  {
+   "id": "event-inbox",
+   "file": "event/inbox.webp",
+   "url": "assets/plush-v3/props/event/inbox.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "수신함",
+   "content": [
+    16,
+    43,
+    160,
+    133
+   ],
+   "sha256": "54495a6c09d3a01d0dcf92ae7d0926e9508546a3f0aa407c07cae2c160b5e6fa",
+   "source": "event_icons.png",
+   "scale": 0.847
+  },
+  {
+   "id": "event-schedule",
+   "file": "event/schedule.webp",
+   "url": "assets/plush-v3/props/event/schedule.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "일정",
+   "content": [
+    16,
+    30,
+    160,
+    146
+   ],
+   "sha256": "5ad716cdd53f5554e271b4c86c8fb8a2b3c357d60631eed68c5e49eb91954ce1",
+   "source": "event_icons.png",
+   "scale": 0.865
+  },
+  {
+   "id": "event-support",
+   "file": "event/support.webp",
+   "url": "assets/plush-v3/props/event/support.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event",
+    "meeting"
+   ],
+   "ko": "상담",
+   "content": [
+    16,
+    48,
+    160,
+    128
+   ],
+   "sha256": "114dde0578e2bd6fa63cf908f6a0e0e47e4568f47b549a03642c380354d5a2ae",
+   "source": "event_icons.png",
+   "scale": 0.751
+  },
+  {
+   "id": "event-warning",
+   "file": "event/warning.webp",
+   "url": "assets/plush-v3/props/event/warning.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "경고",
+   "content": [
+    16,
+    59,
+    160,
+    117
+   ],
+   "sha256": "6a620922e96ede3cffa33cff2eb632ec435946a4c72264ab0a97c80995dd834a",
+   "source": "event_icons.png",
+   "scale": 0.788
+  },
+  {
+   "id": "event-progress",
+   "file": "event/progress.webp",
+   "url": "assets/plush-v3/props/event/progress.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "진행",
+   "content": [
+    16,
+    130,
+    160,
+    46
+   ],
+   "sha256": "de57b5171a23db5adfe517f1d84e615b248f4bcbdf41e451df4e759e3b96fd83",
+   "source": "event_icons.png",
+   "scale": 0.523
+  },
+  {
+   "id": "event-question",
+   "file": "event/question.webp",
+   "url": "assets/plush-v3/props/event/question.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "문의",
+   "content": [
+    16,
+    48,
+    160,
+    128
+   ],
+   "sha256": "39b80f3b72c94eca7cf53941862e49b6fe2525c45433841a06e015380a9b6868",
+   "source": "event_icons.png",
+   "scale": 0.899
+  },
+  {
+   "id": "event-attention",
+   "file": "event/attention.webp",
+   "url": "assets/plush-v3/props/event/attention.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "주의",
+   "content": [
+    16,
+    58,
+    160,
+    118
+   ],
+   "sha256": "95d2a7da4034083a8a0b8b148efa3b82a7944eeedd91b166cbf3bb301f37d296",
+   "source": "event_icons.png",
+   "scale": 0.8
+  },
+  {
+   "id": "event-call",
+   "file": "event/call.webp",
+   "url": "assets/plush-v3/props/event/call.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event",
+    "meeting"
+   ],
+   "ko": "통화",
+   "content": [
+    16,
+    58,
+    160,
+    118
+   ],
+   "sha256": "878011765aa65601e9495d1845103faeb98e92900000457f174e5eb3002533d3",
+   "source": "event_icons.png",
+   "scale": 0.829
+  },
+  {
+   "id": "event-memo",
+   "file": "event/memo.webp",
+   "url": "assets/plush-v3/props/event/memo.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "메모",
+   "content": [
+    16,
+    75,
+    160,
+    101
+   ],
+   "sha256": "7e11894fcc2b9aaa2b84aaa760de79c11eb30251c0bc85d47c0ef7de192a5710",
+   "source": "event_icons.png",
+   "scale": 0.705
+  },
+  {
+   "id": "event-schedule-done",
+   "file": "event/schedule-done.webp",
+   "url": "assets/plush-v3/props/event/schedule-done.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "일정 완료",
+   "content": [
+    16,
+    39,
+    160,
+    137
+   ],
+   "sha256": "2036d8798997aeb5268791e1b7ca18d0df818dbc87b757b0bc1a6a9d3f39b4bb",
+   "source": "event_icons.png",
+   "scale": 0.874
+  },
+  {
+   "id": "event-location",
+   "file": "event/location.webp",
+   "url": "assets/plush-v3/props/event/location.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "위치",
+   "content": [
+    23,
+    16,
+    145,
+    160
+   ],
+   "sha256": "bdeefa948f14cd84a98261e2d8855b6ad47c50b688315afbb832e27f5b0c63fb",
+   "source": "event_icons.png",
+   "scale": 1.053
+  },
+  {
+   "id": "event-time",
+   "file": "event/time.webp",
+   "url": "assets/plush-v3/props/event/time.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "시간",
+   "content": [
+    16,
+    32,
+    160,
+    144
+   ],
+   "sha256": "8a4762b1aebae5731ef97b226bb9c13f004d8371eca5a558e3f8fedb06b2a1dc",
+   "source": "event_icons.png",
+   "scale": 0.914
+  },
+  {
+   "id": "event-move",
+   "file": "event/move.webp",
+   "url": "assets/plush-v3/props/event/move.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event"
+   ],
+   "ko": "이동",
+   "content": [
+    16,
+    48,
+    160,
+    128
+   ],
+   "sha256": "e62089f8e2d70c728394250876b637062d5d5da2bf7923e4d808b866a89b2b42",
+   "source": "event_icons.png",
+   "scale": 0.899
+  },
+  {
+   "id": "event-talk",
+   "file": "event/talk.webp",
+   "url": "assets/plush-v3/props/event/talk.webp",
+   "w": 192,
+   "h": 192,
+   "anchor": [
+    96,
+    176
+   ],
+   "tags": [
+    "event",
+    "lounge"
+   ],
+   "ko": "대화",
+   "content": [
+    16,
+    118,
+    160,
+    58
+   ],
+   "sha256": "86ace4aaf4aa5497ebb34798114424ffb35b6c62a80296424fc9896483555f4b",
+   "source": "event_icons.png",
+   "scale": 0.521
+  }
+ ]
+}

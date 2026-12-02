@@ -223,3 +223,13 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 [data-theme=dark] .v6-shift-bar { background: #1d2722e6; border-color: #ffffff26; }
 [data-theme=dark] .v6-shift-bar button { color: #e7efe9; }
 [data-theme=dark] .v6-shift-bar button[aria-pressed=true] { background: #9fe0bd; color: #143527; }
+
+/* ── 손에 든 소품 · 말풍선 이벤트 아이콘 ─────────────────── */
+.v6-actor .v6-prop {
+  position: absolute; left: 56%; bottom: 26%; height: calc(var(--h, 10cqh) * .3); width: auto;
+  pointer-events: none; filter: drop-shadow(0 1px 1px #0000004d);
+}
+.v6-actor .v6-prop[hidden] { display: none !important; }
+.v6-actor.v6-flip .v6-prop { left: auto; right: 58%; }
+.v6-bubble { display: flex; align-items: center; gap: .35em; }
+.v6-bubble__icon { height: 1.7em; width: auto; flex: none; margin: -.25em 0; }
