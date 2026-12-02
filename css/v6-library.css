@@ -14,3 +14,9 @@
 .lib-group a:hover{text-decoration:underline}
 .lib-kind{flex:0 0 auto;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--shell-accent-soft,#e0eee5);color:var(--shell-accent,#23543c)}
 #viewReports .lib-panel .hq-notion-links{border:0;padding:12px 0 0}
+/* 출처·갱신시각 줄 (freshness.js) */
+.hq-fresh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 10px;font-size:12px;line-height:1.4;color:var(--g-muted,#6e6e73)}
+.hq-fresh[hidden]{display:none}
+.hq-fresh__src{font-weight:600}
+.hq-fresh__old{padding:2px 8px;border-radius:999px;background:#fff1e6;color:#a64600;font-weight:700}
+:root[data-theme="dark"] .hq-fresh__old{background:#3a2412;color:#ffb27a}

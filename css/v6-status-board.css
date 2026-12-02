@@ -1,8 +1,8 @@
 /* 상황판: Notion TASK by 업무 폴더 */
 :root{--sb-bg:#f2f2f7;--sb-card:#fff;--sb-text:#1c1c1e;--sb-muted:#6e6e73;--sb-line:#e5e5ea;--sb-done:#34c759;--sb-doing:#0a84ff;--sb-wait:#ff9f0a;--sb-todo:#c7c7cc;--sb-late:#ff3b30;--sb-chip:#f2f2f7}
 :root[data-theme="dark"]{--sb-bg:#000;--sb-card:#1c1c1e;--sb-text:#f2f2f7;--sb-muted:#98989f;--sb-line:#38383a;--sb-todo:#48484a;--sb-chip:#2c2c2e}
-*{box-sizing:border-box}
-body{margin:0;background:var(--sb-bg);color:var(--sb-text);font:15px/1.45 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.sb-page *{box-sizing:border-box}
+body.sb-page{margin:0;background:var(--sb-bg);color:var(--sb-text);font:15px/1.45 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .sb{max-width:1080px;margin:0 auto;padding:16px 16px 48px}
 .sb-nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .sb-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:var(--sb-card);color:var(--sb-text);font:inherit;font-size:14px;text-decoration:none;cursor:pointer;box-shadow:0 1px 3px #0000000f}
@@ -44,3 +44,18 @@ body{margin:0;background:var(--sb-bg);color:var(--sb-text);font:15px/1.45 "Prete
 .sb-empty{color:var(--sb-muted);padding:16px 0;font-size:14px}
 @media(min-width:761px){.sb-sheet[open]{align-items:center}.sb-panel{border-radius:20px}}
 @media(max-width:760px){.sb-kpis{grid-template-columns:repeat(2,1fr)}.sb-grid{grid-template-columns:1fr}.sb-pct{font-size:26px}}
+.sb-sync{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.hq-fresh__src{font-weight:600}
+.hq-fresh__old{padding:2px 8px;border-radius:999px;background:#fff1e6;color:#a64600;font-weight:700}
+:root[data-theme="dark"] .hq-fresh__old{background:#3a2412;color:#ffb27a}
+/* 사무실 화면 안 상황판 (index.html #viewDaily) */
+.sb-embed{max-width:none;margin:0;padding:0 0 32px;font-variant-numeric:tabular-nums}
+.sb-embed *{box-sizing:border-box}
+.sb-embed .sb-sync{display:flex;margin:0 0 8px}
+.sb-tools{display:flex;gap:8px;flex-wrap:wrap}
+.sb-tools .sb-btn{border:1px solid var(--sb-line)}
+#viewDaily .sb-sheet{color:var(--sb-text)}
+.hq-tab-n{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:999px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+#viewDaily .stage__title{display:none}
+#viewDaily .stage__head{background:none;border:0;box-shadow:none;padding:0;margin:0 0 8px;justify-content:flex-end;min-height:0}
+.sb-embed .sb-grid{align-items:start}
