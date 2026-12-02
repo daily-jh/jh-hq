@@ -457,7 +457,12 @@
     var agent = plushAgent(actor);
     if (plush && agent && agent !== 'claude' && typeof plush.ready === 'function' && plush.ready()) {
       var r = plush.resolve(agent, pose);
-      if (r && r.seq && r.seq.length) return r.seq[Math.min(frame || 0, r.seq.length - 1)];
+      if (r && r.seq && r.seq.length) {
+        /* work/* 루프의 01 프레임은 02~04와 크기·생김새가 다른 원화가 섞여 있어(Notion·Gemini·GPT 등)
+           번갈아 보이면 캐릭터가 두 종류처럼 보인다. 4컷 이상이면 02~04만 돈다. */
+        var seq = (String(pose).indexOf('work/') === 0 && r.seq.length >= 4) ? r.seq.slice(1) : r.seq;
+        return seq[(frame || 0) % seq.length];
+      }
     }
     /* Claude 는 plush 카탈로그에 없어 기존 원화를 쓴다. 좌/우 이동 원화가 한 장(walk-side)뿐이라
        왼쪽 이동은 CSS scale(-1) 로 반전한다(LEGACY_OF 의 walk/left=walk/right 결함 보정). */
@@ -788,9 +793,11 @@
       var staged = shiftIntent(id, routineIntent(id, minute, ctx), self.shift, ctx);
       var live = self.liveState[id];
       /* 미세 이동(연출) 중이고 실제 상태가 없으면 그 목적지를 유지 */
-      if (self.state[id].temp && (!live || live === 'auto' || live === 'unknown')) {
+      var mk = microKinds(live);
+      if (self.state[id].temp && (!mk || mk.indexOf(self.state[id].temp.action) >= 0)) {
         var t = self.state[id].temp;
-        intents[id] = { zone: t.zone, kind: t.kind, slotId: t.slotId, label: t.label, micro: true };
+        /* 실제 상태가 있으면 칩 글자는 실제 상태 그대로 둔다 */
+        intents[id] = { zone: t.zone, kind: t.kind, slotId: t.slotId, label: mk ? (LIVE_LABEL[live] || t.label) : t.label, micro: true, real: !!mk };
         return;
       }
       intents[id] = resolveIntent(id, live, staged, ctx);
@@ -823,9 +830,15 @@
     this.render(now, minute);
     if (immediate) this.layoutChipLayer();
   };
+  /* 자기 책상 슬롯이면 V5 에서 실측·승인된 의자 좌석(layout.json actors[].x/y)에 앉힌다.
+     바닥 슬롯은 점유·경로 계산용으로만 쓰고, 그림 위치는 의자 위가 된다. */
+  function seatPoint(cfg, slot) {
+    if (slot && slot.kind === 'work' && slot.member === cfg.id && typeof cfg.x === 'number' && typeof cfg.y === 'number') return { x: cfg.x, y: cfg.y };
+    return slot;
+  }
   Scene.prototype.startMove = function (s, slot) {
     var start = { x: s.x, y: s.y };
-    var end = { x: slot.x, y: slot.y };
+    var end = seatPoint(s.cfg, slot);
     var path = buildRoute(start, end, this.config.waypoints || [], this.config.edges || [], this.config.obstacles || []);
     s.path = path; s.pathIndex = 1; s.moving = true; s.slotId = slot.id; s.slot = slot;
     s.moveFrom = start; s.moveStarted = null;
@@ -856,11 +869,13 @@
     if (!movers.length) return null;
     var table = night ? MICRO_WEIGHT.night : MICRO_WEIGHT.day, kinds = Object.keys(table);
     var guard = 0;
-    while (guard++ < 8) {
+    while (guard++ < 12) {
       var total = 0; kinds.forEach(function (k) { total += table[k]; });
       var r = rng() * total, kind = kinds[0];
       for (var i = 0; i < kinds.length; i++) { r -= table[kinds[i]]; if (r <= 0) { kind = kinds[i]; break; } }
-      var actor = pick(movers, rng), slot = null, reply = null, label = '휴식';
+      var allow = o.allow, pool = allow ? movers.filter(function (id) { var k = allow[id]; return !k || k.indexOf(kind) >= 0; }) : movers;
+      if (!pool.length) continue;
+      var actor = pick(pool, rng), slot = null, reply = null, label = '휴식';
       if (kind === 'coffee') { slot = pick0(free(byZone.cafe, function (x) { return x.kind === 'cafe'; })); label = '커피'; }
       else if (kind === 'lounge') { slot = pick0(free(byZone.lounge)); label = '휴식'; }
       else if (kind === 'print') { slot = pick0(free(byZone.archive)); label = '자료'; }
@@ -881,26 +896,50 @@
     return null;
     function pick0(list) { return list.length ? pick(list, rng) : null; }
   }
+  /* 실제 상태별로 허용하는 연출 행동. 업무 중이면 업무성 이동(잡담·보고·자료)만, 대기면 휴식성 이동만.
+     회의·결재·자리 비움·오프라인은 연출로 움직이지 않는다. */
+  var LIVE_MICRO = {
+    working: ['chat', 'report', 'print'], busy: ['chat', 'report', 'print'], doing: ['chat', 'report', 'print'],
+    review: ['chat', 'print'], reporting: ['report'],
+    idle: ['coffee', 'lounge', 'window']
+  };
+  function microKinds(live) {
+    if (!live || live === 'auto' || live === 'unknown') return null; /* 전부 허용 */
+    return LIVE_MICRO[live] || [];
+  }
   Scene.prototype.updateMicro = function (now, phase) {
     var self = this;
-    if (phase !== 'work' && phase !== 'night' && phase !== 'lunch' && phase !== 'leave') return;
+    if (phase === 'lunch' || phase === 'lead_meeting' || phase === 'team_meeting') return;
     if (phase === 'lunch') return;
     if (now < this.nextMicro) return;
-    this.nextMicro = now + 20000 + Math.random() * 40000; /* 20~60초 */
+    this.nextMicro = now + 7000 + Math.random() * 11000; /* 7~18초마다 한 명씩 */
+    var busyTemps = 0;
+    this.actors.forEach(function (a) { if (self.state[a.id].temp) busyTemps++; });
+    if (busyTemps >= 3) return;
     var taken = {}, partners = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
       if (s.slotId) taken[s.slotId] = 1;
       if (!s.off && s.slot && s.slot.kind === 'work' && !s.moving) partners.push(a.id);
     });
+    var allow = {};
     var movers = this.actors.filter(function (a) {
-      var s = self.state[a.id], live = self.liveState[a.id];
-      return !s.off && !s.moving && !s.temp && s.slot && s.slot.kind === 'work' && (!live || live === 'auto' || live === 'unknown');
+      var s = self.state[a.id], kinds = microKinds(self.liveState[a.id]);
+      if (s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
+      if (kinds && !kinds.length) return false;
+      if (kinds) allow[a.id] = kinds;
+      return true;
     }).map(function (a) { return a.id; });
-    var plan = planMicro({ phase: phase, movers: movers, partners: partners, desk: this.ctx.desk, byZone: this.byZone, slots: this.slots, taken: taken });
+    var seats = {};
+    Object.keys(this.ctx.desk).forEach(function (id) {
+      var slot = self.ctx.desk[id], st = self.state[id];
+      var sp = st ? seatPoint(st.cfg, slot) : slot;
+      seats[id] = { id: slot.id, zone: slot.zone, x: sp.x, y: sp.y };
+    });
+    var plan = planMicro({ phase: phase, movers: movers, partners: partners, desk: seats, byZone: this.byZone, slots: this.slots, taken: taken, allow: allow });
     if (!plan) return;
     var s = this.state[plan.actor];
-    s.temp = { slotId: plan.slot.id, zone: plan.slot.zone, kind: plan.slot.kind, label: plan.label, until: now + plan.dwell };
+    s.temp = { slotId: plan.slot.id, zone: plan.slot.zone, kind: plan.slot.kind, label: plan.label, action: plan.kind, until: now + plan.dwell };
     var key = Math.round(now / 1000);
     this.queue.push({ id: 'micro:' + plan.actor + ':' + key, actor: plan.actor, text: plan.text, priority: 2, at: now });
     if (plan.reply && partners.indexOf(plan.reply.actor) >= 0) {
@@ -954,7 +993,7 @@
           moved = true;
         }
       }
-      if (!s.moving && s.slot) { s.x += (s.slot.x - s.x) * 0.25; s.y += (s.slot.y - s.y) * 0.25; if (Math.abs(s.x - s.slot.x) < 0.0005) s.x = s.slot.x; if (Math.abs(s.y - s.slot.y) < 0.0005) s.y = s.slot.y; }
+      if (!s.moving && s.slot) { var sp = seatPoint(a, s.slot); s.x += (sp.x - s.x) * 0.25; s.y += (sp.y - s.y) * 0.25; if (Math.abs(s.x - sp.x) < 0.0005) s.x = sp.x; if (Math.abs(s.y - sp.y) < 0.0005) s.y = sp.y; }
       var facing = s.slot ? s.slot.facing : 'front';
       s.facing = facing;
       var pose = self.poseFor(s);
@@ -1177,7 +1216,9 @@
     buildContext: buildContext,
     routineIntent: routineIntent,
     shiftIntent: shiftIntent,
+    seatPoint: seatPoint,
     planMicro: planMicro,
+    microKinds: microKinds,
     resolveIntent: resolveIntent,
     assignSlots: assignSlots,
     layoutChips: layoutChips,
