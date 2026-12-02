@@ -518,7 +518,7 @@
         'work/present': 'working/present-01', 'rest/sofa': 'rest/sofa-01', 'rest/drink': 'rest/sofa-01',
         'rest/talk': 'rest/sofa-01', 'rest/chair': 'rest/sofa-01',
         'walk/right': 'walk/walk-side-01', 'walk/left': 'walk/walk-side-01',
-        'walk/front': 'walk/walk-back-01', 'walk/back': 'walk/walk-back-01'
+        'walk/front': 'walk/walk-side-01', 'walk/back': 'walk/walk-back-01'
       }[pose];
       if (claude) return 'assets/characters/claude/' + claude + '.webp';
     }
@@ -553,9 +553,11 @@
     return intent.label === '업무' ? 'assigned' : 'working';
   }
   function facingFor(poseId) { return ({ front: 'front', back: 'back', left: 'left', right: 'right' })[poseId] || 'front'; }
-  /* 왼쪽 이동은 walk-side 원화(오른쪽 방향) 한 장을 수평 반전해 쓴다. */
-  function flipFor(pose, facing) {
-    return pose === 'walk/left' || (String(pose || '').indexOf('idle/') === 0 && facing === 'left');
+  /* 왼쪽 이동: 오른쪽 방향 원화(walk/right·walk-side)를 빌려 쓸 때만 수평 반전한다.
+     plush 캐릭터는 진짜 walk/left 원화가 있어, 그걸 또 뒤집으면 오른쪽을 본 채 왼쪽으로 뒷걸음질한다. */
+  function flipFor(pose, facing, url) {
+    if (pose === 'walk/left') return !(url && /\/walk\/left\//.test(String(url)));
+    return String(pose || '').indexOf('idle/') === 0 && facing === 'left';
   }
 
   /* ── Scene ────────────────────────────────────────────── */
@@ -1122,7 +1124,7 @@
       s.el.dataset.off = s.off ? 'true' : 'false';
       /* walk/left 원화가 walk-side(오른쪽) 한 장뿐인 Claude(및 plush walk/left=walk/right)는
          왼쪽 이동 시 수평 반전해 진행 방향을 맞춘다. */
-      s.el.classList.toggle('v6-flip', flipFor(pose, facing));
+      s.el.classList.toggle('v6-flip', flipFor(pose, facing, url));
       s.el.classList.toggle('v6-off', !!s.off);
       s.el.classList.toggle('v6-moving', !!s.moving);
       var pid = (s.off || s.moving) ? null : propFor(a.id, s.intent, s.temp, self.lastPhase);

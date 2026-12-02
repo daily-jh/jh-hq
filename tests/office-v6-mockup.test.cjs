@@ -143,6 +143,9 @@ test('Claude 좌/우 이동 원화와 반전 규칙', () => {
   assert.match(V.spriteFor(claude, 'walk/left', 0), /characters\/claude\/walk\/walk-side-01\.webp$/);
   assert.match(V.spriteFor(claude, 'walk/right', 0), /characters\/claude\/walk\/walk-side-01\.webp$/);
   assert.equal(V.flipFor('walk/left', 'left'), true, '왼쪽 이동은 반전');
+  assert.equal(V.flipFor('walk/left', 'left', 'assets/plush-v3/characters/gpt/walk/left/01.webp'), false, '진짜 왼쪽 원화는 반전하지 않음(뒷걸음질 방지)');
+  assert.equal(V.flipFor('walk/left', 'left', 'assets/plush-v3/characters/otter/walk/right/01.webp'), true, '오른쪽 원화를 빌리면 반전');
+  assert.equal(V.flipFor('walk/left', 'left', 'assets/characters/claude/walk/walk-side-01.webp'), true);
   assert.equal(V.flipFor('walk/right', 'right'), false);
   assert.equal(V.flipFor('idle/left', 'left'), true);
   assert.equal(V.flipFor('work/type', 'back'), false);
