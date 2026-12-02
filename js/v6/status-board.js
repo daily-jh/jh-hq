@@ -40,17 +40,24 @@ function start(){
  function msg(h){box.innerHTML='<div class="sb-msg">'+h+'</div>';}
  function paintSheet(){var list=tab==='open'?openTasks(data,area):doneTasks(data,area);d.getElementById('sbSheetTitle').textContent=area+' · '+(tab==='open'?'남은 일 ':'완료 ')+list.length+'건';
   Array.prototype.forEach.call(sheet.querySelectorAll('.sb-tab'),function(b){b.setAttribute('aria-selected',String(b.dataset.tab===tab));});d.getElementById('sbList').innerHTML=rowsHTML(list,data.today);}
- function load(force){var c=config();if(!c){msg('<b>이 브라우저에 서버 연결 정보가 없어요.</b><br>사무실 설정에 쓰는 서버 주소와 x-api-key를 넣으면 이 브라우저에 저장돼요.<form id="sbCfg" style="display:grid;gap:8px;margin-top:12px"><input id="sbBase" type="url" value="https://15-165-23-228.sslip.io" aria-label="서버 주소" style="min-height:44px;padding:0 12px;border:1px solid var(--sb-line);border-radius:12px;background:var(--sb-bg);color:var(--sb-text);font:inherit"><input id="sbKey" type="password" placeholder="x-api-key" aria-label="x-api-key" autocomplete="off" style="min-height:44px;padding:0 12px;border:1px solid var(--sb-line);border-radius:12px;background:var(--sb-bg);color:var(--sb-text);font:inherit"><button class="sb-btn" type="submit">저장하고 불러오기</button></form>');
-  d.getElementById('sbCfg').addEventListener('submit',function(e){e.preventDefault();var b=d.getElementById('sbBase').value.trim().replace(/\/+$/,''),k=d.getElementById('sbKey').value.trim();if(!/^https:\/\//.test(b)||!k)return;try{var c=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}');c.mode=c.mode&&c.mode!=='local'?c.mode:'office_api';c.office=Object.assign({pollMs:5000},c.office||{},{baseUrl:b,key:k});root.localStorage.setItem('pickle-hq:config:v1',JSON.stringify(c));}catch(x){}load(true);});return;}
+ function keyForm(head,c){msg(head+'<form id="sbCfg" style="display:grid;gap:8px;margin-top:12px"><input id="sbBase" type="url" value="'+esc((c&&c.base)||'https://15-165-23-228.sslip.io')+'" aria-label="서버 주소" style="min-height:44px;padding:0 12px;border:1px solid var(--sb-line);border-radius:12px;background:var(--sb-bg);color:var(--sb-text);font:inherit"><input id="sbKey" type="password" placeholder="x-api-key (공용키)" aria-label="x-api-key" autocomplete="off" style="min-height:44px;padding:0 12px;border:1px solid var(--sb-line);border-radius:12px;background:var(--sb-bg);color:var(--sb-text);font:inherit"><button class="sb-btn" type="submit">저장하고 불러오기</button><small id="sbCfgErr" role="alert" style="color:var(--sb-late)"></small></form>');
+  d.getElementById('sbCfg').addEventListener('submit',function(e){e.preventDefault();var b=d.getElementById('sbBase').value.trim().replace(/\/+$/,''),k=d.getElementById('sbKey').value.trim(),er=d.getElementById('sbCfgErr');
+   if(!/^https:\/\//.test(b)){er.textContent='서버 주소는 https:// 로 시작해야 해요.';return;}if(!k){er.textContent='키를 입력해 주세요.';return;}
+   try{var cf=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}');cf.mode=cf.mode&&cf.mode!=='local'?cf.mode:'office_api';cf.office=Object.assign({pollMs:5000},cf.office||{},{baseUrl:b,key:k});root.localStorage.setItem('pickle-hq:config:v1',JSON.stringify(cf));}catch(x){er.textContent='이 브라우저에 저장할 수 없어요.';return;}load(true);});}
+ function load(force){var c=config();if(!c){keyForm('<b>이 브라우저에 서버 연결 정보가 없어요.</b><br>사무실 설정에 쓰는 서버 주소와 공용키를 넣으면 이 브라우저에 저장돼요.');return;}
   btn.disabled=true;sync.textContent='불러오는 중…';
-  root.fetch(c.base+'/api/notion/board'+(force?'?refresh=1':''),{headers:{'x-api-key':c.key}}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
-   if(!x.ok){msg('<b>상황판을 불러오지 못했어요.</b><br>'+esc(ERR[x.j&&x.j.error]||'서버 응답을 확인해 주세요.'));sync.textContent='';return;}
+  root.fetch(c.base+'/api/notion/board'+(force?'?refresh=1':''),{headers:{'x-api-key':c.key}}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j};});}).then(function(x){
+   if(!x.ok){sync.textContent='';var code=x.status;
+    if(code===401){keyForm('<b>키가 맞지 않아요 (401).</b><br>저장된 키가 틀렸거나 바뀌었어요. 공용키를 다시 넣어 주세요.',c);return;}
+    if(code===403){keyForm('<b>이 키에는 상황판 권한이 없어요 (403).</b><br>AI 역할키는 상황판을 읽을 수 없어요. 사무실 공용키를 넣어 주세요.',c);return;}
+    msg('<b>상황판을 불러오지 못했어요'+(code?' ('+code+')':'')+'.</b><br>'+esc(ERR[x.j&&x.j.error]||'서버 응답을 확인해 주세요.'));return;}
    data=x.j;box.innerHTML=boardHTML(data);var t=new Date(data.updatedAt);sync.textContent='노션 기준 · '+(isNaN(t)?'':t.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))+' 갱신'+(data.stale?' (이전 값)':'');
    if(area&&sheet.open)paintSheet();
   }).catch(function(){msg('<b>서버에 연결하지 못했어요.</b><br>네트워크나 서버 상태를 확인해 주세요.');sync.textContent='';}).then(function(){btn.disabled=false;});}
  box.addEventListener('click',function(e){var b=e.target.closest('[data-area]');if(!b||!data)return;area=b.dataset.area;tab='open';paintSheet();sheet.showModal();});
  sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('[data-sb-close]'))sheet.close();var t=e.target.closest('.sb-tab');if(t){tab=t.dataset.tab;paintSheet();}});
  btn.addEventListener('click',function(){load(true);});
+ var ke=d.getElementById('sbKeyEdit');if(ke)ke.addEventListener('click',function(){keyForm('<b>연결 키 변경</b><br>새 키를 넣으면 이 브라우저의 사무실 화면도 같은 키를 써요.',config());});
  load(false);
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}

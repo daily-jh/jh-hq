@@ -251,6 +251,8 @@
 
   function issueReport() {
     if (S.api.state === 'local' || S.api.state === 'idle' || S.api.state === 'ok') return null;
+    /* 401/403 is a key-scope problem, not an outage: keep it out of 자료실 and log once. */
+    if (S.api.state === 'unauthorized' || S.api.state === 'forbidden') { if (S.api.logged !== S.api.state) { S.api.logged = S.api.state; try { console.info('[jhq] /api/reports ' + S.api.state + ' (' + (S.api.status || '') + '): 이 키에는 자료실 읽기 권한이 없습니다.'); } catch (e) {} } return null; }
     var label = S.api.state === 'unauthorized' ? '인증 필요(401)'
       : S.api.state === 'forbidden' ? '접근 거부(403)'
       : S.api.state === 'missing' ? '경로 없음(404)' : '연결 실패';
