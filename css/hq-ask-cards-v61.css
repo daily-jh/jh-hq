@@ -47,3 +47,16 @@ html[data-theme=dark] .hq-ask-diff{border-top-color:rgba(255,241,184,.25)}
 .hq-ask-card.is-cancelled{background:transparent;border-style:dashed;gap:4px}
 .hq-ask-card.is-cancelled .hq-ask-qtext{font-weight:500;color:var(--g-label2,#5b6470);text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hq-ask-fold summary{cursor:pointer;font-size:12px;color:var(--g-pri-ink,#17603f);margin:2px 0 6px}
+/* V6.4 P0-4: 질문 스레드 상태 배지 및 상태 전환 버튼 */
+.hq-ask-status{display:inline-flex;align-items:center;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.2;vertical-align:middle}
+.hq-ask-status.is-active{background:var(--g-pri-soft,#e3f1ea);color:var(--g-pri-ink,#17603f)}
+.hq-ask-status.is-hold{background:#fff3cd;color:#856404}
+.hq-ask-status.is-done{background:var(--g-fill,#eef1f4);color:var(--g-label2,#5b6470)}
+.hq-ask-card.is-done,.hq-ask-card.is-hold{opacity:.88}
+.hq-ask-card.is-done{border-color:var(--g-sep,#e5e5ea)}
+.hq-ask-card.is-hold{border-style:dashed}
+.hq-ask-stbtn.is-done:hover{border-color:var(--g-pri,#1f7a55);color:var(--g-pri-ink,#17603f)}
+.hq-ask-stbtn.is-hold:hover{border-color:#d39e00;color:#856404}
+.hq-ask-stbtn.is-active{border-color:var(--g-pri,#1f7a55);color:var(--g-pri-ink,#17603f)}
+html[data-theme=dark] .hq-ask-status.is-hold{background:#4a3c00;color:#ffe58f}
+html[data-theme=dark] .hq-ask-status.is-done{background:rgba(255,255,255,.1);color:var(--g-label2,#a1a1aa)}

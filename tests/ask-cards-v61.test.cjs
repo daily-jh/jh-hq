@@ -50,3 +50,15 @@ test('[질문 취소 #id] from the owner cancels that card instead of opening a 
  const c=A.group(m,'jihun',W);assert.equal(c.length,1);assert.equal(c[0].cancelled.id,'2');assert.deepEqual(c[0].entries,[]);
  assert.match(A.cancelDraft(c[0]),/^\[질문 취소 #1\]/);
 });
+test('[질문 완료|보류|다시진행 #id] updates card status across devices',()=>{
+ const m=[
+  {id:'1',authorId:'jihun',text:'[개인 업무] @GPT @피클1 q'},
+  {id:'2',authorId:'jihun',text:'[개인 업무] [질문 보류 #1]'},
+  {id:'3',authorId:'jihun',text:'[개인 업무] [질문 완료 #1]'},
+  {id:'4',authorId:'jihun',text:'[개인 업무] [질문 다시진행 #1]'}
+ ];
+ assert.equal(A.group(m.slice(0,2),'jihun',W)[0].status,'hold');
+ assert.equal(A.group(m.slice(0,3),'jihun',W)[0].status,'done');
+ assert.equal(A.group(m,'jihun',W)[0].status,'active');
+ assert.equal(A.statusDraft({id:'1'},'done'),'[질문 완료 #1]');
+});
