@@ -78,3 +78,15 @@ html.hq-shell56 #hqShellTools .hq-tool:has(.hq-tools-badge)::after{content:none}
 }
 @media(max-width:340px){html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html.hq-shell56 #hqShellTools .hq-tool{transition:none}}
+
+html.hq-shell56[data-theme=dark] .v54-camera,
+html.hq-shell56[data-theme=dark] .v54-camera button,
+html.hq-shell56[data-theme=dark] .v54-camera output {
+  background: var(--g-surface);
+  color: var(--g-label);
+  border-color: var(--g-sep2);
+}
+html.hq-shell56[data-theme=dark] .v54-camera button[aria-pressed=true] {
+  background: var(--g-pri-soft);
+  color: var(--g-pri-ink);
+}
