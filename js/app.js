@@ -1666,9 +1666,10 @@
     var original=input.value.trim(),text;try{text=options.payload||HQWorkspace.tagged(original,options.scope||HQWorkspace.scope(),2000);}catch(e){toast(e.message);return;}var selected=currentSender();
     if (!selected) return;
     officeSending = true;var sendingScope=currentAuditScope();
-    if (button) button.disabled = true;
+    if (button) {button.disabled = true;button.setAttribute('aria-busy','true');button.dataset.hqActionState='pending';}
     HQDB.sendOfficeMessage(selected.id, text, room).then(function(msg){
       if(!msg||sendingScope!==currentAuditScope())return;
+      if(button)button.dataset.hqActionState='success';
       if(options.onResult)options.onResult(true,'');
       if(input.value.trim()===original)input.value='';
       if (input === el.chatInput) { autosize(); hideMentionPop(); }
@@ -1679,10 +1680,10 @@
       renderAll();
       toast('서버 저장 완료 · 메시지 #' + msg.id);
     }).catch(function(e){
-      if(sendingScope===currentAuditScope()){if(options.onResult)options.onResult(false,String(e&&e.message||e));toast(String(e&&e.message||e));}
+      if(sendingScope===currentAuditScope()){if(button)button.dataset.hqActionState='error';if(options.onResult)options.onResult(false,String(e&&e.message||e));toast(String(e&&e.message||e));}
     }).finally(function(){
       officeSending=false;
-      if(button)button.disabled=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());
+      if(button){button.removeAttribute('aria-busy');button.disabled=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(sendingScope!==currentAuditScope()||button.dataset.hqActionState==='pending')delete button.dataset.hqActionState;var outcome=button.dataset.hqActionState;setTimeout(function(){if(button.dataset.hqActionState===outcome&&button.getAttribute('aria-busy')!=='true')delete button.dataset.hqActionState;},1800);}
     });
   }
 
