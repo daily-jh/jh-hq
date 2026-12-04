@@ -848,9 +848,15 @@
     if (a.moving) return a.walkKey || 'walk/front';
     var kind = s && s.kind;
     if (a.off) return 'idle/front';
+    var seated = s && ((kind === 'work' && !!s.member) ||
+      (kind === 'meeting' && s.id !== 'conf.presenter') ||
+      /^cafe\.table\.|^lounge\.sofa\./.test(s.id));
     var activity = a.temp && a.intent && a.intent.micro && ACTIVITIES[a.temp.action];
+    if (!seated || (activity && a.temp.action === 'stretch')) {
+      var facing = (s && s.facing) || a.facing || 'front';
+      return 'idle/' + (facing === 'left' ? 'right' : facing);
+    }
     if (activity) return activity.pose;
-    if (kind === 'entry') return a.facing === 'left' ? 'idle/right' : 'idle/' + (a.facing || 'front');
     if (kind === 'meeting') {
       /* 회의 좌석은 앉은 자세로 통일한다(원화 프레임이 가장 자연스러움).
          서 있는 자리(출입구·대기)는 facing 별 idle 원화를 쓰고, 왼쪽은 CSS 반전. */
