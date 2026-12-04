@@ -85,7 +85,7 @@
     if (assignments && assignments.account(id)) {
       var command = d.createElement('button');
       command.type = 'button'; command.className = 'v6-pick__auto';
-      command.textContent = '개인비서에서 업무 지시 · ' + assignments.account(id);
+      command.textContent = '개인비서에서 업무 지시 · ' + id;
       command.onclick = function () { closePicker(); assignments.compose(id); };
       box.append(command);
       var jobs = assignments.jobs()[id] || [];
@@ -148,12 +148,12 @@
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', '오피스 일과');
     var buttons = {};
-    [['in', '출근'], ['out', '퇴근'], ['brief', '대회의실 소집'], ['desk', '자리 복귀']].forEach(function (b) {
+    [['in', '출근'], ['out', '퇴근'], ['brief', '대회의실 소집'], ['desk', '자리 복귀'], ['break', '휴식'], ['auto', '자동 일과']].forEach(function (b) {
       var btn = d.createElement('button');
       btn.type = 'button'; btn.dataset.shift = b[0]; btn.textContent = b[1];
       btn.title = b[1] + ' · 다시 누르면 자동 일과';
       btn.addEventListener('click', function () {
-        var next = scene.shift === b[0] ? null : b[0];
+        var next = b[0] === 'auto' || scene.shift === b[0] ? null : b[0];
         set(next);
       });
       bar.appendChild(btn); buttons[b[0]] = btn;
@@ -161,7 +161,7 @@
     function set(mode) {
       var m = scene.setShift(mode);
       saveShift(m);
-      Object.keys(buttons).forEach(function (k) { buttons[k].setAttribute('aria-pressed', String(k === m)); });
+      Object.keys(buttons).forEach(function (k) { buttons[k].setAttribute('aria-pressed', String(k === m || (k === 'auto' && m === null))); });
     }
     parent.appendChild(bar);
     /* 줌 버튼 묶음(.v54-camera) 바로 위에 붙인다. 위치는 화면 크기에 따라 바뀌므로 매번 잰다. */
