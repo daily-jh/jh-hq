@@ -295,3 +295,7 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 .hq-ws-search input:focus-visible { outline:2px solid #2676c8; outline-offset:2px; }
 .hq-ws-search span { font-size:12px; }
 #hqWorkspaceMenu [data-quick-hidden=true] { display:none!important; }
+
+/* Shell already provides its own searchable tools grid. */
+html.hq-shell56 #hqWorkspaceDialog .hq-ws-search{display:none!important}
+@media(max-width:600px){.v6-pick__x{min-width:44px}}
