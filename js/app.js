@@ -152,7 +152,9 @@
   }
 
   function renderText(text) {
-    var out = esc(text);
+    var out = esc(text)
+      .replace(/`([^`\n]+)`/g, '<code class="hq-md-code">$1</code>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>');
     return out.replace(/@(피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|GPT|지피티|노션|노티|notion|제미나이|gemini|전체|all|김지훈)(?![A-Za-z0-9_])/gi, function (m) {
       var k = m.replace(/\s/g, '');
       var cls = 'mention';
@@ -1011,7 +1013,7 @@
       var rows=c.entries.map(function(e){var m=e.message;
         if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
         var ok=!!mk['ok:'+m.id];
-        return '<section class="hq-ask-ans'+(ok?' is-ok':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';}).join('')
+        return '<section class="hq-ask-ans'+(ok?' is-ok':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-read" data-ask-read="'+esc(c.id+'|'+m.id)+'">크게 보기</button><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';}).join('')
         +c.waiting.map(function(id){var me=ui.actorId===id&&id!==OWNER_ID,off=!!mk['w:'+c.id+':'+id],key=esc(c.id+'|'+id);
           if(closed)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>'+(st==='done'?'완료됨 · 대기 해제':'보류 중 · 대기 해제')+'</span></header></section>';
           if(off)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>기다리지 않음</span><button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="0">되돌리기</button></header></section>';
@@ -1022,7 +1024,7 @@
           +(rows&&na?'<details class="hq-ask-fold"><summary>받은 답 보기</summary><div class="hq-ask-answers">'+rows+'</div></details>':'')
           +(c.cancelled?'':'<div class="hq-ask-acts"><button type="button" data-ask-uncancel="'+esc(c.id)+'">되돌리기</button>'+(c.waiting.length?'<button type="button" data-ask-notify="'+esc(c.id)+'">AI에게 취소 알리기</button>':'')+'</div>')+'</article>';}
       var sum='';
-      if(c.summary){var parts=HQAskCards.splitSummary(c.summary.text),sm=c.summary.message;sum='<section class="hq-ask-sum" data-personal-id="'+esc(sm.id)+'"><header><b>종합 답</b><span>'+esc(askName(sm.authorId))+' 정리 · '+esc(when(sm))+'</span></header><div class="hq-ask-body">'+renderText(parts.body)+'</div>'+(parts.diff?'<div class="hq-ask-diff"><b>다른 점</b><div class="hq-ask-body">'+renderText(parts.diff)+'</div></div>':'')+'</section>';}
+      if(c.summary){var parts=HQAskCards.splitSummary(c.summary.text),sm=c.summary.message;sum='<section class="hq-ask-sum" data-personal-id="'+esc(sm.id)+'"><header><b>종합 답</b><span>'+esc(askName(sm.authorId))+' 정리 · '+esc(when(sm))+'</span><button type="button" class="hq-ask-mini hq-ask-read" data-ask-read="'+esc(c.id+'|'+sm.id)+'">크게 보기</button></header><div class="hq-ask-body">'+renderText(parts.body)+'</div>'+(parts.diff?'<div class="hq-ask-diff"><b>다른 점</b><div class="hq-ask-body">'+renderText(parts.diff)+'</div></div>':'')+'</section>';}
       else if(c.summaryRequest)sum='<section class="hq-ask-sum is-wait"><header><b>종합 답</b><span>정리 기다리는 중</span></header></section>';
       var acts=[];
       if(!c.summary&&!c.summaryRequest&&c.answers.length>=2)acts.push('<button type="button" data-ask-sum="'+esc(c.id)+'">종합 요청</button>');
@@ -1039,8 +1041,12 @@
   function askCard(id){var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=0;i<cards.length;i++){var c=cards[i];if(c.id===id)return c;}return null;}
   function askDraft(accounts,draft){if(readOnlyBlocked()){focusHomeChat();return;}var input=$('#homeChatInput');if(input&&input.value.trim()){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}setHomeAccounts(accounts);focusHomeChat(draft);toast('초안을 넣었습니다. 확인하고 보내기를 누르세요.');}
   function onAskAction(e){
-    var b=e.target.closest('[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply],[data-ask-wait],[data-ask-waitall],[data-ask-ok],[data-ask-cancel],[data-ask-uncancel],[data-ask-notify],[data-ask-state]');if(!b||!state)return;
+    var b=e.target.closest('[data-ask-read],[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply],[data-ask-wait],[data-ask-waitall],[data-ask-ok],[data-ask-cancel],[data-ask-uncancel],[data-ask-notify],[data-ask-state]');if(!b||!state)return;
     if(b.dataset.askState){var sp=b.dataset.askState.split('|'),sid=sp[0],next=sp[1],sc=askCard(sid);setAskMark('st:'+sid,next);var linked=askLinkedTasks(sc),moved=0;linked.forEach(function(t){var lane=null;if(next==='done'&&t.status!=='done')lane='done';else if(next==='hold'&&t.status==='doing')lane='todo';else if(next==='active'&&t.status==='todo')lane='doing';if(lane){moveTask(t.id,lane);moved++;}});toast(next==='done'?'질문을 완료 처리했어요.'+(moved?' (연결 업무 '+moved+'건 완료)':''):next==='hold'?'질문을 보류했어요. 답 대기를 해제했습니다.'+(moved?' (진행 중 업무 '+moved+'건 대기 전환)':''):'질문을 다시 진행 상태로 되돌렸어요.');return;}
+    if(b.dataset.askRead){var rp=b.dataset.askRead.split('|'),rc=askCard(rp[0]);if(!rc||!window.HQChatV65)return;var rm=null,rt='';
+      if(rc.summary&&String(rc.summary.message.id)===rp[1]){var sp2=HQAskCards.splitSummary(rc.summary.text);rm=rc.summary.message;rt=sp2.body+(sp2.diff?'\n\n**다른 점**\n'+sp2.diff:'');}
+      else rc.entries.forEach(function(en){if(String(en.message.id)===rp[1]){rm=en.message;rt=en.text;}});
+      if(rm)HQChatV65.openReader({title:askName(rm.authorId)+'의 답',meta:HQCollab.dayKey(rm.at)+' '+fmtTime(rm.at)+' · #'+rm.id,question:rc.text||(rc.question?HQWorkspace.personalText(rc.question.text):''),text:rt});return;}
     if(b.dataset.askWait){var wp=b.dataset.askWait.split('|');setAskMark('w:'+wp[0]+':'+wp[1],b.dataset.on==='1');return;}
     if(b.dataset.askWaitall){var wc=askCard(b.dataset.askWaitall);if(wc){wc.waiting.forEach(function(id){askMarks()['w:'+wc.id+':'+id]=1;});setAskMark('w:'+wc.id+':-',false);toast('이 질문은 더 기다리지 않아요. 늦게 온 답은 그대로 붙어요.');}return;}
     if(b.dataset.askOk){setAskMark('ok:'+b.dataset.askOk,b.getAttribute('aria-pressed')!=='true');return;}
@@ -1079,6 +1085,7 @@
     var nearBottom = el.chatScroll.scrollHeight - el.chatScroll.scrollTop - el.chatScroll.clientHeight < 80;
     var lastDay=null, repliesById=HQCollab.replyIndex(state.messages);
     var visible=state.messages.filter(workspaceFilter(HQWorkspace.scope()));
+    var lastT=0;visible=visible.map(function(m,i){var t=Date.parse(m.at);if(Number.isFinite(t))lastT=t;return {m:m,t:Number.isFinite(t)?t:lastT,i:i};}).sort(function(a,b){return a.t-b.t||a.i-b.i;}).map(function(x){return x.m;});
     var html=visible.map(function(msg){
       var day=HQCollab.dayKey(msg.at),header=day!==lastDay?'<div class="msg msg--sys"><span>'+esc(HQCollab.dayLabel(day,new Date().toISOString()))+'</span></div>':'';
       lastDay=day;
