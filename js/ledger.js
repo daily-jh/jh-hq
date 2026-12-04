@@ -141,6 +141,7 @@
       reviewerId: r.reviewer_id || r.reviewerId || '',
       dept: r.dept || '',
       version: r.version || 'v1',
+      versionRecorded: !!r.version,
       status: r.status || 'submitted',
       qa: r.qa || { state: 'none' },
       category: r.category || '진행',
@@ -191,6 +192,7 @@
         reviewerId: it.reviewer === '지훈(대표)' ? ownerId() : (it.reviewer || ''),
         dept: '',
         version: it.version,
+        versionRecorded: !!it.version,
         status: statusMap[it.stage] || 'doing',
         category: cat,
         stage: it.stage,
@@ -446,12 +448,12 @@
   /* V6.15: compare actual registered report records; no inferred revision lineage. */
   var batchUndo=null,visibleReports=[];
   function comparableReports(r,list){
-    if(!r||!r.taskId||!r.version||!['server','workspace'].includes(r.source))return [];
-    return list.filter(function(x){return x.id!==r.id&&x.source===r.source&&x.taskId===r.taskId&&x.authorId===r.authorId&&x.version&&x.version!==r.version;}).sort(function(a,b){return String(b.updatedAt).localeCompare(String(a.updatedAt));});
+    if(!r||!r.taskId||!r.version||r.versionRecorded===false||!['server','workspace'].includes(r.source))return [];
+    return list.filter(function(x){return x.id!==r.id&&x.source===r.source&&x.taskId===r.taskId&&x.authorId===r.authorId&&x.version&&x.versionRecorded!==false&&x.version!==r.version;}).sort(function(a,b){return String(b.updatedAt).localeCompare(String(a.updatedAt));});
   }
   function versionReview(r){
     var candidates=comparableReports(r,S.reports);
-    return '<details class="v615-versions"><summary>등록 버전 및 비교 · '+esc(r.version||'미등록')+'</summary><p class="repd__note">동일 업무·작성자·출처의 다른 버전 기록만 비교합니다. 원본 파일 전체 변경 이력은 아닙니다.</p>'+ (candidates.length?'<label>비교할 기록 <select data-version-choice><option value="">선택하세요</option>'+candidates.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.version+' · '+x.title+' · '+fmtDate(x.updatedAt))+'</option>';}).join('')+'</select></label><div data-version-result></div>':'<p class="ldg-empty">비교 가능한 등록 버전이 없습니다.</p>')+'</details>';
+    return '<details class="v615-versions"><summary>등록 버전 및 비교 · '+esc(r.versionRecorded===false?'미등록':r.version||'미등록')+'</summary><p class="repd__note">동일 업무·작성자·출처의 다른 버전 기록만 비교합니다. 원본 파일 전체 변경 이력은 아닙니다.</p>'+ (candidates.length?'<label>비교할 기록 <select data-version-choice><option value="">선택하세요</option>'+candidates.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.version+' · '+x.title+' · '+fmtDate(x.updatedAt))+'</option>';}).join('')+'</select></label><div data-version-result></div>':'<p class="ldg-empty">비교 가능한 등록 버전이 없습니다.</p>')+'</details>';
   }
   function compareRecords(a,b){
     return '<div class="v615-compare">'+[a,b].map(function(r){return '<section><h4>'+esc(r.version||'미등록')+' · '+esc(r.title)+'</h4><small>'+esc(fmtDate(r.updatedAt))+'</small><pre>'+esc((r.body||[]).join('\n'))+'</pre></section>';}).join('')+'</div>';
@@ -1022,6 +1024,7 @@
   }
   function openReport(id) {
     S.selReport = id;
+    if(batchUndo&&batchUndo.epoch===S.scopeEpoch){batchUndo.ids=batchUndo.ids.filter(function(x){return x!==id;});if(!batchUndo.ids.length)batchUndo=null;}
     if (!S.local.read[id]) { S.local.read[id] = nowIso(); saveLocal(); }
     renderReports();
   }
