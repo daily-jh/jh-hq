@@ -12,6 +12,8 @@ test('closing keeps the reading position instead of jumping to the newest messag
 
 test('index item adds one waiting/time line built from the card meta',()=>{assert.match(js,/line\.className='v620-toc-meta'/);assert.match(js,/row\.line=threadLine\(\{status:status,waiting:row\.waiting,answered:row\.answered,time:row\.time,today:today\}\)/);assert.match(css,/\.v620-toc-meta\{[^}]*nowrap[^}]*ellipsis/);});
 
+test('index items grow to show all three lines instead of clipping to 44px',()=>{assert.match(css,/\.v620-thread-index button\{[^}]*align-self:start/);assert.match(css,/\.v620-thread-index button span\{[^}]*max-height:2\.8em[^}]*overflow:hidden/);});
+
 test('thread line shows waiting people and the latest time',()=>{
  assert.equal(C.threadLine({status:'진행 중',waiting:2,answered:1,time:'2026-12-05 03:12',today:'2026-12-05'}),'응답 대기 2명 · 03:12');
  assert.equal(C.threadLine({status:'진행 중',waiting:0,answered:3,time:'2026-12-05 03:12',today:'2026-12-05'}),'답 3명 · 03:12');
