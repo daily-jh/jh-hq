@@ -28,7 +28,15 @@
     { id: 'pickle1', label: '피클1 인프라팀', members: ['pickle1', 'pickle1.infra'], room: 'small_b' },
     { id: 'pickle2', label: '피클2 운영지원팀', members: ['pickle2', 'pickle2.life'], room: 'small_b' }
   ];
+  var EMOTION = {
+    approval: ['결재', 'review', '결재를 기다리고 있어요. 📋'],
+    quota_limited: ['한도 소진', 'blocked', '사용 한도에 도달했어요. ⏸️'],
+    qa_passed: ['검수 통과', 'done', '검수를 통과했어요! 😊'],
+    qa_failed: ['검수 보완', 'blocked', '보완할 항목을 확인했어요. 🔎'],
+    responding: ['응답 중', 'working', '답변을 작성하고 있어요. ✍️']
+  };
   var LIVE_LABEL = {
+    quota_limited: '한도 소진', qa_passed: '검수 통과', qa_failed: '검수 보완', responding: '응답 중',
     working: '업무', busy: '업무', doing: '업무', reporting: '보고', review: '검토',
     meeting: '회의', approval: '결재', idle: '대기', away: '자리 비움', offline: '오프라인'
   };
@@ -211,7 +219,7 @@
   }
   /* ── 소품·이벤트 아이콘 (assets/plush-v3/props, 피클1 알파 정리본) ──────────── */
   var PROP_DIR = 'assets/plush-v3/props/';
-  var MICRO_PROP = { coffee: 'takeaway-cup', lounge: 'mug', print: 'folder', window: 'phone', chat: 'notebook', report: 'clipboard' };
+  var MICRO_PROP = { research: 'folder', note: 'notebook', tea: 'mug', snack: 'donuts', coffee: 'takeaway-cup', lounge: 'mug', print: 'folder', window: 'phone', chat: 'notebook', report: 'clipboard' };
   var MICRO_EVENT = { coffee: 'break', lounge: 'break', print: 'memo', window: 'location', chat: 'chat', report: 'report', reply: 'talk' };
   /* 손에 드는 소품: 지금 하는 일을 한눈에 보이게. 자기 책상 업무 중에는 모니터가 있으니 없음. */
   function propFor(id, intent, temp, phase) {
@@ -545,6 +553,7 @@
   };
   function stateIconKey(intent, live, off) {
     if (off || !intent) return 'offline';
+    if (EMOTION[live]) return EMOTION[live][1];
     if (live === 'meeting' || intent.kind === 'meeting') return 'meeting';
     if (live === 'approval' || live === 'review') return 'review';
     if (intent.kind === 'cafe' || intent.kind === 'rest') return 'rest';
@@ -616,6 +625,11 @@
     return m;
   };
   Scene.prototype.setLive = function (id, status) {
+    if (this.liveState[id] !== status && EMOTION[status]) {
+      var now = Date.now();
+      this.queue.push({ id: 'emotion:' + id + ':' + status + ':' + now, actor: id,
+        text: EMOTION[status][2], at: now, priority: 7 });
+    }
     if (status == null || status === 'auto') delete this.liveState[id];
     else this.liveState[id] = status;
     this.lastPhase = null;
@@ -834,6 +848,8 @@
     if (a.moving) return a.walkKey || 'walk/front';
     var kind = s && s.kind;
     if (a.off) return 'idle/front';
+    var activity = a.temp && a.intent && a.intent.micro && ACTIVITIES[a.temp.action];
+    if (activity) return activity.pose;
     if (kind === 'entry') return a.facing === 'left' ? 'idle/right' : 'idle/' + (a.facing || 'front');
     if (kind === 'meeting') {
       /* 회의 좌석은 앉은 자세로 통일한다(원화 프레임이 가장 자연스러움).
@@ -852,6 +868,9 @@
     var intents = {};
     this.actors.forEach(function (a) {
       var id = a.id;
+      var state = self.state[id];
+      var spot = !state.off && !state.moving && state.slotId;
+      if (spot !== state.socialSpot) { state.socialSpot = spot; state.socialSince = now; }
       var staged = shiftIntent(id, routineIntent(id, minute, ctx), self.shift, ctx);
       var live = self.liveState[id];
       /* 미세 이동(연출) 중이고 실제 상태가 없으면 그 목적지를 유지 */
@@ -944,8 +963,21 @@
     report: ['📋 보고드릴 게 있어요', '📋 진행 상황 공유드립니다'],
     reportReply: ['확인했어요, 계속 가요', '좋아요, 수고했어요']
   };
+  var ACTIVITIES = {
+    research: {zone: 'archive', label: '자료 조사', pose: 'work/read', line: '참고 자료를 대조하고 있어요.'},
+    stretch: {zone: 'lounge', label: '스트레칭', pose: 'idle/front', line: '잠깐 기지개 좀 켤게요!'},
+    snack: {zone: 'cafe', label: '간식', pose: 'rest/drink', line: '오늘 간식은 뭐가 있을까요?'},
+    note: {zone: 'small_a', label: '메모 정리', pose: 'work/read', line: '회의에서 정한 내용을 적어둘게요.'},
+    tea: {zone: 'lounge', label: '티타임', pose: 'rest/sofa', line: '차 한 잔 마시며 쉬어 갈게요.'}
+  };
+  var ROLE_LINES = {
+    gpt: '요청 내용을 정리해 볼게요.', jihun: '오늘 우선할 일을 살펴볼게요.',
+    pickle1: '배포 순서를 확인할게요.', pickle2: '화면에서 한 번 더 확인할게요.',
+    gemini: '근거 자료를 비교해 볼게요.', claude: '수정 범위를 살펴볼게요.',
+    notion: '기록할 내용을 모아 볼게요.'
+  };
   var MICRO_WEIGHT = {
-    day: { coffee: 2.5, chat: 5, report: 2, print: 1.5, window: 1.2, lounge: 1 },
+    day: { coffee: 2.5, chat: 5, report: 2, print: 1.5, window: 1.2, lounge: 1, research: 1, stretch: 1, snack: 1, note: 1, tea: 1 },
     night: { lounge: 3, coffee: 2, window: 1, chat: 2 }
   };
   function pick(list, rng) { return list[Math.floor(rng() * list.length) % list.length]; }
@@ -964,7 +996,11 @@
       var allow = o.allow, pool = allow ? movers.filter(function (id) { var k = allow[id]; return !k || k.indexOf(kind) >= 0; }) : movers;
       if (!pool.length) continue;
       var actor = pick(pool, rng), slot = null, reply = null, label = '휴식';
-      if (kind === 'coffee') { slot = pick0(free(byZone.cafe, function (x) { return x.kind === 'cafe'; })); label = '커피'; }
+      var activity = ACTIVITIES[kind];
+      if (activity) {
+        slot = pick0(free(byZone[activity.zone], function (x) { return x.kind !== 'npc' && x.id !== BARISTA.slotId; }));
+        label = activity.label;
+      } else if (kind === 'coffee') { slot = pick0(free(byZone.cafe, function (x) { return x.kind === 'cafe'; })); label = '커피'; }
       else if (kind === 'lounge') { slot = pick0(free(byZone.lounge)); label = '휴식'; }
       else if (kind === 'print') { slot = pick0(free(byZone.archive)); label = '자료'; }
       else if (kind === 'window') { slot = pick0(free(byZone.corridor, function (x) { return x.kind === 'talk'; })); label = '환기'; }
@@ -980,7 +1016,7 @@
       }
       if (!slot) continue;
       var follow = kind === 'chat' ? pick(MICRO_LINES.chatFollow, rng) : null;
-      return { actor: actor, kind: kind, slot: slot, label: label, text: pick(MICRO_LINES[kind], rng), reply: reply, follow: follow, dwell: 16000 + rng() * 14000 };
+      return { actor: actor, kind: kind, slot: slot, label: label, text: activity ? activity.line : pick(MICRO_LINES[kind], rng), reply: reply, follow: follow, dwell: 16000 + rng() * 14000 };
     }
     return null;
     function pick0(list) { return list.length ? pick(list, rng) : null; }
@@ -988,9 +1024,9 @@
   /* 실제 상태별로 허용하는 연출 행동. 업무 중이면 업무성 이동(잡담·보고·자료)만, 대기면 휴식성 이동만.
      회의·결재·자리 비움·오프라인은 연출로 움직이지 않는다. */
   var LIVE_MICRO = {
-    working: ['chat', 'report', 'print'], busy: ['chat', 'report', 'print'], doing: ['chat', 'report', 'print'],
+    working: ['chat', 'report', 'print', 'research', 'note'], busy: ['chat', 'report', 'print', 'research', 'note'], doing: ['chat', 'report', 'print', 'research', 'note'],
     review: ['chat', 'print'], reporting: ['report'],
-    idle: ['coffee', 'lounge', 'window']
+    idle: ['coffee', 'lounge', 'window', 'stretch', 'snack', 'tea']
   };
   function microKinds(live) {
     if (!live || live === 'auto' || live === 'unknown') return null; /* 전부 허용 */
@@ -1032,6 +1068,12 @@
     s.temp = { slotId: plan.slot.id, zone: plan.slot.zone, kind: plan.slot.kind, label: plan.label, action: plan.kind, until: now + plan.dwell };
     var key = Math.round(now / 1000);
     if (this.queue.items.length >= 2) return; /* 말풍선이 밀려 있으면 이동만 하고 대사는 생략 */
+    if (!plan.reply && !ACTIVITIES[plan.kind]) {
+      var minute = this.minuteNow(now), roll = Math.random();
+      if (roll < 0.25) plan.text = minute >= 360 && minute < 660 ? '좋은 아침이에요!' :
+        minute >= 660 && minute < 1080 ? '오늘 일과는 잘 풀리고 있나요?' : '늦은 시간까지 수고 많으세요.';
+      else if (roll < 0.55 && ROLE_LINES[plan.actor]) plan.text = ROLE_LINES[plan.actor];
+    }
     this.queue.push({ id: 'micro:' + plan.actor + ':' + key, actor: plan.actor, text: plan.text, icon: MICRO_EVENT[plan.kind], priority: 2, at: now });
     if (plan.reply && partners.indexOf(plan.reply.actor) >= 0) {
       this.queue.push({ id: 'micro-r:' + plan.reply.actor + ':' + key, actor: plan.reply.actor, text: plan.reply.text, icon: MICRO_EVENT.reply, priority: 2, at: now + 4500 });
@@ -1043,7 +1085,7 @@
     var self = this, groups = {};
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      if (s.off || s.moving || !s.slot) return;
+      if (s.off || s.moving || !s.slot || now - s.socialSince < 8000 || !s.socialSpot) return;
       var z = s.slot.zone;
       if (z !== 'cafe' && z !== 'lounge' && z !== 'small_a' && z !== 'small_b' && z !== 'main_conf') return;
       (groups[z] || (groups[z] = [])).push(a.id);
@@ -1052,10 +1094,24 @@
     var zones = Object.keys(groups).filter(function (z) { return groups[z].length >= 2; });
     if (!zones.length) return false;
     var z = zones[Math.floor(Math.random() * zones.length)], g = groups[z].slice().sort(function () { return Math.random() - 0.5; });
+    var first = self.state[g[0]];
+    var peer = g.slice(1).find(function (id) {
+      var other = self.state[id];
+      return dist(first.x, first.y, other.x, other.y) <= MAP_W * 0.13;
+    });
+    if (!peer) return false;
+    g = [g[0], peer];
     var meet = z === 'small_a' || z === 'small_b' || z === 'main_conf';
     var i = Math.floor(Math.random() * MICRO_LINES.banter.length), key = Math.round(now / 1000);
     var a = meet ? pick(MICRO_LINES.chat, Math.random) : MICRO_LINES.banter[i];
     var b = meet ? pick(MICRO_LINES.chatReply, Math.random) : MICRO_LINES.banterReply[i];
+    if (g.indexOf('pickle1') >= 0 && g.indexOf('pickle2') >= 0) {
+      a = g[0] === 'pickle1' ? '배포 뒤 화면 점검 부탁해요.' : '배포 범위를 알려주세요.';
+      b = g[1] === 'pickle2' ? '바뀐 화면부터 점검할게요.' : '변경 목록을 정리해 드릴게요.';
+    } else if (g.indexOf('jihun') >= 0) {
+      a = g[0] === 'jihun' ? '진행 상황을 알려주시겠어요?' : '진행 상황을 보고드릴까요?';
+      b = g[1] === 'jihun' ? '네, 결정이 필요한 내용부터 부탁해요.' : '네, 결정이 필요한 내용부터 말씀드릴게요.';
+    }
     this.queue.push({ id: 'banter:' + g[0] + ':' + key, actor: g[0], text: a, icon: MICRO_EVENT.chat, priority: 2, at: now });
     this.queue.push({ id: 'banter-r:' + g[1] + ':' + key, actor: g[1], text: b, icon: MICRO_EVENT.reply, priority: 2, at: now + 4000 });
     return true;
@@ -1157,6 +1213,7 @@
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
     /* 칩 글자는 상태 한 단어. 실제/연출 구분은 칩 색·점으로 하고, 한도 % 는 툴팁에만 둔다. */
+    if (EMOTION[live]) return { text: EMOTION[live][0], kind: 'real' };
     return { text: statusWord(intent.label || '업무'), kind: real ? 'real' : 'staged' };
   };
   Scene.prototype.layoutChipLayer = function (now) {
