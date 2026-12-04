@@ -34,6 +34,9 @@ function start(){
  var sys=d.createElement('div');sys.className='lib-panel';sys.hidden=true;
  TABS.forEach(function(t){var b=d.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.lib=t[0];b.textContent=t[1];bar.append(b);});
  head.after(bar);bar.after(note);cols.after(notion,sys);
+ function moveIndicator(){var b=bar.querySelector('[aria-selected="true"]');if(!b||!bar.getClientRects().length)return;var r=b.getBoundingClientRect(),p=bar.getBoundingClientRect();bar.style.setProperty('--v618-tab-x',(r.left-p.left-bar.clientLeft+bar.scrollLeft)+'px');bar.style.setProperty('--v618-tab-y',(r.top-p.top-bar.clientTop+bar.scrollTop)+'px');bar.style.setProperty('--v618-tab-w',r.width+'px');bar.style.setProperty('--v618-tab-h',r.height+'px');bar.classList.add('v618-indicator-ready');}
+ if(root.ResizeObserver)new root.ResizeObserver(moveIndicator).observe(bar);
+ root.addEventListener('resize',moveIndicator);
  var loaded=false,cur='out',groups=[],previewRequest=0,controller=null;
  function stopPreview(){previewRequest++;if(controller)controller.abort();controller=null;}
  function setupFiles(){
@@ -60,6 +63,7 @@ function start(){
 
  function show(k){cur=k;var t=TABS.filter(function(x){return x[0]===k;})[0];note.textContent=t[2];if(sub)sub.textContent=t[2];
   Array.prototype.forEach.call(bar.children,function(b){b.setAttribute('aria-selected',String(b.dataset.lib===k));b.tabIndex=b.dataset.lib===k?0:-1;});
+  root.requestAnimationFrame(moveIndicator);
   cols.hidden=k!=='out';var fr=view.querySelector('.hq-fresh');if(fr)fr.hidden=k!=='out';notion.hidden=k!=='notion';sys.hidden=k!=='system';
   if(k==='notion'){var links=Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});notion.innerHTML=notionHTML(links);}
   if(k==='system'&&!loaded){loaded=true;sys.innerHTML='<div class="lib-skeleton" role="status" aria-label="파일 목록 불러오는 중"><i></i><i></i><i></i></div>';
