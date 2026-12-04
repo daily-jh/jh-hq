@@ -1,0 +1,10 @@
+/* V6.15 report version review and reversible local read marks. */
+.v615-batch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;border:1px solid var(--g-sep,#8885);border-radius:12px}
+.v615-batch>span{font-size:12px;font-weight:600;flex:1 1 110px}.v615-batch>small{flex-basis:100%;font-size:11px;opacity:.85}
+.v615-batch button{min-height:44px;white-space:normal}
+.v615-versions{margin:12px 0;padding:10px;border:1px solid var(--g-sep,#8885);border-radius:12px;min-width:0}.v615-versions summary{font-weight:700;cursor:pointer;min-height:36px;align-content:center;overflow-wrap:anywhere}
+.v615-versions label{display:grid;gap:5px;font-size:12px;margin:8px 0}.v615-versions select{min-width:0;width:100%;min-height:44px;font:inherit;color:inherit;background:var(--g-card,transparent);border:1px solid var(--g-sep,#8886);border-radius:8px;padding:6px}
+.v615-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.v615-compare section{padding:10px;border:1px solid var(--g-sep,#8885);border-radius:9px;min-width:0}.v615-compare h4{font-size:13px;overflow-wrap:anywhere;margin:0 0 4px}.v615-compare small{font-size:11px;opacity:.85}.v615-compare pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px;max-height:45vh;overflow:auto;overscroll-behavior:contain}
+.v615-batch button:focus-visible,.v615-versions :is(summary,select):focus-visible{outline:2px solid var(--g-pri,#2676c8);outline-offset:2px}
+@media(max-width:760px){.v615-compare{grid-template-columns:minmax(0,1fr)}.v615-versions select{font-size:16px}.v615-versions summary{min-height:44px}}
