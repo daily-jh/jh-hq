@@ -964,9 +964,10 @@
       var staged = shiftIntent(id, routineIntent(id, minute, ctx), self.shift, ctx);
       var live = self.liveState[id];
       var jobs = root.HQOfficeAssignments && root.HQOfficeAssignments.jobs()[id] || [];
-      var job = jobs[0];
+      var job = jobs.find(function (j) { return j.doing; }) || jobs[0];
       state.jobLabel = '';
       state.jobDemo = false;
+      state.jobVisual = false;
       if (job && live !== 'offline' && (!EMOTION[live] || live === 'responding') && live !== 'away') {
         if (state.jobKey !== job.key) {
           state.jobKey = job.key;
@@ -979,13 +980,14 @@
         }
         if (state.briefing && now - job.at > 120000) state.briefing = false;
         state.temp = null;
-        var working = jobs.some(function (j) { return j.doing; }) || ['working', 'busy', 'doing', 'responding'].indexOf(live) >= 0;
+        var working = jobs.some(function (j) { return j.doing; });
         state.jobDemo = !!job.demo;
-        state.jobLabel = state.briefing ? '인수인계' : working ? '작업 진행 중' : '회신 대기';
-        var destination = state.briefing || live === 'meeting' || job.team;
+        state.jobVisual = state.briefing;
+        state.jobLabel = state.briefing ? '인수인계 연출' : working ? '진행 등록' : live === 'responding' ? '응답 상태' : '회신 대기';
+        var destination = state.briefing || live === 'meeting' || (working && job.team);
         intents[id] = destination ? { zone: state.briefing || live === 'meeting' ? 'main_conf' : 'small_a', kind: 'meeting' } : workIntent(id, ctx);
         intents[id].label = state.jobLabel;
-        intents[id].real = !state.jobDemo;
+        intents[id].real = !state.jobDemo && !state.jobVisual;
         return;
       }
       if (!job) { state.jobKey = null; state.briefing = false; state.briefUntil = 0; }
@@ -1327,7 +1329,7 @@
   Scene.prototype.chipText = function (s) {
     var intent = s.intent;
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
-    if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo ? 'staged' : 'real' };
+    if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo || s.jobVisual ? 'staged' : 'real' };
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
     /* 칩 글자는 상태 한 단어. 실제/연출 구분은 칩 색·점으로 하고, 한도 % 는 툴팁에만 둔다. */
