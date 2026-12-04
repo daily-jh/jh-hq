@@ -1,0 +1,27 @@
+/* V6.18 common UI: scoped to workspace, menu and existing chat controls.
+   No map, scene, camera or dock selectors. */
+html.hq-shell56{--v618-gap:12px;--v618-focus:#17694c;--v618-primary:#17694c;--v618-glass:rgba(255,255,255,.92);--v618-success:#17694c;--v618-error:#a32626}
+html.hq-shell56[data-theme=dark]{--v618-focus:#9adfbc;--v618-primary:#17694c;--v618-glass:rgba(26,34,44,.94);--v618-success:#9adfbc;--v618-error:#ffb4b4}
+html.hq-shell56 :is(#hqWorkspaceDialog,#hqShellChat,#hqShellTools,#hqChatReader,#workspaceTaskDetail) :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--v618-focus);outline-offset:2px}
+html.hq-shell56 :is(#hqWorkspaceBody,#hqShellChat,#hqChatReader,#workspaceTaskDetail) .btn--primary:not(:disabled){background:var(--v618-primary);color:#fff;border-color:var(--v618-primary)}
+html.hq-shell56 :is(#hqWorkspaceBody,#hqShellChat,#hqChatReader,#workspaceTaskDetail) :is(button,input,select,textarea){max-width:100%;box-sizing:border-box}
+html.hq-shell56 :is(#hqWorkspaceBody,#hqShellChat,#hqChatReader,#workspaceTaskDetail) :is(.lib-empty,.ldg-empty,.aip-empty,.lib-empty-state,.hq-queue-empty,.org-detail__empty){color:var(--g-label2);background:var(--g-surface);border:1px dashed var(--g-sep2);border-radius:12px;padding:16px;line-height:1.5;overflow-wrap:anywhere}
+html.hq-shell56 :is(#hqWorkspaceDialog .hq-ws-head,#hqChatReader .v65-reader-head,#workspaceTaskDetail .dlg__head){background:var(--g-surface);color:var(--g-label);border-color:var(--g-sep)}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+ html.hq-shell56 :is(#hqWorkspaceDialog .hq-ws-head,#hqChatReader .v65-reader-head,#workspaceTaskDetail .dlg__head){background:var(--v618-glass);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%)}
+}
+html.hq-shell56 #viewReports .lib-tabs{position:relative;isolation:isolate}
+html.hq-shell56 #viewReports .lib-tabs.v618-indicator-ready::before{content:"";position:absolute;left:0;top:0;transform:translate(var(--v618-tab-x),var(--v618-tab-y));width:var(--v618-tab-w);height:var(--v618-tab-h);background:var(--v618-primary);border-radius:9px;z-index:-1;transition:transform .18s ease,width .18s ease,height .18s ease;pointer-events:none}
+html.hq-shell56 #viewReports .lib-tabs.v618-indicator-ready button{background:transparent;border-color:transparent;position:relative;z-index:0}
+html.hq-shell56 #viewReports .lib-tabs.v618-indicator-ready button[aria-selected=true]{color:#fff}
+html.hq-shell56 #hqWorkspaceBody :is(.aip-tabs button[aria-selected=true],.sb-tab[aria-selected=true],.lfilter.is-on){background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56 :is(#homeChatSend,#sendBtn)[data-hq-action-state]{position:relative}
+html.hq-shell56 :is(#homeChatSend,#sendBtn)[data-hq-action-state=pending]::after{content:"";display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-inline-start:6px;vertical-align:middle;animation:v618-spin .7s linear infinite}
+html.hq-shell56 :is(#homeChatSend,#sendBtn)[data-hq-action-state=success]::after{content:"✓";margin-inline-start:6px}
+html.hq-shell56 :is(#homeChatSend,#sendBtn)[data-hq-action-state=error]{outline:2px solid var(--v618-error);outline-offset:2px}
+@keyframes v618-spin{to{transform:rotate(360deg)}}
+html.hq-shell56 #hqWorkspaceBody :is(.hq-queue,.v615-versions,.v616-diagnostics,.v617-audit)[open]>:not(summary){animation:v618-reveal .16s ease-out}
+@keyframes v618-reveal{from{opacity:.5;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+html.hq-shell56 #hqWorkspaceBody :is(.lib-tree,.lib-preview,.v615-compare,.v617-events,.hq-queue-items){min-width:0;overscroll-behavior:contain}
+@media(max-width:760px){html.hq-shell56 #hqWorkspaceBody :is(.lib-file,.lib-focus,.v615-batch button,.v617-events button){min-height:44px}html.hq-shell56 :is(#hqWorkspaceBody,#hqShellChat) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}}
+@media(prefers-reduced-motion:reduce){html.hq-shell56 #viewReports .lib-tabs.v618-indicator-ready::before{transition:none}html.hq-shell56 #hqWorkspaceBody :is(.hq-queue,.v615-versions,.v616-diagnostics,.v617-audit)[open]>:not(summary){animation:none}html.hq-shell56 :is(#homeChatSend,#sendBtn)[data-hq-action-state=pending]::after{animation:none}}
