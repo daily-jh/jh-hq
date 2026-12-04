@@ -237,6 +237,8 @@
   /* 대표의 수동 출근/퇴근 버튼(연출). 'in' = 아직 안 온 사람도 자리로, 'out' = 상시 운영만 남기고 퇴근.
      점심·회의처럼 이미 정해진 일과는 'in' 에서도 그대로 둔다. 실제 상태는 resolveIntent 에서 여전히 우선. */
   function shiftIntent(id, staged, mode, ctx) {
+    if (mode === 'brief') return { zone: 'main_conf', kind: 'meeting', label: '소집' };
+    if (mode === 'desk') return workIntent(id, ctx);
     if (mode === 'in') return staged || workIntent(id, ctx);
     if (mode === 'out') return NIGHT_CORE.indexOf(id) >= 0 ? workIntent(id, ctx) : null;
     return staged;
@@ -612,7 +614,7 @@
   };
   /* mode: 'in' | 'out' | null(자동 일과) */
   Scene.prototype.setShift = function (mode) {
-    var m = mode === 'in' || mode === 'out' ? mode : null;
+    var m = ['in', 'out', 'brief', 'desk'].indexOf(mode) >= 0 ? mode : null;
     if (m === this.shift) return m;
     this.shift = m;
     var self = this;
@@ -879,6 +881,31 @@
       if (spot !== state.socialSpot) { state.socialSpot = spot; state.socialSince = now; }
       var staged = shiftIntent(id, routineIntent(id, minute, ctx), self.shift, ctx);
       var live = self.liveState[id];
+      var jobs = root.HQOfficeAssignments && root.HQOfficeAssignments.jobs()[id] || [];
+      var job = jobs[0];
+      state.jobLabel = '';
+      if (job && live !== 'offline' && !EMOTION[live] && live !== 'away') {
+        if (state.jobKey !== job.key) {
+          state.jobKey = job.key;
+          state.briefing = !job.doing && now - job.at < 90000;
+          state.briefUntil = 0;
+        }
+        if (state.briefing && !state.moving && state.slot && state.slot.zone === 'main_conf') {
+          if (!state.briefUntil) state.briefUntil = now + 3500;
+          if (now >= state.briefUntil) state.briefing = false;
+        }
+        if (state.briefing && now - job.at > 120000) state.briefing = false;
+        state.temp = null;
+        var working = jobs.some(function (j) { return j.doing; });
+        state.jobLabel = state.briefing ? '인수인계' : working ? '작업 진행 중' : '회신 대기';
+        var destination = state.briefing || live === 'meeting' || job.team;
+        intents[id] = destination ? { zone: state.briefing || live === 'meeting' ? 'main_conf' : 'small_a', kind: 'meeting' } : workIntent(id, ctx);
+        intents[id].label = state.jobLabel;
+        intents[id].real = true;
+        return;
+      }
+      if (!job) state.jobKey = null;
+      if (self.shift === 'brief' || self.shift === 'desk') state.temp = null;
       /* 미세 이동(연출) 중이고 실제 상태가 없으면 그 목적지를 유지 */
       var mk = microKinds(live);
       if (self.state[id].temp && (!mk || mk.indexOf(self.state[id].temp.action) >= 0)) {
@@ -1057,7 +1084,7 @@
     var allow = {};
     var movers = this.actors.filter(function (a) {
       var s = self.state[a.id], kinds = microKinds(self.liveState[a.id]);
-      if (s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
+      if (s.jobLabel || self.shift === 'brief' || self.shift === 'desk' || s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
       if (kinds && !kinds.length) return false;
       if (kinds) allow[a.id] = kinds;
       return true;
@@ -1216,6 +1243,7 @@
   Scene.prototype.chipText = function (s) {
     var intent = s.intent;
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
+    if (s.jobLabel) return { text: s.jobLabel, kind: 'real' };
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
     /* 칩 글자는 상태 한 단어. 실제/연출 구분은 칩 색·점으로 하고, 한도 % 는 툴팁에만 둔다. */
