@@ -1,7 +1,9 @@
 /* V6.12 #208. Existing dock targets and responsive layout remain intact. */
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference){
 #hqSingleOffice .v54-dock-links button[data-dock-view],#hqSingleOffice .v54-dock-links .hq-board-tab{transition:transform 140ms ease,background-color 140ms ease;transform-origin:center bottom}
-#hqSingleOffice .v54-dock-links [data-dock-magnify]{transform:scale(var(--hq-dock-scale,1));position:relative}
+#hqSingleOffice .v54-dock-links [data-dock-magnify]{transform:scale(var(--hq-dock-scale,1));position:relative;z-index:1}
+#hqSingleOffice .v54-dock-links{overflow:visible}
+#hqSingleOffice .v54-dock-links button[data-dock-view]:hover:not([data-dock-magnify]){transform:scale(1.12)}
 #hqSingleOffice .v54-dock-links button:hover{z-index:2}
 }
 #hqSingleOffice .v54-dock-links button:focus-visible{outline:2px solid var(--g-pri,#2676c8);outline-offset:-3px}
