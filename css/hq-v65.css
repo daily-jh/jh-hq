@@ -1,0 +1,84 @@
+/* JH-HQ V6.5 — #900 PC chat fullscreen/reader + design fixes. Loaded last. */
+
+/* [P0] Approval: primary buttons in the workspace keep white text on green. */
+html.hq-shell56 #hqWorkspaceBody .btn--primary,html.hq-shell56 #hqWorkspaceBody .btn--primary:hover{color:#fff}
+html.hq-shell56 #artifactList [data-results-open]{display:inline-flex;margin:4px 0 12px}
+
+/* [P1] Workspace views: an empty title must not leave a blank row above the content.
+   The tools/stats move to the right of the first line instead. */
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>.stage:not(#viewMap):not([hidden]):has(>.stage__head>.stage__title+*){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>.stage:has(>.stage__head>.stage__title+*)>*{grid-column:1/-1}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>.stage:has(>.stage__head>.stage__title+*)>.stage__head{grid-column:2;grid-row:1;margin:0;padding:0;border:0;min-height:0}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>.stage:has(>.stage__head>.stage__title+*)>.stage__head>.stage__title{display:none}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>.stage:has(>.stage__head>.stage__title+*)>.stage__head+p{grid-column:1;grid-row:1;margin:0}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>.stage:has(>.stage__head>.stage__title+*)>.stage__head+:not(p){grid-row:2}}
+/* Head with nothing visible at all (AI report): drop it. */
+html.hq-shell56 #hqWorkspaceBody>.stage>.stage__head:has(>.stage__title:only-child){display:none}
+html.hq-shell56 #hqWorkspaceBody>.stage>.stage__head .stats{margin:0}
+html.hq-shell56 #hqWorkspaceBody>.stage>.stage__head .stat{padding:6px 12px}
+
+/* [P1] AI report: 5 equal KPI columns on PC + chart values and ticks. */
+@container performance (min-width:700px){
+ html.hq-shell56 #hqWorkspaceBody #viewAireport .aip-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+.aip-chart{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:stretch}
+.aip-axis{display:flex;flex-direction:column;justify-content:space-between;height:140px;padding-bottom:18px;box-sizing:border-box;font-size:10px;line-height:1;color:var(--g-label2,#6e6e73);text-align:right;font-variant-numeric:tabular-nums}
+.aip-axis span{transform:translateY(-50%)}.aip-axis span:last-child{transform:translateY(50%)}
+.aip-chart .aip-bars{background:linear-gradient(to bottom,var(--g-sep,#e5e5ea) 1px,transparent 1px) 0 0/100% calc((100% - 18px)/2) no-repeat,linear-gradient(to bottom,transparent calc((100% - 18px)/2),var(--g-sep,#e5e5ea) calc((100% - 18px)/2),var(--g-sep,#e5e5ea) calc((100% - 18px)/2 + 1px),transparent calc((100% - 18px)/2 + 1px));padding-top:14px;box-sizing:border-box}
+.aip-bar i{position:relative}
+.aip-bar i em{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;font-style:normal;font-size:10px;font-weight:700;line-height:1;color:var(--g-label,#1b2431);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* [P1] Library: narrower list, wider preview (PC). */
+@media(min-width:1251px){
+ html.hq-shell56 #hqWorkspaceBody #viewReports .ldg-cols{grid-template-columns:260px minmax(0,1fr)}
+}
+
+/* [P1] AI room chat: inline markdown. */
+.hq-md-code,.msg__bubble code,.hq-ask-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;padding:1px 5px;border-radius:5px;background:var(--g-fill,#edf0f3);color:inherit;overflow-wrap:anywhere}
+
+/* [P2] All-menu: auto-fill keeps every card the same width. */
+html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr))}
+@media(max-width:600px){html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* [P0] Personal chat: fullscreen toggle (PC). */
+.hq-personal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.v65-max-btn{flex:0 0 auto;white-space:nowrap}
+.v65-scrim{display:none}
+@media(max-width:760px){.v65-max-btn{display:none!important}}
+@media(min-width:761px){
+ html.hq-chat-max .v65-scrim{display:block;position:fixed;inset:0;z-index:2990;background:rgba(15,23,32,.45)}
+ html.hq-chat-max #hqShellChat{z-index:3000;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(1120px,max(960px,80vw),calc(100vw - 48px));height:calc(100dvh - 64px);border:1px solid var(--g-sep,#dfe4e9);border-radius:18px;box-shadow:0 24px 60px rgba(15,23,32,.28);overflow:hidden}
+ html.hq-chat-max #homePersonalChat{padding-inline:clamp(16px,3vw,40px)}
+ html.hq-chat-max #homePersonalChat .hq-personal-log{font-size:15px}
+ html.hq-chat-max #homePersonalChat .hq-ask-card{max-width:none}
+}
+.hq-ask-read{white-space:nowrap}
+.hq-ask-ans .hq-ask-body,.hq-ask-sum .hq-ask-body{cursor:zoom-in}
+
+/* [P0] Answer reader modal. */
+.v65-reader{width:min(880px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--g-sep,#dfe4e9);border-radius:18px;background:var(--g-surface,#fff);color:var(--g-label,#1b2431);box-shadow:0 24px 60px rgba(15,23,32,.3)}
+.v65-reader[open]{display:flex;flex-direction:column}
+.v65-reader::backdrop{background:rgba(15,23,32,.5)}
+.v65-reader-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid var(--g-sep,#dfe4e9)}
+.v65-reader-head h2{margin:0;font-size:19px;font-weight:750}
+.v65-reader-meta{margin:2px 0 0;font-size:12px;color:var(--g-label2,#4d5968)}
+.v65-reader-acts{display:flex;gap:8px;flex:0 0 auto}
+.v65-reader-q{margin:0;padding:10px 22px;font-size:13px;color:var(--g-label2,#4d5968);background:var(--g-fill,#edf0f3);overflow-wrap:anywhere}
+.v65-reader-body{flex:1 1 auto;overflow:auto;padding:16px 22px 24px;font-size:15.5px;line-height:1.7;overflow-wrap:anywhere}
+.v65-reader-body p{margin:0 0 12px}
+.v65-reader-body :is(h3,h4,h5,h6){margin:18px 0 8px;font-size:16px}
+.v65-reader-body :is(ul,ol){margin:0 0 12px;padding-left:22px}
+.v65-reader-body blockquote{margin:0 0 12px;padding:6px 12px;border-left:3px solid var(--g-sep2,#c4ccd5);color:var(--g-label2,#4d5968)}
+.v65-reader-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;padding:1px 5px;border-radius:5px;background:var(--g-fill,#edf0f3)}
+.v65-reader-body pre{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:#18212b;color:#e8eef4;overflow:auto;font-size:13px;line-height:1.55}
+.v65-reader-body pre code{padding:0;background:none;color:inherit}
+.v65-table{overflow:auto;margin:0 0 12px;border:1px solid var(--g-sep,#dfe4e9);border-radius:10px}
+.v65-table table{border-collapse:collapse;width:100%;font-size:14px}
+.v65-table :is(th,td){padding:8px 12px;border-bottom:1px solid var(--g-sep,#dfe4e9);text-align:left;vertical-align:top}
+.v65-table th{background:var(--g-fill,#edf0f3);font-weight:700;white-space:nowrap}
+.v65-table tr:last-child td{border-bottom:0}
+@media(max-width:760px){.v65-reader{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}.v65-reader-head,.v65-reader-body{padding-inline:16px}}
+/* Status board: tools share the first line with the freshness note. */
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>#viewDaily:has(>.stage__head>.stage__title+*)>.stage__head+.sb{grid-row:1;grid-column:1/-1}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody>#viewDaily>.stage__head{align-self:start;position:relative;z-index:1}}
+@media(min-width:761px){html.hq-shell56 #hqWorkspaceBody #viewDaily .sb-embed .sb-sync{min-height:44px;align-items:center;padding-right:240px;margin:0 0 4px}}

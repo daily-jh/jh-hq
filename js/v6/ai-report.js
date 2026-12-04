@@ -99,7 +99,7 @@ function kpiBox(label,val,sub,go,tone){var v=val==null?'<b class="is-unk">미확
 function overview(M,ui){
  var k=M.kpi,max=Math.max(1,Math.max.apply(null,M.daily.map(function(d){return Math.max(d.created,d.done);})));
  var pname=PERIODS.filter(function(p){return p[0]===ui.days;})[0][1];
- var bars=M.daily.map(function(d){return '<div class="aip-bar" title="'+esc(d.day+' 접수 '+d.created+' · 완료 '+d.done)+'"><i class="b-in" style="height:'+Math.round(d.created/max*100)+'%"></i><i class="b-done" style="height:'+Math.round(d.done/max*100)+'%"></i><span>'+esc(d.day.slice(8))+'</span></div>';}).join('');
+ var bars=M.daily.map(function(d){return '<div class="aip-bar" title="'+esc(d.day+' 접수 '+d.created+' · 완료 '+d.done)+'"><i class="b-in" style="height:'+Math.round(d.created/max*100)+'%">'+(d.created?'<em>'+d.created+'</em>':'')+'</i><i class="b-done" style="height:'+Math.round(d.done/max*100)+'%">'+(d.done?'<em>'+d.done+'</em>':'')+'</i><span>'+esc(d.day.slice(8))+'</span></div>';}).join('');
  var tot=M.daily.reduce(function(a,d){return [a[0]+d.created,a[1]+d.done];},[0,0]);
  return '<section class="aip-kpis">'+
   (k.runsToday!=null?kpiBox('오늘 실행',k.runsToday,'오늘 시작된 실행기록',null,'base'):kpiBox('오늘 갱신된 업무',k.today,'실행 기록이 없어 업무 갱신 기준',null,'base'))+
@@ -110,7 +110,7 @@ function overview(M,ui){
   (M.alerts.length?'<section class="aip-alert" role="status"><b>확인 필요</b><ul>'+M.alerts.map(function(a){return '<li><button type="button" data-aip-go="'+a.k+'">'+esc(a.text)+' ›</button></li>';}).join('')+'</ul></section>'
    :'<p class="aip-ok">지금 따로 확인할 것은 없어요.</p>')+
   '<div class="aip-two"><section class="aip-card"><h3>업무 처리량 <small>최근 '+M.daily.length+'일'+(ui.days!==M.daily.length?'(그래프는 14일까지)':'')+' · 접수 '+tot[0]+' · 완료 '+tot[1]+'</small></h3>'+
-  '<div class="aip-bars" role="img" aria-label="최근 '+M.daily.length+'일 접수 '+tot[0]+'건, 완료 '+tot[1]+'건">'+bars+'</div>'+
+  '<div class="aip-chart"><div class="aip-axis" aria-hidden="true"><span>'+max+'</span><span>'+(max%2===0?max/2:'')+'</span><span>0</span></div><div class="aip-bars" role="img" aria-label="최근 '+M.daily.length+'일 접수 '+tot[0]+'건, 완료 '+tot[1]+'건">'+bars+'</div></div>'+
   '<p class="aip-legend"><i class="b-in"></i>접수(등록일) <i class="b-done"></i>완료(완료 표시 업무의 마지막 갱신일) · 실패·재시도는 미확인</p></section>'+
   '<section class="aip-card"><h3>AI별 현황 <small>'+pname+' · 대행 여부 미확인</small></h3><ul class="aip-ais">'+M.ais.map(function(a){
    return '<li><button type="button" data-aip-ai="'+a.id+'">'+face(a.id)+'<span class="aip-ai-n"><b>'+esc(a.name)+'</b><small>'+esc(a.status)+' · 마지막 활동 '+esc(when(a.last,ui.now))+'</small></span>'+
