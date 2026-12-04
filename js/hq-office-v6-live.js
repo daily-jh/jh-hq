@@ -128,7 +128,7 @@
       var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
       details.className = 'v6-pick__jobs'; details.open = (assignments.jobs()[id] || []).length <= 3;
       details.append(summary, list); box.append(details);
-      var jobSig = '';
+      var jobSig = '', previousCount = (assignments.jobs()[id] || []).length;
       function refreshJobs() {
         var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
         if (!st || st.off) { closePicker(); return; }
@@ -137,6 +137,8 @@
           var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + elapsedLabel(now - job.at) : '';
           return (job.doing ? '진행 중' : '회신 대기') + elapsed + ' · ' + (job.title || '제목 없음');
         });
+        if (previousCount <= 3 && jobs.length > 3) details.open = false;
+        previousCount = jobs.length;
         var sig = JSON.stringify([status, rows]);
         if (sig === jobSig) return;
         jobSig = sig;
