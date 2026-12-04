@@ -1,0 +1,13 @@
+/* V6.12 #208. Existing dock targets and responsive layout remain intact. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+#hqSingleOffice .v54-dock-links button[data-dock-view],#hqSingleOffice .v54-dock-links .hq-board-tab{transition:transform 140ms ease,background-color 140ms ease;transform-origin:center bottom}
+#hqSingleOffice .v54-dock-links [data-dock-magnify]{transform:scale(var(--hq-dock-scale,1));position:relative}
+#hqSingleOffice .v54-dock-links button:hover{z-index:2}
+}
+#hqSingleOffice .v54-dock-links button:focus-visible{outline:2px solid var(--g-pri,#2676c8);outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){#hqSingleOffice .v54-dock-links button{transition:none!important;transform:none!important}}
+/* Shared keyboard accessibility, scoped to non-map workspace. */
+#hqWorkspaceDialog button:focus-visible,#hqWorkspaceDialog a:focus-visible,#hqWorkspaceDialog summary:focus-visible,#hqWorkspaceDialog input:focus-visible,#hqWorkspaceDialog textarea:focus-visible,#hqWorkspaceDialog select:focus-visible{outline:2px solid var(--g-pri,#2676c8);outline-offset:2px}
+#hqWorkspaceDialog :is(pre,code){overflow-wrap:anywhere}
+#hqWorkspaceBody{min-width:0;overscroll-behavior:contain}
+@media(max-width:600px){#hqWorkspaceDialog input:not([type=checkbox]):not([type=radio]),#hqWorkspaceDialog select,#hqWorkspaceDialog textarea{font-size:16px}}
