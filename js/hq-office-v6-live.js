@@ -10,7 +10,8 @@
   if (params.get('office') === 'v5') return;
   var scene = null, pending = null, lastKey = '', lastLive = {}, localLive = {};
   var MAP = { busy: 'working', working: 'working', review: 'working', reporting: 'working',
-    meeting: 'meeting', approval: 'approval', idle: 'idle', waiting: 'idle', away: 'away', offline: 'offline' };
+    approval_pending: 'approval', responding: 'responding', quota_limited: 'quota_limited',
+    qa_passed: 'qa_passed', qa_failed: 'qa_failed', meeting: 'meeting', approval: 'approval', idle: 'idle', waiting: 'idle', away: 'away', offline: 'offline' };
 
   function toLive(list, known) {
     var out = {};
