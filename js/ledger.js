@@ -443,6 +443,34 @@
   }
 
   /* ── 렌더: 보고함 ─────────────────────────────────────── */
+  /* V6.15: compare actual registered report records; no inferred revision lineage. */
+  var batchUndo=null,visibleReports=[];
+  function comparableReports(r,list){
+    if(!r||!r.taskId||!r.version||!['server','workspace'].includes(r.source))return [];
+    return list.filter(function(x){return x.id!==r.id&&x.source===r.source&&x.taskId===r.taskId&&x.authorId===r.authorId&&x.version&&x.version!==r.version;}).sort(function(a,b){return String(b.updatedAt).localeCompare(String(a.updatedAt));});
+  }
+  function versionReview(r){
+    var candidates=comparableReports(r,S.reports);
+    return '<details class="v615-versions"><summary>등록 버전 및 비교 · '+esc(r.version||'미등록')+'</summary><p class="repd__note">동일 업무·작성자·출처의 다른 버전 기록만 비교합니다. 원본 파일 전체 변경 이력은 아닙니다.</p>'+ (candidates.length?'<label>비교할 기록 <select data-version-choice><option value="">선택하세요</option>'+candidates.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.version+' · '+x.title+' · '+fmtDate(x.updatedAt))+'</option>';}).join('')+'</select></label><div data-version-result></div>':'<p class="ldg-empty">비교 가능한 등록 버전이 없습니다.</p>')+'</details>';
+  }
+  function compareRecords(a,b){
+    return '<div class="v615-compare">'+[a,b].map(function(r){return '<section><h4>'+esc(r.version||'미등록')+' · '+esc(r.title)+'</h4><small>'+esc(fmtDate(r.updatedAt))+'</small><pre>'+esc((r.body||[]).join('\n'))+'</pre></section>';}).join('')+'</div>';
+  }
+  function batchToolbar(list){
+    var n=list.filter(function(r){return !S.local.read[r.id];}).length;
+    return '<div class="v615-batch"><span>현재 검색 결과 '+list.length+'건 · 미열람 '+n+'건</span><button type="button" class="btn btn--sm" data-read-visible'+(n?'':' disabled')+'>현재 결과 모두 확인</button>'+(batchUndo&&batchUndo.epoch===S.scopeEpoch?'<button type="button" class="btn btn--sm" data-undo-read>실행 취소</button>':'')+'<small>이 브라우저의 읽음 표시만 변경합니다.</small></div>';
+  }
+  function batchRead(){
+    if(S.scope!==ledgerScope())return;
+    var ids=visibleReports.filter(function(r){return !S.local.read[r.id];}).map(function(r){return r.id;});if(!ids.length)return;
+    var stamp=nowIso();ids.forEach(function(id){S.local.read[id]=stamp;});
+    batchUndo={ids:ids,stamp:stamp,epoch:S.scopeEpoch};saveLocal();renderReports();
+  }
+  function undoBatch(){
+    if(!batchUndo||batchUndo.epoch!==S.scopeEpoch||S.scope!==ledgerScope())return;
+    batchUndo.ids.forEach(function(id){if(S.local.read[id]===batchUndo.stamp)delete S.local.read[id];});
+    batchUndo=null;saveLocal();renderReports();
+  }
   function renderReports() {
     if (!D.repList) return;
     S.reports=workspaceItems(allReports());
@@ -469,6 +497,7 @@
       D.repList.innerHTML = list.map(reportCard).join('');
     }
     if(S.linkTask!=null){var filter=document.createElement('div');filter.className='hq-workflow-actions';filter.innerHTML='<small>업무 #'+esc(S.linkTask)+' · 연결된 항목 '+list.length+'건</small><button type="button" data-clear-task-filter>전체 보기</button>';D.repList.prepend(filter);}
+    visibleReports=list.slice();D.repList.insertAdjacentHTML('afterbegin',batchToolbar(list));
     bindAvatarFallback(D.repList);
     paintBadges();
     renderReportDetail();
@@ -503,7 +532,7 @@
       '<div class="repd__meta"><span>작성 ' + esc(a ? a.name : (r.source === 'state' ? '화면 자동 집계' : '시스템')) + '</span>' +
         '<span>' + esc(fmtDate(r.updatedAt)) + '</span>' +
         (r.taskId ? '<span>업무 <code>' + esc(r.taskId) + '</code></span>' : '') + taskLink(r.taskId) + '</div>' +
-      '<div class="repd__body">' + r.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' + reportQaActions(r) +
+      '<div class="repd__body">' + r.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' + reportQaActions(r) + versionReview(r) +
       ((r.attachments || []).length ? '<h4 class="ldg-sub ldg-sub--sm">첨부</h4><ul class="ldg-files">' +
         r.attachments.map(function (f) {
           return '<li><span class="ldg-file__n">' + esc(f.name || f.path) + '</span>' +
@@ -852,6 +881,8 @@
     }
     if (D.repList) {
       D.repList.addEventListener('click', function (e) {
+        if(e.target.closest('[data-read-visible]')){batchRead();return;}
+        if(e.target.closest('[data-undo-read]')){undoBatch();return;}
         if(e.target.closest('[data-clear-task-filter]')){S.linkTask=null;renderReports();return;}
         var open = e.target.closest('[data-open-report]');
         if (!open) return;
@@ -859,6 +890,7 @@
       });
     }
     if (D.repDetail) {
+      D.repDetail.addEventListener('change',function(e){if(!e.target.matches('[data-version-choice]'))return;var a=S.reports.find(function(r){return r.id===S.selReport;}),b=comparableReports(a,S.reports).find(function(r){return r.id===e.target.value;}),out=D.repDetail.querySelector('[data-version-result]');if(out)out.innerHTML=b?compareRecords(a,b):'';});
       D.repDetail.addEventListener('click', function (e) {
         if(handleTaskLink(e))return;
         var qa=e.target.closest('[data-qa]');if(qa){if(qa.dataset.qa==='pass')qaPass(qa.dataset.id);else openDecision('qa_fail',qa.dataset.id);return;}
@@ -971,7 +1003,7 @@
   function ledgerScope(){return window.HQDB&&HQDB.getMode&&HQDB.getMode()==='office_api'?JSON.stringify(HQDB.getConfig().office||{}):'';}
   function resetScope(){
     var scope=ledgerScope();if(S.scope===scope)return;
-    S.scope=scope;S.scopeEpoch=(S.scopeEpoch||0)+1;S.generation++;S.serverReports=[];S.serverActor=null;S.selReport=null;S.pendingDecision=null;S.linkTask=null;S.api={state:scope?'idle':'local',status:0,detail:'연결 변경 · 보고 재조회 필요',at:null};
+    batchUndo=null;visibleReports=[];S.scope=scope;S.scopeEpoch=(S.scopeEpoch||0)+1;S.generation++;S.serverReports=[];S.serverActor=null;S.selReport=null;S.pendingDecision=null;S.linkTask=null;S.api={state:scope?'idle':'local',status:0,detail:'연결 변경 · 보고 재조회 필요',at:null};
     if(D.decDialog&&D.decDialog.open)D.decDialog.close();
     refreshActors._sig=null;refreshActors(members(),ownerId());
   }
