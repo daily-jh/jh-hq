@@ -11,19 +11,19 @@
   var samples = {};
   var ctx = { mode: 'local', apiState: 'idle', detail: '' };
   var live = null, lastError = '', pending = false, lastTry = 0, identity = '', generation = 0;
-  var MAX_AGE = 45000;
+  var MAX_AGE = 45000, probe=null, observations=[];
 
   // Read raw server state, not the UI's merged local/demo records. No additional provider calls.
   function resetIfChanged() {
     var db = window.HQDB;
     var cfg = db && db.getConfig ? db.getConfig() : null;
     var next = cfg && cfg.mode === 'office_api' ? JSON.stringify([cfg.office.baseUrl, cfg.office.key]) : '';
-    if (next !== identity) { identity = next; generation++; live = null; lastError = ''; lastTry = 0; }
+    if (next !== identity) { identity = next; generation++; live = null; lastError = ''; lastTry = 0; probe=null; observations=[]; }
   }
   function refresh(force) {
     resetIfChanged();
     if (!identity || document.hidden || pending || (!force && Date.now() - lastTry < 15000)) return;
-    pending = true; lastTry = Date.now(); var g = generation;
+    pending = true; lastTry = Date.now(); var g = generation, started=performance.now();
     window.HQDB.officeRequest('GET', '/api/state').then(function (d) {
       if (g !== generation) return;
       if (!d || !Array.isArray(d.agents) || !Array.isArray(d.messages) || !Array.isArray(d.tasks)) throw new Error('invalid state');
@@ -33,9 +33,10 @@
         if (typeof m.sender === 'string' && Number.isFinite(t) && t <= Date.now() + 60000 && (!latest[m.sender] || latest[m.sender] < t)) latest[m.sender] = t;
       });
       live = { at: Date.now(), agents: d.agents.map(function(a){return String(a.id);}), latest: latest, quotas: d.quotas || {}, presence: d.presence && typeof d.presence === 'object' ? d.presence : null };
-      lastError = '';
-    }).catch(function(e){ if (g === generation) lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패'; }).finally(function(){ pending = false; paint(document); });
+      lastError = ''; recordProbe(true,started,200);
+    }).catch(function(e){ if (g === generation) {lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패';recordProbe(false,started,e&&e.status); } }).finally(function(){ pending = false; paint(document); });
   }
+  function recordProbe(ok,started,status){probe={ok:ok,at:Date.now(),ms:Math.max(0,Math.round(performance.now()-started)),status:Number.isInteger(status)?status:null};observations.push(probe);observations=observations.slice(-30);}
   var REAL_IDS = ['jihun','gpt','claude','pickle1','pickle2','notion','gemini'];
   var lastPresenceSig = '';
   function connection(id, now) {
@@ -155,7 +156,8 @@
     },
     setContext: function (next) { ctx = Object.assign({}, ctx, next || {}); },
     paint: paint,
-    judge: judge, refresh: refresh, evidence: evidence, connection: connection
+    judge: judge, refresh: refresh, evidence: evidence, connection: connection,
+    diagnostics: function(){resetIfChanged();return {pending:pending,last:probe?Object.assign({},probe):null,history:observations.map(function(x){return Object.assign({},x);})};}
   };
   setInterval(function () { if (!document.hidden) { refresh(false); paint(document); } }, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(false); });

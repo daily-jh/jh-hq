@@ -20,3 +20,33 @@
 .hq-fresh__src{font-weight:600}
 .hq-fresh__old{padding:2px 8px;border-radius:999px;background:#fff1e6;color:#a64600;font-weight:700}
 :root[data-theme="dark"] .hq-fresh__old{background:#3a2412;color:#ffb27a}
+
+/* V6.14 workspace: existing report and Notion surfaces unchanged. */
+#viewReports .lib-tabs{background:var(--g-fill,#8881);border-radius:12px;padding:4px;gap:4px;width:max-content;max-width:100%}
+#viewReports .lib-tabs button{border:0;border-radius:9px;transition:background-color .16s ease,color .16s ease;min-height:44px}
+.lib-file-tools{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.lib-file-tools label{display:grid;gap:4px;font-size:12px;flex:1;min-width:140px}
+.lib-file-tools input,.lib-focus{font:inherit;color:inherit;background:var(--g-card,transparent);border:1px solid var(--g-sep,#8886);border-radius:9px;min-height:44px;padding:8px 10px}
+.lib-focus{cursor:pointer}
+.lib-split{display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,2fr);gap:12px;align-items:start}
+.lib-tree,.lib-preview{min-width:0;border:1px solid var(--g-sep,#8885);border-radius:12px;padding:10px;max-height:65vh;overflow:auto;overscroll-behavior:contain}
+.lib-tree .lib-group{padding:4px 8px;border-radius:8px}
+.lib-tree .lib-group ul{display:block}
+.lib-file{display:block;text-align:left;color:inherit;background:transparent;border:0;border-radius:7px;padding:9px 6px;min-height:44px;width:100%;font:inherit;font-size:12px;overflow-wrap:anywhere;cursor:pointer}
+.lib-file[aria-current=true]{background:var(--g-pri-soft,#8882);font-weight:700}
+.lib-preview header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--g-sep,#8885)}
+.lib-preview h3{margin:0;overflow-wrap:anywhere;font-size:14px}
+.lib-preview header a{color:inherit;font-size:12px}
+.lib-preview pre{font:12px/1.7 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.lib-preview img{max-width:100%;height:auto;margin-top:10px}
+.lib-focus-on .lib-split{grid-template-columns:minmax(0,1fr)}
+.lib-focus-on .lib-tree{display:none}
+.lib-focus-on .lib-preview{max-height:72vh}
+.lib-empty-state{padding:16px;text-align:center;border:1px dashed var(--g-sep,#8886);border-radius:8px}
+.lib-skeleton{display:grid;gap:12px;padding:20px 8px}
+.lib-skeleton i{height:14px;border-radius:7px;background:var(--g-fill,#8883);animation:lib-pulse 1.4s ease-in-out infinite alternate}
+.lib-skeleton i:nth-child(2){width:84%}.lib-skeleton i:nth-child(3){width:62%}
+@keyframes lib-pulse{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.lib-skeleton i{animation:none}#viewReports .lib-tabs button{transition:none}}
+#viewReports :is(.lib-tabs button,.lib-file,.lib-focus,.lib-file-search):focus-visible{outline:2px solid var(--g-pri,#2676c8);outline-offset:2px}
+@media(max-width:760px){.lib-split{grid-template-columns:minmax(0,1fr)}.lib-tree{max-height:32vh}.lib-preview{max-height:60vh}.lib-file-tools input{font-size:16px;width:100%;box-sizing:border-box}}

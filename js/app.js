@@ -831,7 +831,7 @@
 
   /* 활동 기록 */
   // Server audit events are completed actions, never proof of active worker execution.
-  var serverAudit=[],auditScope='',auditBusy=false,auditStatus='',auditCursor=0,modelRuns=[],modelCatalog={},catalogBusy=false,catalogCheckedAt=0,catalogRetryAt=0,catalogFailures=0,auditRetryAt=0,auditFailures=0;
+  var serverAudit=[],auditScope='',auditBusy=false,auditStatus='',auditCursor=0,auditLastAt=0,modelRuns=[],modelCatalog={},catalogBusy=false,catalogCheckedAt=0,catalogRetryAt=0,catalogFailures=0,auditRetryAt=0,auditFailures=0;
   function currentAuditScope(){
     return HQDB.getMode()==='office_api'?String(HQDB.getConnectionGeneration()):'';
   }
@@ -839,7 +839,7 @@
     var labels={'report.created':'보고 등록','report.qa':'검수 기록','report.approved':'결재 승인','report.reject':'결재 반려','report.supplement':'보완 요청','report.superseded':'보고 버전 변경','artifact.created':'자료 등록','task.sync':'업무 상태 동기화'};
     if(!e||!Object.prototype.hasOwnProperty.call(labels,e.type)||!e.event_id||!Number.isFinite(Date.parse(e.occurred_at)))return null;
     var actor=String(e.actor||'미확인'),member=findMember(actor);
-    return {id:String(e.event_id),at:e.occurred_at,kind:'system',text:'[서버 기록] '+(member?member.name:actor)+' · '+labels[e.type]+' · #'+String(e.aggregate_id||''),reportId:e.type.indexOf('report.')===0?String(e.aggregate_id||''):''};
+    return {id:String(e.event_id),at:e.occurred_at,kind:'system',eventType:e.type,text:'[서버 기록] '+(member?member.name:actor)+' · '+labels[e.type]+' · #'+String(e.aggregate_id||''),reportId:e.type.indexOf('report.')===0?String(e.aggregate_id||''):''};
   }
   function syncModelEvidence(){
     if(window.HQEngine&&HQEngine.setModelEvidence)HQEngine.setModelEvidence(currentAuditScope()===auditScope?modelRuns:[],currentAuditScope()===auditScope?modelCatalog:{});
@@ -856,7 +856,7 @@
   function pollServerAudit(){
     if(!state||document.hidden)return;
     var scope=currentAuditScope();
-    if(scope!==auditScope){if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion([],false);auditScope=scope;serverAudit=[];auditStatus='';auditCursor=0;modelRuns=[];modelCatalog={};catalogCheckedAt=0;catalogRetryAt=0;catalogFailures=0;auditRetryAt=0;auditFailures=0;syncModelEvidence();renderActivity();}
+    if(scope!==auditScope){if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion([],false);auditScope=scope;serverAudit=[];auditStatus='';auditCursor=0;auditLastAt=0;modelRuns=[];modelCatalog={};catalogCheckedAt=0;catalogRetryAt=0;catalogFailures=0;auditRetryAt=0;auditFailures=0;syncModelEvidence();renderActivity();}
     if(!scope||auditBusy)return;
     refreshModelCatalog(scope);
     if(Date.now()<auditRetryAt)return;
@@ -866,20 +866,26 @@
       if(!d||!Array.isArray(d.events))throw new Error('이벤트 응답 미확인');
       var nextCursor=Number(d.cursor);
       if(!Number.isSafeInteger(nextCursor)||nextCursor<0)throw new Error('이벤트 커서 미확인');
-      if(nextCursor<auditCursor){if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion([],false);serverAudit=[];auditCursor=0;modelRuns=[];syncModelEvidence();return;}
+      if(nextCursor<auditCursor){if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion([],false);serverAudit=[];auditCursor=0;auditLastAt=0;modelRuns=[];syncModelEvidence();return;}
       var byId=new Map(serverAudit.map(function(e){return [e.id,e];}));
       d.events.map(auditRecord).filter(Boolean).forEach(function(e){byId.set(e.id,e);});
       serverAudit=Array.from(byId.values()).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).slice(-30);
-      auditCursor=nextCursor;
+      auditCursor=nextCursor;auditLastAt=Date.now();
       if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion(d.events,true);
       if(window.HQModelEvidence){modelRuns=HQModelEvidence.merge(modelRuns,d.events,Date.now());syncModelEvidence();}
       auditFailures=0;auditRetryAt=0;auditStatus=d.last_seq>d.cursor?'서버 기록 추가 동기화 대기':'';
       renderActivity();
     }).catch(function(e){
       if(scope!==currentAuditScope())return;
-      if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion([],false);auditFailures++;auditRetryAt=Date.now()+retryDelay(e,auditFailures);serverAudit=[];auditCursor=0;modelRuns=[];syncModelEvidence();auditStatus='서버 활동 기록 미확인 · 재시도 대기';renderActivity();
+      if(window.HQSingleOffice&&HQSingleOffice.syncAuditMotion)HQSingleOffice.syncAuditMotion([],false);auditFailures++;auditRetryAt=Date.now()+retryDelay(e,auditFailures);serverAudit=[];auditCursor=0;auditLastAt=0;modelRuns=[];syncModelEvidence();auditStatus='서버 활동 기록 미확인 · 재시도 대기';renderActivity();
     }).finally(function(){auditBusy=false;});
   }
+  window.HQAuditTimeline={
+    snapshot:function(){
+      var scope=currentAuditScope(),known=!!(state&&scope&&scope===auditScope&&auditLastAt&&serverDataKnown()&&Date.now()-auditLastAt<=120000);
+      return {known:known,at:known?auditLastAt:0,partial:known?auditStatus:'',events:known?serverAudit.filter(workspaceFilter(HQWorkspace.scope())).map(function(e){return {id:e.id,at:e.at,type:e.eventType,text:e.text,reportId:e.reportId};}):[]};
+    }
+  };
   function renderActivity() {
     if (!el.activityList || !state) return;
     var items = state.activity.concat(currentAuditScope()===auditScope?serverAudit:[]).filter(workspaceFilter('personal')).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).slice(-30);
@@ -1120,7 +1126,25 @@
   }
 
   /* 보드 */
+  /* V6.13 read-only queue projection. Scope follows the existing board. */
+  function renderCollaborationQueue(){
+    var host=$('#hqCollaborationQueue');if(!host)return;
+    var known=state&&serverDataKnown(), mode=HQDB.getMode(), scope=HQWorkspace.scope();
+    if(!known){host.textContent='업무 데이터 미확인 · 서버 연결을 확인하세요.';host._queueSig=null;return;}
+    var visible=workspaceFilter(scope), groups=Object.create(null);
+    (state.tasks||[]).filter(function(t){return t&&visible(t)&&(t.status==='todo'||t.status==='doing');}).forEach(function(t){
+      var id=t.assigneeId||'',m=id&&findMember(id),g=groups[id]||(groups[id]={id:id,name:m?m.name:id||'미배정',tasks:[]});g.tasks.push(t);
+    });
+    var rows=Object.keys(groups).map(function(id){return groups[id];}).sort(function(a,b){return b.tasks.length-a.tasks.length||a.name.localeCompare(b.name,'ko');});
+    var sig=JSON.stringify([mode,scope,rows]);if(sig===host._queueSig)return;host._queueSig=sig;
+    var expanded=new Set(Array.from(host.querySelectorAll('details[open]')).map(function(n){return n.dataset.queueGroup;}));
+    host.innerHTML='<p class="hq-queue-note">'+(mode==='office_api'?'서버 수신 기록 기준':mode==='local'?'로컬 예시 기록':'연결 저장소 기록 기준')+' · 업무 순서 및 의존관계는 별도 확인</p>'+(!rows.length?'<div class="hq-queue-empty"><b>대기 업무 없음</b><p>현재 분류에 진행 또는 할 일로 등록된 업무가 없습니다.</p></div>':rows.map(function(g){
+      var doing=g.tasks.filter(function(t){return t.status==='doing';}).length;
+      return '<details class="hq-queue-group" data-queue-group="'+esc(g.id)+'"'+(expanded.has(g.id)?' open':'')+'><summary><b>'+esc(g.name)+'</b><span>진행 '+doing+' · 할 일 '+(g.tasks.length-doing)+'</span></summary><div class="hq-queue-items">'+g.tasks.slice().sort(function(a,b){return (a.status==='doing'?0:1)-(b.status==='doing'?0:1);}).map(function(t){return '<button type="button" data-queue-task="'+esc(t.id)+'"><span>'+esc(t.title||'제목 없음')+'</span><small>'+esc(t.status==='doing'?'진행 등록':'할 일')+'</small></button>';}).join('')+'</div></details>';
+    }).join(''));
+  }
   function renderBoard() {
+    renderCollaborationQueue();
     var html = boardMarkup();
     if (el.board&&el.board._html!==html){el.board._html=html;el.board.innerHTML=html;}
     if (el.boardWide&&el.boardWide._html!==html){el.boardWide._html=html;el.boardWide.innerHTML=html;}
@@ -1322,6 +1346,7 @@
     $('#hqWorkspaceAll').addEventListener('click',function(){var v=HQWorkspace.active();HQWorkspace.open(v==='system'||v==='personal'?'work':v,'all');});
     $('#hqWorkspaceSettings').addEventListener('click',openDbDialog);
     $('#hqWorkspaceIntro').addEventListener('click',function(e){var b=e.target.closest('[data-ws-task]');if(b)showWorkspaceTask(b.dataset.wsTask);});
+    $('#hqCollaborationQueue').addEventListener('click',function(e){var b=e.target.closest('[data-queue-task]');if(b)showWorkspaceTask(b.dataset.queueTask);});
     $('#homeShowAcks').addEventListener('change',renderHomeChat);
     $('#homeDailyActions').addEventListener('click',function(e){var b=e.target.closest('[data-home-action]');if(!b)return;setView('daily','personal');var id=b.dataset.homeAction;requestAnimationFrame(function(){var target=Array.from(document.querySelectorAll('[data-hqd-detail]')).find(function(x){return x.getAttribute('data-hqd-detail')===id;});if(target)target.click();});});
     $('#homeFocusList').addEventListener('click',function(e){var b=e.target.closest('[data-focus-task]');if(b)showWorkspaceTask(b.dataset.focusTask);});

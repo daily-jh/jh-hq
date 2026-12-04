@@ -34,16 +34,40 @@ function start(){
  var sys=d.createElement('div');sys.className='lib-panel';sys.hidden=true;
  TABS.forEach(function(t){var b=d.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.lib=t[0];b.textContent=t[1];bar.append(b);});
  head.after(bar);bar.after(note);cols.after(notion,sys);
- var loaded=false,cur='out';
+ var loaded=false,cur='out',groups=[],previewRequest=0,controller=null;
+ function stopPreview(){previewRequest++;if(controller)controller.abort();controller=null;}
+ function setupFiles(){
+  sys.innerHTML='<div class="lib-file-tools"><label>파일 검색 <input type="search" class="lib-file-search" placeholder="폴더·파일명" autocomplete="off"></label><button type="button" class="lib-focus" aria-pressed="false">문서 집중 보기</button></div><div class="lib-split"><div class="lib-tree" aria-label="파일 목록"></div><section class="lib-preview" aria-label="문서 미리보기"><p class="lib-empty">왼쪽에서 파일을 선택하세요.</p></section></div>';
+  var tree=sys.querySelector('.lib-tree'),preview=sys.querySelector('.lib-preview'),search=sys.querySelector('input'),focus=sys.querySelector('.lib-focus');
+  var allowed=new Set(groups.reduce(function(a,g){return a.concat(g.files);},[]));
+  function setFocus(on){sys.classList.toggle('lib-focus-on',on);focus.setAttribute('aria-pressed',String(on));focus.textContent=on?'파일 목록 보기':'문서 집중 보기';}
+  focus.addEventListener('click',function(){setFocus(!sys.classList.contains('lib-focus-on'));});
+  sys.addEventListener('keydown',function(e){if(e.key==='Escape'&&sys.classList.contains('lib-focus-on')){e.stopPropagation();setFocus(false);focus.focus();}});
+  function filter(){var q=search.value.trim().toLowerCase();var matched=groups.map(function(g){return {label:g.label,files:g.files.filter(function(p){return !q||(g.label+' '+p).toLowerCase().includes(q);})};}).filter(function(g){return g.files.length;});
+   tree.innerHTML=docsHTML(matched);if(!matched.length)tree.innerHTML='<div class="lib-empty-state"><b>검색 결과 없음</b><p>다른 파일명으로 검색하세요.</p></div>';
+   tree.querySelectorAll('a').forEach(function(a){var prefix='https://github.com/'+REPO+'/blob/main/';var raw=a.getAttribute('href');if(!raw||!raw.startsWith(prefix))return;var p;try{p=decodeURIComponent(raw.slice(prefix.length));}catch(e){return;}if(!allowed.has(p))return;var b=d.createElement('button');b.type='button';b.className='lib-file';b.dataset.path=p;b.textContent=a.textContent;b.title=p;a.replaceWith(b);});
+  }
+  search.addEventListener('input',filter);filter();
+  function openFile(p,b){if(!allowed.has(p))return;stopPreview();var token=previewRequest;var rel=p.split('/').map(encodeURIComponent).join('/');var url=new URL(rel,root.location.href);if(url.origin!==root.location.origin)return;
+   tree.querySelectorAll('[aria-current]').forEach(function(n){n.removeAttribute('aria-current');});b.setAttribute('aria-current','true');
+   preview.replaceChildren();var header=d.createElement('header'),title=d.createElement('h3'),link=d.createElement('a'),body=d.createElement('div');title.textContent=p.split('/').pop();link.href='https://github.com/'+REPO+'/blob/main/'+rel;link.target='_blank';link.rel='noopener noreferrer';link.textContent='원본 열기 ↗';header.append(title,link);body.className='lib-preview-body';preview.append(header,body);
+   if(/\.(png|jpe?g|webp|svg)$/i.test(p)){var img=d.createElement('img');img.alt=title.textContent;img.src=url.href;img.addEventListener('error',function(){if(token===previewRequest)body.textContent='이미지를 읽지 못했습니다. 원본을 확인하세요.';});body.append(img);return;}
+   body.innerHTML='<div class="lib-skeleton" role="status" aria-label="문서 불러오는 중"><i></i><i></i><i></i></div>';controller=new AbortController();
+   root.fetch(url.href,{signal:controller.signal,credentials:'same-origin'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);if(Number(r.headers.get('content-length'))>524288)throw Error('파일 크기 제한');return r.text();}).then(function(t){if(token!==previewRequest)return;body.replaceChildren();var pre=d.createElement('pre');pre.textContent=t.slice(0,524288);body.append(pre);if(t.length>524288){var note=d.createElement('p');note.textContent='미리보기 일부만 표시합니다.';body.append(note);}}).catch(function(e){if(token!==previewRequest||e.name==='AbortError')return;body.textContent='문서를 읽지 못했습니다. 원본 링크를 이용하세요.';});
+  }
+  tree.addEventListener('click',function(e){var b=e.target.closest('button[data-path]');if(b)openFile(b.dataset.path,b);});
+ }
+
  function show(k){cur=k;var t=TABS.filter(function(x){return x[0]===k;})[0];note.textContent=t[2];if(sub)sub.textContent=t[2];
-  Array.prototype.forEach.call(bar.children,function(b){b.setAttribute('aria-selected',String(b.dataset.lib===k));});
+  Array.prototype.forEach.call(bar.children,function(b){b.setAttribute('aria-selected',String(b.dataset.lib===k));b.tabIndex=b.dataset.lib===k?0:-1;});
   cols.hidden=k!=='out';var fr=view.querySelector('.hq-fresh');if(fr)fr.hidden=k!=='out';notion.hidden=k!=='notion';sys.hidden=k!=='system';
   if(k==='notion'){var links=Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});notion.innerHTML=notionHTML(links);}
-  if(k==='system'&&!loaded){loaded=true;sys.innerHTML='<p class="lib-empty">문서 목록을 불러오는 중…</p>';
-   root.fetch(TREE).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){sys.innerHTML='<p class="lib-hint">GitHub 저장소 docs 폴더 기준이에요. 누르면 새 창에서 읽기 좋게 열려요.</p>'+docsHTML(groupDocs(j.tree));})
+  if(k==='system'&&!loaded){loaded=true;sys.innerHTML='<div class="lib-skeleton" role="status" aria-label="파일 목록 불러오는 중"><i></i><i></i><i></i></div>';
+   root.fetch(TREE).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){groups=groupDocs(j.tree);setupFiles();})
     .catch(function(){loaded=false;sys.innerHTML='<p class="lib-empty">문서 목록을 불러오지 못했어요. <a href="https://github.com/'+REPO+'/tree/main/docs" target="_blank" rel="noopener noreferrer">GitHub에서 보기 ↗</a></p>';});}
  }
  bar.addEventListener('click',function(e){var b=e.target.closest('[data-lib]');if(b)show(b.dataset.lib);});
+ bar.addEventListener('keydown',function(e){if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;var i=TABS.findIndex(function(t){return t[0]===cur;});i=e.key==='Home'?0:e.key==='End'?TABS.length-1:(i+(e.key==='ArrowRight'?1:-1)+TABS.length)%TABS.length;e.preventDefault();show(TABS[i][0]);bar.children[i].focus();});
  show('out');
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
