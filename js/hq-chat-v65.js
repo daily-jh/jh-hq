@@ -48,8 +48,35 @@ function openReader(o){
 /* Fullscreen toggle for the fixed right-hand chat column (PC only). */
 var html=d.documentElement,btn=null,scrim=null;
 function isFull(){return html.classList.contains('hq-chat-max');}
+/* Keep existing composer nodes and event listeners; relocate only in wide fullscreen. */
+var wide=root.matchMedia('(min-width:960px)'),side=null,slots=[],toc=null,tocSig='',tocObserver=null;
+function buildThreadIndex(){
+ if(!toc)return;var log=d.getElementById('homeChatLog');if(!log)return;
+ var rows=Array.from(log.querySelectorAll('.hq-ask-card[data-personal-id]')).map(function(n){var title=n.querySelector('.hq-ask-qtext'),st=n.querySelector('.hq-ask-status');return {id:n.dataset.personalId,title:(title?title.textContent:'질문').trim().replace(/\s+/g,' ').slice(0,100),status:st?st.textContent.trim():n.classList.contains('is-cancelled')?'취소':'상태 미확인'};});
+ var sig=JSON.stringify(rows);if(sig===tocSig)return;tocSig=sig;
+ var focused=d.activeElement&&toc.contains(d.activeElement)?d.activeElement.dataset.threadId:null,scroll=toc.scrollTop;toc.replaceChildren();
+ if(!rows.length){var p=d.createElement('p');p.textContent='표시된 질문이 없습니다.';toc.append(p);}
+ rows.slice().reverse().forEach(function(row){var b=d.createElement('button'),label=d.createElement('span'),status=d.createElement('small');b.type='button';b.dataset.threadId=row.id;label.textContent=row.title||'질문';status.textContent=row.status;b.append(label,status);b.addEventListener('click',function(){var target=Array.from(log.querySelectorAll('.hq-ask-card[data-personal-id]')).find(function(n){return n.dataset.personalId===row.id;});if(target){target.scrollIntoView({block:'start',behavior:root.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}});toc.append(b);});
+ toc.scrollTop=scroll;if(focused){var next=Array.from(toc.querySelectorAll('button')).find(function(b){return b.dataset.threadId===focused;});if(next)next.focus({preventScroll:true});}
+}
+function syncWide(){
+ var chat=d.getElementById('homePersonalChat'),log=d.getElementById('homeChatLog');if(!chat||!log)return;
+ var on=isFull()&&wide.matches;
+ if(on&&!side){
+  side=d.createElement('aside');side.className='v620-chat-side';side.setAttribute('aria-label','질문 목차 및 업무 지시');
+  var heading=d.createElement('h3');heading.textContent='질문 목차';toc=d.createElement('nav');toc.className='v620-thread-index';toc.setAttribute('aria-label','현재 대화 질문 목록');
+  var index=d.createElement('section');index.className='v620-index';index.append(heading,toc);side.append(index);
+  var nodes=Array.from(chat.children).filter(function(n){return n.matches('.hq-personal-meta,#homeChatRoom,.hq-chat-options,#homeChatFeedback,#homeWriteHelp,#homeChatForm');});
+  nodes.forEach(function(n){var mark=d.createComment('v620 original position');n.before(mark);slots.push([n,mark]);side.append(n);});
+  chat.append(side);chat.classList.add('v620-wide');tocSig='';buildThreadIndex();
+  tocObserver=new root.MutationObserver(buildThreadIndex);tocObserver.observe(log,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
+ }else if(!on&&side){
+  if(tocObserver)tocObserver.disconnect();tocObserver=null;slots.forEach(function(pair){pair[1].replaceWith(pair[0]);});slots=[];side.remove();side=null;toc=null;tocSig='';chat.classList.remove('v620-wide');
+ }
+}
+if(wide.addEventListener)wide.addEventListener('change',syncWide);
 function setFull(on){
- html.classList.toggle('hq-chat-max',!!on);
+ html.classList.toggle('hq-chat-max',!!on);syncWide();
  if(btn){btn.textContent=on?'✕ 닫기':'⤢ 전체화면';btn.setAttribute('aria-pressed',on?'true':'false');btn.setAttribute('aria-label',on?'전체화면 닫기':'채팅 전체화면으로 보기');}
  var log=d.getElementById('homeChatLog');if(log)log.scrollTop=log.scrollHeight;
 }
