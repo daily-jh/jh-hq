@@ -269,3 +269,33 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 .v6-pick__jobs { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
 .v6-pick__jobs summary { font-weight: 700; cursor: pointer; }
 .v6-pick__jobs > div > div { padding: 5px 0; border-bottom: 1px solid #8883; }
+
+/* V6.6 — adaptive agent popover / mobile bottom sheet. */
+.v6-pick { z-index: 2200; box-sizing: border-box; padding: 0 12px 12px; border-radius: 18px; overscroll-behavior: contain; scrollbar-width: thin; }
+.v6-pick__head { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 8px 0 5px; background: #fffdf8; }
+.v6-pick__head b { overflow-wrap: anywhere; font-size: 15px; }
+.v6-pick__x { min-width: 40px; min-height: 40px; border-radius: 10px; }
+.v6-pick__grid button, .v6-pick__auto { min-height: 40px; }
+.v6-pick__jobs { margin: 10px 0; padding: 8px 10px; border: 1px solid #8883; border-radius: 12px; }
+.v6-pick__jobs summary { min-height: 32px; align-content: center; }
+.v6-pick__jobs > div { max-height: 160px; overflow-y: auto; overscroll-behavior: contain; }
+.v6-pick button:focus-visible, .v6-pick summary:focus-visible { outline: 2px solid #2676c8; outline-offset: 2px; }
+[data-theme=dark] .v6-pick__head { background: #23262a; }
+[data-theme=dark] .v6-pick__auto { color: #eceae4; }
+[data-theme=dark] .v6-pick__grid button[aria-pressed=true] { background: #9fe0bd; color: #143527; border-color: #9fe0bd; }
+@media (max-width: 600px) {
+  .v6-pick { border-radius: 22px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .v6-pick__grid button, .v6-pick__auto, .v6-pick__x, .v6-pick__jobs summary { min-height: 44px; }
+}
+
+/* Workspace command search: filter is separate from existing group visibility. */
+.hq-ws-search { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
+.hq-ws-search label { font-size:12px; font-weight:700; }
+.hq-ws-search input { flex:1 1 160px; min-width:0; min-height:40px; padding:8px 12px; border:1px solid #8886; border-radius:10px; background:transparent; color:inherit; font:inherit; }
+.hq-ws-search input:focus-visible { outline:2px solid #2676c8; outline-offset:2px; }
+.hq-ws-search span { font-size:12px; }
+#hqWorkspaceMenu [data-quick-hidden=true] { display:none!important; }
+
+/* Shell already provides its own searchable tools grid. */
+html.hq-shell56 #hqWorkspaceDialog .hq-ws-search{display:none!important}
+@media(max-width:600px){.v6-pick__x{min-width:44px}}
