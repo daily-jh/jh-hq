@@ -287,3 +287,11 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
   .v6-pick { border-radius: 22px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .v6-pick__grid button, .v6-pick__auto, .v6-pick__x, .v6-pick__jobs summary { min-height: 44px; }
 }
+
+/* Workspace command search: filter is separate from existing group visibility. */
+.hq-ws-search { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
+.hq-ws-search label { font-size:12px; font-weight:700; }
+.hq-ws-search input { flex:1 1 160px; min-width:0; min-height:40px; padding:8px 12px; border:1px solid #8886; border-radius:10px; background:transparent; color:inherit; font:inherit; }
+.hq-ws-search input:focus-visible { outline:2px solid #2676c8; outline-offset:2px; }
+.hq-ws-search span { font-size:12px; }
+#hqWorkspaceMenu [data-quick-hidden=true] { display:none!important; }
