@@ -66,9 +66,37 @@
      실제 멤버는 app.js(HQCrewStatus)로 저장 → 서버 연결 시 PATCH. 보조 역할처럼 멤버 목록에 없는 캐릭터는 이 화면에서만 바뀐다. */
   var PICK = [['busy', '업무', 'working'], ['meeting', '회의', 'meeting'], ['approval', '결재 대기', 'approval'],
     ['idle', '휴식', 'idle'], ['away', '자리 비움', 'away'], ['offline', '오프라인', 'offline']];
-  var picker = null, pickerAnchor = null, pickerTimer = null;
+  var picker = null, pickerAnchor = null, pickerTimer = null, pickerPlace = null;
+  function elapsedLabel(ms) {
+    var mins = Math.max(0, Math.floor(ms / 60000));
+    var days = Math.floor(mins / 1440), hours = Math.floor(mins % 1440 / 60), rest = mins % 60;
+    return (days ? days + '일 ' : '') + (hours ? hours + '시간 ' : '') + ((!days && !hours) || rest ? rest + '분' : '');
+  }
+  function placePicker(box, anchor, host) {
+    var hr = host.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+    var vp = root.visualViewport, vx = vp ? vp.offsetLeft : 0, vy = vp ? vp.offsetTop : 0;
+    var vw = vp ? vp.width : root.innerWidth, vh = vp ? vp.height : root.innerHeight;
+    var leftEdge = Math.max(hr.left, vx) + 8, rightEdge = Math.min(hr.right, vx + vw) - 8;
+    var topEdge = Math.max(hr.top, vy) + 8, bottomEdge = Math.min(hr.bottom, vy + vh) - 12;
+    var dock = host.querySelector('.v54-work-dock');
+    if (dock && dock.getClientRects().length) topEdge = Math.max(topEdge, dock.getBoundingClientRect().bottom + 8);
+    var mobile = vw <= 600, width = Math.max(0, Math.min(mobile ? 420 : 300, rightEdge - leftEdge));
+    var maxHeight = Math.max(0, bottomEdge - topEdge);
+    box.style.width = width + 'px'; box.style.maxHeight = maxHeight + 'px';
+    var h = Math.min(box.offsetHeight, maxHeight);
+    var left = mobile ? (leftEdge + rightEdge - width) / 2 : Math.max(leftEdge, Math.min(rightEdge - width, ar.left + ar.width / 2 - width / 2));
+    var top = mobile ? bottomEdge - h : ar.bottom + 6;
+    if (!mobile && top + h > bottomEdge) top = ar.top - h - 6;
+    top = Math.max(topEdge, Math.min(bottomEdge - h, top));
+    box.style.left = (left - hr.left) + 'px'; box.style.top = (top - hr.top) + 'px';
+  }
   function closePicker(restoreFocus) {
     if (pickerTimer) { root.clearInterval(pickerTimer); pickerTimer = null; }
+    if (pickerPlace) {
+      root.removeEventListener('resize', pickerPlace);
+      if (root.visualViewport) { root.visualViewport.removeEventListener('resize', pickerPlace); root.visualViewport.removeEventListener('scroll', pickerPlace); }
+      pickerPlace = null;
+    }
     if (picker) { picker.remove(); picker = null; }
     if (scene) scene.markActor('selected', null);
     if (restoreFocus === true && pickerAnchor && pickerAnchor.isConnected && !pickerAnchor.hidden) pickerAnchor.focus({preventScroll:true});
@@ -98,7 +126,7 @@
       command.onclick = function () { closePicker(); assignments.compose(id); };
       box.append(command);
       var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
-      details.className = 'v6-pick__jobs'; details.open = true;
+      details.className = 'v6-pick__jobs'; details.open = (assignments.jobs()[id] || []).length <= 3;
       details.append(summary, list); box.append(details);
       var jobSig = '';
       function refreshJobs() {
@@ -106,7 +134,7 @@
         if (!st || st.off) { closePicker(); return; }
         var status = st.jobLabel || (jobs.some(function (j) { return j.doing; }) ? '작업 진행 중' : jobs.length ? '회신 대기' : '담당 업무 없음');
         var rows = jobs.map(function (job) {
-          var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + Math.max(0, Math.floor((now - job.at) / 60000)) + '분' : '';
+          var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + elapsedLabel(now - job.at) : '';
           return (job.doing ? '진행 중' : '회신 대기') + elapsed + ' · ' + (job.title || '제목 없음');
         });
         var sig = JSON.stringify([status, rows]);
@@ -141,14 +169,14 @@
     auto.addEventListener('click', function () { delete localLive[id]; lastKey = ''; apply(lastLive); closePicker(); });
     box.append(auto);
     var host = stage.closest ? (stage.closest('#hqSingleOffice') || stage.parentNode) : stage.parentNode;
-    box.style.maxHeight = '80%'; box.style.overflowY = 'auto';
+    box.style.overflowY = 'auto';
     host.append(box);
-    var hr = host.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
-    var left = Math.max(8, Math.min(hr.width - 228, ar.left - hr.left + ar.width / 2 - 110));
-    var top = ar.bottom - hr.top + 6;
-    if (top + box.offsetHeight > hr.height) top = Math.max(8, ar.top - hr.top - box.offsetHeight - 6);
-    box.style.left = left + 'px'; box.style.top = top + 'px';
     picker = box;
+    pickerPlace = function () { if (picker === box) placePicker(box, anchor, host); };
+    pickerPlace();
+    root.addEventListener('resize', pickerPlace);
+    if (root.visualViewport) { root.visualViewport.addEventListener('resize', pickerPlace); root.visualViewport.addEventListener('scroll', pickerPlace); }
+    box.addEventListener('toggle', pickerPlace, true);
     x.focus({preventScroll:true});
   }
   /* ── 출근/퇴근 버튼 (연출 전용, 오늘 하루만 기억) ─────────── */
