@@ -637,6 +637,98 @@
     else this.liveState[id] = status;
     this.lastPhase = null;
   };
+  /* CSS-pixel tolerance is independent of map zoom. Exact hit wins; proximity only fills small gaps. */
+  function nearbyActor(items, x, y, pad) {
+    var best = null, bestScore = Infinity;
+    (items || []).forEach(function (item) {
+      var r = item.rect;
+      if (!r || item.off || r.width <= 0 || r.height <= 0) return;
+      var dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+      var distance = Math.hypot(dx, dy);
+      if (distance > pad) return;
+      var cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+      var score = distance * 1000 + Math.hypot(x - cx, y - cy);
+      if (score < bestScore) { bestScore = score; best = item.id; }
+    });
+    return best;
+  }
+  function isPickTap(start, ev) {
+    return !!(start && ev && start.pointerId === ev.pointerId && !start.dragged &&
+      Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= 8);
+  }
+  Scene.prototype.markActor = function (kind, id) {
+    var prop = kind === 'selected' ? 'selectedActor' : 'hoverActor';
+    if (this[prop] === id) return;
+    var old = this.state[this[prop]], next = this.state[id];
+    var cls = kind === 'selected' ? 'v6-selected' : 'v6-hover';
+    if (old) {
+      old.el.classList.remove(cls); old.chip.classList.remove(cls);
+      if (kind === 'selected') { old.el.setAttribute('aria-expanded', 'false'); old.chip.setAttribute('aria-expanded', 'false'); }
+    }
+    this[prop] = next && !next.off ? id : null;
+    if (this[prop]) {
+      next.el.classList.add(cls); next.chip.classList.add(cls);
+      if (kind === 'selected') { next.el.setAttribute('aria-expanded', 'true'); next.chip.setAttribute('aria-expanded', 'true'); }
+    }
+  };
+  Scene.prototype.bindPicking = function () {
+    var self = this, d = this.doc, stage = this.stage, downAt = null, listeners = [];
+    function listen(target, name, fn, capture) {
+      target.addEventListener(name, fn, capture);
+      listeners.push(function () { target.removeEventListener(name, fn, capture); });
+    }
+    function hit(ev, padding) {
+      var t = ev.target;
+      if (!t || !stage.contains(t) || !t.closest) return null;
+      var direct = t.closest('.v6-chip[data-actor], .v6-actor[data-actor]');
+      if (direct) {
+        var s = self.state[direct.dataset.actor];
+        return s && !s.off && !direct.hidden ? { id: direct.dataset.actor, el: direct } : null;
+      }
+      if (t.closest('button, a, input, [role=button], .v6-npc')) return null;
+      var rect = stage.getBoundingClientRect();
+      if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) return null;
+      var id = nearbyActor(self.actors.map(function (a) {
+        var s = self.state[a.id]; return {id: a.id, off: s.off, rect: s.img.getBoundingClientRect()};
+      }), ev.clientX, ev.clientY, padding);
+      return id ? {id: id, el: self.state[id].el} : null;
+    }
+    listen(d, 'pointerdown', function (ev) {
+      if (ev.isPrimary === false) { downAt = null; return; }
+      if (ev.button !== 0) { downAt = null; return; }
+      var h = hit(ev, ev.pointerType === 'touch' ? 12 : 7);
+      downAt = h ? {id:h.id, el:h.el, pointerId:ev.pointerId, x:ev.clientX, y:ev.clientY, dragged:false} : null;
+    }, true);
+    listen(d, 'pointermove', function (ev) {
+      if (downAt && downAt.pointerId === ev.pointerId && Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y) > 8) downAt.dragged = true;
+      if (ev.pointerType === 'touch' || ev.buttons) { self.markActor('hover', null); return; }
+      var h = hit(ev, 7); self.markActor('hover', h ? h.id : null);
+    }, true);
+    listen(d, 'pointerup', function (ev) {
+      if (!downAt || downAt.pointerId !== ev.pointerId) return;
+      var p = downAt; downAt = null;
+      if (!isPickTap(p, ev) || !self.onPick || self.state[p.id].off) return;
+      self.onPick(p.id, p.el);
+    }, true);
+    listen(d, 'pointercancel', function () { downAt = null; self.markActor('hover', null); }, true);
+    listen(stage, 'pointerleave', function () { self.markActor('hover', null); }, false);
+    listen(stage, 'focusin', function (ev) {
+      var h = hit(ev, 0); self.markActor('hover', h ? h.id : null);
+    }, false);
+    listen(stage, 'focusout', function () { self.markActor('hover', null); }, false);
+    listen(stage, 'keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      var h = hit(ev, 0);
+      if (!h || !self.onPick) return;
+      ev.preventDefault(); self.onPick(h.id, h.el);
+    }, false);
+    /* Assistive technology and programmatic clicks have detail=0. Real pointer clicks are handled above. */
+    listen(stage, 'click', function (ev) {
+      if (ev.detail !== 0 || !self.onPick) return;
+      var h = hit(ev, 0); if (h) self.onPick(h.id, h.el);
+    }, false);
+    this.unbindPicking = function () { listeners.forEach(function (fn) { fn(); }); };
+  };
   Scene.prototype.build = function () {
     var d = this.doc, stage = this.stage;
     stage.classList.add('v6-stage');
@@ -662,25 +754,12 @@
       self.labelLayer.append(el);
     });
     this.actorLayer = d.createElement('div'); this.actorLayer.className = 'v6-actors'; stage.append(this.actorLayer);
-    /* 지도 끌기(포인터 캡처)가 click 을 가로채므로, 문서 캡처 단계에서 '거의 안 움직인 탭'을 직접 판정한다. */
-    var downAt = null;
-    d.addEventListener('pointerdown', function (ev) {
-      var t = ev.target;
-      var chip = t && t.closest && t.closest('.v6-chip[data-actor]');
-      var hit = chip || (t && t.closest && t.closest('.v6-actor[data-actor]'));
-      var ok = hit && stage.contains(hit) && (chip || (t.tagName === 'IMG' && !t.classList.contains('v6-prop')));
-      downAt = ok ? { id: hit.dataset.actor, el: hit, x: ev.clientX, y: ev.clientY } : null;
-    }, true);
-    d.addEventListener('pointerup', function (ev) {
-      var p = downAt; downAt = null;
-      if (!p || !self.onPick || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 8) return;
-      self.onPick(p.id, p.el);
-    }, true);
     this.chipLayer = d.createElement('div'); this.chipLayer.className = 'v6-chips'; stage.append(this.chipLayer);
     this.bubbleEl = d.createElement('div'); this.bubbleEl.className = 'v6-bubble'; this.bubbleEl.hidden = true; stage.append(this.bubbleEl);
     this.actors.forEach(function (a) {
       var el = d.createElement('div');
       el.className = 'v6-actor' + (a.art === 'otter' ? ' v6-art-otter' : ''); el.dataset.actor = a.id;
+      el.setAttribute('role', 'button'); el.setAttribute('aria-label', a.name + ' 업무 및 상태'); el.setAttribute('aria-haspopup', 'dialog'); el.setAttribute('aria-expanded', 'false'); el.tabIndex = -1;
       el.style.left = (a.x * 100) + '%'; el.style.top = (a.y * 100) + '%';
       el.style.setProperty('--h', (a.h * 100) + 'cqh');
       el.style.zIndex = String(10 + Math.round(a.y * 1000));
@@ -690,6 +769,7 @@
       self.actorLayer.append(el);
       var chip = d.createElement('button');
       chip.type = 'button'; chip.className = 'v6-chip'; chip.dataset.actor = a.id;
+      chip.setAttribute('aria-haspopup', 'dialog'); chip.setAttribute('aria-expanded', 'false');
       chip.dataset.model = (a.parent || a.id);
       var icon = d.createElement('span'); icon.className = 'v6-chip__icon';
       var iconImg = d.createElement('img'); iconImg.alt = ''; iconImg.src = STATE_ICON.assigned; icon.append(iconImg);
@@ -703,6 +783,7 @@
         walkKey: null, facing: 'front', pose: 'idle/front', temp: null, off: false
       };
     });
+    this.bindPicking();
     this.buildNpc();
     this.buildDebug();
     this.resize();
@@ -1259,7 +1340,13 @@
     var self = this, stage = this.size, boxes = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      if (s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel)) { s.chip.hidden = true; return; }
+      var hideChip = s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel);
+      s.el.tabIndex = !s.off && hideChip ? 0 : -1;
+      if (s.off) {
+        if (self.hoverActor === a.id) self.markActor('hover', null);
+        if (self.selectedActor === a.id) self.markActor('selected', null);
+      }
+      if (hideChip) { s.chip.hidden = true; return; }
       s.chip.hidden = false;
       var info = self.chipText(s);
       if (s.status.textContent !== info.text) { s.status.textContent = info.text; s._measure = true; }
@@ -1361,6 +1448,7 @@
     this.running = false;
     if (this.raf) root.cancelAnimationFrame(this.raf);
     if (this.ro) this.ro.disconnect();
+    if (this.unbindPicking) this.unbindPicking();
   };
   Scene.prototype.debugState = function () {
     var self = this, chips = [], actors = [], overlapCount = 0;
@@ -1469,6 +1557,8 @@
     CHIP_HIDDEN: CHIP_HIDDEN,
     baristaOnDuty: baristaOnDuty,
     statusWord: statusWord,
+    nearbyActor: nearbyActor,
+    isPickTap: isPickTap,
     Scene: Scene,
     boot: boot
   };
