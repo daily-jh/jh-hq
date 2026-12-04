@@ -11,7 +11,7 @@ function paint(){if(d.hidden||!host.getClientRects().length||!window.HQAuditTime
  if(status.textContent!==label)status.textContent=label;if(next===sig)return;sig=next;
  var active=d.activeElement,activeId=active&&body.contains(active)?active.dataset.auditEvent:null,oldScroll=body.scrollTop;
  body.replaceChildren();
- if(!data.known||!rows.length){body.append(node('li',data.known?'조건에 맞는 수신 기록이 없습니다.':'확인되지 않은 기록은 표시하지 않습니다.'));return;}
+ if(!data.known||!rows.length){body.append(node('li',data.known?'조건에 맞는 수신 기록이 없습니다.':'확인되지 않은 기록은 표시하지 않습니다.'));if(activeId)search.focus({preventScroll:true});return;}
  rows.forEach(function(r){var li=node('li',''),time=node('time',new Date(r.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}));time.dateTime=r.at;li.append(time,node('span',r.text));if(r.reportId&&window.HQLedger&&HQLedger.openLinkedReport){var b=node('button','관련 보고');b.type='button';b.dataset.auditEvent=r.id;b.addEventListener('click',function(){var latest=HQAuditTimeline.snapshot();if(latest.known&&latest.events.some(function(e){return e.id===r.id&&e.reportId===r.reportId;}))HQLedger.openLinkedReport(r.reportId);});li.append(b);}body.append(li);});body.scrollTop=oldScroll;if(activeId){var nextButton=Array.from(body.querySelectorAll('button[data-audit-event]')).find(function(b){return b.dataset.auditEvent===activeId;});if(nextButton)nextButton.focus({preventScroll:true});else search.focus({preventScroll:true});}
 }
 search.addEventListener('input',paint);filter.addEventListener('change',paint);host.addEventListener('toggle',paint);setInterval(paint,2000);paint();
