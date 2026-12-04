@@ -239,6 +239,7 @@
   function shiftIntent(id, staged, mode, ctx) {
     if (mode === 'brief') return { zone: 'main_conf', kind: 'meeting', label: '소집' };
     if (mode === 'desk') return workIntent(id, ctx);
+    if (mode === 'break') { var cafe = hash(ctx.dayKey + ':break:' + id) % 2 === 0; return { zone: cafe ? 'cafe' : 'lounge', kind: cafe ? 'cafe' : 'rest', label: '휴식' }; }
     if (mode === 'in') return staged || workIntent(id, ctx);
     if (mode === 'out') return NIGHT_CORE.indexOf(id) >= 0 ? workIntent(id, ctx) : null;
     return staged;
@@ -614,7 +615,7 @@
   };
   /* mode: 'in' | 'out' | null(자동 일과) */
   Scene.prototype.setShift = function (mode) {
-    var m = ['in', 'out', 'brief', 'desk'].indexOf(mode) >= 0 ? mode : null;
+    var m = ['in', 'out', 'brief', 'desk', 'break'].indexOf(mode) >= 0 ? mode : null;
     if (m === this.shift) return m;
     this.shift = m;
     var self = this;
@@ -884,10 +885,11 @@
       var jobs = root.HQOfficeAssignments && root.HQOfficeAssignments.jobs()[id] || [];
       var job = jobs[0];
       state.jobLabel = '';
-      if (job && live !== 'offline' && !EMOTION[live] && live !== 'away') {
+      state.jobDemo = false;
+      if (job && live !== 'offline' && (!EMOTION[live] || live === 'responding') && live !== 'away') {
         if (state.jobKey !== job.key) {
           state.jobKey = job.key;
-          state.briefing = !job.doing && now - job.at < 90000;
+          state.briefing = !job.doing && Number.isFinite(job.at) && now >= job.at && now - job.at < 90000;
           state.briefUntil = 0;
         }
         if (state.briefing && !state.moving && state.slot && state.slot.zone === 'main_conf') {
@@ -896,16 +898,17 @@
         }
         if (state.briefing && now - job.at > 120000) state.briefing = false;
         state.temp = null;
-        var working = jobs.some(function (j) { return j.doing; });
+        var working = jobs.some(function (j) { return j.doing; }) || ['working', 'busy', 'doing', 'responding'].indexOf(live) >= 0;
+        state.jobDemo = !!job.demo;
         state.jobLabel = state.briefing ? '인수인계' : working ? '작업 진행 중' : '회신 대기';
         var destination = state.briefing || live === 'meeting' || job.team;
         intents[id] = destination ? { zone: state.briefing || live === 'meeting' ? 'main_conf' : 'small_a', kind: 'meeting' } : workIntent(id, ctx);
         intents[id].label = state.jobLabel;
-        intents[id].real = true;
+        intents[id].real = !state.jobDemo;
         return;
       }
-      if (!job) state.jobKey = null;
-      if (self.shift === 'brief' || self.shift === 'desk') state.temp = null;
+      if (!job) { state.jobKey = null; state.briefing = false; state.briefUntil = 0; }
+      if (['brief', 'desk', 'break'].indexOf(self.shift) >= 0) state.temp = null;
       /* 미세 이동(연출) 중이고 실제 상태가 없으면 그 목적지를 유지 */
       var mk = microKinds(live);
       if (self.state[id].temp && (!mk || mk.indexOf(self.state[id].temp.action) >= 0)) {
@@ -1084,7 +1087,7 @@
     var allow = {};
     var movers = this.actors.filter(function (a) {
       var s = self.state[a.id], kinds = microKinds(self.liveState[a.id]);
-      if (s.jobLabel || self.shift === 'brief' || self.shift === 'desk' || s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
+      if (s.jobLabel || ['brief', 'desk', 'break'].indexOf(self.shift) >= 0 || s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
       if (kinds && !kinds.length) return false;
       if (kinds) allow[a.id] = kinds;
       return true;
@@ -1243,7 +1246,7 @@
   Scene.prototype.chipText = function (s) {
     var intent = s.intent;
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
-    if (s.jobLabel) return { text: s.jobLabel, kind: 'real' };
+    if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo ? 'staged' : 'real' };
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
     /* 칩 글자는 상태 한 단어. 실제/연출 구분은 칩 색·점으로 하고, 한도 % 는 툴팁에만 둔다. */
@@ -1256,7 +1259,7 @@
     var self = this, stage = this.size, boxes = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      if (s.off || CHIP_HIDDEN[a.id]) { s.chip.hidden = true; return; }
+      if (s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel)) { s.chip.hidden = true; return; }
       s.chip.hidden = false;
       var info = self.chipText(s);
       if (s.status.textContent !== info.text) { s.status.textContent = info.text; s._measure = true; }

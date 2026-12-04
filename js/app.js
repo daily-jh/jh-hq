@@ -922,10 +922,12 @@
   function workspaceFilter(scope){var classify=HQWorkspace.classifier(state.tasks,state.messages);return function(r){return scope==='all'||classify(r)===scope;};}
   var officeJobs = {};
   window.HQOfficeAssignments = {
-    jobs: function () { return officeJobs; },
+    jobs: function () { return state && serverDataKnown() ? officeJobs : {}; },
     account: function (id) {
-      var account = String(id).split('.')[0];
-      return HQWorkspace.personalAccounts[account] ? account : null;
+      var role = window.HQTeamRoles && HQTeamRoles.accountOfRole(id);
+      var target = HQWorkspace.personalTargets[id];
+      var account = role || (target && target.account) || id;
+      return Object.prototype.hasOwnProperty.call(HQWorkspace.personalAccounts, account) ? account : null;
     },
     compose: function (id) {
       var account = this.account(id);
@@ -933,33 +935,51 @@
         toast('담당자 지정은 대표 쓰기 권한에서 사용할 수 있습니다.');
         return;
       }
+      var input = $('#homeChatInput');
+      if (!input) return;
+      if (input.value.trim()) {
+        focusHomeChat();
+        toast('작성 중인 지시의 담당자와 초안을 유지합니다. 먼저 전송하거나 비워 주세요.');
+        return;
+      }
+      var role = window.HQTeamRoles && HQTeamRoles.accountOfRole(id);
       var target = HQWorkspace.personalTargets[id];
-      if (target && target.account === account) homeModelChoices[account] = id === account ? '' : id;
+      homeModelChoices[account] = target && target.account === account && id !== account ? id : '';
+      var host = $('#homeChatModels'); if (host) delete host.dataset.accounts;
       focusHomeChat();
       setHomeAccounts([account]);
+      if (role) focusHomeChat(HQTeamRoles.orderDraft(id));
     }
   };
-  function syncOfficeJobs(cards) {
-    var jobs = {};
-    (state.tasks || []).forEach(function (t) {
-      if (t.status !== 'doing' || !t.assigneeId) return;
-      var list = jobs[t.assigneeId] || (jobs[t.assigneeId] = []);
-      list.push({key: 'task-' + t.id, title: t.title, doing: true});
-    });
-    (cards || []).forEach(function (c) {
+  function projectOfficeJobs(tasks, cards, waiting, roles, demo) {
+    var jobs = Object.create(null);
+    function add(id, job) { if (id) (jobs[id] || (jobs[id] = [])).push(job); }
+    function target(account, title) {
+      var role = roles && roles.roleOfTitle(title);
+      return role && roles.accountOfRole(role) === account ? role : account;
+    }
+    (cards || []).slice().reverse().forEach(function (c) {
       if (!c.question || c.cancelled) return;
-      askWaiting(c).forEach(function (id) {
-        var list = jobs[id] || (jobs[id] = []);
-        list.unshift({key: 'ask-' + c.id, title: c.text || HQWorkspace.personalText(c.question.text),
-          at: Date.parse(c.question.at), team: c.asked.length > 1});
+      waiting(c).forEach(function (id) {
+        var title = c.text || '';
+        add(target(id, title), {key: 'ask-' + c.id, title: title, at: Date.parse(c.question.at),
+          team: c.asked.length > 1, demo: demo});
       });
     });
-    officeJobs = jobs;
+    (tasks || []).forEach(function (t) {
+      if (t.status !== 'doing' || !t.assigneeId) return;
+      add(target(t.assigneeId, t.title), {key: 'task-' + t.id, title: t.title, doing: true, demo: demo});
+    });
+    return jobs;
+  }
+  function syncOfficeJobs(cards) {
+    officeJobs = projectOfficeJobs(state.tasks, cards, askWaiting, window.HQTeamRoles, HQDB.getMode() !== 'office_api');
   }
   function renderHomeChat(){var phIn=$('#homeChatInput');if(phIn){var ai=actingAsAI(),ph=ai?askName(ui.actorId)+'(으)로 답하는 중 · 쓰면 기다리는 질문 아래에 답이 붙어요':'예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘.';if(phIn.placeholder!==ph)phIn.placeholder=ph;}
-    var log=$('#homeChatLog');if(!log||!state)return;var showAcks=$('#homeShowAcks')&&$('#homeShowAcks').checked;var messages=state.messages.filter(workspaceFilter('personal')).filter(function(m){return showAcks||m.authorId===OWNER_ID||!/^\[ACK\b/i.test(String(m.text||'').trim());}).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-    var cards=window.HQAskCards?HQAskCards.group(messages,OWNER_ID,HQWorkspace):null;
-    syncOfficeJobs(cards);
+    var log=$('#homeChatLog');if(!log||!state)return;var showAcks=$('#homeShowAcks')&&$('#homeShowAcks').checked;var allMessages=state.messages.filter(workspaceFilter('personal')),withoutAcks=allMessages.filter(function(m){return m.authorId===OWNER_ID||!/^\[ACK\b/i.test(String(m.text||'').trim());}),messages=(showAcks?allMessages:withoutAcks).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    var jobCards=window.HQAskCards?HQAskCards.group(withoutAcks,OWNER_ID,HQWorkspace):null;
+    var cards=window.HQAskCards?(showAcks?HQAskCards.group(allMessages,OWNER_ID,HQWorkspace):jobCards).slice(-100):null;
+    syncOfficeJobs(jobCards);
     var html=cards?renderAskCards(cards):messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">'+(serverDataKnown()?'개인 업무 대화가 없습니다.':'대화 데이터 미확인 · 연결 설정을 확인하세요.')+'</p>';
     if(log._html!==html){log._html=html;log.innerHTML=html;if(near||!log._ready)log.scrollTop=log.scrollHeight;log._ready=true;}
     var room=$('#homeChatRoom');if(room){var others=state.messages.filter(workspaceFilter('system')).length;room.hidden=!others;room.textContent='AI끼리 나눈 대화 '+others+'건은 AI 작업실에 있어요 →';}

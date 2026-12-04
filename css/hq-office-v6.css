@@ -250,3 +250,6 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 .v6-pick__auto:disabled { cursor: default; border-style: dashed; }
 [data-theme=dark] .v6-pick { background: #23262a; color: #eceae4; border-color: #3a3d42; }
 [data-theme=dark] .v6-pick__grid button, [data-theme=dark] .v6-pick__auto { background: #2c3035; border-color: #41454b; }
+
+/* Additional office controls stay within the map on narrow screens. */
+.v6-shift-bar { flex-wrap: wrap; max-width: min(340px, calc(100% - 28px)); }
