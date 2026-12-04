@@ -925,6 +925,7 @@
   var officeJobs = {};
   window.HQOfficeAssignments = {
     jobs: function () { return state && serverDataKnown() ? officeJobs : {}; },
+    source: function () { return !state || !serverDataKnown() ? 'unknown' : HQDB.getMode() === 'office_api' ? 'server' : 'demo'; },
     account: function (id) {
       var role = window.HQTeamRoles && HQTeamRoles.accountOfRole(id);
       var target = HQWorkspace.personalTargets[id];
