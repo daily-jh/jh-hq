@@ -253,3 +253,19 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 
 /* Additional office controls stay within the map on narrow screens. */
 .v6-shift-bar { flex-wrap: wrap; max-width: min(340px, calc(100% - 28px)); }
+
+/* Hover/selection uses the transparent sprite silhouette, not its rectangular box. */
+.v6-actor[data-actor].v6-hover > img:not(.v6-prop),
+.v6-actor[data-actor]:focus-visible > img:not(.v6-prop) {
+  filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) drop-shadow(0 0 2px #1768c0) drop-shadow(0 0 4px #1768c0);
+}
+.v6-actor[data-actor].v6-selected > img:not(.v6-prop) {
+  filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) drop-shadow(0 0 2px #e48b24) drop-shadow(0 0 4px #e48b24);
+}
+.v6-chip.v6-hover, .v6-chip:focus-visible { outline: 2px solid #2676c8; outline-offset: 2px; }
+.v6-chip.v6-selected { outline: 2px solid #e48b24; outline-offset: 2px; }
+.v6-actor[data-actor]:focus-visible { outline: none; }
+.v6-actor[data-actor].v6-off > img, .v6-npc > img { pointer-events: none; cursor: default; }
+.v6-pick__jobs { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.v6-pick__jobs summary { font-weight: 700; cursor: pointer; }
+.v6-pick__jobs > div > div { padding: 5px 0; border-bottom: 1px solid #8883; }

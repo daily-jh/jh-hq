@@ -66,12 +66,21 @@
      실제 멤버는 app.js(HQCrewStatus)로 저장 → 서버 연결 시 PATCH. 보조 역할처럼 멤버 목록에 없는 캐릭터는 이 화면에서만 바뀐다. */
   var PICK = [['busy', '업무', 'working'], ['meeting', '회의', 'meeting'], ['approval', '결재 대기', 'approval'],
     ['idle', '휴식', 'idle'], ['away', '자리 비움', 'away'], ['offline', '오프라인', 'offline']];
-  var picker = null;
-  function closePicker() { if (picker) { picker.remove(); picker = null; } }
+  var picker = null, pickerAnchor = null, pickerTimer = null;
+  function closePicker(restoreFocus) {
+    if (pickerTimer) { root.clearInterval(pickerTimer); pickerTimer = null; }
+    if (picker) { picker.remove(); picker = null; }
+    if (scene) scene.markActor('selected', null);
+    if (restoreFocus === true && pickerAnchor && pickerAnchor.isConnected && !pickerAnchor.hidden) pickerAnchor.focus({preventScroll:true});
+    pickerAnchor = null;
+  }
+  d.addEventListener('pointerdown', function (ev) { if (picker && !picker.contains(ev.target)) closePicker(); }, true);
+  d.addEventListener('keydown', function (ev) { if (picker && ev.key === 'Escape') { ev.preventDefault(); closePicker(true); } }, true);
   function openPicker(id, anchor, stage) {
     closePicker();
     var actor = scene.actors.filter(function (a) { return a.id === id; })[0];
-    if (!actor) return;
+    if (!actor || !scene.state[id] || scene.state[id].off) return;
+    scene.markActor('selected', id); pickerAnchor = anchor;
     var crew = root.HQCrewStatus, real = !!(crew && crew.has(id));
     var cur = real ? crew.get(id) : (localLive[id] ? PICK.filter(function (p) { return p[2] === localLive[id].v; }).map(function (p) { return p[0]; })[0] : null);
     var box = d.createElement('div');
@@ -79,7 +88,7 @@
     var head = d.createElement('div'); head.className = 'v6-pick__head';
     var b = d.createElement('b'); b.textContent = actor.name; head.append(b);
     var x = d.createElement('button'); x.type = 'button'; x.className = 'v6-pick__x'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
-    x.addEventListener('click', closePicker); head.append(x);
+    x.addEventListener('click', function () { closePicker(true); }); head.append(x);
     box.append(head);
     var assignments = root.HQOfficeAssignments;
     if (assignments && assignments.account(id)) {
@@ -88,18 +97,28 @@
       command.textContent = '개인비서에서 업무 지시 · ' + id;
       command.onclick = function () { closePicker(); assignments.compose(id); };
       box.append(command);
-      var jobs = assignments.jobs()[id] || [];
-      if (jobs.length) {
-        var details = d.createElement('details'), summary = d.createElement('summary');
-        summary.textContent = '담당 업무 ' + jobs.length + '건';
-        details.append(summary);
-        jobs.forEach(function (job) {
-          var line = d.createElement('div');
-          line.textContent = (job.doing ? '진행 중 · ' : '회신 대기 · ') + job.title;
-          details.append(line);
+      var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
+      details.className = 'v6-pick__jobs'; details.open = true;
+      details.append(summary, list); box.append(details);
+      var jobSig = '';
+      function refreshJobs() {
+        var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
+        if (!st || st.off) { closePicker(); return; }
+        var status = st.jobLabel || (jobs.some(function (j) { return j.doing; }) ? '작업 진행 중' : jobs.length ? '회신 대기' : '담당 업무 없음');
+        var rows = jobs.map(function (job) {
+          var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + Math.max(0, Math.floor((now - job.at) / 60000)) + '분' : '';
+          return (job.doing ? '진행 중' : '회신 대기') + elapsed + ' · ' + (job.title || '제목 없음');
         });
-        box.append(details);
+        var sig = JSON.stringify([status, rows]);
+        if (sig === jobSig) return;
+        jobSig = sig;
+        summary.textContent = status + ' · ' + jobs.length + '건';
+        list.replaceChildren();
+        rows.forEach(function (row) { var line = d.createElement('div'); line.textContent = row; list.append(line); });
+        if (!rows.length) { var empty = d.createElement('div'); empty.textContent = '현재 확인 가능한 진행·미회신 업무가 없습니다.'; list.append(empty); }
       }
+      refreshJobs();
+      pickerTimer = root.setInterval(refreshJobs, 1000);
     }
     var grid = d.createElement('div'); grid.className = 'v6-pick__grid';
     PICK.forEach(function (p) {
@@ -130,8 +149,7 @@
     if (top + box.offsetHeight > hr.height) top = Math.max(8, ar.top - hr.top - box.offsetHeight - 6);
     box.style.left = left + 'px'; box.style.top = top + 'px';
     picker = box;
-    root.setTimeout(function () { d.addEventListener('click', outside, true); }, 0);
-    function outside(ev) { if (picker && !picker.contains(ev.target)) { d.removeEventListener('click', outside, true); closePicker(); } else if (!picker) d.removeEventListener('click', outside, true); }
+    x.focus({preventScroll:true});
   }
   /* ── 출근/퇴근 버튼 (연출 전용, 오늘 하루만 기억) ─────────── */
   var SHIFT_KEY = 'hq-v6-shift';
