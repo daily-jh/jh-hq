@@ -81,6 +81,26 @@
     var x = d.createElement('button'); x.type = 'button'; x.className = 'v6-pick__x'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
     x.addEventListener('click', closePicker); head.append(x);
     box.append(head);
+    var assignments = root.HQOfficeAssignments;
+    if (assignments && assignments.account(id)) {
+      var command = d.createElement('button');
+      command.type = 'button'; command.className = 'v6-pick__auto';
+      command.textContent = '개인비서에서 업무 지시 · ' + assignments.account(id);
+      command.onclick = function () { closePicker(); assignments.compose(id); };
+      box.append(command);
+      var jobs = assignments.jobs()[id] || [];
+      if (jobs.length) {
+        var details = d.createElement('details'), summary = d.createElement('summary');
+        summary.textContent = '담당 업무 ' + jobs.length + '건';
+        details.append(summary);
+        jobs.forEach(function (job) {
+          var line = d.createElement('div');
+          line.textContent = (job.doing ? '진행 중 · ' : '회신 대기 · ') + job.title;
+          details.append(line);
+        });
+        box.append(details);
+      }
+    }
     var grid = d.createElement('div'); grid.className = 'v6-pick__grid';
     PICK.forEach(function (p) {
       var btn = d.createElement('button'); btn.type = 'button'; btn.textContent = p[1];
@@ -102,11 +122,12 @@
     auto.addEventListener('click', function () { delete localLive[id]; lastKey = ''; apply(lastLive); closePicker(); });
     box.append(auto);
     var host = stage.closest ? (stage.closest('#hqSingleOffice') || stage.parentNode) : stage.parentNode;
+    box.style.maxHeight = '80%'; box.style.overflowY = 'auto';
     host.append(box);
     var hr = host.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
     var left = Math.max(8, Math.min(hr.width - 228, ar.left - hr.left + ar.width / 2 - 110));
     var top = ar.bottom - hr.top + 6;
-    if (top + 170 > hr.height) top = Math.max(8, ar.top - hr.top - 176);
+    if (top + box.offsetHeight > hr.height) top = Math.max(8, ar.top - hr.top - box.offsetHeight - 6);
     box.style.left = left + 'px'; box.style.top = top + 'px';
     picker = box;
     root.setTimeout(function () { d.addEventListener('click', outside, true); }, 0);
@@ -125,12 +146,12 @@
     var bar = d.createElement('div');
     bar.className = 'v6-shift-bar';
     bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', '출근·퇴근 (연출)');
+    bar.setAttribute('aria-label', '오피스 일과');
     var buttons = {};
-    [['in', '출근'], ['out', '퇴근']].forEach(function (b) {
+    [['in', '출근'], ['out', '퇴근'], ['brief', '대회의실 소집'], ['desk', '자리 복귀']].forEach(function (b) {
       var btn = d.createElement('button');
       btn.type = 'button'; btn.dataset.shift = b[0]; btn.textContent = b[1];
-      btn.title = b[0] === 'in' ? '전원 출근 (다시 누르면 자동 일과)' : '전원 퇴근, 피클1·피클2만 상시 운영 (다시 누르면 자동 일과)';
+      btn.title = b[1] + ' · 다시 누르면 자동 일과';
       btn.addEventListener('click', function () {
         var next = scene.shift === b[0] ? null : b[0];
         set(next);
