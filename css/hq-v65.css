@@ -99,6 +99,8 @@ html.hq-shell56 #hqShellTools .hq-tools-grid{grid-template-columns:repeat(auto-f
  .v620-thread-index button{display:grid;gap:3px;text-align:left;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--g-sep);border-radius:10px;background:var(--g-surface);color:var(--g-label);cursor:pointer}
  .v620-thread-index button span{overflow-wrap:anywhere;line-height:1.4;font-size:13px}
  .v620-thread-index button small,.v620-thread-index p{font-size:12px;color:var(--g-label2)}
+ /* V6.21: waiting people · latest time stays on one line and never widens the column. */
+ .v620-thread-index button .v620-toc-meta{font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;opacity:.9}
  .v620-thread-index button:hover{background:var(--g-pri-soft);color:var(--g-pri-ink)}
  .v620-thread-index button:focus-visible{outline:2px solid var(--v618-focus,#17694c);outline-offset:-2px}
  html.hq-shell56.hq-chat-max #homePersonalChat.v620-wide #homeChatForm{margin-top:0;min-width:0}

@@ -1,6 +1,39 @@
-/* JH-HQ V6.5 — PC personal chat: fullscreen toggle + answer reader modal (markdown tables/code, copy). */
+/* JH-HQ V6.21 — PC personal chat: fullscreen toggle + answer reader modal (markdown tables/code, copy).
+   V6.21: thread index keeps its right-hand place but sits before the log in DOM/tab order,
+   ESC/scrim close returns focus to the toggle, closing keeps the reading position,
+   and each index item adds one "응답 대기 N명 · 시각" line. */
 (function(root){
 'use strict';
+var api={};
+/* --- pure helpers (kept before the DOM guard so node tests can require them) --- */
+function clampScroll(value,scrollHeight,clientHeight){
+ var max=Math.max(0,(Number(scrollHeight)||0)-(Number(clientHeight)||0)),v=Number(value);
+ if(!isFinite(v))v=0;
+ return Math.max(0,Math.min(v,max));
+}
+/* "2026-12-05 03:12" -> "03:12" (today) / "12-04 21:05" (same year) / "2025-12-31 21:05" */
+function shortClock(text,today){
+ var s=String(text==null?'':text).trim();
+ var m=/(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/.exec(s);
+ if(!m)return s;
+ if(!today||m[1]===today)return m[2];
+ return (String(today).slice(0,4)===m[1].slice(0,4)?m[1].slice(5):m[1])+' '+m[2];
+}
+/* One meta line under an index item: waiting people and the latest message time. */
+function threadLine(o){
+ o=o||{};
+ var w=Math.max(0,Math.round(Number(o.waiting)||0)),a=Math.max(0,Math.round(Number(o.answered)||0));
+ var status=String(o.status||'');
+ var head;
+ if(status==='완료'||status==='보류'||status==='취소')head=status;
+ else if(w)head='응답 대기 '+w+'명';
+ else if(a)head='답 '+a+'명';
+ else head='답 없음';
+ var t=shortClock(o.time,o.today);
+ return t?head+' · '+t:head;
+}
+api.clampScroll=clampScroll;api.shortClock=shortClock;api.threadLine=threadLine;
+if(typeof module==='object'&&module.exports)module.exports=api;else root.HQChatV65=api;
 var d=root.document;if(!d)return;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function inline(s){return esc(s).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s<]+[^\s<.,)])/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');}
@@ -50,13 +83,53 @@ var html=d.documentElement,btn=null,scrim=null;
 function isFull(){return html.classList.contains('hq-chat-max');}
 /* Keep existing composer nodes and event listeners; relocate only in wide fullscreen. */
 var wide=root.matchMedia('(min-width:960px)'),side=null,slots=[],toc=null,tocSig='',tocObserver=null;
+
+/* Reading position: the first question card at (or just below) the top of the log and its offset.
+   Restoring by that card instead of a raw scrollTop keeps the place across the layout change. */
+function captureAnchor(log){
+ if(!log)return null;
+ var top=log.getBoundingClientRect().top,nodes=log.children;
+ for(var i=0;i<nodes.length;i++){var n=nodes[i];if(!n.dataset||!n.dataset.personalId)continue;var r=n.getBoundingClientRect();if(r.bottom>top+1)return {id:n.dataset.personalId,card:n.classList.contains('hq-ask-card'),offset:Math.round(r.top-top)};}
+ return {top:Math.round(log.scrollTop)};
+}
+function applyAnchor(log,anchor){
+ if(!log||!anchor)return;
+ var prev=log.style.scrollBehavior;log.style.scrollBehavior='auto';
+ var done=false;
+ if(anchor.id!=null){
+  var nodes=log.children;
+  for(var i=0;i<nodes.length;i++){var n=nodes[i];if(n.dataset&&n.dataset.personalId===anchor.id&&n.classList.contains('hq-ask-card')===!!anchor.card){
+   var delta=n.getBoundingClientRect().top-log.getBoundingClientRect().top-anchor.offset;
+   log.scrollTop=clampScroll(log.scrollTop+delta,log.scrollHeight,log.clientHeight);done=true;break;}}
+ }
+ if(!done)log.scrollTop=clampScroll(anchor.top==null?log.scrollTop:anchor.top,log.scrollHeight,log.clientHeight);
+ log.style.scrollBehavior=prev;
+}
+function todayKey(){var n=Date.now();return isFinite(n)?new Date(n+9*3600000).toISOString().slice(0,10):'';}
+function cardRow(n,today){
+ var title=n.querySelector('.hq-ask-qtext'),st=n.querySelector('.hq-ask-status'),meta=n.querySelector('.hq-ask-meta');
+ var status=st?st.textContent.trim():(n.classList.contains('is-cancelled')?'취소':'상태 미확인');
+ var metaText=meta?meta.textContent.trim():'';
+ var wm=/(\d+)명 기다리는 중/.exec(metaText),am=/답\s*(\d+)명/.exec(metaText),qm=/(\d+)명에게 물어봄/.exec(metaText);
+ var stamps=[],head=n.querySelector('.hq-ask-q time');
+ if(head)stamps.push(head.textContent.trim());
+ Array.prototype.forEach.call(n.querySelectorAll('.hq-ask-ans time,.hq-ask-sum header span'),function(el){var m=/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/.exec(el.textContent||'');if(m)stamps.push(m[1]);});
+ stamps.sort();
+ var row={id:n.dataset.personalId,title:(title?title.textContent:'질문').trim().replace(/\s+/g,' ').slice(0,100),status:status};
+ row.waiting=wm?Number(wm[1]):(qm?Number(qm[1]):0);
+ row.answered=am?Number(am[1]):n.querySelectorAll('.hq-ask-answers .hq-ask-ans:not(.is-wait)').length;
+ row.time=stamps.length?stamps[stamps.length-1]:'';
+ row.line=threadLine({status:status,waiting:row.waiting,answered:row.answered,time:row.time,today:today});
+ return row;
+}
 function buildThreadIndex(){
  if(!toc)return;var log=d.getElementById('homeChatLog');if(!log)return;
- var rows=Array.from(log.querySelectorAll('.hq-ask-card[data-personal-id]')).map(function(n){var title=n.querySelector('.hq-ask-qtext'),st=n.querySelector('.hq-ask-status');return {id:n.dataset.personalId,title:(title?title.textContent:'질문').trim().replace(/\s+/g,' ').slice(0,100),status:st?st.textContent.trim():n.classList.contains('is-cancelled')?'취소':'상태 미확인'};});
+ var today=todayKey();
+ var rows=Array.from(log.querySelectorAll('.hq-ask-card[data-personal-id]')).map(function(n){return cardRow(n,today);});
  var sig=JSON.stringify(rows);if(sig===tocSig)return;tocSig=sig;
  var focused=d.activeElement&&toc.contains(d.activeElement)?d.activeElement.dataset.threadId:null,scroll=toc.scrollTop;toc.replaceChildren();
  if(!rows.length){var p=d.createElement('p');p.textContent='표시된 질문이 없습니다.';toc.append(p);}
- rows.slice().reverse().forEach(function(row){var b=d.createElement('button'),label=d.createElement('span'),status=d.createElement('small');b.type='button';b.dataset.threadId=row.id;label.textContent=row.title||'질문';status.textContent=row.status;b.append(label,status);b.addEventListener('click',function(){var target=Array.from(log.querySelectorAll('.hq-ask-card[data-personal-id]')).find(function(n){return n.dataset.personalId===row.id;});if(target){target.scrollIntoView({block:'start',behavior:root.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}});toc.append(b);});
+ rows.slice().reverse().forEach(function(row){var b=d.createElement('button'),label=d.createElement('span'),status=d.createElement('small'),line=d.createElement('small');b.type='button';b.dataset.threadId=row.id;label.textContent=row.title||'질문';status.textContent=row.status;line.className='v620-toc-meta';line.textContent=row.line;b.append(label,status,line);b.title=(row.title||'질문')+' · '+row.status+' · '+row.line;b.setAttribute('aria-label',(row.title||'질문')+' · '+row.status+' · '+row.line);b.addEventListener('click',function(){var target=Array.from(log.querySelectorAll('.hq-ask-card[data-personal-id]')).find(function(n){return n.dataset.personalId===row.id;});if(target){target.scrollIntoView({block:'start',behavior:root.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}});toc.append(b);});
  toc.scrollTop=scroll;if(focused){var next=Array.from(toc.querySelectorAll('button')).find(function(b){return b.dataset.threadId===focused;});if(next)next.focus({preventScroll:true});}
 }
 function syncWide(){
@@ -68,25 +141,47 @@ function syncWide(){
   var index=d.createElement('section');index.className='v620-index';index.append(heading,toc);side.append(index);
   var nodes=Array.from(chat.children).filter(function(n){return n.matches('.hq-personal-meta,#homeChatRoom,.hq-chat-options,#homeChatFeedback,#homeWriteHelp,#homeChatForm');});
   nodes.forEach(function(n){var mark=d.createComment('v620 original position');n.before(mark);slots.push([n,mark]);side.append(n);});
-  chat.append(side);chat.classList.add('v620-wide');tocSig='';buildThreadIndex();
+  /* V6.21: keep the right column visually on the right, but place it before #homeChatLog in the DOM
+     so the question index is not reached only after every card button (tab order 383/401 -> right after the toggle). */
+  chat.classList.add('v620-wide');log.before(side);tocSig='';buildThreadIndex();
   tocObserver=new root.MutationObserver(buildThreadIndex);tocObserver.observe(log,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
  }else if(!on&&side){
   if(tocObserver)tocObserver.disconnect();tocObserver=null;slots.forEach(function(pair){pair[1].replaceWith(pair[0]);});slots=[];side.remove();side=null;toc=null;tocSig='';chat.classList.remove('v620-wide');
  }
 }
 if(wide.addEventListener)wide.addEventListener('change',syncWide);
-function setFull(on){
- html.classList.toggle('hq-chat-max',!!on);syncWide();
- if(btn){btn.textContent=on?'✕ 닫기':'⤢ 전체화면';btn.setAttribute('aria-pressed',on?'true':'false');btn.setAttribute('aria-label',on?'전체화면 닫기':'채팅 전체화면으로 보기');}
- var log=d.getElementById('homeChatLog');if(log)log.scrollTop=log.scrollHeight;
+function updateToggle(on){
+ if(!btn)return;
+ btn.textContent=on?'✕ 닫기':'⤢ 전체화면';btn.setAttribute('aria-pressed',on?'true':'false');btn.setAttribute('aria-label',on?'전체화면 닫기':'채팅 전체화면으로 보기');
+}
+/* Move focus back to the toggle only when the user closed the fullscreen (ESC / scrim),
+   and only while focus is still in the chat area — never from another part of the page. */
+function focusToggle(){
+ if(!btn)return;
+ var ae=d.activeElement;
+ if(ae&&ae!==d.body&&ae!==html&&ae.closest&&!ae.closest('#hqShellChat'))return;
+ try{btn.focus({preventScroll:true});}catch(e){try{btn.focus();}catch(_){}}
+}
+function setFull(on,opts){
+ on=!!on;var was=isFull();
+ if(was===on){syncWide();updateToggle(on);return;}
+ var log=d.getElementById('homeChatLog'),anchor=log?captureAnchor(log):null;
+ html.classList.toggle('hq-chat-max',on);
+ syncWide();
+ updateToggle(on);
+ if(log&&anchor){
+  applyAnchor(log,anchor);
+  if(root.requestAnimationFrame)root.requestAnimationFrame(function(){applyAnchor(log,anchor);});
+ }
+ if(!on&&opts&&opts.focus)focusToggle();
 }
 function mount(){
  var head=d.querySelector('#homePersonalChat .hq-personal-head');if(!head||btn)return;
  btn=d.createElement('button');btn.type='button';btn.className='btn btn--sm v65-max-btn';btn.id='homeChatMax';
  btn.addEventListener('click',function(){setFull(!isFull());});
  head.appendChild(btn);
- scrim=d.createElement('div');scrim.className='v65-scrim';scrim.addEventListener('click',function(){setFull(false);});d.body.appendChild(scrim);
- setFull(false);
+ scrim=d.createElement('div');scrim.className='v65-scrim';scrim.addEventListener('click',function(){setFull(false,{focus:true});});d.body.appendChild(scrim);
+ setFull(false,{});
  var log=d.getElementById('homeChatLog');
  if(log)log.addEventListener('click',function(e){
   if(e.target.closest('a,button,summary,input,label'))return;
@@ -95,7 +190,7 @@ function mount(){
   var sec=body.closest('.hq-ask-ans,.hq-ask-sum'),rb=sec&&sec.querySelector('[data-ask-read]');if(rb)rb.click();
  });
 }
-d.addEventListener('keydown',function(e){if(e.key==='Escape'&&isFull()&&!(reader&&reader.open)){setFull(false);}});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&isFull()&&!(reader&&reader.open)){setFull(false,{focus:true});}});
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',mount);else mount();
-root.HQChatV65={openReader:openReader,setFull:setFull,md:md};
+api.openReader=openReader;api.setFull=setFull;api.md=md;
 })(typeof window!=='undefined'?window:this);
