@@ -26,15 +26,7 @@
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
 <link rel="stylesheet" href="css/styles.css?v=daily-room-1">
 <link rel="stylesheet" href="css/hq-scene.css?v=16-plan">
-<link rel="stylesheet" href="css/hq-viewport-v31.css?v=2">
-<link rel="stylesheet" href="css/hq-p5p6.css?v=3-diversity">
-<link rel="stylesheet" href="css/hq-brief.css?v=2">
-<link rel="stylesheet" href="css/hq-chat.css?v=1">
-<link rel="stylesheet" href="css/hq-workflow-v31.css?v=2">
-<link rel="stylesheet" href="css/hq-readonly.css?v=1">
-<link rel="stylesheet" href="css/hq-workspace-v32.css?v=12">
-<link rel="stylesheet" href="css/hq-ask-cards-v61.css?v=5">
-<link rel="stylesheet" href="css/hq-role-v417.css?v=1">
+<link rel="stylesheet" href="css/hq-workspace-core-v6.css?v=6.22">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -448,8 +440,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
  #viewMap .hq-tools{gap:4px}
  #homePersonalChat .hq-personal-form textarea{font-size:16px}
 }
-</style><link rel="stylesheet" href="css/hq-single-office-v5.css?v=5.5.11"><link rel="stylesheet" href="css/hq-office-v6.css?v=8">
-<link rel="stylesheet" href="css/hq-shell-v56.css?v=11"><link rel="stylesheet" href="css/v6-library.css?v=3"><link rel="stylesheet" href="css/v6-status-board.css?v=3"><link rel="stylesheet" href="css/v6-ai-report.css?v=5">
+</style><link rel="stylesheet" href="css/hq-office-core-v6.css?v=6.22"><link rel="stylesheet" href="css/v6-library.css?v=3"><link rel="stylesheet" href="css/v6-status-board.css?v=3"><link rel="stylesheet" href="css/v6-ai-report.css?v=5">
 <link rel="stylesheet" href="css/v6-evidence.css?v=1">
 <link rel="stylesheet" href="css/v6-work-lanes.css?v=1">
 <link rel="stylesheet" href="css/hq-polish-v62.css?v=2">
@@ -463,6 +454,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <link rel="stylesheet" href="css/hq-server-v616.css?v=1">
 <link rel="stylesheet" href="css/hq-audit-v617.css?v=1">
 <link rel="stylesheet" href="css/hq-common-v618.css?v=1">
+<link rel="stylesheet" href="css/hq-lucian-v6.css?v=6.22">
 </head>
 <body>
 <section id="hqSingleOffice" aria-label="V5 단층 오피스" hidden><div id="v5MapViewport"><div id="v5Stage"><div class="v5-pending"><span>V5 개발 프리뷰 · 마스터 검증 중</span><button type="button" id="v5PendingBack">오피스 다시 불러오기</button></div></div></div><button type="button" id="v5Chat" aria-label="개인 비서 채팅 및 비서실 메뉴 열기"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M7 10h26a7 7 0 0 1 7 7v9a7 7 0 0 1-7 7H21l-8 6v-6H7a7 7 0 0 1-7-7v-9a7 7 0 0 1 7-7Z" fill="currentColor" transform="translate(4 0) scale(.9)"/><path d="M23 23h16a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4v4l-6-4h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5Z" fill="#c6f7dc" stroke="#278f70" stroke-width="2"/></svg></button></section>
@@ -673,7 +665,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       <div id="homeWriteHelp" class="hq-write-help" hidden><span>읽기 전용 연결</span><button type="button" class="btn btn--sm" data-connect-write>연결 설정</button></div><form id="homeChatForm" class="hq-personal-form">
         <div class="hq-personal-routing"><details class="hq-recipient-picker" id="homeChatRecipients"><summary><span>담당 비서</span><b id="homeChatSelected">GPT · 1명</b><span aria-hidden="true">▾</span></summary><div class="hq-recipient-menu"><div class="hq-recipient-checks" id="homeChatChecks" role="group" aria-label="담당 비서 복수 선택"><label><input type="checkbox" data-home-account="gpt" checked><span>GPT</span></label><label><input type="checkbox" data-home-account="gemini"><span>Gemini</span></label><label><input type="checkbox" data-home-account="pickle1"><span>피클1</span></label><label><input type="checkbox" data-home-account="pickle2"><span>피클2</span></label><label><input type="checkbox" data-home-account="notion"><span>Notion AI</span></label><label><input type="checkbox" data-home-account="claude"><span>Claude</span></label></div><div id="homeChatModels" class="hq-recipient-models"></div><small>비서별 모델 지정은 선택 사항입니다.</small><button type="button" class="btn btn--sm" id="homeChatPickDone">선택 완료</button></div></details><button type="button" class="btn btn--sm" id="homeChatAll" title="등록된 비서 6개 계정을 모두 선택" aria-pressed="false">@전체</button></div><small id="homeChatRouteNote" class="hq-personal-route-note">선택한 담당 비서에게 한 건 공동 전달</small>
         <textarea id="homeChatInput" rows="3" maxlength="1900" placeholder="예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘." aria-label="개인 업무 지시"></textarea>
-        <div class="hq-command-tools" id="hqCommandTools"><div class="hq-command-presets" role="group" aria-label="업무지시 초안"><button type="button" data-command-preset="research">자료 조사</button><button type="button" data-command-preset="review">검수 요청</button><button type="button" data-command-preset="report">보고서 작성</button></div><div class="hq-command-meta"><span id="hqCommandCount">0 / 1900</span><span>Enter 전송 · Shift+Enter 줄바꿈</span></div><details id="hqCommandPreview"><summary>전송 전 확인</summary><p id="hqCommandRoute"></p><pre id="hqCommandText"></pre></details></div><div class="hq-personal-send"><button class="btn btn--primary" id="homeChatSend" type="submit">보내기</button></div>
+        <div class="hq-command-tools" id="hqCommandTools"><div class="ux u475"><div class="u475-sh"><button type="button" class="u475-tg" aria-haspopup="menu" aria-expanded="false" aria-controls="hqPresetMorphMenu"><span class="u475-pi" aria-hidden="true"><svg class="p" viewBox="0 0 10 10"><path d="M5 1.5v7M1.5 5h7"/></svg><svg class="k" viewBox="0 0 10 10"><path d="m2 5.2 2 2 4-4.4"/></svg></span><span class="u475-lb">업무지시 초안</span></button><div class="u475-mn" id="hqPresetMorphMenu" role="menu" aria-label="업무지시 초안" inert><span class="u475-hl" aria-hidden="true"></span><button type="button" class="u475-it" role="menuitem" tabindex="-1" style="--u475-i:0" data-command-preset="research"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></i>자료 조사</button><button type="button" class="u475-it" role="menuitem" tabindex="-1" style="--u475-i:1" data-command-preset="review"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v6.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5Z"/></svg></i>검수 요청</button><button type="button" class="u475-it" role="menuitem" tabindex="-1" style="--u475-i:2" data-command-preset="report"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></i>보고서 작성</button></div></div></div><div class="hq-command-meta"><span id="hqCommandCount">0 / 1900</span><span>Enter 전송 · Shift+Enter 줄바꿈</span></div><details id="hqCommandPreview"><summary>전송 전 확인</summary><p id="hqCommandRoute"></p><pre id="hqCommandText"></pre></details></div><div class="hq-personal-send u001"><button class="btn btn--primary hq-v622-glass" id="homeChatSend" type="submit">보내기</button></div>
       </form>
     </section>
 
@@ -1180,7 +1172,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <dialog id="hqInstallHelp" class="hq-install-help" aria-labelledby="hqInstallTitle"><h2 id="hqInstallTitle">휴대폰 홈 화면에 추가</h2><p>iPhone: Safari에서 이 페이지를 열고 공유 버튼 → 홈 화면에 추가 → 추가를 선택하세요.</p><p>Android: Chrome 메뉴 → 홈 화면에 추가 또는 앱 설치를 선택하세요. 이미 설치된 경우 홈 화면 아이콘을 이용하세요.</p><p>설치한 앱에서도 AWS 역할 키 연결이 필요할 수 있습니다. 업무 데이터는 오프라인에 별도 저장하지 않습니다.</p><button class="btn btn--primary" type="button">닫기</button></dialog>
 <noscript><p style="padding:24px;color:#fff">이 페이지는 JavaScript가 필요합니다.</p></noscript>
 
-<script src="js/hq-shell-v56.js?v=15"></script><script src="js/hq-polish-v62.js?v=1"></script><script src="js/v6/freshness.js?v=1"></script><script src="js/v6/status-board.js?v=5"></script><script src="js/v6/board-tab.js?v=1"></script><script src="js/v6/library.js?v=5"></script><script src="js/v6/dispatch-foundation.js?v=1"></script><script src="js/v6/dispatch-panel.js?v=1"></script><script src="js/v6/ai-report.js?v=6"></script>
+<script src="js/hq-shell-v56.js?v=6.22"></script><script src="js/hq-polish-v62.js?v=1"></script><script src="js/v6/freshness.js?v=1"></script><script src="js/v6/status-board.js?v=5"></script><script src="js/v6/board-tab.js?v=1"></script><script src="js/v6/library.js?v=5"></script><script src="js/v6/dispatch-foundation.js?v=1"></script><script src="js/v6/dispatch-panel.js?v=1"></script><script src="js/v6/ai-report.js?v=6"></script>
 <script src="js/quota.js?v=6-connection-v616"></script>
 <script src="js/db.js?v=416-timeout"></script>
 <script src="js/readonly-guard.js?v=43-identity"></script>
@@ -1188,12 +1180,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/ledger.js?v=40-aip-v615"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=55-daily-focus"></script>
-<script src="js/hq-auto-route-v32.js?v=417-roles"></script>
-<script src="js/hq-model-evidence-v32.js?v=1"></script>
-<script src="js/hq-receipts-v32.js?v=1"></script>
-<script src="js/hq-collab-v32.js?v=43-meeting"></script>
-<script src="js/hq-workspace-v32.js?v=6.4-aip"></script><script src="js/hq-ask-cards-v61.js?v=5"></script>
-<script src="js/hq-workflow-v44.js?v=1"></script><script src="js/hq-worklog-v417.js?v=1"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=1"></script><script src="js/app.js?v=6.5.0-v611-v617-integrated-v618"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workspace-core-v6.js?v=6.22"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=1"></script><script src="js/app.js?v=6.5.0-v611-v617-integrated-v618"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1207,5 +1194,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-office-life-v57.js?v=2"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=421-compact"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-single-nav-v5.js?v=1"></script><script src="js/hq-single-office-v5.js?v=5.7.3"></script><script src="js/hq-office-v6.js?v=12"></script><script src="js/hq-office-v6-live.js?v=7"></script><script src="js/hq-chat-v65.js?v=6.21"></script><script src="js/hq-workspace-search-v66.js?v=1"></script><script src="js/hq-command-v67.js?v=1"></script><script src="js/hq-work-status-v68.js?v=1"></script><script src="js/hq-dock-v612.js?v=2"></script><script src="js/hq-server-v616.js?v=1"></script><script src="js/hq-audit-v617.js?v=2"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-office-core-v6.js?v=6.22"></script><script src="js/hq-chat-v65.js?v=6.21"></script><script src="js/hq-workspace-search-v66.js?v=1"></script><script src="js/hq-command-v67.js?v=1"></script><script src="js/hq-work-status-v68.js?v=1"></script><script src="js/hq-dock-v612.js?v=2"></script><script src="js/hq-server-v616.js?v=1"></script><script src="js/hq-audit-v617.js?v=2"></script><script src="js/hq-final-ui-v6.js?v=6.22"></script></body>
 </html>

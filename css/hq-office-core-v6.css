@@ -1,0 +1,628 @@
+/* Generated V6 workspace core. Do not edit directly. Sources: css/hq-single-office-v5.css, css/hq-office-v6.css, css/hq-shell-v56.css */
+
+/* Source: css/hq-single-office-v5.css */
+/* V5: viewport shell, same 4:3 camera for all times. Never scale by depth. */
+#hqSingleOffice[hidden],#v5Legacy[hidden],#v5Preview[hidden]{display:none!important}
+html.hq-v5-active,html.hq-v5-active body{overflow:hidden!important;overscroll-behavior:none}
+html.hq-v5-active #app{visibility:hidden}
+html.hq-v5-active #chatJump{display:none!important}
+#hqSingleOffice{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;background:#e9e7df;isolation:isolate}
+#v5Stage{position:relative;width:min(100vw,calc(100dvh * 4 / 3));height:min(100dvh,calc(100vw * 3 / 4));aspect-ratio:4/3;overflow:hidden;container-type:size;background:#e9e7df}
+.v5-art,.v5-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.v5-art{object-fit:contain}
+.v5-light{z-index:2;transition:background 800ms ease;background:transparent}
+[data-mood=morning] .v5-light{background:rgba(255,226,162,.10)}
+[data-mood=day] .v5-light{background:transparent}
+[data-mood=evening] .v5-light{background:rgba(39,55,104,.23)}
+.v5-team{position:absolute;z-index:3;transform:translate(-50%,-50%);font-size:clamp(8px,1.5cqh,17px);font-weight:700;color:#273d37;background:#fffdf0dd;border-radius:6px;padding:.25em .5em;white-space:nowrap;pointer-events:none}
+.v5-actor{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:0;pointer-events:none}
+.v5-actor img{height:var(--actor-height);width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 2px 2px #0003)}
+.v5-name{position:absolute;top:100%;white-space:nowrap;font-size:clamp(8px,1.45cqh,15px);font-weight:700;background:#fffef5ee;color:#26372f;border-radius:5px;padding:.1em .4em}
+.v5-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.v5-pending{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;color:#4c625a;font:600 15px/1.6 system-ui;margin:0}
+#v5Chat{position:absolute;z-index:2000;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:62px;height:62px;border:1px solid #ffffffa0;border-radius:19px;color:white;background:linear-gradient(145deg,#68d7a3,#278f70);box-shadow:0 8px 24px #183d4150;display:grid;place-items:center;cursor:pointer}
+#v5Chat svg{width:38px;height:38px}#v5Chat:focus-visible{outline:3px solid #174c66;outline-offset:4px}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){width:min(510px,96vw);max-width:96vw;height:min(88dvh,900px);margin:auto max(12px,env(safe-area-inset-right)) auto auto}
+html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-v5-active #hqWorkspaceDialog:has(#panel) .hq-ws-menu{max-height:24dvh;overflow:auto}
+@media(max-width:600px){#v5Chat{top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:56px;height:56px;border-radius:17px}html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat),html.hq-v5-active #hqWorkspaceDialog:has(#panel){margin:auto;width:98vw;max-width:98vw;height:94dvh;max-height:94dvh}}
+@media(prefers-reduced-motion:reduce){.v5-light{transition:none}}
+
+/* Three verified-dimension files on a single immutable stage. No double tint. */
+#v5Stage[data-photo-moods=true] .v5-art{visibility:hidden}
+#hqSingleOffice[data-mood=morning] #v5Stage[data-photo-moods=true] .v5-art[data-time=morning],#hqSingleOffice[data-mood=day] #v5Stage[data-photo-moods=true] .v5-art[data-time=day],#hqSingleOffice[data-mood=evening] #v5Stage[data-photo-moods=true] .v5-art[data-time=evening]{visibility:visible}
+.v5-actor[data-sprite-error=true] img{visibility:hidden}
+
+#v5PendingBack{margin:12px auto 0;padding:9px 15px;border:1px solid #60766e;background:white;border-radius:8px;color:#304b40;cursor:pointer}
+/* Portrait mobile: full-height map with horizontal pan, preserving one camera and 4:3. */
+@media(max-width:600px) and (orientation:portrait){#hqSingleOffice{display:block;overflow:hidden}#v5Stage{width:calc(100dvh * 4 / 3);height:100dvh;max-width:none;flex:none}#v5MapViewport{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}#v5MapViewport::-webkit-scrollbar{display:none}.v5-pending{position:sticky;left:0;width:100vw;height:100dvh;box-sizing:border-box}}
+
+/* V5.3 independent labels: never clipped by an actor's stacking context. */
+.v5-team{z-index:1500}.v5-name{z-index:1501;transform:translateX(-50%);pointer-events:none;max-width:calc(100% - 6px)}
+#v5Stage[data-photo-moods=true] .v5-art{visibility:visible}#v5Stage .v5-art[hidden]{display:none!important}
+
+/* V5.4 camera and compact glass controls. */
+#hqSingleOffice #v5MapViewport{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:none;cursor:grab}
+#hqSingleOffice #v5MapViewport::-webkit-scrollbar{display:none}
+#hqSingleOffice #v5MapViewport:active{cursor:grabbing}
+#hqSingleOffice #v5Stage{max-width:none;flex:none}
+.v54-camera{position:absolute;z-index:2001;bottom:max(18px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #fff9;border-radius:16px;background:#ffffffe0;backdrop-filter:blur(16px);box-shadow:0 6px 24px #263d3925;color:#263d39;font:600 12px system-ui}
+.v54-camera button{min-height:36px;min-width:32px;padding:5px 9px;border:0;border-radius:10px;color:inherit;background:transparent;cursor:pointer;font:inherit}
+.v54-camera button[aria-pressed=true]{background:#d7e6df;color:#174b38}
+.v54-camera button:focus-visible{outline:2px solid #174c66;outline-offset:1px}
+.v54-camera output{min-width:35px;text-align:center;font-variant-numeric:tabular-nums}
+#hqSingleOffice #v5Chat{right:max(24px,env(safe-area-inset-right));background:linear-gradient(145deg,#5cc99bd9,#278f70ed);backdrop-filter:blur(14px);box-shadow:0 6px 22px #183d4138}
+#hqSingleOffice .v5-name{font-size:clamp(8px,1.15cqh,13px)}
+@media(max-width:600px){.v54-camera{left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));gap:1px;padding:3px}.v54-camera button{padding:4px 6px;min-width:27px;min-height:40px}#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right))}}
+
+/* Live state indicator and visual walking motion, independent from server writes. */
+.v5-name[data-live-status]:not([data-live-status=unknown])::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#71817c}
+.v5-name[data-live-status=busy]::before,.v5-name[data-live-status=online]::before{background:#29885e}.v5-name[data-live-status=meeting]::before{background:#536fbd}.v5-name[data-live-status=approval]::before{background:#bc852c}
+@keyframes v54-walk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.v5-actor[data-moving=true] img{animation:v54-walk-bob .36s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.v5-actor[data-moving=true] img{animation:none}}
+
+/* QA #563: keep chat out of the right-side actor row; reserve camera bar width. */
+#hqSingleOffice #v5Chat{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:none;right:max(24px,env(safe-area-inset-right))}
+#hqSingleOffice .v54-camera{max-width:calc(100% - 112px);overflow-x:auto;scrollbar-width:thin;box-sizing:border-box;white-space:nowrap}
+#hqSingleOffice .v54-camera>*{flex:none}
+@media(max-width:600px){#hqSingleOffice #v5Chat{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}#hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}}
+
+.v5-team.v54-zone-link{pointer-events:auto;cursor:pointer;border:1px solid #c1d3c8;font-family:inherit;line-height:1.25}
+.v54-zone-link:hover,.v54-zone-link:focus-visible{background:white;outline:2px solid #35765e;outline-offset:2px}
+
+/* V5.4.6: actor name controls and role assignment evidence. */
+#v5Stage .v5-name{pointer-events:auto;cursor:pointer;border:1px solid #d3dbd1;font-family:inherit;line-height:1.2}
+#v5Stage .v5-name:focus-visible{outline:2px solid #276c54;outline-offset:2px}
+.v5-name[data-role-assignment=doing]::before,.v5-name[data-role-assignment=todo]::before{content:'';display:inline-block;width:.5em;height:.5em;margin-right:.35em;border-radius:50%;background:#c19a43}
+.v5-name[data-role-assignment=doing]::before{background:#347fa3}
+.v54-actor-detail{width:min(440px,calc(100vw - 32px));max-height:75dvh;overflow:auto;box-sizing:border-box;border:1px solid #d5e2da;border-radius:20px;padding:22px;background:#fffef9;color:#243e34;box-shadow:0 16px 48px #223b3940;font:14px/1.6 system-ui}
+.v54-actor-detail::backdrop{background:#20372f55;backdrop-filter:blur(3px)}
+.v54-actor-detail h2{font-size:20px;margin:0 0 8px}.v54-detail-status{color:#566b60;margin:0 0 12px}.v54-actor-detail ul{padding-left:20px;margin:12px 0 20px}.v54-actor-detail li{overflow-wrap:anywhere;padding:5px 0}.v54-actor-detail>div{display:flex;justify-content:flex-end;gap:8px}.v54-actor-detail button{border:1px solid #c2d5c9;padding:8px 14px;background:#eef5ef;color:#234b39;border-radius:9px;cursor:pointer}
+
+/* V5.4.8: always-visible work navigation, separate from the map canvas. */
+#hqSingleOffice{--v54-dock-height:64px}
+#hqSingleOffice #v5MapViewport{top:var(--v54-dock-height)}
+.v54-work-dock{position:absolute;inset:0 0 auto;z-index:2100;height:var(--v54-dock-height);display:flex;align-items:center;gap:12px;padding:8px max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left));box-sizing:border-box;border-bottom:1px solid #d4e1d8;background:#f8faf6f5;color:#263f34;box-shadow:0 4px 18px #29453714;font:600 13px system-ui;backdrop-filter:blur(16px)}
+.v54-dock-brand{display:flex;flex-direction:column;gap:2px;flex:none;min-width:115px}.v54-dock-brand strong{font-size:17px;letter-spacing:.04em}.v54-dock-status{font-size:11px;font-weight:500;color:#587367;white-space:nowrap}
+.v54-dock-links{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}.v54-work-dock button,.v54-work-dock summary{appearance:none;white-space:nowrap;flex:none;min-height:40px;padding:8px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:inherit;font:inherit;cursor:pointer;box-sizing:border-box}.v54-work-dock button:hover,.v54-work-dock summary:hover{background:#e1eee5}.v54-work-dock button:focus-visible,.v54-work-dock summary:focus-visible{outline:2px solid #276c54;outline-offset:-2px}.v54-dock-links button[data-dock-view=work]{background:#e0eee5;color:#23543c}.v54-dock-more{flex:none;position:relative}.v54-dock-more summary{display:flex;align-items:center;list-style:none;background:#edf2ed;border-color:#d8e2d9}.v54-dock-more summary::-webkit-details-marker{display:none}.v54-dock-more summary::after{content:' ▾';margin-left:5px}.v54-dock-panel{position:absolute;right:0;top:calc(100% + 8px);width:180px;padding:7px;display:grid;gap:2px;background:#fffef9;border:1px solid #d6e1d7;border-radius:14px;box-shadow:0 12px 32px #20382e26}.v54-dock-panel button{text-align:left;width:100%}
+@media(max-width:600px){#hqSingleOffice{--v54-dock-height:96px}.v54-work-dock{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:36px 40px;gap:3px 8px;padding:7px 10px}.v54-dock-brand{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:10px;min-width:0}.v54-dock-links{grid-column:1/-1;grid-row:2;width:100%}.v54-dock-more{grid-column:2;grid-row:1}.v54-work-dock button,.v54-work-dock summary{padding:6px 9px;min-height:36px;font-size:12px}.v54-dock-brand strong{font-size:15px}}
+
+/* One visible sprite per actor. Do not interpolate opacity or filters between pose images. */
+#v5Stage .v5-actor img{transition:none!important;opacity:1;mix-blend-mode:normal}
+
+/* V5.4.9: optional split home, no duplicate API calls. */
+#hqSingleOffice{--v54-brief-width:340px}.v54-home-brief[hidden]{display:none!important}.v54-home-brief{position:absolute;right:0;top:var(--v54-dock-height);bottom:0;width:min(var(--v54-brief-width),100vw);z-index:2050;box-sizing:border-box;overflow:auto;padding:20px;background:#f9faf7;color:#243e34;border-left:1px solid #d4e1d8;font:13px/1.5 system-ui;overscroll-behavior:contain}.v54-home-brief h2{font-size:20px;margin:0 0 4px}.v54-brief-counts{font-size:12px;color:#61766a;margin:0 0 16px}.v54-brief-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v54-home-brief button{border:1px solid #d1e1d6;border-radius:9px;padding:8px 9px;background:#eaf1ea;color:#264b39;font:600 12px system-ui;cursor:pointer}.v54-home-brief button:focus-visible{outline:2px solid #276c54;outline-offset:2px}.v54-home-brief section{margin-top:20px}.v54-home-brief header{display:flex;justify-content:space-between;align-items:center;gap:8px}.v54-home-brief h3{font-size:14px;margin:0}.v54-home-brief ul{list-style:none;margin:8px 0 0;padding:0}.v54-home-brief li{padding:10px 0;border-bottom:1px solid #e0e7df;overflow-wrap:anywhere}.v54-home-brief li strong{display:block;font-weight:600;white-space:pre-wrap}.v54-home-brief li small{display:block;color:#62786a;margin-top:4px;font-size:11px}.v54-work-dock .v54-brief-toggle[aria-expanded=true]{background:#d9eadd;color:#23543c}
+@media(min-width:1100px){#hqSingleOffice.v54-brief-open #v5MapViewport{right:var(--v54-brief-width)}#hqSingleOffice.v54-brief-open #v5Chat{right:calc(var(--v54-brief-width) + 24px)}#hqSingleOffice.v54-brief-open .v54-camera{max-width:calc(100% - var(--v54-brief-width) - 112px)}}
+@media(max-width:1099px){.v54-home-brief{box-shadow:-8px 0 25px #20382e20;bottom:84px}}
+@media(max-width:600px){.v54-work-dock{grid-template-columns:minmax(0,1fr) auto auto}.v54-brief-toggle{grid-column:2;grid-row:1}.v54-dock-more{grid-column:3;grid-row:1}.v54-dock-links{grid-column:1/-1}.v54-home-brief{padding:16px;width:min(340px,100vw)}}
+
+/* V5.4.10: reachable controls even on narrow or short screens. */
+.v54-home-brief .v54-brief-heading{position:sticky;top:0;background:#f9faf7;z-index:1;padding:0 0 8px;align-items:center}.v54-brief-heading h2{margin:0}.v54-brief-heading button{flex:none}.v54-dock-panel{max-height:calc(100dvh - var(--v54-dock-height) - 20px);overflow-y:auto;overscroll-behavior:contain}.v54-dock-panel .v54-mobile-shortcut{display:none}.v54-dock-more:not([open]) .v54-dock-panel{display:none}
+@media(max-width:900px){.v54-dock-panel .v54-mobile-shortcut{display:block}.v54-dock-panel .v54-mobile-shortcut:nth-child(5){border-bottom:1px solid #cddad0}.v54-dock-panel{width:min(230px,calc(100vw - 24px))}.v54-dock-status{overflow:hidden;text-overflow:ellipsis;min-width:0}.v54-dock-brand{min-width:0}.v54-dock-brand strong{flex:none}}
+
+/* V5.5 personal-first navigation */
+.v55-system-group{border-top:1px solid #d8e2d9;padding-top:5px;margin-top:4px}.v55-system-group>summary{font-size:12px;min-height:38px;display:block;white-space:normal;line-height:1.4;background:#edf2ed}.v55-system-group>button{font-size:12px;padding-left:14px}.v55-system-group:not([open])>button{display:none}.v54-dock-panel{width:min(238px,calc(100vw - 24px))}
+
+/* V5.5.3: sprite is a real command shortcut; name remains the detail control. */
+#v5Stage .v5-actor[role=button]{pointer-events:auto;cursor:pointer;outline:none;border-radius:12px}
+#v5Stage .v5-actor[role=button]:focus-visible{outline:2px solid #34795c;outline-offset:3px}
+@media(hover:hover){#v5Stage .v5-actor[role=button]:hover img{filter:drop-shadow(0 0 5px #7dbd9c) drop-shadow(0 2px 2px #0003)}}
+.v54-actor-detail [data-actor-command]:not([hidden]){background:#2f7256;color:white;border-color:#2f7256}
+
+/* Evidence dots supplement actual presence; names retain full detail on hover/focus. */
+#v5Stage .v5-name[data-evidence=sent]::after,#v5Stage .v5-name[data-evidence=reply]::after,#v5Stage .v5-name[data-evidence=done]::after,#v5Stage .v5-name[data-evidence=todo]::after,#v5Stage .v5-name[data-evidence=doing]::after{content:'';display:inline-block;width:.42em;height:.42em;margin-left:.32em;border-radius:50%;background:#9b8454;vertical-align:middle}
+#v5Stage .v5-name[data-evidence=reply]::after{background:#447bb6}#v5Stage .v5-name[data-evidence=done]::after{background:#47866a}#v5Stage .v5-name[data-evidence=doing]::after{background:#47866a}.v55-actor-evidence{border-left:3px solid #56866e;padding:8px 10px;background:#eff5ef;overflow-wrap:anywhere;font-size:12px}
+
+/* V5.5.8: compact non-interactive status/reaction bubbles; no change to actor hit targets. */
+#v5Stage .v558-bubble{position:absolute;left:50%;top:-.65em;transform:translate(-50%,-100%);display:grid;place-items:center;min-width:1.65em;height:1.65em;padding:.12em;background:#fffef6f5;border:1px solid #d8dfd1;border-radius:50%;box-shadow:0 2px 6px #263d392c;font-size:clamp(10px,1.9cqh,20px);line-height:1;pointer-events:none;z-index:2}
+#v5Stage .v558-bubble[data-kind=assignment]{animation:v558-reaction .36s ease-out}
+@keyframes v558-reaction{0%{opacity:0;transform:translate(-50%,-65%) scale(.7)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@media(prefers-reduced-motion:reduce){#v5Stage .v558-bubble[data-kind=assignment]{animation:none}}
+
+/* V5.5.11 selective #70 styling: the current camera/DOM/navigation stay intact. */
+#hqSingleOffice #v5MapViewport{background:radial-gradient(120% 100% at 50% -10%,#424d46 0%,#29352f 48%,#202a25 100%)}
+#hqSingleOffice #v5Stage{box-shadow:0 0 0 1px #ffeed033,0 14px 40px #10181344}
+#hqSingleOffice #v5MapViewport:focus-visible{outline:2px solid #a6dbbf;outline-offset:-3px}
+#hqSingleOffice .v54-camera{background:#f6faf1e8;border-color:#ffffffad;backdrop-filter:blur(18px) saturate(145%);box-shadow:0 8px 24px #14291e40}
+#hqSingleOffice .v5-name{border-radius:999px;box-shadow:0 1px 3px #14291e26}
+#hqSingleOffice .v5-team{border-radius:999px;box-shadow:0 1px 3px #14291e26}
+#v5Stage .v5511-foreground{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+
+
+/* Source: css/hq-office-v6.css */
+/* V6 오피스맵 목업 — 4:3 단층 무대 위 바닥 슬롯(57)·상태칩·말풍선·디버그 오버레이 */
+html.v6-page, html.v6-page body { height: 100%; }
+html.v6-page body {
+  margin: 0; overflow: hidden; overscroll-behavior: none;
+  background: radial-gradient(120% 100% at 50% -10%, #3b4740 0%, #26312b 46%, #1b2420 100%);
+  color: #e7efe9; font: 13px/1.45 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+#v6App { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* ── 상단 바 ─────────────────────────────────────────── */
+.v6-topbar {
+  flex: none; height: 56px; display: flex; align-items: center; gap: 14px;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid #ffffff1f; background: #1d2722e6; backdrop-filter: blur(14px); z-index: 30;
+}
+.v6-brand { display: flex; align-items: baseline; gap: 8px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.v6-brand strong { font-size: 15px; }
+.v6-brand span { font-size: 10px; font-weight: 600; letter-spacing: .12em; color: #8fc7ab; }
+.v6-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: #cfe6d8; white-space: nowrap; }
+.v6-clock small { color: #8aa596; font-weight: 500; margin-left: 4px; }
+.v6-actions { display: flex; gap: 6px; }
+.v6-actions button {
+  min-height: 34px; padding: 6px 11px; border: 1px solid #ffffff2b; border-radius: 10px;
+  background: #ffffff12; color: #e7efe9; font: 600 12px system-ui; cursor: pointer; white-space: nowrap;
+}
+.v6-actions button[aria-pressed=true] { background: #9fe0bd; border-color: #9fe0bd; color: #143527; }
+.v6-actions button:focus-visible { outline: 2px solid #9fe0bd; outline-offset: 2px; }
+
+/* ── 무대 ────────────────────────────────────────────── */
+#v6Viewport { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; box-sizing: border-box; }
+#v6Stage {
+  position: relative; width: min(100%, calc((100dvh - 80px) * 4 / 3)); aspect-ratio: 4 / 3;
+  max-height: calc(100dvh - 80px); overflow: hidden; container-type: size;
+  background: #e9e7df; border-radius: 10px; box-shadow: 0 0 0 1px #ffeed033, 0 18px 50px #10181366;
+  isolation: isolate;
+}
+.v6-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+.v6-bg[hidden] { display: none !important; }
+
+.v6-labels { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.v6-zone-label {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: clamp(7px, 1.35cqh, 14px); font-weight: 700; color: #2b463b;
+  background: #fffdf0cc; border-radius: 999px; padding: .2em .55em;
+  border: 1px solid #d7ddcd; box-shadow: 0 1px 3px #14291e1f;
+}
+
+.v6-actors, .v6-chips { position: absolute; inset: 0; }
+.v6-actors { z-index: 4; pointer-events: none; }
+.v6-actor {
+  position: absolute; transform: translate(-50%, -100%);
+  display: grid; justify-items: center; pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.v6-actor img {
+  height: var(--h, 10cqh); width: auto; max-width: none; object-fit: contain; display: block;
+  filter: drop-shadow(0 2px 2px #0000003d); transition: none !important;
+}
+.v6-actor.v6-flip img { scale: -1 1; }
+.v6-actor.v6-off { opacity: 0; }
+.v6-chip[hidden] { display: none !important; }
+.v6-actor.v6-moving img { animation: v6-walk-bob .34s ease-in-out infinite; }
+@keyframes v6-walk-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@media (prefers-reduced-motion: reduce) { .v6-actor.v6-moving img { animation: none; } }
+
+/* ── 고정 NPC: 바리스타 (상태 칩 대신 이름표만) ─────────── */
+.v6-actor.v6-npc[hidden] { display: none !important; }
+.v6-npc-tag {
+  position: absolute; z-index: 1500; transform: translate(-50%, -100%);
+  padding: .1em .45em; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: #fffdf3f2; color: #4a3a28; border: 1px solid #d8c9ae; border-left: 3px solid #a8663a;
+  box-shadow: 0 2px 5px #16241d2e;
+  font: 700 clamp(7px, 1.2cqh, 11px)/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+.v6-npc-tag[hidden] { display: none !important; }
+
+/* ── 상태칩: 캐릭터당 흰 칩 1개 ─────────────────────────── */
+.v6-chips { z-index: 1500; pointer-events: none; }
+.v6-chip {
+  position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .3em; white-space: nowrap;
+  padding: .14em .5em .14em .18em; border-radius: 999px;
+  background: #fffefbf5; color: #23372e; border: 1px solid #cfd8ca; border-left: 3px solid var(--model-color, #4f7a68);
+  box-shadow: 0 2px 6px #16241d33;
+  font: 700 clamp(7px, 1.3cqh, 12px)/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.v6-chip__icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.55em; height: 1.55em; border-radius: 6px; overflow: hidden;
+}
+.v6-chip__icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.v6-chip__status { color: #5a6f63; font-weight: 600; }
+.v6-chip[data-kind=real] { border-color: #7fbf9e; border-left-color: var(--model-color, #2b9a67); }
+.v6-chip[data-kind=real] .v6-chip__status { color: #23674a; }
+.v6-chip[data-kind=real]::after {
+  content: ''; width: .42em; height: .42em; border-radius: 50%; background: #2b9a67; margin-left: .1em;
+}
+.v6-chip[data-kind=staged] { background: #fffdf2f2; }
+.v6-chip[data-kind=staged] .v6-chip__status { font-style: normal; }
+.v6-chip[data-model=jihun] { --model-color: #3f7f66; }
+.v6-chip[data-model=gpt] { --model-color: #2f7d78; }
+.v6-chip[data-model=pickle1] { --model-color: #4c8a3f; }
+.v6-chip[data-model=pickle2] { --model-color: #6b8f3a; }
+.v6-chip[data-model=claude] { --model-color: #a8663a; }
+.v6-chip[data-model=notion] { --model-color: #4a4f57; }
+.v6-chip[data-model=gemini] { --model-color: #4166a6; }
+
+/* ── 말풍선: 화면 전체 동시 1개 ────────────────────────── */
+.v6-bubble {
+  position: absolute; z-index: 1600; transform: translate(-50%, -100%); pointer-events: none;
+  max-width: 46cqw; padding: .42em .7em; border-radius: 12px;
+  background: #fffffff7; color: #22352c; border: 1px solid #c9d5cb;
+  box-shadow: 0 6px 18px #10181333;
+  font: 700 clamp(8px, 1.5cqh, 14px)/1.35 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+.v6-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px;
+  transform: translateX(-50%) rotate(45deg); background: #fffffff7;
+  border-right: 1px solid #c9d5cb; border-bottom: 1px solid #c9d5cb;
+}
+.v6-bubble[hidden] { display: none !important; }
+
+/* ── 하단 상태 ───────────────────────────────────────── */
+.v6-status {
+  position: absolute; z-index: 1700; left: max(14px, env(safe-area-inset-left)); bottom: 12px;
+  padding: 6px 11px; border-radius: 999px; background: #1b2722d9; color: #d6e7dc;
+  border: 1px solid #ffffff24; font: 600 11px/1.4 system-ui; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ── 디버그 오버레이 ─────────────────────────────────── */
+.v6-debug { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1400; pointer-events: none; }
+.v6-debug[hidden] { display: none !important; }
+.v6-debug-zone { fill: #2f8f620f; stroke: #1f6b49cc; stroke-width: 2; stroke-dasharray: 10 6; }
+.v6-debug-zone-name { fill: #1f6b49; font: 700 15px system-ui; paint-order: stroke; stroke: #fffefb; stroke-width: 4; }
+.v6-debug-slot circle { fill: #ffffffd9; stroke: #2c6e50; stroke-width: 2.5; }
+.v6-debug-slot text { fill: #174d36; font: 700 11px system-ui; text-anchor: middle; paint-order: stroke; stroke: #fffefb; stroke-width: 3.5; }
+.v6-debug-slot[data-occupied=true] circle { fill: #3bb37c; stroke: #10442e; }
+.v6-debug-slot[data-occupied=true] text { fill: #0d3a27; }
+.v6-stage.v6-debug-on .v6-zone-label { opacity: .35; }
+
+/* ── 시나리오 패널 (목업 전용) ─────────────────────────── */
+.v6-panel {
+  position: fixed; z-index: 40; top: 56px; right: 0; bottom: 0; width: min(330px, 92vw);
+  overflow: auto; padding: 16px; box-sizing: border-box;
+  background: #f7faf5f7; color: #22352c; border-left: 1px solid #cfdad1;
+  box-shadow: -10px 0 30px #0c1411 40; backdrop-filter: blur(12px);
+  font: 12px/1.5 system-ui;
+}
+.v6-panel[hidden] { display: none !important; }
+.v6-panel h2 { margin: 0 0 4px; font-size: 15px; }
+.v6-panel p.note { margin: 0 0 12px; color: #5b7264; font-size: 11px; }
+.v6-panel h3 { margin: 16px 0 6px; font-size: 12px; letter-spacing: .02em; color: #2f5343; }
+.v6-panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.v6-panel button {
+  min-height: 32px; padding: 5px 9px; border: 1px solid #c7d6cb; border-radius: 9px;
+  background: #edf3ed; color: #244534; font: 600 11px system-ui; cursor: pointer;
+}
+.v6-panel button[aria-pressed=true] { background: #2f7256; border-color: #2f7256; color: #fff; }
+.v6-panel input[type=time] {
+  min-height: 32px; padding: 4px 8px; border: 1px solid #c7d6cb; border-radius: 9px; background: #fff;
+  font: 600 12px system-ui; color: #244534;
+}
+.v6-panel select {
+  min-height: 28px; border: 1px solid #c7d6cb; border-radius: 7px; background: #fff;
+  font: 500 11px system-ui; color: #244534;
+}
+.v6-panel table { width: 100%; border-collapse: collapse; }
+.v6-panel td { padding: 3px 0; border-bottom: 1px solid #e2e9e2; }
+.v6-panel td.name { font-weight: 600; }
+.v6-panel td select { width: 100%; }
+.v6-panel .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3bb37c; margin-right: 4px; }
+.v6-panel footer { margin-top: 14px; color: #6a7f72; font-size: 10px; }
+
+/* ── 좁은 화면 ───────────────────────────────────────── */
+@media (max-width: 720px) {
+  .v6-topbar { height: 48px; gap: 8px; padding: 0 10px; }
+  .v6-brand span { display: none; }
+  .v6-brand strong { font-size: 13px; }
+  .v6-clock { font-size: 12px; }
+  .v6-actions button { min-height: 30px; padding: 5px 8px; font-size: 11px; }
+  #v6Viewport { padding: 6px; }
+  .v6-status { font-size: 10px; bottom: 6px; left: 8px; padding: 5px 9px; }
+  .v6-zone-label { padding: .16em .45em; }
+}
+@media (max-width: 480px) {
+  .v6-topbar { gap: 6px; padding: 0 8px; }
+  .v6-brand strong { font-size: 12px; letter-spacing: 0; }
+  .v6-clock { font-size: 11px; }
+  .v6-clock small { display: none; }
+  .v6-actions { gap: 4px; }
+  .v6-actions button { min-height: 28px; padding: 4px 7px; font-size: 10px; border-radius: 8px; }
+}
+/* 세로 휴대폰: 앱과 같은 방식으로 4:3 무대를 화면 높이에 맞추고 가로로 판다. */
+@media (max-width: 600px) and (orientation: portrait) {
+  html.v6-pan #v6Viewport { display: block; overflow-x: auto; overflow-y: hidden; padding: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  html.v6-pan #v6Viewport::-webkit-scrollbar { display: none; }
+  html.v6-pan #v6Stage { width: calc((100dvh - 48px) * 4 / 3); height: calc(100dvh - 48px); max-height: none; border-radius: 0; margin: 0 auto; }
+  html.v6-pan .v6-status { bottom: 8px; }
+}
+/* 전체 보기(?fit=1): 390 폭에서도 13칩이 겹치지 않는지 한눈에 본다. */
+html.v6-fit #v6Viewport { padding: 6px; }
+html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: auto; max-height: calc(100dvh - 80px); margin: auto; }
+
+
+/* ── 라이브 사이트 마운트(#v5Stage 안) ─────────────────── */
+.v6-live-host { position: absolute; inset: 0; container-type: size; z-index: 5; }
+#v5Stage[data-office=v6] > :not(.v6-live-host) { display: none !important; }
+
+/* ── 출근/퇴근 버튼 (라이브, 줌 버튼 위 — 위치는 JS 가 잼) ─────────────── */
+.v6-shift-bar {
+  position: absolute; z-index: 2001;
+  display: flex; gap: 4px; padding: 5px; border: 1px solid #fff9; border-radius: 16px;
+  background: #ffffffe0; backdrop-filter: blur(16px); box-shadow: 0 6px 24px #263d3925;
+}
+.v6-shift-bar button {
+  min-height: 36px; padding: 6px 14px; border: 0; border-radius: 12px; cursor: pointer;
+  background: transparent; color: #263d39; font: 700 13px/1 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+.v6-shift-bar button[aria-pressed=true] { background: #2f7256; color: #fff; }
+.v6-shift-bar button:focus-visible { outline: 2px solid #2f7256; outline-offset: 2px; }
+[data-theme=dark] .v6-shift-bar { background: #1d2722e6; border-color: #ffffff26; }
+[data-theme=dark] .v6-shift-bar button { color: #e7efe9; }
+[data-theme=dark] .v6-shift-bar button[aria-pressed=true] { background: #9fe0bd; color: #143527; }
+
+/* ── 손에 든 소품 · 말풍선 이벤트 아이콘 ─────────────────── */
+.v6-actor .v6-prop {
+  position: absolute; left: 56%; bottom: 26%; height: calc(var(--h, 10cqh) * .3); width: auto;
+  pointer-events: none; filter: drop-shadow(0 1px 1px #0000004d);
+}
+.v6-actor .v6-prop[hidden] { display: none !important; }
+.v6-actor.v6-flip .v6-prop { left: auto; right: 58%; }
+.v6-bubble { display: flex; align-items: center; gap: .35em; }
+.v6-bubble__icon { height: 1.7em; width: auto; flex: none; margin: -.25em 0; }
+/* 캐릭터 눌러 상태 변경 */
+.v6-actor > img:not(.v6-prop) { pointer-events: auto; cursor: pointer; }
+.v6-pick {
+  position: absolute; z-index: 2000; width: 220px; padding: 10px; border-radius: 14px;
+  background: #fffdf8; color: #2c2a26; box-shadow: 0 10px 30px #0003; border: 1px solid #e6dfd2; font: 13px/1.3 system-ui, sans-serif;
+}
+.v6-pick__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.v6-pick__x { border: 0; background: none; font-size: 18px; cursor: pointer; color: inherit; padding: 0 4px; }
+.v6-pick__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.v6-pick__grid button, .v6-pick__auto {
+  border: 1px solid #e0d8c8; background: #fff; border-radius: 10px; padding: 7px 6px; cursor: pointer; font: inherit; color: inherit;
+}
+.v6-pick__grid button[aria-pressed=true] { background: #1f6f4f; border-color: #1f6f4f; color: #fff; }
+.v6-pick__auto { width: 100%; margin-top: 6px; font-size: 12px; color: #6b665c; }
+.v6-pick__auto:disabled { cursor: default; border-style: dashed; }
+[data-theme=dark] .v6-pick { background: #23262a; color: #eceae4; border-color: #3a3d42; }
+[data-theme=dark] .v6-pick__grid button, [data-theme=dark] .v6-pick__auto { background: #2c3035; border-color: #41454b; }
+
+/* Additional office controls stay within the map on narrow screens. */
+.v6-shift-bar { flex-wrap: wrap; max-width: min(340px, calc(100% - 28px)); }
+
+/* Hover/selection uses the transparent sprite silhouette, not its rectangular box. */
+.v6-actor[data-actor].v6-hover > img:not(.v6-prop),
+.v6-actor[data-actor]:focus-visible > img:not(.v6-prop) {
+  filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) drop-shadow(0 0 2px #1768c0) drop-shadow(0 0 4px #1768c0);
+}
+.v6-actor[data-actor].v6-selected > img:not(.v6-prop) {
+  filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) drop-shadow(0 0 2px #e48b24) drop-shadow(0 0 4px #e48b24);
+}
+.v6-chip.v6-hover, .v6-chip:focus-visible { outline: 2px solid #2676c8; outline-offset: 2px; }
+.v6-chip.v6-selected { outline: 2px solid #e48b24; outline-offset: 2px; }
+.v6-actor[data-actor]:focus-visible { outline: none; }
+.v6-actor[data-actor].v6-off > img, .v6-npc > img { pointer-events: none; cursor: default; }
+.v6-pick__jobs { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.v6-pick__jobs summary { font-weight: 700; cursor: pointer; }
+.v6-pick__jobs > div > div { padding: 5px 0; border-bottom: 1px solid #8883; }
+
+/* V6.6 — adaptive agent popover / mobile bottom sheet. */
+.v6-pick { z-index: 2200; box-sizing: border-box; padding: 0 12px 12px; border-radius: 18px; overscroll-behavior: contain; scrollbar-width: thin; }
+.v6-pick__head { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 8px 0 5px; background: #fffdf8; }
+.v6-pick__head b { overflow-wrap: anywhere; font-size: 15px; }
+.v6-pick__x { min-width: 40px; min-height: 40px; border-radius: 10px; }
+.v6-pick__grid button, .v6-pick__auto { min-height: 40px; }
+.v6-pick__jobs { margin: 10px 0; padding: 8px 10px; border: 1px solid #8883; border-radius: 12px; }
+.v6-pick__jobs summary { min-height: 32px; align-content: center; }
+.v6-pick__jobs > div { max-height: 160px; overflow-y: auto; overscroll-behavior: contain; }
+.v6-pick button:focus-visible, .v6-pick summary:focus-visible { outline: 2px solid #2676c8; outline-offset: 2px; }
+[data-theme=dark] .v6-pick__head { background: #23262a; }
+[data-theme=dark] .v6-pick__auto { color: #eceae4; }
+[data-theme=dark] .v6-pick__grid button[aria-pressed=true] { background: #9fe0bd; color: #143527; border-color: #9fe0bd; }
+@media (max-width: 600px) {
+  .v6-pick { border-radius: 22px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .v6-pick__grid button, .v6-pick__auto, .v6-pick__x, .v6-pick__jobs summary { min-height: 44px; }
+}
+
+/* Workspace command search: filter is separate from existing group visibility. */
+.hq-ws-search { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
+.hq-ws-search label { font-size:12px; font-weight:700; }
+.hq-ws-search input { flex:1 1 160px; min-width:0; min-height:40px; padding:8px 12px; border:1px solid #8886; border-radius:10px; background:transparent; color:inherit; font:inherit; }
+.hq-ws-search input:focus-visible { outline:2px solid #2676c8; outline-offset:2px; }
+.hq-ws-search span { font-size:12px; }
+#hqWorkspaceMenu [data-quick-hidden=true] { display:none!important; }
+
+/* Shell already provides its own searchable tools grid. */
+html.hq-shell56 #hqWorkspaceDialog .hq-ws-search{display:none!important}
+@media(max-width:600px){.v6-pick__x{min-width:44px}}
+
+
+/* Source: css/hq-shell-v56.css */
+/* V5.6 shell: four tabs switch the main pane, the secretary chat stays fixed on the right. Active only with html.hq-shell56 (V5 single office). */
+html.hq-shell56{--shell-dock-h:64px;--shell-chat-w:clamp(400px,30vw,520px);--shell-line:#d9ddd6;--shell-bg:#fbfbf8;--shell-accent:#23543c;--shell-accent-soft:#e0eee5}
+/* tabs: highlight the real current tab, not a fixed one */
+html.hq-shell56 .v54-dock-links button[data-dock-view]{background:transparent;color:inherit}
+html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--shell-accent-soft);color:var(--shell-accent)}
+/* one place for chat and status: drop the briefing panel, its toggle and the floating chat button */
+html.hq-shell56 #v54HomeBrief,html.hq-shell56 .v54-brief-toggle{display:none!important}
+html.hq-shell56 #hqSingleOffice #v5Chat{display:none}
+/* the shell stays on top (dock menus must overlay the page) but lets clicks through where it has nothing */
+html.hq-shell56 #hqSingleOffice{background:transparent;pointer-events:none}
+html.hq-shell56 #hqSingleOffice>*{pointer-events:auto}
+html.hq-shell-page #hqSingleOffice #v5MapViewport,html.hq-shell-page #hqSingleOffice #v5MapViewport *,html.hq-shell-page #hqSingleOffice .v54-camera{visibility:hidden!important}
+/* map leaves room for the chat column */
+html.hq-shell56 #hqSingleOffice #v5MapViewport{right:var(--shell-chat-w)}
+html.hq-shell56 #hqSingleOffice .v54-camera{max-width:calc(100% - var(--shell-chat-w) - 40px)}
+/* fixed chat column */
+#hqShellChat{position:fixed;z-index:80;top:var(--shell-dock-h);right:0;bottom:0;width:var(--shell-chat-w);display:flex;flex-direction:column;background:var(--shell-bg);border-left:1px solid var(--shell-line);box-sizing:border-box}
+#hqShellChat .hq-personal-chat{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:12px 14px;overflow:hidden}
+#hqShellChat .hq-personal-chat>*{flex:none}
+#hqShellChat #homeChatLog{flex:1;min-height:0;overflow:auto}
+#hqShellChat #homeChatFull{display:none}
+.hq-shell-chat-close{display:none}
+/* the workspace becomes the main pane, not a popup */
+html.hq-shell56 #hqWorkspaceDialog[open]{position:fixed;inset:var(--shell-dock-h) var(--shell-chat-w) 0 0;z-index:85;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
+html.hq-shell56 #hqWorkspaceDialog [data-ws-close],html.hq-shell56 #hqWorkspaceMenu,html.hq-shell56 #hqWorkspaceIntro,html.hq-shell56 #hqWorkspaceScope{display:none!important}
+html.hq-shell56 #hqWorkspaceDialog:not([data-shell-view=reports]) .hq-notion-links{display:none}
+html.hq-shell56 #hqWorkspaceDialog::backdrop{display:none}
+html.hq-shell56.hq-workspace-open,html.hq-shell56.hq-workspace-open body{overflow:hidden}
+/* narrow screens: chat column becomes a sheet opened from the chat button */
+@media(max-width:1100px){html.hq-shell56{--shell-chat-w:340px}}
+@media(max-width:760px){
+ html.hq-shell56{--shell-chat-w:0px}
+ html.hq-shell56 #hqSingleOffice #v5Chat{display:grid}
+ html.hq-shell56 #hqSingleOffice .v54-camera{max-width:calc(100% - 84px)}
+ #hqShellChat{top:auto;left:0;width:auto;height:min(72dvh,620px);border-left:0;border-top:1px solid var(--shell-line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #20382e30;transform:translateY(calc(100% + var(--shell-tabbar-h,0px) + 12px));visibility:hidden;transition:transform .2s ease,visibility 0s .2s;z-index:2300;padding-bottom:env(safe-area-inset-bottom)}
+ html.hq-shell-chat-open #hqShellChat{transform:none;visibility:visible;transition:transform .2s ease}
+ .hq-shell-chat-close{display:block;align-self:flex-end;margin:8px 10px 0;min-height:40px;padding:6px 14px;border:1px solid var(--shell-line);border-radius:10px;background:#fff;font:inherit}
+ html.hq-shell56 #hqWorkspaceDialog[open]{inset:var(--shell-dock-h) 0 0 0}
+}
+@media(max-width:600px){html.hq-shell56{--shell-dock-h:96px}}
+@media(prefers-reduced-motion:reduce){#hqShellChat{transition:none}}
+/* step 2: office map shows rooms and the seven main members; less clutter */
+/* zone labels (경영전략존 등) overlap desks and duplicate the room names */
+html.hq-shell56 #v5Stage span.v5-team{display:none}
+/* sub-role name tags appear only when they hold a task, or on hover/focus of the character */
+/* helper (sub-role) characters: always named, but smaller and quieter than the 7 main agents */
+html.hq-shell56 #v5Stage .v5-actor[data-role-parent]+.v5-name{font-size:clamp(7px,.95cqh,11px);font-weight:600;padding:.05em .35em;background:#fffef5d6;color:#3c4a44}
+/* sitting sprites leave the top of the frame empty: keep the bubble right above the head */
+html.hq-shell56 #v5Stage .v5-actor:is([data-pose^="rest/"],[data-pose="work/type"],[data-pose="work/sit"]) .v558-bubble{top:24%}
+/* demo buttons (이동 시연, 생활 연출) are development tools, not office controls */
+html.hq-shell56 .v54-camera button:not([data-camera]){display:none}
+/* step 3: tab pages read as one product, not versioned prototypes */
+html.hq-shell56 #hqWorkspaceDialog .hpill,html.hq-shell56 #hqWorkspaceDialog .stage__title>p{display:none}
+html.hq-shell56 #hqWorkspaceDialog .ldg-filters{flex-wrap:wrap;overflow:visible}
+html.hq-shell56 #hqWorkspaceDialog .ldg-cols,html.hq-shell56 #hqWorkspaceDialog .ldg-main{min-width:0}
+/* step 4: phones get one header row and a bottom tab bar */
+@media(max-width:600px){
+ html.hq-shell56{--shell-dock-h:52px;--shell-tabbar-h:calc(58px + env(safe-area-inset-bottom))}
+ html.hq-shell56 #hqSingleOffice{--v54-dock-height:52px}
+ html.hq-shell56 .v54-work-dock{grid-template-rows:38px;backdrop-filter:none;padding-top:6px;padding-bottom:6px}
+ html.hq-shell56 .v54-dock-links{position:fixed;left:0;right:0;bottom:0;z-index:2200;height:var(--shell-tabbar-h);display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);background:#f8faf6;border-top:1px solid #d4e1d8;overflow:visible;box-sizing:border-box}
+ html.hq-shell56 .v54-dock-links button{min-height:58px;border-radius:0;font-size:13px;padding:0}
+ html.hq-shell56 .v54-dock-links button[aria-current=page]{background:transparent;color:var(--shell-accent);box-shadow:inset 0 3px 0 var(--shell-accent)}
+ html.hq-shell56 .v54-dock-panel .v54-mobile-shortcut{display:none}
+ html.hq-shell56 #hqSingleOffice #v5MapViewport{bottom:var(--shell-tabbar-h)}
+ html.hq-shell56 #hqSingleOffice .v54-camera{bottom:calc(var(--shell-tabbar-h) + 10px)}
+ html.hq-shell56 #hqSingleOffice #v5Chat{bottom:calc(var(--shell-tabbar-h) + 12px)}
+ html.hq-shell56 #hqWorkspaceDialog[open]{bottom:var(--shell-tabbar-h)}
+ #hqShellChat{bottom:var(--shell-tabbar-h);height:min(68dvh,580px)}
+ html.hq-shell56 #hqWorkspaceDialog .stats{flex-wrap:wrap}
+}
+/* ===== V5.6 design system (follows 지훈's travel planner / Quant Desk: Apple-style, gray ground,
+   white cards, one elevation, neutral chrome, colour only for meaning) ===== */
+html.hq-shell56{
+ --g-glass:rgba(255,255,255,.82);--g-glass-solid:rgba(255,255,255,.96);
+ --g-ground:#f2f2f7;--g-surface:#fff;--g-fill:#f5f5f7;--g-label:#1d1d1f;--g-label2:rgba(60,60,67,.78);--g-sep:#e5e5ea;--g-sep2:#d1d1d6;
+ --g-pri:#1f7a55;--g-pri-soft:#e3f1ea;--g-pri-ink:#17603f;
+ --r-card:20px;--r-ctl:12px;--r-pill:999px;--elev-1:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);--ease:cubic-bezier(.32,.72,0,1);
+ --bg-0:var(--g-ground);--bg-1:var(--g-surface);--bg-2:var(--g-fill);--panel:var(--g-surface);--panel-2:var(--g-fill);
+ --text:var(--g-label);--muted:#6e6e73;--dim:var(--g-label2);--line:var(--g-sep);--line-2:var(--g-sep2);--mint:var(--g-pri);--radius:var(--r-card);
+ --shell-line:var(--g-sep);--shell-bg:var(--g-ground);--shell-accent:var(--g-pri-ink);--shell-accent-soft:var(--g-pri-soft)}
+/* dark: same structure, iOS dark palette */
+html.hq-shell56[data-theme="dark"]{color-scheme:dark;
+ --g-glass:rgba(28,28,30,.78);--g-glass-solid:rgba(28,28,30,.96);
+ --g-ground:#000;--g-surface:#1c1c1e;--g-fill:#2c2c2e;--g-label:#f5f5f7;--g-label2:rgba(235,235,245,.62);--g-sep:#38383a;--g-sep2:#48484a;
+ --g-pri:#30a46c;--g-pri-soft:rgba(48,164,108,.2);--g-pri-ink:#5fd49a;
+ --elev-1:0 0 0 1px rgba(255,255,255,.04);--muted:#98989f}
+html.hq-shell56[data-theme="dark"] body{background:var(--g-ground);color:var(--g-label)}
+html.hq-shell56 body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all}
+/* header: white glass bar, quiet brand, segmented tabs */
+html.hq-shell56 .v54-work-dock{background:var(--g-glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--g-sep);box-shadow:none;color:var(--g-label);font:600 14px/1.2 inherit;font-family:inherit}
+html.hq-shell56 .v54-dock-brand strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
+html.hq-shell56 .v54-dock-status{color:var(--g-label2);font-size:12px}
+html.hq-shell56 .v54-dock-links button{border-radius:var(--r-ctl);color:var(--g-label2);font-weight:600}
+html.hq-shell56 .v54-dock-links button:hover{background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56 .v54-dock-more summary{background:var(--g-fill);border-color:transparent;border-radius:var(--r-ctl)}
+html.hq-shell56 .v54-dock-panel{border-radius:16px;border-color:var(--g-sep);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+/* chat column: grouped list look */
+#hqShellChat{background:var(--g-ground)}
+#hqShellChat .hq-personal-head h2{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}
+#hqShellChat .hq-personal-head p{color:var(--g-label2);font-size:13px;margin:2px 0 0}
+#hqShellChat .hq-personal-meta{font-size:12px;color:var(--g-label2)}
+#hqShellChat .hq-personal-msg{border:0;background:var(--g-surface);border-radius:16px;box-shadow:var(--elev-1);font-size:14px;padding:10px 12px}
+#hqShellChat .hq-personal-msg.is-me{background:var(--g-pri-soft)}
+#hqShellChat .hq-personal-msg header{font-size:11px;color:var(--g-label2)}
+#hqShellChat textarea{border-radius:var(--r-ctl);border:1px solid var(--g-sep2);background:var(--g-surface);font-size:16px}
+#hqShellChat .btn--primary{border-radius:var(--r-ctl);background:var(--g-pri);border-color:var(--g-pri);color:#fff;font-weight:700}
+#hqShellChat .hq-recipient-picker summary,#hqShellChat .btn{border-radius:var(--r-ctl)}
+/* tab pages: big title, cards on gray ground */
+html.hq-shell56 #hqWorkspaceDialog[open]{background:var(--g-ground)}
+html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{background:transparent;border:0;padding:20px 24px 4px}
+html.hq-shell56 #hqWorkspaceTitle{font-size:28px;font-weight:800;letter-spacing:-.02em}
+html.hq-shell56 #hqWorkspaceBody{padding:8px 24px 24px}
+html.hq-shell56 #hqWorkspaceBody>.stage,html.hq-shell56 #hqWorkspaceBody>.panel{background:var(--g-surface);border:0;border-radius:var(--r-card);box-shadow:var(--elev-1)}
+html.hq-shell56 #hqWorkspaceDialog .stage__title h1{font-size:20px;font-weight:700}
+html.hq-shell56 #hqWorkspaceDialog :is(.tcard,.lane,.stat,.rep-item,.card){border-radius:14px;border-color:var(--g-sep);box-shadow:none}
+html.hq-shell56 #hqWorkspaceDialog :is(.btn,select,input,textarea){border-radius:var(--r-ctl)}
+html.hq-shell56 #hqWorkspaceDialog .btn--primary{background:var(--g-pri);border-color:var(--g-pri)}
+html.hq-shell56 #hqWorkspaceDialog .hq-notion-links{padding:0 24px}
+html.hq-shell56 .num,html.hq-shell56 .stat__v{font-variant-numeric:tabular-nums}
+/* map controls: floating glass pill */
+html.hq-shell56 .v54-camera{background:var(--g-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:0;border-radius:var(--r-pill);box-shadow:var(--elev-1)}
+html.hq-shell56 .v54-camera button{border-radius:var(--r-pill)}
+/* phones: floating pill tab bar with icons (travel planner pattern) */
+.hq-tab-ic{display:none}
+@media(max-width:600px){
+ html.hq-shell56{--shell-tabbar-h:calc(76px + env(safe-area-inset-bottom))}
+ html.hq-shell56 .v54-dock-links{left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,calc(100% - 24px));height:60px;padding:5px;gap:2px;border:1px solid var(--g-sep);border-radius:var(--r-pill);background:var(--g-glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+ html.hq-shell56 .v54-dock-links button{min-height:0;height:100%;border-radius:var(--r-pill);display:grid;justify-items:center;align-content:center;gap:1px;font-size:11px;color:var(--g-label2)}
+ html.hq-shell56 .v54-dock-links button[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink);box-shadow:none}
+ html.hq-shell56 .v54-work-dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--g-glass-solid)}
+ html.hq-shell56 #hqSingleOffice #v5MapViewport{bottom:0}
+ .hq-tab-ic{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ html.hq-shell56 #hqWorkspaceDialog .hq-ws-head{padding:14px 16px 2px}
+ html.hq-shell56 #hqWorkspaceTitle{font-size:24px}
+ html.hq-shell56 #hqWorkspaceBody{padding:6px 10px 12px}
+}
+/* 전체 메뉴: tool tiles (travel planner 여행 도구 pattern) */
+html.hq-shell56 .v54-dock-more summary::after{content:none}
+html.hq-shell56 .v54-dock-more summary[aria-current=page]{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+#hqShellTools{position:fixed;inset:var(--shell-dock-h) var(--shell-chat-w) 0 0;z-index:85;overflow:auto;background:var(--g-ground,#f2f2f7);padding:20px 24px 32px;box-sizing:border-box;overscroll-behavior:contain}
+#hqShellTools[hidden]{display:none}
+.hq-tools-head h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--g-label)}
+.hq-tools-head p{margin:4px 0 0;color:var(--g-label2);font-size:15px}
+.hq-tools-group{margin-top:22px}
+.hq-tools-group h3{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--g-label2)}
+.hq-tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.hq-tool{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:112px;padding:14px;border:0;border-radius:var(--r-card,20px);background:var(--g-surface,#fff);box-shadow:var(--elev-1);color:var(--g-label);text-align:left;text-decoration:none;font:inherit;cursor:pointer;transition:transform .12s var(--ease)}
+.hq-tool:active{transform:scale(.97)}
+.hq-tool:focus-visible{outline:2px solid var(--g-pri);outline-offset:2px}
+.hq-tool b{margin-top:10px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.hq-tool small{font-size:12.5px;color:var(--g-label2);line-height:1.35}
+.hq-tool .ti{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#fff}
+.hq-tool .ti svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hq-tools-badge{position:absolute;top:12px;right:12px;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#e5484d;color:#fff;font:700 12px/22px inherit;font-style:normal;text-align:center;font-variant-numeric:tabular-nums}
+.g-green{background:linear-gradient(160deg,#34c77b,#1f8f57)}.g-orange{background:linear-gradient(160deg,#ffb340,#f07a12)}.g-yellow{background:linear-gradient(160deg,#ffd43b,#f5a300)}.g-purple{background:linear-gradient(160deg,#8f7bff,#5b45d6)}
+.g-teal{background:linear-gradient(160deg,#2ec4c4,#0f8b9a)}.g-blue{background:linear-gradient(160deg,#4aa3ff,#1f6fe0)}.g-indigo{background:linear-gradient(160deg,#6a7dff,#3949c9)}.g-gray{background:linear-gradient(160deg,#9aa0ab,#5f6670)}
+.g-slate{background:linear-gradient(160deg,#6c7f99,#3c4d66)}.g-brown{background:linear-gradient(160deg,#c08a5a,#8a5a33)}.g-pink{background:linear-gradient(160deg,#ff7ab6,#e0457f)}.g-red{background:linear-gradient(160deg,#ff6b6b,#d93636)}
+/* chips: pill filters like the travel planner */
+html.hq-shell56 #hqWorkspaceDialog .ldg-filters button,html.hq-shell56 #hqWorkspaceDialog .ldg-filters .chip{border-radius:999px;border:0;background:var(--g-surface);box-shadow:inset 0 0 0 1px var(--g-sep);color:var(--g-label);font-weight:600}
+html.hq-shell56 #hqWorkspaceDialog .ldg-filters :is(button[aria-pressed=true],.is-active){background:var(--g-pri);color:#fff;box-shadow:none}
+@media(max-width:760px){#hqShellTools{inset:var(--shell-dock-h) 0 0 0}}
+@media(max-width:600px){#hqShellTools{bottom:var(--shell-tabbar-h);padding:16px 12px 24px}.hq-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hq-tool{min-height:104px;padding:12px}.hq-tools-head h2{font-size:24px}}
+/* theme button in the header */
+html.hq-shell56 .v54-work-dock .hq-theme-btn{display:inline-grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;margin-left:6px;border:0;border-radius:var(--r-ctl,12px);background:var(--g-fill);color:var(--g-label);cursor:pointer;flex:none}
+.hq-theme-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html.hq-shell56 .v54-work-dock .hq-theme-btn:hover{background:var(--g-sep);color:var(--g-label)}
+.hq-theme-btn:focus-visible{outline:2px solid var(--g-pri);outline-offset:2px}
+/* phones: work board lanes stack at their natural height and the page scrolls (the fixed-height board squeezed 할 일 to 0px) */
+@media(max-width:600px){
+ html.hq-shell56 #hqWorkspaceBody{overflow-y:auto}
+ html.hq-shell56 #hqWorkspaceBody:focus{outline:none}
+ html.hq-shell56 #hqWorkspaceBody>#viewWork.stage{height:auto;overflow:visible}
+ html.hq-shell56 #hqWorkspaceDialog #viewWork .board--wide{flex:none;overflow:visible;grid-template-rows:none;grid-auto-rows:auto;min-height:0}
+ html.hq-shell56 #hqWorkspaceDialog #viewWork .lane{min-height:0;max-height:none}
+}
+/* 업무 추가 bar: legacy dark fill showed as a gray slab on the light theme */
+html.hq-shell56 #hqWorkspaceDialog .taskadd{background:var(--g-fill);border-color:transparent;border-radius:var(--r-card)}
+
+/* 페이지(내 업무·자료실 등)가 열리면 지도용 출근/퇴근 버튼을 숨긴다 */
+html.hq-shell-page .v6-shift-bar{display:none}
+html.hq-shell56 .v54-dock-links:has(.hq-board-tab){grid-template-columns:repeat(5,1fr)}
+html.hq-shell56 .v54-dock-links .hq-board-tab{background:transparent;color:inherit}
+/* 글자 크게·또렷하게 (2026-12-02 지훈 요청): 페이지·채팅·전체 메뉴를 15% 키우고(지도는 그대로), 보조 글자색을 진하게 */
+html.hq-shell56{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;--hq-text-zoom:1.15}
+html.hq-shell56:not([data-theme=dark]){--g-label2:rgba(40,40,46,.9)}
+html.hq-shell56[data-theme=dark]{--g-label2:rgba(240,240,248,.82)}
+html.hq-shell56 #hqWorkspaceDialog[open]>*,html.hq-shell56 #hqShellChat>*,html.hq-shell56 #hqShellTools>*{zoom:var(--hq-text-zoom)}
+html.hq-shell56 .v54-work-dock{font-size:15.5px}
+@media(max-width:760px){html.hq-shell56{--hq-text-zoom:1.06}}
+
