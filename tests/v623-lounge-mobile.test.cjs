@@ -127,3 +127,55 @@ test('검색 CSS는 번들에 포함되고 390px에서 입력 확대를 막는�
   assert.match(html, /hq-lounge-search-v623\.js\?v=6\.23\.1/);
   assert.match(html, /hq-key-recovery-v623\.js\?v=6\.23\.1/);
 });
+
+test('P2-1 #dbStatus는 상태가 뜨면 스크롤과 무관하게 설정창 안에서 바로 보인다', () => {
+  const app = read('js/app.js');
+  const styles = read('css/styles.css');
+  const status = require('../js/hq-dbstatus-v6232.js');
+
+  /* 본문(스크롤 영역)·창 밖 판정: QA 실측값 그대로 */
+  assert.equal(status.fullyVisible({ top: 670, bottom: 702 }, { top: 86, bottom: 716 }), true);
+  assert.equal(status.fullyVisible({ top: 790, bottom: 822 }, { top: 86, bottom: 716 }), false, '1280px 실패 상태 문구는 본문 밖이었다');
+  assert.equal(status.fullyVisible({ top: 912, bottom: 958 }, { top: 96, bottom: 766 }), false, '390px 실패 상태 문구는 본문 밖이었다');
+  assert.equal(status.fullyVisible(null, { top: 0, bottom: 0 }), false);
+  assert.equal(status.outsideWindow({ top: 790, bottom: 822 }, 800), true);
+  assert.equal(status.outsideWindow({ top: 300, bottom: 340 }, 800), false);
+  assert.equal(status.outsideWindow({ top: 10, bottom: 50 }, 0), false);
+
+  const fake = (rect, box) => {
+    const calls = [];
+    const el = {
+      hidden: false,
+      getBoundingClientRect: () => rect,
+      scrollIntoView: (opt) => { calls.push(opt || 'plain'); },
+      parentElement: { getBoundingClientRect: () => box }
+    };
+    return { el, calls };
+  };
+
+  /* 이미 보이면(하단 고정으로 붙어 있으면) 스크롤을 건드리지 않는다 — 입력 중 화면이 튀지 않게 */
+  const inside = fake({ top: 600, bottom: 640 }, { top: 86, bottom: 716 });
+  assert.equal(status.reveal(inside.el, { innerHeight: 800 }), false);
+  assert.deepEqual(inside.calls, []);
+
+  /* 밖으로 밀려 있으면 nearest·smooth로 끌어온다 */
+  const below = fake({ top: 790, bottom: 822 }, { top: 86, bottom: 716 });
+  assert.equal(status.reveal(below.el, { innerHeight: 800 }), true);
+  assert.deepEqual(below.calls, [{ block: 'nearest', inline: 'nearest', behavior: 'smooth' }]);
+
+  /* 숨김 상태에서는 아무 것도 하지 않는다 */
+  const gone = fake({ top: 790, bottom: 822 }, { top: 86, bottom: 716 });
+  gone.el.hidden = true;
+  assert.equal(status.reveal(gone.el, { innerHeight: 800 }), false);
+  assert.deepEqual(gone.calls, []);
+  assert.equal(status.reveal(null, { innerHeight: 800 }), false);
+
+  /* 배선: 마크업(role=status·aria-live) → 하단 고정 CSS → dbStatusLine 호출 */
+  assert.match(html, /<p class="dlg__status" id="dbStatus" role="status" aria-live="polite" hidden><\/p>/);
+  assert.match(styles, /\.dlg__body>#dbStatus\.dlg__status\{[\s\S]*?position:sticky;bottom:0/);
+  assert.match(styles, /html:not\(\[data-theme="dark"\]\) \.dlg__body>#dbStatus\.dlg__status\.err\{color:#9c2929/, '밝은 테마에서도 오류 잉크가 읽힌다');
+  assert.match(app, /V6\.23\.2 P2-1[\s\S]{0,120}?HQDBStatus\.reveal\(el\.dbStatus\);/);
+  assert.match(html, /js\/hq-dbstatus-v6232\.js\?v=6\.23\.2/);
+  assert.match(html, /css\/styles\.css\?v=6\.23\.2/, '스타일 캐시 갱신');
+  assert.match(html, /js\/app\.js\?v=[^"]*v6232/, '앱 스크립트 캐시 갱신');
+});

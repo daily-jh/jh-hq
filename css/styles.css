@@ -668,6 +668,27 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(122,167,255,.12);pa
 .dlg__status.err{color:#ffc2c2;background:rgba(255,125,125,.08);border-color:rgba(255,125,125,.3)}
 .dlg__status.wait{color:var(--muted)}
 
+/* V6.23.2 P2-1 — 설정창 연결 상태(#dbStatus)는 본문을 스크롤해도 항상 보인다.
+   · 저장소 목록/입력란이 길어 상태 문구가 화면 밖에 숨으면 “조용한 실패”로 보인다.
+   · 본문(as .dlg__body) 하단에 붙여 두고, 상태가 뜨면 불투명한 면과 위쪽 음영으로 본문과 구분한다.
+   · 색조는 상태별로 --dbst(면 색)만 바꿔 테마(밝은/어두운)에 함께 따라가게 한다. */
+.dlg__body>#dbStatus.dlg__status{
+  --dbst:var(--panel-2);
+  position:sticky;bottom:0;z-index:3;
+  background:var(--dbst);border-color:var(--line-2);
+  box-shadow:0 -14px 18px -14px rgba(0,0,0,.55);
+}
+.dlg__body>#dbStatus.dlg__status.ok{--dbst:color-mix(in srgb,var(--mint) 8%, var(--panel-2))}
+.dlg__body>#dbStatus.dlg__status.err{--dbst:color-mix(in srgb,var(--danger) 8%, var(--panel-2))}
+.dlg__body>#dbStatus.dlg__status.wait{--dbst:color-mix(in srgb,var(--panel-2) 92%, var(--muted))}
+/* 밝은 테마: 흰 표면 위에서도 상태 잉크가 읽히게(기존 파스텔 색은 흰 배경에서 흐리다) */
+html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status{--dbst:#fff}
+html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.ok{--dbst:color-mix(in srgb,var(--mint) 10%, #fff)}
+html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.err{--dbst:color-mix(in srgb,var(--danger) 9%, #fff)}
+html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.ok{color:#17623f;border-color:rgba(33,124,89,.35)}
+html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.err{color:#9c2929;border-color:rgba(184,62,62,.35)}
+html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.wait{color:#3f4f49}
+
 /* toast */
 .toast{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
