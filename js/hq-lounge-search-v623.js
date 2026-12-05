@@ -205,7 +205,14 @@
     input.addEventListener('input', function (e) { if (composing || (e && e.isComposing)) return; apply(); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (input.value) { e.preventDefault(); e.stopPropagation(); clearSearch(true); }
+        /* 검색 입력에서 Esc는 브라우저가 입력만 비우고 대화상자를 닫지 않는다.
+           검색어가 있으면 지우고, 없으면 패널(대화상자)을 닫는다. */
+        e.preventDefault();
+        e.stopPropagation();
+        if (input.value) { clearSearch(true); return; }
+        input.blur();
+        var dlg = input.closest && input.closest('dialog');
+        if (dlg && dlg.open && root.HQWorkspace) root.HQWorkspace.close();
       } else if (e.key === 'Enter') {
         e.preventDefault();
         var shown = apply();
@@ -247,12 +254,7 @@
       var input = ui.querySelector('#loungeSearch');
       input.focus();
       input.select();
-      return;
     }
-    if (e.key !== 'Escape' || !ui) return;
-    var search = ui.querySelector('#loungeSearch');
-    if (d.activeElement !== search) return;
-    if (search.value) { e.preventDefault(); e.stopPropagation(); clearSearch(true); }
   }
 
   function start() {
