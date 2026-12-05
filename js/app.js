@@ -2121,6 +2121,8 @@
       });
       el.dbStatus.appendChild(btn);
     }
+    /* V6.23.2 P2-1: 본문이 길어도 상태 문구가 스크롤 밖에 숨어 조용히 실패한 것처럼 보이지 않게 한다. */
+    if (window.HQDBStatus && window.HQDBStatus.reveal) window.HQDBStatus.reveal(el.dbStatus);
   }
 
   function validateDb(cfg) {

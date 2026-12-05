@@ -24,7 +24,7 @@
 <!-- 웹폰트는 첫 화면을 막지 않게 늦게 붙인다(느린 폰트로 빈 화면이 10초 나던 문제). 없으면 시스템 글꼴로 보인다 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
-<link rel="stylesheet" href="css/styles.css?v=daily-room-1">
+<link rel="stylesheet" href="css/styles.css?v=6.23.2">
 <link rel="stylesheet" href="css/hq-scene.css?v=16-plan">
 <link rel="stylesheet" href="css/hq-workspace-core-v6.css?v=6.23">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
@@ -1093,7 +1093,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
         (테이블 SQL·보안 규칙·AWS 서버 연동은 <code>README.md</code> 참고)
       </p>
 
-      <p class="dlg__status" id="dbStatus" hidden></p>
+      <p class="dlg__status" id="dbStatus" role="status" aria-live="polite" hidden></p>
     </div>
 
     <footer class="dlg__foot">
@@ -1181,7 +1181,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/ledger.js?v=40-aip-v615"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=55-daily-focus"></script>
-<script src="js/hq-workspace-core-v6.js?v=6.23"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=1"></script><script src="js/app.js?v=6.5.0-v611-v617-integrated-v618"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workspace-core-v6.js?v=6.23"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=1"></script><script src="js/app.js?v=6.5.0-v611-v617-integrated-v618-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1195,5 +1195,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-office-life-v57.js?v=2"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=421-compact"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-office-core-v6.js?v=6.23"></script><script src="js/hq-chat-v65.js?v=6.21"></script><script src="js/hq-workspace-search-v66.js?v=1"></script><script src="js/hq-command-v67.js?v=1"></script><script src="js/hq-work-status-v68.js?v=1"></script><script src="js/hq-dock-v612.js?v=2"></script><script src="js/hq-server-v616.js?v=1"></script><script src="js/hq-audit-v617.js?v=2"></script><script src="js/hq-lounge-search-v623.js?v=6.23.1"></script><script src="js/hq-key-recovery-v623.js?v=6.23.1"></script><script src="js/hq-final-ui-v6.js?v=6.23"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=417-roster"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=416-history"></script><script src="js/hq-engine.js?v=54-legacy-walk"></script><script src="js/hq-office-core-v6.js?v=6.23"></script><script src="js/hq-chat-v65.js?v=6.21"></script><script src="js/hq-workspace-search-v66.js?v=1"></script><script src="js/hq-command-v67.js?v=1"></script><script src="js/hq-work-status-v68.js?v=1"></script><script src="js/hq-dock-v612.js?v=2"></script><script src="js/hq-server-v616.js?v=1"></script><script src="js/hq-audit-v617.js?v=2"></script><script src="js/hq-dbstatus-v6232.js?v=6.23.2"></script><script src="js/hq-lounge-search-v623.js?v=6.23.1"></script><script src="js/hq-key-recovery-v623.js?v=6.23.1"></script><script src="js/hq-final-ui-v6.js?v=6.23"></script></body>
 </html>
