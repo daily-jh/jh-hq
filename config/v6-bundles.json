@@ -1,0 +1,50 @@
+[
+  {
+    "output": "css/hq-workspace-core-v6.css",
+    "type": "css",
+    "sources": [
+      "css/hq-viewport-v31.css",
+      "css/hq-p5p6.css",
+      "css/hq-brief.css",
+      "css/hq-chat.css",
+      "css/hq-workflow-v31.css",
+      "css/hq-readonly.css",
+      "css/hq-workspace-v32.css",
+      "css/hq-ask-cards-v61.css",
+      "css/hq-role-v417.css"
+    ]
+  },
+  {
+    "output": "css/hq-office-core-v6.css",
+    "type": "css",
+    "sources": [
+      "css/hq-single-office-v5.css",
+      "css/hq-office-v6.css",
+      "css/hq-shell-v56.css"
+    ]
+  },
+  {
+    "output": "js/hq-workspace-core-v6.js",
+    "type": "js",
+    "sources": [
+      "js/hq-auto-route-v32.js",
+      "js/hq-model-evidence-v32.js",
+      "js/hq-receipts-v32.js",
+      "js/hq-collab-v32.js",
+      "js/hq-workspace-v32.js",
+      "js/hq-ask-cards-v61.js",
+      "js/hq-workflow-v44.js",
+      "js/hq-worklog-v417.js"
+    ]
+  },
+  {
+    "output": "js/hq-office-core-v6.js",
+    "type": "js",
+    "sources": [
+      "js/hq-single-nav-v5.js",
+      "js/hq-single-office-v5.js",
+      "js/hq-office-v6.js",
+      "js/hq-office-v6-live.js"
+    ]
+  }
+]
