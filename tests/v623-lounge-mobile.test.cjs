@@ -45,7 +45,8 @@ test('라운지 단축키: Ctrl/⌘+K 포커스, Esc 검색어 지우기', () =>
   const js = read('js/hq-lounge-search-v623.js');
   assert.match(js, /\(e\.ctrlKey \|\| e\.metaKey\) && !e\.altKey && !e\.shiftKey && String\(e\.key\)\.toLowerCase\(\) === 'k'/);
   assert.match(js, /input\.focus\(\);\n\s+input\.select\(\);/);
-  assert.match(js, /if \(search\.value\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); clearSearch\(true\); \}/);
+  assert.match(js, /if \(input\.value\) \{ clearSearch\(true\); return; \}/);
+  assert.match(js, /if \(dlg && dlg\.open && root\.HQWorkspace\) root\.HQWorkspace\.close\(\);/);
   assert.match(js, /가장 최근 메시지로 이동/);
 });
 
@@ -123,6 +124,6 @@ test('검색 CSS는 번들에 포함되고 390px에서 입력 확대를 막는�
   assert.ok(group.sources.includes('css/hq-v623-search.css'));
   assert.ok(workspaceBundle.includes('.lq-search'), '빌드된 워크스페이스 번들에 포함');
   assert.match(searchCss, /@media \(max-width:600px\)\{[\s\S]*?font-size:16px/);
-  assert.match(html, /hq-lounge-search-v623\.js\?v=6\.23/);
-  assert.match(html, /hq-key-recovery-v623\.js\?v=6\.23/);
+  assert.match(html, /hq-lounge-search-v623\.js\?v=6\.23\.1/);
+  assert.match(html, /hq-key-recovery-v623\.js\?v=6\.23\.1/);
 });
