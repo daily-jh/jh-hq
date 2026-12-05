@@ -417,13 +417,34 @@ function setupCamera(){
  var viewport=d.getElementById('v5MapViewport');if(!viewport)return;
  var controls=d.createElement('div');controls.className='v54-camera';controls.setAttribute('role','group');controls.setAttribute('aria-label','오피스 화면 조절');
  var scale=1,mode='fit',drag=null,pointers=new Map(),pinch=null;
+ /* V6.23 — 좁은 화면에서는 하단에 떠 있는 조작(카메라·이동 카드·독)이 지도 위를 덮지 않도록
+    그 높이만큼 지도 영역을 비워 둔다. 데스크톱 배치는 그대로 둔다. */
+ function narrow(){return root.matchMedia?root.matchMedia('(max-width:600px)').matches:false;}
+ function bottomReserve(){
+  if(!narrow())return 0;
+  var shellEl=viewport.parentNode,vr=viewport.getBoundingClientRect(),reserve=0;
+  ['.v54-camera','.v6-shift-bar','.v54-dock-links','.v54-home-brief'].forEach(function(sel){
+   Array.prototype.forEach.call(document.querySelectorAll('#hqSingleOffice '+sel),function(el){
+    var st=root.getComputedStyle?root.getComputedStyle(el):null;
+    if(!el.getClientRects().length||(st&&st.display==='none'))return;
+    var r=el.getBoundingClientRect();if(!r.height)return;
+    if(r.top>=vr.bottom||r.bottom<=vr.top)return;
+    reserve=Math.max(reserve,vr.bottom-Math.min(r.top,vr.bottom)+8);
+   });
+  });
+  return Math.min(reserve,vr.height*0.6);
+ }
  function size(next,anchor){
   var w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;
-  var old=stage.getBoundingClientRect(),vr=viewport.getBoundingClientRect(),cx=anchor?anchor.x:vr.left+w/2,cy=anchor?anchor.y:vr.top+h/2;
+  var reserve=bottomReserve(),usable=Math.max(120,h-reserve);
+  var old=stage.getBoundingClientRect(),vr=viewport.getBoundingClientRect(),cx=anchor?anchor.x:vr.left+w/2,cy=anchor?anchor.y:vr.top+usable/2;
   var nx=old.width?Math.max(0,Math.min(1,(cx-old.left)/old.width)):.5,ny=old.height?Math.max(0,Math.min(1,(cy-old.top)/old.height)):.5;
-  scale=Math.max(1,Math.min(3,next));var base=mode==='fill'?Math.max(w,h*4/3):Math.min(w,h*4/3),sw=base*scale,sh=sw*3/4;
-  stage.style.width=sw+'px';stage.style.height=sh+'px';stage.style.marginLeft=Math.max(0,(w-sw)/2)+'px';stage.style.marginTop=Math.max(0,(h-sh)/2)+'px';
-  viewport.scrollLeft=nx*sw+Math.max(0,(w-sw)/2)-(cx-vr.left);viewport.scrollTop=ny*sh+Math.max(0,(h-sh)/2)-(cy-vr.top);layoutTags();
+  scale=Math.max(1,Math.min(3,next));var base=mode==='fill'?Math.max(w,usable*4/3):Math.min(w,usable*4/3),sw=base*scale,sh=sw*3/4;
+  stage.style.width=sw+'px';stage.style.height=sh+'px';stage.style.marginLeft=Math.max(0,(w-sw)/2)+'px';
+  stage.style.marginTop=(reserve?Math.max(0,(usable-sh)/2):Math.max(0,(h-sh)/2))+'px';
+  if(!anchor){viewport.scrollLeft=Math.max(0,(sw-w)/2);viewport.scrollTop=Math.max(0,(sh-usable)/2);}
+  else {viewport.scrollLeft=nx*sw+Math.max(0,(w-sw)/2)-(cx-vr.left);viewport.scrollTop=ny*sh+Math.max(0,(usable-sh)/2)-(cy-vr.top);}
+  layoutTags();
   controls.querySelector('[data-camera=fit]').setAttribute('aria-pressed',String(mode==='fit'));controls.querySelector('[data-camera=fill]').setAttribute('aria-pressed',String(mode==='fill'));
   controls.querySelector('[data-camera=level]').textContent=Math.round(scale*100)+'%';
  }
@@ -434,8 +455,14 @@ function setupCamera(){
  viewport.addEventListener('pointerdown',function(e){if(!active||e.button!==0||e.target.closest('button,[role=button]'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});viewport.setPointerCapture(e.pointerId);if(pointers.size===1)drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};else if(pointers.size===2){var p=Array.from(pointers.values());pinch={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale:scale};drag=null;}});
  viewport.addEventListener('pointermove',function(e){if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size===2){var p=Array.from(pointers.values());if(pinch.distance>0)size(pinch.scale*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/pinch.distance,{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2});}else if(drag&&pointers.size===1){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
  function end(e){pointers.delete(e.pointerId);pinch=null;drag=null;}viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);viewport.addEventListener('lostpointercapture',end);
- var initialized=false;function resize(){if(!active||!viewport.clientWidth)return;if(!initialized){mode='fit';initialized=true;}size(scale);}
- if(root.ResizeObserver)new root.ResizeObserver(resize).observe(viewport);root.addEventListener('resize',resize);mapView={resize:resize};
+ var initialized=false;function resize(){if(!active||!viewport.clientWidth)return;if(!initialized){mode=defaultMode();initialized=true;}size(scale);}
+ /* V6.23: 세로 폰에서는 지도가 화면 높이를 채우도록(가로는 지도 안에서만 이동) 시작한다.
+    빈 띠 없이 읽히고, [전체] 버튼은 한눈에 보기(fit)로 돌아간다. */
+ function defaultMode(){return narrow()&&root.matchMedia&&root.matchMedia('(orientation:portrait)').matches?'fill':'fit';}
+ if(root.ResizeObserver){new root.ResizeObserver(resize).observe(viewport);['.v54-camera','.v6-shift-bar','.v54-dock-links'].forEach(function(sel){var el=document.querySelector('#hqSingleOffice '+sel);if(el&&el!==viewport)new root.ResizeObserver(resize).observe(el);});}
+ root.addEventListener('resize',resize);root.addEventListener('orientationchange',function(){root.setTimeout(resize,250);});
+ [300,1200,3000].forEach(function(t){root.setTimeout(resize,t);});
+ mapView={resize:resize};
 }
 /* Explicit visual movement preview: not a claim of real work or presence. */
 /* Compact navigation: the office is the home view, not the only way to access work. */

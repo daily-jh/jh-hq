@@ -696,6 +696,12 @@
     if (st.state === 'saving' && st.mode !== 'local') label = '동기화 중 · ' + (names[st.mode] || st.mode);
     if (st.mode === 'local' && st.state !== 'error') label = '로컬 데모 모드';
     if(st.mode==='office_api'&&!live&&st.lastFullAt)label='서버 상태 미확인';
+    /* V6.23 B3: 오류 원인을 헤더 라벨에서도 구분한다(401/403 → 키, 5xx → 서버). */
+    if (st.state === 'error' && st.mode === 'office_api') {
+      if (st.action === 'rekey') label = '키 확인 필요';
+      else if (Number(st.httpStatus) >= 500) label = '서버 오류 ' + st.httpStatus;
+      else if (!st.lastFullAt) label = '서버 연결 필요';
+    }
     el.connLabel.textContent = label;
     var sync=$('#hqLastSync');if(sync)sync.textContent=st.mode==='office_api'?(st.lastFullAt?'마지막 전체 수신 '+fmtTime(new Date(st.lastFullAt).toISOString()):'전체 상태 수신 전'):'로컬/별도 저장소';
     var tip = '데이터베이스 설정 — ' + label;
@@ -1355,7 +1361,14 @@
     $('#workspaceTaskFiles').addEventListener('click',function(){if(selectedWorkspaceTask&&window.HQResults){$('#workspaceTaskDetail').close();HQResults.openTask(selectedWorkspaceTask);}});
     $('#workspaceTaskClose').addEventListener('click',function(){$('#workspaceTaskDetail').close();});
     $('#workspaceTaskBoard').addEventListener('click',function(){$('#workspaceTaskDetail').close();if(selectedWorkspaceTask)revealWorkflowTarget('task',selectedWorkspaceTask);});
-    el.connBtn.addEventListener('click', openDbDialog);
+    el.connBtn.addEventListener('click', function () { openDbDialog(); });
+    /* V6.23 B2: 키 재입력·재시도 진입점(앱 밖 모듈도 쓸 수 있게 노출) */
+    window.HQConnect = {
+      openSettings: function () { openDbDialog(); },
+      openKeyEditor: function () { openDbDialog({ focusKey: true }); },
+      retry: function () { return HQDB.refreshOffice(); },
+      disconnect: function () { HQDB.useLocal(); renderStatus(HQDB.getStatus()); syncOfficeSender(); renderFloor(); toast('서버 연결을 해제하고 로컬 데모로 바꿨습니다. 저장된 키는 설정창에서 지울 수 있습니다.'); }
+    };
     /* 읽기 전용 배지·배너 — 누르면 [AWS 비서실 서버] 설정창으로 바로 이동 */
     var refresh=$('#hqRefreshState');if(refresh)refresh.addEventListener('click',function(){if(!HQDB.refreshOffice())openDbDialog();});
     document.querySelectorAll('[data-connect-write]').forEach(function(btn){btn.addEventListener('click',function(){openDbDialog();});});
@@ -2035,11 +2048,12 @@
   }
 
   /* ─────────────────────── DB 설정 ─────────────────────── */
-  function openDbDialog() {
+  function openDbDialog(opts) {
+    opts=opts||{};
     var cfg = HQDB.getConfig();
     $$('input[name="dbmode"]', el.dbForm).forEach(function (r) { r.checked = r.value === cfg.mode; });
     $('#officeUrl').value = (cfg.office && cfg.office.baseUrl) || '';
-    $('#officeKey').value = (cfg.office && cfg.office.key) || '';
+    $('#officeKey').value = opts.focusKey ? '' : ((cfg.office && cfg.office.key) || '');
     $('#officePoll').value = (cfg.office && cfg.office.pollMs) || 2000;
     $('#sbUrl').value = cfg.supabase.url || '';
     $('#sbKey').value = cfg.supabase.key || '';
@@ -2050,7 +2064,13 @@
     el.dbStatus.hidden = true;
     el.dbStatus.className = 'dlg__status';
     syncModeFields();
-    el.dbDialog.showModal();
+    if (!el.dbDialog.open) el.dbDialog.showModal();
+    if (opts.focusKey) {
+      /* V6.23 B2: 유효하지 않은 키를 지우고 바로 다시 입력하게 한다. */
+      var keyEl = $('#officeKey');
+      if (keyEl) { try { keyEl.focus({ preventScroll: true }); keyEl.select(); } catch (e) { try { keyEl.focus(); } catch (_) {} } }
+      dbStatusLine('err', 'x-api-key를 다시 입력해 주세요. 입력한 키는 이 브라우저에만 저장됩니다.');
+    }
   }
 
   function syncModeFields() {
@@ -2082,10 +2102,25 @@
     };
   }
 
-  function dbStatusLine(kind, text) {
+  function dbStatusLine(kind, text, opts) {
     el.dbStatus.hidden = false;
     el.dbStatus.className = 'dlg__status ' + kind;
     el.dbStatus.textContent = text;
+    /* V6.23 B2: 401/403/빈 키는 바로 다시 입력할 수 있게 버튼을 붙인다. */
+    if (opts && opts.rekey) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn--sm';
+      btn.textContent = '키 다시 입력';
+      btn.addEventListener('click', function () {
+        var keyEl = $('#officeKey');
+        if (!keyEl) return;
+        keyEl.value = '';
+        keyEl.focus();
+        dbStatusLine('wait', '새 x-api-key를 입력한 뒤 [연결 테스트] 또는 [저장 후 적용]을 누르세요.');
+      });
+      el.dbStatus.appendChild(btn);
+    }
   }
 
   function validateDb(cfg) {
@@ -2107,6 +2142,7 @@
     dbStatusLine('wait', '연결 확인 중…');
     $('#testBtn').disabled = true;
     HQDB.test(cfg).then(function (r) {
+      if (!r.ok && r.action === 'rekey') { dbStatusLine('err', '연결 실패 · ' + r.detail, { rekey: true }); return; }
       dbStatusLine(r.ok ? 'ok' : 'err', (r.ok ? (r.readOnly?'연결됨 · 읽기 전용 · ':r.identityUnknown?'연결됨 · 권한 미확인 · ':'연결 성공 · ') : '연결 실패 · ') + r.detail);
     }).catch(function (e) {
       dbStatusLine('err', '연결 실패 · ' + e.message);
@@ -2122,7 +2158,7 @@
     dbStatusLine('wait', '연결하고 데이터를 동기화하는 중…');
     sceneConnectionChanging=true;renderFloor();
     HQDB.apply(cfg).then(function (r) {
-      if (!r.ok) { dbStatusLine('err', '적용 실패 · ' + r.error); return; }
+      if (!r.ok) { dbStatusLine('err', '적용 실패 · ' + r.error, { rekey: /x-api-key|401|403|키/.test(String(r.error || '')) }); return; }
       if (r.doc && r.doc.members) {
         if (cfg.mode === 'office_api') {
           state = normalize(clone(r.doc));   // 서버가 원본 — 로컬 시드를 섞지 않는다
