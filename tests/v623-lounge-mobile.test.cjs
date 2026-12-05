@@ -1,0 +1,128 @@
+'use strict';
+/* V6.23 — 라운지·보고함 빠른 검색/필터, 키/오류 복구(B1~B3), 390px 오피스 맞춤 배선 검증. */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+
+const lounge = require('../js/hq-lounge-search-v623.js');
+const keyrec = require('../js/hq-key-recovery-v623.js');
+const html = read('index.html');
+const grid = read('js/hq-single-office-v5.js');
+const officeCss = read('css/hq-single-office-v5.css');
+const searchCss = read('css/hq-v623-search.css');
+const ledger = read('js/ledger.js');
+const db = read('js/db.js');
+const manifest = JSON.parse(read('config/v6-bundles.json'));
+const workspaceBundle = read('css/hq-workspace-core-v6.css');
+const officeBundle = read('js/hq-office-core-v6.js');
+
+test('검색은 공백을 무시하고 여러 단어를 모두 포함해야 일치한다', () => {
+  assert.equal(lounge.matches('후쿠오카 항공권 갈아타기 감시', ''), true);
+  assert.equal(lounge.matches('후쿠오카 항공권 갈아타기 감시', '  '), true);
+  assert.equal(lounge.matches('후쿠오카 항공권 갈아타기', '항공권'), true);
+  assert.equal(lounge.matches('후쿠오카 항공권 갈아타기', '후쿠오카  감시'), false);
+  assert.equal(lounge.matches('주간 전략 보고서', '전략 보고서'), true);
+  assert.equal(lounge.matches('피클2 QA 완료', 'QA'), true, '영문 대소문자 무시');
+  assert.equal(lounge.matches('피클2 qa 완료', 'QA'), true);
+});
+
+test('라운지 검색 UI는 한국어 IME 조합과 접근성 속성을 지킨다', () => {
+  const js = read('js/hq-lounge-search-v623.js');
+  assert.match(js, /compositionstart/);
+  assert.match(js, /compositionend/);
+  assert.match(js, /if \(composing \|\| \(e && e\.isComposing\)\) return;/);
+  assert.match(js, /setAttribute\('role', 'search'\)/);
+  assert.match(js, /aria-live="polite"/);
+  assert.match(js, /aria-pressed/);
+  assert.match(js, /aria-controls="chatScroll"/);
+  assert.match(js, /일치하는 메시지가 없습니다/);
+  assert.match(js, /검색 ' \+ shown \+ '건 \/ 전체 '/, '일치 수를 표시한다');
+});
+
+test('라운지 단축키: Ctrl/⌘+K 포커스, Esc 검색어 지우기', () => {
+  const js = read('js/hq-lounge-search-v623.js');
+  assert.match(js, /\(e\.ctrlKey \|\| e\.metaKey\) && !e\.altKey && !e\.shiftKey && String\(e\.key\)\.toLowerCase\(\) === 'k'/);
+  assert.match(js, /input\.focus\(\);\n\s+input\.select\(\);/);
+  assert.match(js, /if \(search\.value\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); clearSearch\(true\); \}/);
+  assert.match(js, /가장 최근 메시지로 이동/);
+});
+
+test('보고함은 작성자 필터·일치 수·최신 글·IME를 갖춘다', () => {
+  assert.match(html, /id="reportSenders"[^>]*aria-label="보고 작성자 필터"/);
+  assert.match(html, /id="reportMatch"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(html, /id="reportLatest"[^>]*aria-label="검색과 필터를 지우고 가장 최근 보고를 연다"/);
+  assert.match(ledger, /S\.author === '__owner'/);
+  assert.match(ledger, /'검색 ' \+ list\.length \+ '건 \/ 전체 ' \+ S\.reports\.length \+ '건'/);
+  assert.match(ledger, /compositionstart/);
+  assert.match(ledger, /openLatestReport/);
+  assert.match(ledger, /data-clear-report-filter/);
+});
+
+test('보고함 단축키는 보고함이 보일 때만 Ctrl/⌘+K를 가져간다', () => {
+  assert.match(ledger, /var view = document\.getElementById\('viewReports'\);/);
+  assert.match(ledger, /if \(!view \|\| !view\.getClientRects \|\| !view\.getClientRects\(\)\.length\) return;/);
+  assert.match(ledger, /D\.repSearch\.focus\(\);/);
+});
+
+test('B1 빈 키는 서버 호출 전에 이유를 남기고 조용히 실패하지 않는다', () => {
+  assert.match(db, /if \(!this\.cfg\.key\) \{/);
+  assert.match(db, /missing_api_key/);
+  assert.match(db, /x-api-key가 비어 있습니다/);
+  assert.match(db, /AWS 서버 Base URL이 비어 있습니다/);
+});
+
+test('B3 401·403·5xx를 한국어로 구분한다', () => {
+  const s401 = keyrec.issue({ mode: 'office_api', state: 'error', action: 'rekey', httpStatus: 401, detail: 'x-api-key가 맞지 않습니다(401) — 설정에서 키를 다시 입력하세요.' });
+  const s403 = keyrec.issue({ mode: 'office_api', state: 'error', action: 'rekey', httpStatus: 403, detail: '권한 없음' });
+  const s500 = keyrec.issue({ mode: 'office_api', state: 'error', action: 'retry', httpStatus: 502, detail: '서버 오류(HTTP 502)' });
+  assert.equal(s401.kind, 'rekey');
+  assert.match(s401.title, /401/);
+  assert.equal(s403.kind, 'rekey');
+  assert.match(s403.title, /403/);
+  assert.equal(s500.kind, 'retry');
+  assert.match(s500.title, /502/);
+  assert.deepEqual(s401.actions, ['rekey', 'retry']);
+  assert.deepEqual(s500.actions, ['retry']);
+  assert.equal(keyrec.issue({ mode: 'office_api', state: 'live', action: '', httpStatus: 0 }), null);
+  assert.equal(keyrec.issue({ mode: 'local', state: 'local' }), null);
+  assert.match(db, /401/);
+  assert.match(db, /403/);
+  assert.match(db, /e\.status >= 500/);
+});
+
+test('B2 키 재입력·재시도 경로가 설정창과 안내 버튼에 연결된다', () => {
+  const app = read('js/app.js');
+  assert.match(app, /openKeyEditor: function \(\) \{ openDbDialog\(\{ focusKey: true \}\); \}/);
+  assert.match(app, /keyEl\.value = '';/);
+  const kr = read('js/hq-key-recovery-v623.js');
+  assert.match(kr, /data-conn-act/);
+  assert.match(kr, /HQConnect\.openKeyEditor\(\)/);
+  assert.match(kr, /HQDB\.refreshOffice\(\)/);
+});
+
+test('연결 안내는 독 아래에 붙고 지도 영역을 그만큼 내려 겹치지 않는다', () => {
+  assert.match(officeCss, /\.hq-conn-notice\{[\s\S]*?position:fixed/);
+  assert.match(read('js/hq-key-recovery-v623.js'), /viewport\.style\.top = \(top \+ Math\.round\(el\.getBoundingClientRect\(\)\.height\)\) \+ 'px';|viewport\.style\.top = \(height \|\| 0\) \+ 'px';/);
+  assert.match(officeCss, /html\.hq-workspace-open #hqSingleOffice \.v54-dock-links\{[\s\S]*?pointer-events:none/);
+});
+
+test('390px: 세로 폰은 지도가 화면 높이를 채우고, 전체 보기는 남는다', () => {
+  assert.match(grid, /function defaultMode\(\)\{return narrow\(\)&&root\.matchMedia&&root\.matchMedia\('\(orientation:portrait\)'\)\.matches\?'fill':'fit';\}/);
+  assert.match(grid, /function bottomReserve\(\)/);
+  assert.match(grid, /usable=Math\.max\(120,h-reserve\)/);
+  assert.match(grid, /mode==='fill'\?Math\.max\(w,usable\*4\/3\):Math\.min\(w,usable\*4\/3\)/);
+  assert.ok(officeBundle.includes('function bottomReserve()'), '빌드된 오피스 번들에도 반영');
+  assert.match(officeCss, /@media\(max-width:600px\)\{[\s\S]*?#v5MapViewport\{max-width:100vw\}/);
+  assert.match(officeCss, /#hqSingleOffice \.v54-camera\{bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
+});
+
+test('검색 CSS는 번들에 포함되고 390px에서 입력 확대를 막는다', () => {
+  const group = manifest.find(g => g.output === 'css/hq-workspace-core-v6.css');
+  assert.ok(group.sources.includes('css/hq-v623-search.css'));
+  assert.ok(workspaceBundle.includes('.lq-search'), '빌드된 워크스페이스 번들에 포함');
+  assert.match(searchCss, /@media \(max-width:600px\)\{[\s\S]*?font-size:16px/);
+  assert.match(html, /hq-lounge-search-v623\.js\?v=6\.23/);
+  assert.match(html, /hq-key-recovery-v623\.js\?v=6\.23/);
+});

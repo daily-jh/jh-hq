@@ -1,0 +1,68 @@
+/* V6.23 — 라운지 검색·발신자 필터 + 보고함 발신자 필터/일치 수 (워크스페이스 번들 소스)
+   디자인 토큰은 V6 셸(--g-*)과 기존 워크스페이스(--line, --bg-2)를 그대로 쓰고, 없을 때만 대체색을 쓴다. */
+
+.lq-search{
+  display:grid;gap:6px;margin:0 0 8px;padding:8px 8px 7px;
+  border:1px solid var(--g-sep,var(--line-2,#d6e1d7));border-radius:12px;
+  background:var(--g-surface,var(--bg-2,#f6f8f5));
+}
+.lq-search__row{display:flex;align-items:center;gap:6px;min-width:0}
+.lq-search__field{
+  display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;height:34px;padding:0 9px;
+  border:1px solid var(--g-sep,var(--line-2,#d6e1d7));border-radius:9px;
+  background:var(--g-panel,var(--panel,#fffef9));color:var(--g-ink,var(--text,#243e34));
+}
+.lq-search__field:focus-within{outline:2px solid var(--g-pri,#276c54);outline-offset:1px}
+.lq-search__ico{font-size:12px;line-height:1;opacity:.7}
+.lq-search__field input{
+  flex:1 1 auto;min-width:0;height:100%;border:0;background:transparent;outline:none;
+  font:inherit;font-size:13px;color:inherit;
+}
+.lq-search__field input::-webkit-search-cancel-button{display:none}
+.lq-search__count{
+  flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:-.01em;color:var(--g-label,var(--muted,#566b60));
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.lq-search__jump{flex:0 0 auto;min-height:34px;padding:0 10px;font-size:11.5px;white-space:nowrap}
+.lq-search__x{
+  flex:0 0 auto;width:30px;height:34px;border:1px solid var(--g-sep,var(--line-2,#d6e1d7));border-radius:9px;
+  background:transparent;color:inherit;cursor:pointer;font-size:12px;line-height:1;
+}
+.lq-search__x[hidden]{display:none}
+.lq-search__chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.lq-search__chips::-webkit-scrollbar{display:none}
+.lq-chip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;
+  border:1px solid var(--g-sep,var(--line-2,#d6e1d7));border-radius:999px;
+  background:var(--g-panel,var(--panel,#fffef9));color:var(--g-label,var(--muted,#566b60));
+  font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+.lq-chip span{font-size:9px;opacity:.7;font-variant-numeric:tabular-nums}
+.lq-chip[aria-pressed="true"]{background:var(--g-pri,#276c54);border-color:var(--g-pri,#276c54);color:#fff}
+.lq-search__empty{margin:2px 2px 0;font-size:11.5px;line-height:1.5;color:var(--g-label2,var(--muted,#566b60));overflow-wrap:anywhere}
+.lq-search__empty[hidden]{display:none}
+
+#chatScroll .is-search-hidden{display:none!important}
+#chatScroll .is-search-hit{animation:lq-hit 1.6s ease-out}
+@keyframes lq-hit{0%{background:rgba(94,196,150,.35)}100%{background:transparent}}
+
+/* 보고함: 발신자 필터 줄과 일치 수 */
+.ldg-senders{display:flex;gap:5px;flex-wrap:wrap;margin:-2px 0 8px;align-items:center}
+.ldg-senders__k{font-size:9.5px;font-weight:800;color:var(--dim);margin-right:2px}
+.ldg-search{flex-wrap:wrap;row-gap:6px}
+.ldg-search__field{display:flex;align-items:center;gap:7px;flex:1 1 100%;min-width:0}
+.ldg-search__count{margin-left:0;font-size:10px;font-weight:700;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ldg-search__jump{flex:0 0 auto;height:28px;margin-left:auto;padding:0 9px;font-size:10.5px;white-space:nowrap}
+.ldg-search__empty-clear{margin-top:8px}
+@media (max-width:600px){
+  .lq-search{padding:7px}
+  .lq-search__row{flex-wrap:wrap}
+  .lq-search__field{flex:1 1 100%;order:1}
+  .lq-search__count{order:2}
+  .lq-search__jump{order:3;margin-left:auto}
+  .lq-search__x{order:4}
+  .lq-search__field input{font-size:16px} /* iOS 확대 방지 */
+  .ldg-search{flex-wrap:wrap;row-gap:6px}
+  .ldg-search input{min-height:30px;font-size:16px}
+  .ldg-search__count{margin-left:0}
+}

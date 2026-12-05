@@ -128,6 +128,52 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
 #hqSingleOffice .v5-team{border-radius:999px;box-shadow:0 1px 3px #14291e26}
 #v5Stage .v5511-foreground{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 
+/* ── V6.23: 390px 오피스 맞춤·겹침 방지 + 연결 키/오류 안내 ───────────────── */
+/* 하단 독(플로팅 탭바)이 지도·워크스페이스 패널을 덮지 않게 한다. */
+@media(max-width:600px){
+  #hqSingleOffice{max-width:100vw;overflow:hidden}
+  #v5MapViewport{max-width:100vw}
+  /* 카메라·채팅 버튼은 플로팅 탭바(60px+10px) 위로 올린다. */
+  #hqSingleOffice .v54-camera{bottom:calc(84px + env(safe-area-inset-bottom))}
+  #hqSingleOffice #v5Chat{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+html.hq-workspace-open #hqSingleOffice .v54-dock-links{
+  opacity:0;pointer-events:none;transform:translate(-50%,130%);
+  transition:transform .18s ease,opacity .18s ease;
+}
+html.hq-workspace-open #hqSingleOffice #v5Chat,
+html.hq-workspace-open #hqSingleOffice .v54-camera{opacity:.35;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  html.hq-workspace-open #hqSingleOffice .v54-dock-links{transition:none}
+}
+
+/* 연결 키/오류 안내 — 독 아래에 붙고, 지도 영역은 JS가 그만큼 내린다. */
+.hq-conn-notice{
+  position:fixed;left:0;right:0;z-index:2150;display:flex;align-items:center;gap:8px;
+  padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px) * 0);
+  background:#fff8e6;border-bottom:1px solid #e8d29a;color:#5c4408;
+  font:600 12px/1.45 system-ui;box-shadow:0 6px 18px #3b2d0018;
+  animation:hq-conn-in .18s ease-out;
+}
+.hq-conn-notice[hidden]{display:none}
+.hq-conn-notice[data-kind="rekey"]{background:#fff1e6;border-bottom-color:#efc8a6;color:#6b3a12}
+.hq-conn-notice[data-kind="retry"]{background:#eef4fb;border-bottom-color:#bdd3ea;color:#1f3f63}
+.hq-conn-notice__ico{flex:0 0 auto;font-size:15px;line-height:1}
+.hq-conn-notice__tx{flex:1 1 auto;min-width:0}
+.hq-conn-notice__tx b{display:block;font-size:12.5px;font-weight:800}
+.hq-conn-notice__tx small{display:block;font-size:11px;font-weight:500;opacity:.85;overflow-wrap:anywhere}
+.hq-conn-notice__acts{flex:0 0 auto;display:flex;gap:5px}
+.hq-conn-notice__acts .btn{height:30px;padding:0 10px;font-size:11.5px;background:#fffef9;border:1px solid currentColor;color:inherit}
+.hq-conn-notice__x{flex:0 0 auto;width:28px;height:28px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:12px;opacity:.7}
+@keyframes hq-conn-in{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:600px){
+  .hq-conn-notice{padding:6px 9px}
+  .hq-conn-notice__tx small{display:none}
+  .hq-conn-notice__acts{flex-wrap:wrap;justify-content:flex-end}
+  .hq-conn-notice__acts .btn{height:28px;padding:0 8px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.hq-conn-notice{animation:none}}
+
 
 /* Source: css/hq-office-v6.css */
 /* V6 오피스맵 목업 — 4:3 단층 무대 위 바닥 슬롯(57)·상태칩·말풍선·디버그 오버레이 */

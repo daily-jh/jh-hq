@@ -39,6 +39,31 @@
 
   function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function nowIso() { return new Date().toISOString(); }
+  /* V6.23: 연결 오류를 화면이 구분해 안내할 수 있도록 이유(kind)와 HTTP 상태를 함께 남긴다. */
+  function connectionError(message, kind, status) {
+    var e = new Error(message);
+    e.status = status == null ? 0 : status;
+    e.kind = kind || 'network';
+    e.missingKey = kind === 'missing_key';
+    return e;
+  }
+  function healthDetail(e) {
+    if (!e) return '전체 상태 조회 실패 · 마지막 수신 기록';
+    var s = Number(e.status) || 0;
+    if (e.missingKey || e.kind === 'missing_key' || e.code === 'missing_api_key') return 'x-api-key가 비어 있습니다 — 설정에서 키를 다시 입력하세요.';
+    if (s === 401) return 'x-api-key가 맞지 않습니다(401) — 설정에서 키를 다시 입력하세요.';
+    if (s === 403) return '이 키에는 이 화면의 권한이 없습니다(403) — 역할 전용 키를 입력하세요.';
+    if (s === 404) return '서버 경로를 찾지 못했습니다(404) — Base URL을 확인하세요.';
+    if (s >= 500) return '서버 오류(HTTP ' + s + ') — 잠시 후 다시 시도하세요.';
+    if (s === 0) return '서버에 연결할 수 없습니다 — 주소·HTTPS·네트워크를 확인하세요.';
+    return '전체 상태 조회 실패 · 마지막 수신 기록';
+  }
+  function healthAction(e) {
+    if (!e) return 'retry';
+    var s = Number(e.status) || 0;
+    if (e.missingKey || e.kind === 'missing_key' || e.code === 'missing_api_key' || s === 401 || s === 403) return 'rekey';
+    return 'retry';
+  }
   function trimSlash(u) { return String(u || '').trim().replace(/\/+$/, ''); }
   function merge(target) {
     for (var i = 1; i < arguments.length; i++) {
@@ -274,6 +299,12 @@
   };
 
   OfficeApiAdapter.prototype._request = function (method, path, body) {
+    /* V6.23 B1: 키가 비어 있으면 서버를 두드리지 않고 바로 이유를 돌려준다(조용한 실패 방지). */
+    if (!this.cfg.key) {
+      var missing = connectionError('x-api-key가 비어 있습니다.', 'missing_key', 0);
+      missing.code = 'missing_api_key';
+      return Promise.reject(missing);
+    }
     var opt = { method: method, headers: this._headers(!!body) };
     if (body !== undefined && body !== null) opt.body = JSON.stringify(body);
     /* 모바일에서 네트워크가 바뀌거나 앱이 잠깐 백그라운드로 가면 fetch 가 끝나지 않을 수 있다.
@@ -315,9 +346,11 @@
       var detail='비서실 서버 응답 확인 · 에이전트 '+a+' · 메시지 '+m+' · 업무 '+t;
       return self._resolveIdentity().then(function(identity){return {ok:true,readOnly:!identity.canWrite,detail:detail+(identity.canWrite?' · 역할 인증 확인 (실제 쓰기 미시험)':' · 읽기 전용 · 역할 키 필요')};}).catch(function(){return {ok:true,identityUnknown:true,detail:detail+' · 계정 권한 미확인 · 쓰기 가능 여부 미검증'};});
     }).catch(function (e) {
-      if (e && e.status === 401) return { ok: false, detail: '인증 실패(401) — 키 종류(역할 전용 키 / 공용키)와 앞뒤 공백을 확인하세요. 공용키는 읽기 전용이라 whoami·쓰기가 401 이고, 쓰기(채팅·결재·업무 변경)는 역할 키(JHQ_KEY_*)로만 됩니다.' };
-      if (e && e.status === 403) return { ok: false, detail: '접근 거부(403) — 키 권한 또는 CORS 허용 헤더를 확인하세요. 공용키(읽기 전용)로 쓰기를 시도하면 403 입니다.' };
-      if (e && e.status === 404) return { ok: false, detail: '경로 없음(404) — Base URL 뒤에 /api 가 붙는지 확인하세요.' };
+      if (e && (e.missingKey || e.kind === 'missing_key' || e.code === 'missing_api_key')) return { ok: false, action: 'rekey', detail: 'x-api-key가 비어 있습니다 — 서버에서 발급한 키를 입력해 주세요.' };
+      if (e && e.status === 401) return { ok: false, action: 'rekey', detail: '인증 실패(401) — 키가 맞지 않습니다. 키 종류(역할 전용 키 / 공용키)와 앞뒤 공백을 확인하고 다시 입력하세요. 공용키는 읽기 전용이라 whoami·쓰기가 401 이고, 쓰기(채팅·결재·업무 변경)는 역할 키(JHQ_KEY_*)로만 됩니다.' };
+      if (e && e.status === 403) return { ok: false, action: 'rekey', detail: '접근 거부(403) — 이 키에는 요청한 작업 권한이 없습니다. 역할 전용 키로 연결하거나 서버 CORS 허용 헤더를 확인하세요.' };
+      if (e && e.status === 404) return { ok: false, action: 'retry', detail: '경로 없음(404) — Base URL 뒤에 /api 가 붙는지 확인하세요.' };
+      if (e && e.status >= 500) return { ok: false, action: 'retry', detail: '서버 오류(HTTP ' + e.status + ') — 서버가 잠시 응답하지 못했습니다. 잠시 후 다시 시도하세요.' };
       var msg = e && e.message ? e.message : String(e);
       if (/Failed to fetch|NetworkError|Load failed|네트워크/i.test(msg)) {
         msg = '서버에 연결할 수 없습니다 — 주소·HTTPS·CORS(Access-Control-Allow-Headers: x-api-key)를 확인하세요.';
@@ -1028,7 +1061,7 @@
   function attach() {
     if (detach) { try { detach(); } catch (e) {} detach = null; }
     var active=adapter;
-    if(active.mode==='office_api')active._health=function(ok,at,e){if(adapter!==active)return;var patch=ok?{state:'live',label:labelFor(active.mode),detail:'',lastFullAt:at,snapshotFresh:true}:{state:'error',label:'서버 상태 미확인',detail:e&&[401,403].includes(e.status)?'인증 또는 조회 권한 확인 필요':'전체 상태 조회 실패 · 마지막 수신 기록',lastFullAt:at,snapshotFresh:false};if(status.state!==patch.state||status.snapshotFresh!==patch.snapshotFresh)setStatus(patch);else status=merge({},status,patch);};
+    if(active.mode==='office_api')active._health=function(ok,at,e){if(adapter!==active)return;var patch=ok?{state:'live',label:labelFor(active.mode),detail:'',lastFullAt:at,snapshotFresh:true,action:'',httpStatus:0}:{state:'error',label:'서버 상태 미확인',detail:healthDetail(e),lastFullAt:at,snapshotFresh:false,action:healthAction(e),httpStatus:Number(e&&e.status)||0};if(status.state!==patch.state||status.snapshotFresh!==patch.snapshotFresh||status.detail!==patch.detail)setStatus(patch);else status=merge({},status,patch);};
     detach = active.subscribe(function (doc) {
       if(adapter!==active)return;
       if (active.mode!=='office_api'&&status.state === 'connecting') setStatus({ state: 'live', label: labelFor(active.mode), detail: '' });
@@ -1062,8 +1095,10 @@
         mode: adapter.mode,
         state: adapter.mode === 'local' ? 'local' : 'connecting',
         label: adapter.mode === 'local' ? '로컬 데모 모드' : labelFor(adapter.mode) + ' 연결 중',
-        detail: '',snapshotFresh:false,lastFullAt:0
+        detail: '',snapshotFresh:false,lastFullAt:0,action:'',httpStatus:0
       });
+      /* V6.23 B1: AWS 모드를 골랐는데 주소가 비어 로컬로 떨어지는 경우를 조용히 넘기지 않는다. */
+      if (cfg.mode === 'office_api' && adapter.mode !== 'office_api') setStatus({state:'error',label:'서버 주소 필요',detail:'AWS 서버 Base URL이 비어 있습니다 — 연결 설정에서 주소와 키를 입력하세요.',action:'rekey',httpStatus:0});
       attach();
       return this;
     },
