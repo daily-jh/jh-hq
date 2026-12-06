@@ -135,6 +135,66 @@ class HandoffHttpFixture:
                         review_state=review["state"],
                         fixture_report_state=final["state"] if final else "not_queued")
 
+    def reconcile_usage(self,task_id,caller,body):
+        """Owner-only accounting correction from stored mock evidence.
+
+        Never clear an unknown key or mark the task completed. No release
+        on expiry alone. A real provider needs independently verified billing.
+        """
+        from .budget import BudgetManager
+        from .lease import LeaseManager
+        from .worker_runner import Job
+        from .router import estimate_cost_micros
+        if caller.role!="owner" or caller.actor!=self.store.owner:
+            return 403,{"error":"forbidden"}
+        if set(body)!={"version"} or type(body["version"]) is not int or body["version"]<1:
+            return 422,{"error":"invalid_fixture_fields"}
+        with db.transaction(self.conn):
+            t=self.visible_task(task_id,caller)
+            if t["version"]!=body["version"]:
+                raise GateError("stale_version")
+            r=self.receipts._existing(task_id)
+            link=self.conn.execute("SELECT * FROM fixture_handoff_worker_links WHERE task_id=?",(task_id,)).fetchone()
+            u=self.conn.execute("SELECT * FROM fixture_worker_usage WHERE task_id=?",(task_id,)).fetchone()
+            if not r or not link or not u or r["state"]!="intent" or not link["worker_lease_id"]:
+                raise GateError("unresolved_worker_intent_required")
+            if (r["source_key"]!=t["idempotency_key"] or r["account"]!=t["assigned_account"]
+                    or r["binding_hash"]!=t["role_profile_version"]
+                    or (link["task_version"],link["fence"])!=(r["task_version"],r["fence"])
+                    or (t["version"],t["fencing_token"])!=(r["task_version"],r["fence"])
+                    or u["lease_id"]!=link["worker_lease_id"]):
+                raise GateError("accounting_binding_mismatch")
+            leases=LeaseManager(self.conn)
+            record=leases.idempotency_record(t["idempotency_key"])
+            lease=leases.get(u["lease_id"])
+            job=Job.create(t["assigned_role"],{"fixture":"handoff"},job_id=task_id,
+                           idem_key=t["idempotency_key"],est_tokens=10)
+            now=self.clock()
+            if (not record or record["status"]!="in_progress" or record["error"] not in ("unknown_outcome","dispatch_pending")
+                    or record["lease_id"]!=u["lease_id"] or record["fingerprint"]!=job.fingerprint()
+                    or not lease or lease.job_key!=task_id or lease.worker_id!=link["worker_id"]
+                    or lease.status not in ("active","expired") or lease.expires_at>now
+                    or not t["lease_until"] or datetime.fromisoformat(t["lease_until"].replace("Z","+00:00")).timestamp()>now):
+                raise GateError("prior_execution_not_expired_or_unresolved")
+            reservation=self.conn.execute("SELECT * FROM budget_reservations WHERE reservation_id=?",(u["reservation_id"],)).fetchone()
+            if not reservation or u["tokens"]!=job.est_tokens or u["cost_micros"]!=estimate_cost_micros(job.est_tokens,1000):
+                raise GateError("verified_usage_unavailable")
+            if u["state"]=="reconciled" and reservation["status"]=="settled":
+                return 200,{"fixture":True,"state":"duplicate","execution_state":"needs_confirmation"}
+            if u["state"]!="observed" or reservation["status"]!="reserved":
+                raise GateError("accounting_state_conflict")
+            result=BudgetManager(self.conn).settle(u["reservation_id"],u["tokens"],u["cost_micros"],
+                                                  now=now,join_transaction=True)
+            if result.get("already_settled"):
+                raise GateError("reservation_already_finalized")
+            self.conn.execute("UPDATE fixture_worker_usage SET state='reconciled',reconciled_by=? WHERE task_id=?",
+                              (caller.actor,task_id))
+            db.log_event(self.conn,"fixture.usage_reconciled",task_id,
+                         {"reservation_id":u["reservation_id"],"tokens":u["tokens"],"cost_micros":u["cost_micros"]},
+                         actor=caller.actor)
+            return 200,{"fixture":True,"state":"usage_reconciled","execution_state":"needs_confirmation",
+                        "external_dispatch":False,"tokens":u["tokens"],"cost_micros":u["cost_micros"]}
+
     def review(self,task_id,action,caller,body):
         if set(body)!={"version","result_hash"} or type(body["version"]) is not int or body["version"]<1 or type(body["result_hash"]) is not str:
             return 422,{"error":"invalid_review_fields"}
@@ -190,9 +250,12 @@ class HandoffHttpFixture:
                     policy_version="1.0",role_profile_version=self.binding_hash(p),
                     data_scope=["synthetic"],idempotency_key="msg:hq:"+source),caller.actor,now=self.clock())
                 return 200,{"fixture":True,"task":self.view(t)}
-            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery|submit-review|approve-review))?",path)
+            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery|submit-review|approve-review|reconcile-usage))?",path)
             if not match: return 404,{"error":"not_found"}
             task_id,action=match.groups()
+            if action=="reconcile-usage":
+                if method!="POST": return 405,{"error":"method_not_allowed"}
+                return self.reconcile_usage(task_id,caller,body)
             if action in ("submit-review","approve-review"):
                 if method!="POST": return 405,{"error":"method_not_allowed"}
                 return self.review(task_id,action,caller,body)

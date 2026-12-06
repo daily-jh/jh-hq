@@ -10,6 +10,7 @@ from . import db
 from .handoff_http_fixture import HandoffHttpFixture, GateError, TASK
 from .handoff_policy import check_preflight
 from .worker_runner import Job, MockAdapter, WorkerRunner
+from .router import estimate_cost_micros
 
 
 class WorkerHandoff:
@@ -101,7 +102,7 @@ class WorkerHandoff:
             raise GateError("stale lease or wrong dispatch target")
         return task,link
 
-    def before_dispatch(self,runner,job,lease,target):
+    def before_dispatch(self,runner,job,lease,target,reservation):
         _,link=self._check_lease(runner,job,lease,target)
         if link["worker_lease_id"] is not None:
             raise GateError("prior worker dispatch intent")
@@ -110,6 +111,28 @@ class WorkerHandoff:
                                   (lease.lease_id,self.task_id)).rowcount
         if changed!=1:
             raise GateError("worker intent conflict")
+        if reservation.pool_id!=target.pool_id:
+            raise GateError("reservation pool mismatch")
+        self.conn.execute("INSERT INTO fixture_worker_usage VALUES(?,?,?,NULL,NULL,'reserved',NULL)",
+            (self.task_id,lease.lease_id,reservation.reservation_id))
+
+    def capture_usage(self,runner,job,lease,target,result):
+        # Only deterministic MockAdapter evidence is accepted in this fixture.
+        # This is not a provider billing statement.
+        with db.transaction(self.conn):
+            _,link=self._check_lease(runner,job,lease,target)
+            if (link["worker_lease_id"]!=lease.lease_id or result.evidence.get("mode")!="mock"
+                    or result.output!={"echo":job.payload,"slot_id":target.slot_id,
+                                      "lease_id":lease.lease_id,"provider":"mock"}
+                    or type(result.tokens) is not int or result.tokens!=job.est_tokens
+                    or type(result.cost_micros) is not int
+                    or result.cost_micros!=estimate_cost_micros(result.tokens,1000)):
+                raise GateError("mock usage evidence mismatch")
+            changed=self.conn.execute("UPDATE fixture_worker_usage SET tokens=?,cost_micros=?,state='observed' "
+                                      "WHERE task_id=? AND lease_id=? AND state='reserved'",
+                                      (result.tokens,result.cost_micros,self.task_id,lease.lease_id)).rowcount
+            if changed!=1:
+                raise GateError("usage evidence conflict")
 
     def finalize(self,runner,job,lease,target,result):
         task,link=self._check_lease(runner,job,lease,target)

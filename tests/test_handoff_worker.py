@@ -209,6 +209,56 @@ class TestHandoffWorker(unittest.TestCase):
         with self.assertRaises(Forbidden):
             store.transition(t["task_id"],"COMPLETED","gpt",{"reviewer":"gpt","review_status":"approved","evidence_refs":["fixture-review:"+digest]})
 
+    def test_reservation_and_intent_rollback_together(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.c.execute("""CREATE TRIGGER fail_usage_link BEFORE INSERT ON fixture_worker_usage
+            BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        result=g.run(self.runner)
+        self.assertEqual(result.code,"intent_not_saved")
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM budget_reservations").fetchone()[0],0)
+        self.assertEqual(self.budget.status("pool-fixture",now=self.now)["tokens_used"],0)
+        self.assertIsNone(self.c.execute("SELECT worker_lease_id FROM fixture_handoff_worker_links").fetchone()[0])
+        self.assertEqual(self.adapter.dispatch_calls,0)
+
+    def test_usage_reconcile_after_failed_finalize_without_replay(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.c.execute("""CREATE TRIGGER fail_review_usage BEFORE INSERT ON v6_handoff_outbox
+            BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        path=PREFIX+"/"+t["task_id"]+"/reconcile-usage"
+        payload={"version":t["version"]}
+        def call(key):
+            return self.api.handle("POST",path,{"x-api-key":key},payload)
+        self.assertEqual(call("owner-fixture")[0],409)
+        self.assertEqual(call("gpt-fixture")[0],403)
+        self.now+=180
+        self.c.execute("""CREATE TRIGGER fail_reconcile BEFORE UPDATE ON fixture_worker_usage
+            WHEN NEW.state='reconciled' BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        self.assertEqual(call("owner-fixture")[0],500)
+        self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
+        self.c.execute("DROP TRIGGER fail_reconcile")
+        s,p=call("owner-fixture")
+        self.assertEqual((s,p["state"],p["execution_state"]),(200,"usage_reconciled","needs_confirmation"))
+        self.assertEqual(call("owner-fixture")[1]["state"],"duplicate")
+        self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"settled")
+        self.assertEqual(self.leases.idempotency_record(g.job.idem_key)["status"],"in_progress")
+        self.assertEqual(self.recovery(t)[1]["state"],"needs_confirmation")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_unknown_without_usage_cannot_release_reservation(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        s,p=self.api.handle("POST",PREFIX+"/"+t["task_id"]+"/reconcile-usage",
+            {"x-api-key":"owner-fixture"},{"version":t["version"]})
+        self.assertEqual(s,409,p)
+        self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
     def test_manual_fixture_result_cannot_attach_worker(self):
         t=self.claimed()
         self.call(PREFIX+"/"+t["task_id"]+"/result",{"version":t["version"],"fence":t["fencing_token"]},"gpt-fixture")

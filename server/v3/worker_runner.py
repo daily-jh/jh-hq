@@ -286,25 +286,15 @@ class WorkerRunner:
                 return self._stop(job, lease.lease_id, "failed", "v6_exact_target_required",
                                   "no single approved worker/model slot", now=now)
         for target in targets:
-            try:
-                reservation = self.budgets.reserve(
-                    target.pool_id, est_tokens, target.estimated_cost_micros, now=now
-                )
-            except BudgetExceeded as exc:
-                last_error = "budget_exceeded: %s" % exc.detail.get("reason", "cap")
-                self.leases.fail(lease.lease_id, last_error, now=now)
-                self.leases.fail_idempotent(job.idem_key, last_error)
-                return RunOutcome(
-                    job.job_id, "budget_exceeded", "budget_exceeded", detail=str(exc),
-                    target=target, lease_id=lease.lease_id,
-                )
-
-            # Commit a durable intent BEFORE dispatch, including the reservation link.
-            # A process crash after this point leaves an in-progress key, never a retryable failure.
+            # Reservation and durable intent share one transaction. No orphan
+            # reservation can survive a rollback before dispatch.
             try:
                 with db.transaction(self.leases.conn):
+                    reservation = self.budgets.reserve(
+                        target.pool_id, est_tokens, target.estimated_cost_micros,
+                        now=now, join_transaction=True)
                     if handoff_gate is not None:
-                        handoff_gate.before_dispatch(self, job, lease, target)
+                        handoff_gate.before_dispatch(self, job, lease, target, reservation)
                     changed = self.leases.conn.execute(
                         "UPDATE idempotency_keys SET lease_id=?, error='dispatch_pending', updated_at=? "
                         "WHERE idem_key=? AND fingerprint=? AND status='in_progress'",
@@ -315,9 +305,12 @@ class WorkerRunner:
                     db.log_event(self.leases.conn, "dispatch.intent", job.job_id,
                                  {"lease_id": lease.lease_id, "reservation_id": reservation.reservation_id,
                                   "slot_id": target.slot_id}, actor="worker")
+            except BudgetExceeded as exc:
+                return self._stop(job, lease.lease_id, "budget_exceeded", "budget_exceeded",
+                                  str(exc), now=now)
             except Exception:
-                # No provider invocation has occurred.
-                self.budgets.release(reservation.reservation_id)
+                # _stop checks durable intent before allowing any reset.
+                # Never independently release a reservation after commit uncertainty.
                 return self._stop(job, lease.lease_id, "failed", "intent_not_saved",
                                   "dispatch intent could not be committed", now=now)
 
@@ -351,6 +344,14 @@ class WorkerRunner:
                 return self._unknown(job, lease, target, reservation, "provider_outcome_unknown")
             except Exception:
                 return self._unknown(job, lease, target, reservation, "dispatch_exception")
+
+            # Save verified mock usage separately before finalization so that
+            # an outbox rollback cannot erase accounting evidence.
+            if handoff_gate is not None:
+                try:
+                    handoff_gate.capture_usage(self, job, lease, target, result)
+                except Exception:
+                    return self._unknown(job, lease, target, reservation, "usage_evidence_uncertain")
 
             # Result received: settlement, lease and stored result are one local transaction.
             # Any finalization error must NOT fall through to _abort (which permits replay).

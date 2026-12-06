@@ -49,6 +49,14 @@ class HandoffReceipts:
             worker_id TEXT NOT NULL, slot_id TEXT NOT NULL, task_version INTEGER NOT NULL,
             fence INTEGER NOT NULL, worker_lease_id TEXT UNIQUE)''')
 
+        self.conn.execute('''CREATE TABLE IF NOT EXISTS fixture_worker_usage (
+            task_id TEXT PRIMARY KEY REFERENCES fixture_handoff_worker_links(task_id),
+            lease_id TEXT UNIQUE NOT NULL REFERENCES leases(lease_id),
+            reservation_id TEXT UNIQUE NOT NULL REFERENCES budget_reservations(reservation_id),
+            tokens INTEGER, cost_micros INTEGER,
+            state TEXT NOT NULL CHECK(state IN ('reserved','observed','reconciled')),
+            reconciled_by TEXT)''')
+
     def _existing(self, task_id):
         return self.conn.execute('SELECT * FROM v6_handoff_receipts WHERE task_id=?', (task_id,)).fetchone()
 

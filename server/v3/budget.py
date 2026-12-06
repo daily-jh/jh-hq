@@ -245,10 +245,11 @@ class BudgetManager:
         est_tokens: int = 0,
         est_cost_micros: int = 0,
         now: Optional[float] = None,
+        *, join_transaction: bool = False,
     ) -> Reservation:
         """상한 안에서만 원자적으로 예약한다. 넘으면 `BudgetExceeded`(즉시 차단)."""
         current = db.now_ts() if now is None else float(now)
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             check = self.check(pool_id, est_tokens, est_cost_micros, now=current)
             if not check.ok:
                 db.log_event(
