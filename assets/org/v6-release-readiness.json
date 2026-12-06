@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "version": "6.30",
+  "status": "not_activated",
+  "gates": [
+    {
+      "id": "delegation",
+      "label": "업무 지휘·권한",
+      "files": [
+        "server/v3/delegation_policy.py",
+        "server/v3/delegation_gateway.py",
+        "docs/v6/delegation-ssh-handoff.md"
+      ],
+      "remaining": "실제 역할키·업무 DB·원글 바인딩 및 권한 적용"
+    },
+    {
+      "id": "delivery",
+      "label": "업무 수신함",
+      "files": [
+        "server/v3/delivery_receipts.py",
+        "server/v3/delivery_endpoint.py",
+        "docs/v6/pull-delivery-contract.md"
+      ],
+      "remaining": "운영 DB 트랜잭션 연결·개별 AI 수신 클라이언트"
+    },
+    {
+      "id": "schedule",
+      "label": "AI 예약 관리",
+      "files": [
+        "assets/org/agent-schedules.json",
+        "server/v3/agent_schedules.py",
+        "js/v6/schedule-draft.js"
+      ],
+      "remaining": "대표 승인 정책 저장·예약 타이머·실행기"
+    },
+    {
+      "id": "knowledge",
+      "label": "공동 지식·정책",
+      "files": [
+        "office/context/README.md",
+        "server/v3/ops_efficiency.py",
+        "server/v3/policy_checkpoints.py"
+      ],
+      "remaining": "권위 정책 승인·Notion 동기화·자료 접근범위"
+    },
+    {
+      "id": "tools",
+      "label": "전문 도구·관제",
+      "files": [
+        "server/v3/tool_watch_policy.py",
+        "docs/v6/korean-tools-watchtower.md"
+      ],
+      "remaining": "검증된 도구 설치·관제 데몬·알림 연계"
+    },
+    {
+      "id": "session",
+      "label": "세션·오피스맵",
+      "files": [
+        "server/v3/session_observation.py",
+        "js/v6/session-observation.js",
+        "js/hq-office-core-v6.js"
+      ],
+      "remaining": "실제 Hook·수집기·인증된 상태 API"
+    },
+    {
+      "id": "recovery",
+      "label": "장애 복구·대체근무",
+      "files": [
+        "server/v3/v6_tasks.py",
+        "server/v3/handoff_http_fixture.py",
+        "docs/v6/recovery-safety-20261207.md"
+      ],
+      "remaining": "실제 실행 증거·비용 정산·대체근무 승인"
+    },
+    {
+      "id": "release",
+      "label": "운영 배포·독립 검수",
+      "files": [
+        ".github/workflows/v6-full-integration.yml",
+        "docs/v6-operations/02-release-gate.md"
+      ],
+      "remaining": "운영 백업·복원·릴리스 승인·실환경 독립 QA"
+    }
+  ]
+}
