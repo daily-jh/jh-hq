@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"server"))
 from v3 import db
 from v3.delivery_receipts import Delivery,Current,install
 from v3.delegation_policy import Identity
+from v3.delivery_endpoint import handle
 
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
@@ -71,6 +72,18 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.d.enqueue(self.key,"claude","manual_required",100)
         self.queue()
         with self.assertRaises(ValueError):self.queue(mode="handoff_pending")
+    def test_endpoint(self):
+        seq=self.queue()
+        def call(**kw):
+            args=dict(identity=self.i,method="GET",path="/api/v6/inbox",now=101,enabled=True)
+            args.update(kw);return handle(self.d,**args)
+        self.assertEqual(call(enabled=False)[0],404)
+        self.assertEqual(call(identity=Identity("claude","legacy_shared_key","agent"))[0],403)
+        self.assertEqual(call(query={"actor":"gemini"})[0],422)
+        self.assertEqual(call(query={"after":"0","limit":"1"})[1]["items"][0]["seq"],seq)
+        self.assertEqual(call(method="POST",path="/api/v6/inbox/seen",body={"seq":seq,"version":1,"actor":"claude"})[0],422)
+        self.assertEqual(call(method="POST",path="/api/v6/inbox/seen",body={"seq":seq,"version":1})[0],200)
+        self.assertEqual(call()[1]["items"],[])
     def test_input_and_pagination(self):
         seq=self.queue()
         for kw in ({"limit":True},{"limit":101},{"after":-1}):
