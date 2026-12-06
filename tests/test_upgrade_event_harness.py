@@ -90,6 +90,18 @@ class EventHarnessTests(unittest.TestCase):
             code,_=self.req("/api/runs",method="POST",body={"task_id":"fixture","idem_key":"fixture"})
         self.assertEqual(code,503)
         self.assertEqual(before,json.dumps(self.m.STORE.data,sort_keys=True))
+    def test_atomic_baseline_is_minimal_and_scoped(self):
+        rid=self.create()
+        status,b=self.req("/api/events/baseline")
+        self.assertEqual(status,200)
+        self.assertEqual(b["cursor"],1)
+        self.assertTrue(b["baseline_only"])
+        self.assertFalse(b["execution_authority"])
+        self.assertEqual(b["runs"][0]["id"],rid)
+        self.assertEqual(set(b["runs"][0]),{"id","task_id","agent","status","version","updated_at"})
+        self.assertEqual(self.req("/api/events/baseline","claude")[1]["runs"],[])
+        self.assertEqual(self.req("/api/events/baseline","legacy")[0],403)
+        self.assertEqual(self.req("/api/events?since=1&anchor="+b["anchor"])[1]["events"],[])
     def test_declared_delegation_does_not_grant_access(self):
         code,r=self.req("/api/runs",method="POST",body={"task_id":"fixture","idem_key":"fixture","delegated_from":"claude"})
         self.assertEqual(code,201)
