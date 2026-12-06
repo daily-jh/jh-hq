@@ -118,9 +118,9 @@ async def main():
                 await page.locator(".dsp6").wait_for(state="visible")
                 await page.wait_for_function("HQWorkspace.__shell56===true",timeout=15000)
                 await page.evaluate("HQWorkspace.open('quota','system')")
-                assert await page.evaluate("location.hash")==="#quota"
+                assert await page.evaluate("location.hash")=="#quota"
                 await page.evaluate("HQWorkspace.open('meeting','all')")
-                assert await page.evaluate("location.hash")==="#meeting?scope=all"
+                assert await page.evaluate("location.hash")=="#meeting?scope=all"
                 await page.go_back()
                 await page.wait_for_function("HQWorkspace.active()==='quota' && HQWorkspace.scope()==='system'")
                 await page.go_forward()
@@ -132,7 +132,7 @@ async def main():
                 await page.locator("#hqShellTools input").press("Escape")
                 await page.locator("#hqShellTools .hq-tool[data-tool=quota]").click()
                 await page.locator("#viewQuota").wait_for(state="visible")
-                assert await page.evaluate("location.hash")==="#quota"
+                assert await page.evaluate("location.hash")=="#quota"
                 assert not writes,writes
                 print(f"PASS full index {width}x{height}: approval/source/version/unknown states; quota/usage/meeting navigation; light/dark; no writes",flush=True)
                 await page.close()
