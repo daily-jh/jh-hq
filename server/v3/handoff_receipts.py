@@ -55,6 +55,8 @@ class HandoffReceipts:
 
     def reserve(self, task_id, *, facts, caller, expected_version, fencing_token,
                 requested, profile, snapshot, now, join_transaction=False):
+        if self.conn.in_transaction and not join_transaction:
+            raise RuntimeError("transaction already active")
         with db.transaction(self.conn, join_existing=join_transaction):
             task = self.store.get(task_id)
             decision = check_preflight(facts=facts, task=task, caller=caller,
@@ -81,6 +83,8 @@ class HandoffReceipts:
             return Receipt('blocked', 'invalid_fixture_result')
         raw = json.dumps(result, sort_keys=True)
         digest = sha256(raw.encode()).hexdigest()
+        if self.conn.in_transaction and not join_transaction:
+            raise RuntimeError("transaction already active")
         with db.transaction(self.conn, join_existing=join_transaction):
             task = self.store.get(task_id)
             prev = self._existing(task_id)
