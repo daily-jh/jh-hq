@@ -1091,7 +1091,8 @@ class Handler(BaseHTTPRequestHandler):
                     row = next((r for r in rows if r["id"] == run_id), None)
                     if row is None:
                         return self.error(404, "run not found")
-                    return self.send_json(200, {"run": json.loads(json.dumps(row)), "contract": 1})
+                    return self.send_json(200, {"run": json.loads(json.dumps(row)), "contract": 1,
+                                                "scope": "owner" if is_owner(actor) else "self"})
                 task = (query.get("task_id") or [""])[0]
                 agent = (query.get("agent") or [""])[0]
                 try:
@@ -1100,7 +1101,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.error(400, "limit must be a number")
                 out = [r for r in rows if (not task or r["task_id"] == task) and (not agent or r["agent"] == agent)]
                 return self.send_json(200, {"runs": json.loads(json.dumps(out[-limit:][::-1])),
-                                            "total": len(out), "contract": 1})
+                                            "total": len(out), "contract": 1,
+                                            "scope": "owner" if is_owner(actor) else "self"})
         if actor == LEGACY_ACTOR:
             return self.error(403, "role key required to write runs")
         body, err = self.read_json()
