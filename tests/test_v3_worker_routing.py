@@ -544,6 +544,24 @@ class RunnerTests(BaseCase):
         self.assertEqual(runner.run_once(job).status, "needs_confirmation")
         self.assertEqual(self.adapter.dispatch_calls, 1)
 
+    def test_crash_after_dispatch_intent_survives_lease_expiry(self):
+        runner = self._stack_slot()
+
+        class CrashAdapter(MockAdapter):
+            def dispatch(self, target, job, lease_id):
+                self.dispatch_calls += 1
+                raise KeyboardInterrupt("synthetic process interruption")
+
+        runner.adapter = CrashAdapter()
+        job = Job.create("pickle1.infra", {"fixture": "crash"}, est_tokens=100)
+        now = db.now_ts()
+        with self.assertRaises(KeyboardInterrupt):
+            runner.run_once(job, now=now, ttl_seconds=120)
+        self.assertEqual(runner.run_once(job, now=now + 121).status, "needs_confirmation")
+        self.assertEqual(runner.adapter.dispatch_calls, 1)
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "in_progress")
+        self.assertGreater(self.budget.status("pool-run", now=now)["tokens_used"], 0)
+
     def test_explicit_savepoint_rollback_is_atomic(self):
         with self.assertRaises(RuntimeError):
             with db.transaction(self.conn):
@@ -1160,6 +1178,35 @@ class ProviderHttpBlockingTests(BaseCase):
             adapter.dispatch(target, job, "ls-1")
         self.assertFalse(ctx.exception.retryable)
         self.assertEqual(adapter.transport.requests, [])  # 자동 전환·호출 없음
+
+    def test_gemini_timeout_or_empty_result_never_replays(self):
+        self.online("gemini")
+        self.pool("pool-g")
+        self.registry.register_slot(
+            "slot-g", provider="gemini", model_label=GEMINI_VERIFIED_MODEL, tier="fast",
+            pool_id="pool-g", roles=["gemini.research"], max_tokens_per_job=8192,
+        )
+        self.assertTrue(self.registry.verify_slot(
+            "slot-g", adapters.GeminiAdapter(transport=FakeGeminiTransport())).ok)
+        sent = []
+
+        def timeout(request):
+            sent.append(request)
+            raise TimeoutError("synthetic transport timeout")
+
+        for idx, transport in enumerate((timeout, FakeGeminiTransport(text=""))):
+            adapter = adapters.GeminiAdapter(transport=transport)
+            runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
+                                  "worker-g", adapter)
+            job = Job.create("gemini.research", {"prompt": "synthetic fixture " + str(idx)},
+                             est_tokens=50)
+            self.assertEqual(runner.run_once(job).status, "needs_confirmation")
+            self.assertEqual(runner.run_once(job).status, "needs_confirmation")
+            self.assertEqual(adapter.dispatch_calls, 1)
+            record = self.leases.idempotency_record(job.idem_key)
+            self.assertEqual(record["status"], "in_progress")
+            self.assertIsNone(record["result"])
+        self.assertEqual(len(sent), 1)
 
     def test_gemini_adapter_without_transport_makes_no_call(self):
         adapter = adapters.GeminiAdapter()
