@@ -133,6 +133,48 @@ async def main():
                 await page.locator("#hqShellTools .hq-tool[data-tool=quota]").click()
                 await page.locator("#viewQuota").wait_for(state="visible")
                 assert await page.evaluate("location.hash")=="#quota"
+                # Test actual chat layout with synthetic long conversation nodes only.
+                await page.evaluate("HQWorkspace.open('personalChat','personal')")
+                await page.locator("#hqShellChat").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('#homeChatLog').clientHeight>100")
+                await page.evaluate("""() => { const log=document.querySelector('#homeChatLog'); log.replaceChildren();
+                  for(let i=0;i<30;i++){const a=document.createElement('article');a.className='hq-personal-msg';a.textContent='가상 대화 '+i+' — 채팅 기록 세로 공간 검사';log.append(a);} }""")
+                async def chat_geometry(min_log):
+                    g=await page.evaluate("""() => { const box=document.querySelector('#hqShellChat'),log=document.querySelector('#homeChatLog'),input=document.querySelector('#homeChatInput'),send=document.querySelector('#homeChatSend');
+                      const b=box.getBoundingClientRect(),l=log.getBoundingClientRect(),i=input.getBoundingClientRect(),s=send.getBoundingClientRect();
+                      return {panel:b.height,log:l.height,scroll:log.scrollHeight,logClient:log.clientHeight,top:b.top,bottom:b.bottom,view:innerHeight,inputBottom:i.bottom,sendBottom:s.bottom,over:box.scrollWidth>box.clientWidth+1}; }""")
+                    assert g["log"]>=min_log,g
+                    assert g["scroll"]>g["logClient"],g
+                    assert g["inputBottom"]<=g["bottom"]+1 and g["sendBottom"]<=g["bottom"]+1,g
+                    assert not g["over"],g
+                    return g
+                for theme in ["light","dark"]:
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    geom=await chat_geometry(440 if width==390 else 460)
+                    print(f"PASS chat space {width}x{height} {theme}: panel={geom['panel']:.0f}px log={geom['log']:.0f}px",flush=True)
+                if width==390:
+                    await page.set_viewport_size({"width":360,"height":640})
+                    await page.wait_for_function("Math.abs(document.querySelector('#hqShellChat').getBoundingClientRect().height-640)<3")
+                    geom=await chat_geometry(260)
+                    print(f"PASS compact phone 360x640: log={geom['log']:.0f}px",flush=True)
+                    await page.set_viewport_size({"width":390,"height":430})
+                    await page.wait_for_function("Math.abs(document.querySelector('#hqShellChat').getBoundingClientRect().height-430)<3")
+                    geom=await chat_geometry(96)
+                    print(f"PASS short viewport 390x430: log={geom['log']:.0f}px; composer visible",flush=True)
+                    await page.set_viewport_size({"width":width,"height":height})
+                    await page.locator(".hq-shell-chat-close").click()
+                else:
+                    await page.locator("#homeChatMax").click()
+                    await page.wait_for_function("document.documentElement.classList.contains('hq-chat-max')")
+                    geom=await page.evaluate("document.querySelector('#homeChatLog').getBoundingClientRect().height")
+                    assert geom>=700,geom
+                    print(f"PASS desktop expanded chat: log={geom:.0f}px",flush=True)
+                    await page.locator("#homeChatMax").click()
+                await page.evaluate("HQWorkspace.open('chat','system')")
+                await page.locator("#viewChat").wait_for(state="visible")
+                team=await page.locator("#chatScroll").evaluate("e=>e.getBoundingClientRect().height")
+                assert team>=300,team
+                print(f"PASS shared chat {width}x{height}: log={team:.0f}px",flush=True)
                 assert not writes,writes
                 print(f"PASS full index {width}x{height}: approval/source/version/unknown states; quota/usage/meeting navigation; light/dark; no writes",flush=True)
                 await page.close()
