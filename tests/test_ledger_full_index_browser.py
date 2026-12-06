@@ -47,6 +47,7 @@ async def main():
                             else:data={"reports":REPORTS}
                         elif path=="/api/state":
                             data=dict(STATE,quotas={"gpt":{"remaining_tokens":120,"source":"fixture","observed_at":datetime.now(timezone.utc).isoformat()}},presence={"gpt":{"source":"role_key","age_seconds":1,"last_seen":DATE}})
+                        elif path=="/api/v6/session-observations":data={"status":"observed","observed_at":int(datetime.now(timezone.utc).timestamp()),"execution_authority":False,"accounts":[{"account":"gpt","working":0,"permission_wait":1,"idle":0,"unknown":0,"ended":0}]}
                         elif path=="/api/whoami":data={"actor":"jihun","role":"owner","authenticated":True,"credential":"role_key","can_write":True}
                         elif path=="/api/events":data={"events":[],"cursor":0,"last_seq":0}
                         elif path=="/api/tasks":data={"tasks":STATE["tasks"]}
@@ -63,6 +64,10 @@ async def main():
                 await page.add_init_script("""localStorage.setItem('pickle-hq:config:v1',JSON.stringify({mode:'office_api',office:{baseUrl:location.origin,key:'fixture-only',pollMs:60000},supabase:{url:'',key:'',table:'hq_state',rowId:'main'},firebase:{url:'',path:'hq'}}));""")
                 await page.goto(base+"/index.html",wait_until="domcontentloaded")
                 await page.wait_for_function("window.HQLedger && window.HQWorkspace && HQLedger.apiState().state==='ok' && document.querySelector('#approvalList .appr')",timeout=30000)
+                await page.wait_for_function("document.querySelector('.v6-chip[data-actor=gpt]')?.dataset.session==='permission_wait'",timeout=20000)
+                assert await page.locator(".v6-chip[data-actor=gpt] .v6-chip__status").inner_text()=="도구 승인 대기"
+                assert await page.locator(".v6-chip[data-actor=gpt]").get_attribute("data-real")=="false"
+                print(f"PASS office session chip {width}x{height}: permission wait observed; not approval evidence",flush=True)
                 await page.evaluate("HQWorkspace.open('approval','all')")
                 await page.locator("#viewApproval").wait_for(state="visible")
                 assert await page.locator("#apprPending").inner_text()=="1"
