@@ -6,3 +6,6 @@ html.hq-shell-page #hqSingleOffice .hq-work-status{display:none}
 
 /* V6 execution console: board counts are not live activity. */
 .hq-island-ops{width:100%;min-height:48px;box-sizing:border-box}.hq-island-ops b{font-size:13px}.hq-island-ops span{font-size:11px;line-height:1.4}.hq-island-ops:disabled{opacity:.5;cursor:not-allowed}.hq-work-doing{color:#dce6f2}.hq-work-status summary{gap:6px}.hq-island-count{font-size:10px}
+
+/* Session telemetry has its own visual status, not an approval or run claim. */
+.hq-session-observation{margin-top:10px;padding-top:9px;border-top:1px solid #8494a666}.hq-session-observation .hq-work-status-row{overflow-wrap:anywhere}.v6-chip[data-session=permission_wait]{outline:2px solid #d97706;outline-offset:1px}.v6-chip[data-session=working]{outline:1px solid #2b8a66}.v6-session-picker{font-size:12px;line-height:1.4;overflow-wrap:anywhere;margin:6px 0;color:inherit}

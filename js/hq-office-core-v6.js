@@ -1457,6 +1457,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     if (a.moving) return a.walkKey || 'walk/front';
     var kind = s && s.kind;
     if (a.off) return 'idle/front';
+    if (a.sessionKind==='permission_wait') return 'idle/front';
     var seated = s && ((kind === 'work' && !!s.member) ||
       (kind === 'meeting' && s.id !== 'conf.presenter') ||
       /^cafe\.table\.|^lounge\.sofa\./.test(s.id));
@@ -1493,6 +1494,16 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       state.jobLabel = '';
       state.jobDemo = false;
       state.jobVisual = false;
+      state.sessionKind = '';
+      // Verified session telemetry is distinct from V6 task/approval evidence.
+      // Only real account IDs can receive it; virtual roles do not inherit it.
+      var observation = root.HQSessionObservation && root.HQSessionObservation.account(id,now);
+      if (observation && (observation.kind==='working'||observation.kind==='permission_wait')) {
+        state.sessionKind=observation.kind;
+        state.temp=null;state.briefing=false;
+        intents[id]=Object.assign({},workIntent(id,ctx),{label:observation.kind==='permission_wait'?'도구 승인 대기':'세션 작업',real:true});
+        return;
+      }
       if (job && live !== 'offline' && (!EMOTION[live] || live === 'responding') && live !== 'away') {
         if (state.jobKey !== job.key) {
           state.jobKey = job.key;
@@ -1695,7 +1706,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var allow = {};
     var movers = this.actors.filter(function (a) {
       var s = self.state[a.id], kinds = microKinds(self.liveState[a.id]);
-      if (s.jobLabel || ['brief', 'desk', 'break'].indexOf(self.shift) >= 0 || s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
+      if (s.sessionKind || s.jobLabel || ['brief', 'desk', 'break'].indexOf(self.shift) >= 0 || s.off || s.moving || s.temp || !s.slot || (s.slot.kind !== 'work' && s.slot.kind !== 'rest')) return false;
       if (kinds && !kinds.length) return false;
       if (kinds) allow[a.id] = kinds;
       return true;
@@ -1854,6 +1865,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
   Scene.prototype.chipText = function (s) {
     var intent = s.intent;
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
+    if (s.sessionKind) return {text:s.sessionKind==='permission_wait'?'도구 승인 대기':'세션 작업',kind:'observed'};
     if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo || s.jobVisual ? 'staged' : 'real' };
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
@@ -1867,7 +1879,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var self = this, stage = this.size, boxes = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      var hideChip = s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel);
+      var hideChip = s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel && !s.sessionKind);
       s.el.tabIndex = !s.off && hideChip ? 0 : -1;
       if (s.off) {
         if (self.hoverActor === a.id) self.markActor('hover', null);
@@ -1880,7 +1892,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       var q = self.quotaOf(a.id);
       var tip = a.name + ' · ' + info.text + (typeof q === 'number' && q >= 0 ? ' · 한도 ' + Math.round(q) + '%' : '');
       if (s.chip.getAttribute('title') !== tip) s.chip.setAttribute('title', tip);
-      var iconKey = stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
+      var iconKey = s.sessionKind==='permission_wait'?'review':s.sessionKind==='working'?'working':stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
       if (s.iconKey !== iconKey) {
         s.iconKey = iconKey;
         s.icon.src = STATE_ICON[iconKey] || STATE_ICON.assigned;
@@ -1890,11 +1902,12 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       if (s.chip.dataset.kind !== info.kind) { s.chip.dataset.kind = info.kind; s._measure = true; }
       s.chip.dataset.pose = s.pose || '';
       s.chip.dataset.real = info.kind === 'real' ? 'true' : 'false';
+      s.chip.dataset.session = s.sessionKind || '';
       if (!s._w || s._measure) { s._w = s.chip.offsetWidth; s._h = s.chip.offsetHeight; s._measure = false; }
       var w = s._w, h = s._h;
       var cx = (s.x + (s.ox || 0)) * stage.w;
       var cy = (s.y - a.h) * stage.h - 6;
-      boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'real' ? 20 : 10 });
+      boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'observed' ? 30 : info.kind === 'real' ? 20 : 10 });
     });
     var rects = layoutChips(boxes, stage, { pad: 1, maxRadius: 72 });
     boxes.forEach(function (b) {
@@ -2224,9 +2237,11 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
       details.className = 'v6-pick__jobs'; details.open = (assignments.jobs()[id] || []).length <= 3;
       details.append(summary, list); box.append(details);
+      var sessionNote=d.createElement('p');sessionNote.className='v6-session-picker';sessionNote.textContent='세션 미확인 · 실행권과 별개';box.append(sessionNote);
       var jobSig = '', previousCount = (assignments.jobs()[id] || []).length;
       function refreshJobs() {
         var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
+        var obs=root.HQSessionObservation&&root.HQSessionObservation.account(id,now);sessionNote.textContent=(obs?obs.label:'세션 미확인')+' · 업무 실행권·결재와 별개';
         if (!st || st.off) { closePicker(); return; }
         var status = st.jobLabel || (jobs.some(function (j) { return j.doing; }) ? '작업 진행 중' : jobs.length ? '회신 대기' : '담당 업무 없음');
         var rows = jobs.map(function (job) {
