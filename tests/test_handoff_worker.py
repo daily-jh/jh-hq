@@ -196,6 +196,28 @@ class TestHandoffWorker(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM v6_handoff_outbox WHERE kind='final_report'").fetchone()[0],1)
         self.assertEqual(self.adapter.dispatch_calls,1)
 
+    def test_review_rechecks_current_qa_profile(self):
+        t=self.claimed()
+        self.assertEqual(self.gate(t).run(self.runner).status,"completed")
+        digest=self.recovery(t)[1]["result_hash"]
+        path=PREFIX+"/"+t["task_id"]
+        submit={"version":t["version"],"result_hash":digest}
+        original=self.profiles["pickle2.qa"]
+        self.profiles["pickle2.qa"]=replace(original,approved=False)
+        self.assertEqual(self.api.handle("POST",path+"/submit-review",{"x-api-key":"gpt-fixture"},submit)[0],409)
+        self.profiles["pickle2.qa"]=original
+        review=self.call(path+"/submit-review",submit,"gpt-fixture")["task"]
+        approve={"version":review["version"],"result_hash":digest}
+        for changed in (replace(original,enabled=False),replace(original,approved=False),
+                        replace(original,verified_at=self.now-900),
+                        replace(original,binding=replace(original.binding,policy_sha256="0"*64))):
+            self.profiles["pickle2.qa"]=changed
+            self.assertEqual(self.api.handle("POST",path+"/approve-review",{"x-api-key":"qa-fixture"},approve)[0],409)
+            self.assertEqual(self.factory(self.c).store.get(t["task_id"])["status"],"REVIEW")
+        self.profiles["pickle2.qa"]=original
+        self.assertEqual(self.call(path+"/approve-review",approve,"qa-fixture")["state"],"fixture_report_queued")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
     def test_direct_store_proxy_approval_denied(self):
         from v3.v6_tasks import Forbidden
         t=self.claimed()
