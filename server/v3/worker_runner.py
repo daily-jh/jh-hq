@@ -3,9 +3,9 @@
 한 작업(job)의 실행 순서는 고정이다.
 
     idempotency 확인 → lease 획득 → 직무 라우팅(검증·활성·한도 확인)
-    → 한도 예약 → 어댑터 실행 → 정산 → lease 완료 → idempotency 결과 기록
+    → 한도 예약 → 실행 의도 기록 → 어댑터 실행 → 정산·lease·결과 원자적 확정
 
-어느 단계에서 멈춰도 그 사실이 결과 코드로 남고, 이미 잡은 lease·예약은 되돌린다.
+송신 후 결과가 불명확하면 예약과 멱등 기록을 보존하고 자동 재호출하지 않는다.
 실제 유료 API 호출 어댑터는 이 프로토타입에 넣지 않았다. `MockAdapter` 만으로 계약을
 검증하며, 실제 공급자 어댑터는 대표 승인과 키 주입 뒤 별도로 붙인다(설계 §7).
 """
@@ -36,7 +36,7 @@ from .router import (
 
 
 class ProviderUnavailable(Exception):
-    """공급자 장애 — 같은 직무의 다음 검증 슬롯으로 가용성 fallback 을 시도한다."""
+    """사전 실패 fixture. 실제 공급자의 미확인 장애는 자동 fallback 금지."""
 
 
 @dataclass(frozen=True)
@@ -129,7 +129,7 @@ class RunOutcome:
     job_id: str
     status: str  # completed | duplicate | in_flight | lease_conflict | conflict |
                  # budget_exceeded | no_eligible_slot | role_unavailable | role_not_found |
-                 # failed | internal_error | attempts_exhausted
+                 # failed | internal_error | attempts_exhausted | needs_confirmation
     code: str
     detail: str = ""
     target: Optional[RouteTarget] = None
@@ -193,6 +193,14 @@ class WorkerRunner:
                 output=claim.result, lease_id=claim.lease_id,
             )
         if claim.state == "in_flight":
+            record = self.leases.idempotency_record(job.idem_key)
+            active = self.leases.get(claim.lease_id) if claim.lease_id else None
+            if record and (record["error"] == "unknown_outcome"
+                           or (record["error"] == "dispatch_pending"
+                               and (active is None or not active.is_active))):
+                return RunOutcome(job.job_id, "needs_confirmation", "unknown_outcome",
+                                  detail="reconcile the prior dispatch; no replay",
+                                  lease_id=claim.lease_id, retryable=False)
             return RunOutcome(
                 job.job_id, "in_flight", "duplicate_in_flight",
                 detail="same idempotency key is already running",
@@ -254,6 +262,10 @@ class WorkerRunner:
         except NoEligibleSlot as exc:
             return self._stop(job, lease.lease_id, "no_eligible_slot", exc.code, str(exc), now=now)
 
+        if self.budgets.conn is not self.leases.conn:
+            return self._stop(job, lease.lease_id, "failed", "different_connections",
+                              "atomic finalization requires one SQLite connection", now=now)
+
         unavailable: list = []
         last_error = ""
         for target in decision.targets:
@@ -270,64 +282,88 @@ class WorkerRunner:
                     target=target, lease_id=lease.lease_id,
                 )
 
+            # Commit a durable intent BEFORE dispatch, including the reservation link.
+            # A process crash after this point leaves an in-progress key, never a retryable failure.
+            try:
+                with db.transaction(self.leases.conn):
+                    changed = self.leases.conn.execute(
+                        "UPDATE idempotency_keys SET lease_id=?, error='dispatch_pending', updated_at=? "
+                        "WHERE idem_key=? AND fingerprint=? AND status='in_progress'",
+                        (lease.lease_id, db.utc_iso(), job.idem_key, fingerprint),
+                    ).rowcount
+                    if changed != 1:
+                        raise LeaseError("dispatch intent conflict")
+                    db.log_event(self.leases.conn, "dispatch.intent", job.job_id,
+                                 {"lease_id": lease.lease_id, "reservation_id": reservation.reservation_id,
+                                  "slot_id": target.slot_id}, actor="worker")
+            except Exception:
+                # No provider invocation has occurred.
+                self.budgets.release(reservation.reservation_id)
+                return self._stop(job, lease.lease_id, "failed", "intent_not_saved",
+                                  "dispatch intent could not be committed", now=now)
+
             try:
                 result = self.adapter.dispatch(target, job, lease.lease_id)
             except adapters.ProviderError as exc:
-                # 공급자 계약 오류 — 4xx/404·모델 불일치·불완전 응답은 **즉시 중지**한다.
-                # (#195: 모델 ID 검증 전 자동 전환·추가 호출 금지, 완료 처리 금지)
+                # Only explicit pre-send failure or a known request rejection can release the reservation.
+                # 5xx/transport/empty result/unknown status may already have executed.
+                rejected = (isinstance(exc, adapters.ProviderHttpError)
+                            and exc.status in (400, 401, 403, 404, 405, 413, 415, 422, 429))
+                pre_send = (isinstance(exc, adapters.ProviderModelMismatch)
+                            or exc.detail.get("network") is False)
+                if not (rejected or pre_send):
+                    return self._unknown(job, lease, target, reservation, "provider_outcome_unknown")
                 self.budgets.release(reservation.reservation_id)
-                if getattr(exc, "retryable", True):
-                    # 5xx·transport 오류만 '일시 장애'로 보고 다음 검증 슬롯으로 넘긴다.
-                    unavailable.append(target.slot_id)
-                    last_error = "%s: %s" % (exc.code, exc)
-                    db.log_event(
-                        self.leases.conn, "dispatch.retryable_error", job.job_id,
-                        {"slot_id": target.slot_id, **exc.as_evidence()}, actor="worker",
-                    )
-                    continue
                 message = "dispatch_failed: %s" % exc.code
                 self.leases.fail(lease.lease_id, message, now=now)
                 self.leases.fail_idempotent(job.idem_key, message)
                 self._record_blocked(job, target, exc)
                 return RunOutcome(
                     job.job_id, "failed", "dispatch_failed",
-                    detail="%s · %s" % (message, exc),
-                    target=target, lease_id=lease.lease_id, retryable=False,
+                    detail=exc.code, target=target, lease_id=lease.lease_id, retryable=False,
                 )
-            except ProviderUnavailable as exc:
-                self.budgets.release(reservation.reservation_id)
-                unavailable.append(target.slot_id)
-                last_error = "provider_unavailable: %s" % exc
-                continue
-            except Exception as exc:  # 실행 실패 — 결과물 없음으로 기록
-                self.budgets.release(reservation.reservation_id)
-                message = "dispatch_failed: %s" % exc.__class__.__name__
-                self.leases.fail(lease.lease_id, message, now=now)
-                self.leases.fail_idempotent(job.idem_key, message)
-                return RunOutcome(
-                    job.job_id, "failed", "dispatch_failed", detail=message,
-                    target=target, lease_id=lease.lease_id,
-                )
+            except ProviderUnavailable:
+                # Preserve only the existing provably offline fixture fallback.
+                if type(self.adapter) is MockAdapter and target.provider == "mock":
+                    self.budgets.release(reservation.reservation_id)
+                    unavailable.append(target.slot_id)
+                    last_error = "fixture pre-send unavailable"
+                    continue
+                return self._unknown(job, lease, target, reservation, "provider_outcome_unknown")
+            except Exception:
+                return self._unknown(job, lease, target, reservation, "dispatch_exception")
 
-            settlement = self.budgets.settle(
-                reservation.reservation_id, result.tokens, result.cost_micros, now=now
-            )
-            summary = {
-                "job_id": job.job_id,
-                "role_id": job.role_id,
-                "slot_id": target.slot_id,
-                "model_label": target.model_label,
-                "tier": target.tier,
-                "pool_id": target.pool_id,
-                "fallback": target.reason,
-                "tokens": result.tokens,
-                "cost_micros": result.cost_micros,
-                "over_cap": settlement.get("over_cap", False),
-                "output": result.output,
-                "evidence": db.redact(result.evidence),
-            }
-            self.leases.complete(lease.lease_id, now=now)
-            self.leases.finish_idempotent(job.idem_key, fingerprint, summary)
+            # Result received: settlement, lease and stored result are one local transaction.
+            # Any finalization error must NOT fall through to _abort (which permits replay).
+            try:
+                with db.transaction(self.leases.conn):
+                    current_lease = self.leases.require(lease.lease_id)
+                    current_time = db.now_ts() if now is None else float(now)
+                    record = self.leases.idempotency_record(job.idem_key)
+                    if (not current_lease.is_active or current_lease.expires_at <= current_time
+                            or current_lease.worker_id != self.worker_id
+                            or not record or record["status"] != "in_progress"
+                            or record["fingerprint"] != fingerprint or record["lease_id"] != lease.lease_id):
+                        raise LeaseError("stale or mismatched finalization")
+                    settlement = self.budgets.settle(
+                        reservation.reservation_id, result.tokens, result.cost_micros,
+                        now=now, join_transaction=True,
+                    )
+                    if settlement.get("already_settled"):
+                        raise BudgetError("reservation not available for finalization")
+                    summary = {
+                        "job_id": job.job_id, "role_id": job.role_id,
+                        "slot_id": target.slot_id, "model_label": target.model_label,
+                        "tier": target.tier, "pool_id": target.pool_id, "fallback": target.reason,
+                        "tokens": result.tokens, "cost_micros": result.cost_micros,
+                        "over_cap": settlement.get("over_cap", False), "output": result.output,
+                        "evidence": db.redact(result.evidence),
+                    }
+                    self.leases.complete(lease.lease_id, now=now, join_transaction=True)
+                    self.leases.finish_idempotent(job.idem_key, fingerprint, summary,
+                                                  now=now, join_transaction=True)
+            except Exception:
+                return self._unknown(job, lease, target, reservation, "finalization_uncertain")
             return RunOutcome(
                 job.job_id, "completed", "completed", target=target,
                 tokens=result.tokens, cost_micros=result.cost_micros,
@@ -339,6 +375,25 @@ class WorkerRunner:
         self.leases.fail_idempotent(job.idem_key, "provider_unavailable")
         return RunOutcome(job.job_id, "failed", "provider_unavailable",
                           detail=last_error or message, lease_id=lease.lease_id)
+
+    def _unknown(self, job, lease, target, reservation, reason) -> RunOutcome:
+        """Retain budget + in-progress key; preserve enough metadata for reconciliation."""
+        try:
+            with db.transaction(self.leases.conn):
+                self.leases.conn.execute(
+                    "UPDATE idempotency_keys SET error='unknown_outcome', updated_at=? "
+                    "WHERE idem_key=? AND lease_id=? AND status='in_progress'",
+                    (db.utc_iso(), job.idem_key, lease.lease_id),
+                )
+                db.log_event(self.leases.conn, "dispatch.unknown", job.job_id,
+                             {"reason": reason, "lease_id": lease.lease_id,
+                              "reservation_id": reservation.reservation_id, "slot_id": target.slot_id},
+                             actor="worker")
+        except Exception:
+            # The committed dispatch intent still blocks replay even if logging fails.
+            pass
+        return RunOutcome(job.job_id, "needs_confirmation", "unknown_outcome",
+                          detail=reason, target=target, lease_id=lease.lease_id, retryable=False)
 
     def _record_blocked(self, job: Job, target: RouteTarget, exc: Exception) -> None:
         """재시도 금지 차단을 감사로그에 남긴다(키·원문은 남기지 않는다)."""
