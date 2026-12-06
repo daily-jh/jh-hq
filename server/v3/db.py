@@ -311,19 +311,32 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
 
 
 @contextmanager
-def transaction(conn: sqlite3.Connection):
-    """즉시 쓰기 잠금 트랜잭션. 여러 문장이 반쯤 저장되지 않게 한다."""
+def transaction(conn: sqlite3.Connection, *, join_existing: bool = False):
+    """Atomic write transaction; explicit inner savepoint only when requested."""
+    if join_existing:
+        if not conn.in_transaction:
+            raise RuntimeError("join_existing requires an outer transaction")
+        conn.execute("SAVEPOINT jhq_inner_write")
+        try:
+            yield conn
+        except BaseException:
+            conn.execute("ROLLBACK TO jhq_inner_write")
+            conn.execute("RELEASE jhq_inner_write")
+            raise
+        else:
+            conn.execute("RELEASE jhq_inner_write")
+        return
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
-    except BaseException:
-        try:
-            conn.execute("ROLLBACK")
-        except sqlite3.Error:
-            pass
-        raise
-    else:
         conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+        raise
 
 
 def _mask(value: Any) -> Any:

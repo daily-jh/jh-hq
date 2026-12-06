@@ -47,10 +47,16 @@ function render(){
  var previous=area.querySelector('textarea'),draft=previous&&area._session===selected&&area._actor===(identity&&identity.actor)?previous.value:'';
  area._session=selected;area._actor=identity&&identity.actor;area.textContent='';
  if(!r){el('p',area,supported?'등록된 회의 없음':'독립 회의 서버 미확인');return;}
- el('h3',area,r.title+' · '+(r.closed_at?'종료':'진행'));
+ el('h3',area,r.title+' · '+(r.closed_at?'종료 기록':'열린 회의 기록'));
+ var invitedIds=Array.isArray(r.invited)?Array.from(new Set(r.invited.filter(id=>Object.prototype.hasOwnProperty.call(accounts,id)))):[];
+ var joinedCount=invitedIds.filter(id=>r.people&&r.people[id]&&r.people[id].joined===true).length;
+ var summary=el('section',area);summary.className='hq-collab-summary';summary.setAttribute('aria-label','회의 협업 기록');
+ [['초대 계정',invitedIds.length+'명'],['입실 선언',joinedCount+'명'],['발언·이력',Number.isSafeInteger(r.event_count)&&r.event_count>=0?r.event_count+'건':'미확인'],['병렬 업무·인수인계','원장 미연결']].forEach(function(x){var c=el('div',summary);el('small',c,x[0]);el('b',c,x[1]);});
+ var evidence=el('p',area,'입실 선언은 실제 AI 실행이나 참석 세션을 증명하지 않습니다. TEAM 하위 업무·의존성·검수 배정은 아직 연동되지 않았습니다.');evidence.className='note';
+ button(area,'실행 관제 보기',function(){if(window.HQWorkspace&&window.HQAIReport&&HQAIReport.openExecution){HQWorkspace.open('aireport','personal');HQAIReport.openExecution();}}).disabled=!(window.HQWorkspace&&window.HQAIReport&&HQAIReport.openExecution);
  if(supported)button(area,'전체 회의 기록 JSON 저장',()=>exportMeeting(r.id)).disabled=busy;
  var seats=el('div',area);seats.className='hq-meeting-native-seats';
- (r.invited||[]).forEach(id=>{var p=el('div',seats),joined=!!(r.people&&r.people[id]&&r.people[id].joined);p.className='hq-native-seat'+(joined?' is-joined':'');if(accounts[id]){var img=el('img',p);img.src='assets/avatars/'+id+'.png';img.alt='';img.loading='lazy';}el('b',p,accounts[id]||id);el('small',p,joined?'입실 선언':'미입실·퇴실');});
+ invitedIds.forEach(id=>{var p=el('div',seats),joined=!!(r.people&&r.people[id]&&r.people[id].joined===true);p.className='hq-native-seat'+(joined?' is-joined':'');if(accounts[id]){var img=el('img',p);img.src='assets/avatars/'+id+'.png';img.alt='';img.loading='lazy';}el('b',p,accounts[id]||id);el('small',p,joined?'입실 선언':'미입실·퇴실');});
  if((r.event_count||0)>50)el('p',area,'최근 50건 표시 · 서버 저장 '+r.event_count+'건');
  var events=el('div',area);events.className='hq-native-log';events.setAttribute('aria-label','회의별 발언 및 기록');
  (r.events||[]).slice(-50).forEach(e=>{var p=el('p',events),label={join:'입실',leave:'퇴실',speak:'발언',close:'종료'}[e.action]||e.action;el('b',p,(accounts[e.actor]||e.actor)+' · '+label+' ');p.appendChild(document.createTextNode(String(e.text||'')+' · '+String(e.at||'')));});

@@ -273,9 +273,10 @@ class LeaseManager:
         assert updated is not None
         return updated
 
-    def complete(self, lease_id: str, now: Optional[float] = None) -> Lease:
+    def complete(self, lease_id: str, now: Optional[float] = None, *,
+                 join_transaction: bool = False) -> Lease:
         current = db.now_ts() if now is None else float(now)
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             lease = self.require(lease_id)
             if lease.status == "completed":
                 return lease  # 멱등
@@ -399,10 +400,11 @@ class LeaseManager:
             return IdempotencyClaim("new", idem_key, fingerprint, lease_id=lease_id)
 
     def finish_idempotent(
-        self, idem_key: str, fingerprint: str, result: Any, now: Optional[float] = None
+        self, idem_key: str, fingerprint: str, result: Any, now: Optional[float] = None,
+        *, join_transaction: bool = False
     ) -> None:
         current = db.utc_iso()
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             row = self.conn.execute(
                 "SELECT fingerprint FROM idempotency_keys WHERE idem_key=?", (str(idem_key),)
             ).fetchone()

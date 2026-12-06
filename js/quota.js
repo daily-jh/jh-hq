@@ -18,7 +18,7 @@
     var db = window.HQDB;
     var cfg = db && db.getConfig ? db.getConfig() : null;
     var next = cfg && cfg.mode === 'office_api' ? JSON.stringify([cfg.office.baseUrl, cfg.office.key]) : '';
-    if (next !== identity) { identity = next; generation++; live = null; lastError = ''; lastTry = 0; probe=null; observations=[]; }
+    if (next !== identity) { identity = next; generation++; live = null; lastError = ''; lastTry = 0; probe=null; observations=[]; pending=false; }
   }
   function refresh(force) {
     resetIfChanged();
@@ -34,7 +34,7 @@
       });
       live = { at: Date.now(), agents: d.agents.map(function(a){return String(a.id);}), latest: latest, quotas: d.quotas || {}, presence: d.presence && typeof d.presence === 'object' ? d.presence : null };
       lastError = ''; recordProbe(true,started,200);
-    }).catch(function(e){ if (g === generation) {lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패';recordProbe(false,started,e&&e.status); } }).finally(function(){ pending = false; paint(document); });
+    }).catch(function(e){ if (g === generation) {lastError = e && e.status ? 'HTTP ' + e.status : '조회 실패';recordProbe(false,started,e&&e.status); } }).finally(function(){ resetIfChanged(); if(g===generation){pending = false; paint(document);} });
   }
   function recordProbe(ok,started,status){probe={ok:ok,at:Date.now(),ms:Math.max(0,Math.round(performance.now()-started)),status:Number.isInteger(status)?status:null};observations.push(probe);observations=observations.slice(-30);}
   var REAL_IDS = ['jihun','gpt','claude','pickle1','pickle2','notion','gemini'];
@@ -60,7 +60,7 @@
       document.dispatchEvent(new CustomEvent('hq:presence-change'));
     }
     var active = document.getElementById('qActive');
-    if (active) active.textContent = REAL_IDS.filter(function(id){return connection(id,now).k==='online';}).length + '/7';
+    if (active) active.textContent = ctx.mode==='office_api'&&live&&now-live.at<=MAX_AGE&&!lastError&&live.presence?REAL_IDS.filter(function(id){return connection(id,now).k==='online';}).length + '/7':'미확인';
     document.querySelectorAll('.mcard[data-id], .ccard[data-id], .hq-actor[data-id], .qrow[data-agent-id]').forEach(function(card){
       var id = card.dataset.id || card.dataset.agentId;
       var c = connection(id,now);
@@ -106,6 +106,7 @@
       Number.isFinite(Date.parse(q.observed_at));
     if (!valid) return { k: 'unsupported', label: '미지원 · 형식 불충분' };
     var at = Date.parse(q.observed_at);
+    if (at > Date.now() || (q.resets_at && !Number.isFinite(Date.parse(q.resets_at)))) return {k:'unsupported',label:'관측 시각 미확인'};
     if (q.resets_at && Date.parse(q.resets_at) <= Date.now()) {
       return { k: 'stale', label: '갱신 대기 · 리셋 시각 지남', amount: q.remaining_tokens };
     }
@@ -129,7 +130,7 @@
       el.textContent = '';
       var main = document.createElement('b');
       main.className = 'qrow__amount';
-      main.textContent = (st.amount === undefined ? st.label : st.amount.toLocaleString('ko-KR') + ' 토큰');
+      main.textContent = (st.amount === undefined ? st.label : st.amount.toLocaleString('ko-KR') + ' 토큰'+(st.k==='live'?' · 관측값':' · 과거 관측값'));
       el.appendChild(main);
       var meta = document.createElement('small');
       meta.className = 'qrow__meta';
@@ -147,6 +148,7 @@
     });
   }
 
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-quota-usage]');if(b&&window.HQWorkspace&&window.HQAIReport&&HQAIReport.openUsage){HQWorkspace.open('aireport','personal');HQAIReport.openUsage();}});
   window.HQQuota = {
     set: function (values, nextCtx) {
       samples = values || {};

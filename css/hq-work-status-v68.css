@@ -3,3 +3,6 @@
 .hq-island-inbox{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.hq-island-link{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:48px;border:1px solid #a9bdd14d;border-radius:9px;background:#ffffff0b;color:inherit;font:inherit;padding:8px;cursor:pointer}.hq-island-link b{font-size:16px;font-variant-numeric:tabular-nums}.hq-island-link:focus-visible{outline:2px solid #80baff;outline-offset:-2px}
 html.hq-shell56 #hqSingleOffice .hq-work-status{right:calc(var(--shell-chat-w, 0px) + 12px)}
 html.hq-shell-page #hqSingleOffice .hq-work-status{display:none}
+
+/* V6 execution console: board counts are not live activity. */
+.hq-island-ops{width:100%;min-height:48px;box-sizing:border-box}.hq-island-ops b{font-size:13px}.hq-island-ops span{font-size:11px;line-height:1.4}.hq-island-ops:disabled{opacity:.5;cursor:not-allowed}.hq-work-doing{color:#dce6f2}.hq-work-status summary{gap:6px}.hq-island-count{font-size:10px}

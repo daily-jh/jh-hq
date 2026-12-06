@@ -1,0 +1,184 @@
+"""Full index.html UI test, fixture routes only; no live API or real records."""
+import asyncio
+import functools
+import http.server
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.async_api import async_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+DATE="2026-12-06T07:00:00Z"
+REPORTS=[
+ dict(id="fixture-a",kind="approval",task_id="7",title="가상 검수 대기",author_id="gpt",reviewer_id="pickle2",status="qa_pending",version="v2",created_at=DATE,updated_at=DATE,body=["가상 시험"],qa={"state":"pending"}),
+ dict(id="fixture-b",kind="approval",task_id="7",title="가상 결재 대기",author_id="gpt",reviewer_id="pickle2",status="approval_pending",version="v3",created_at=DATE,updated_at=DATE,body=["가상 시험"],qa={"state":"passed"}),
+ dict(id="fixture-c",kind="approval",task_id="7",title="가상 보완 요청",author_id="gpt",reviewer_id="pickle2",status="supplement",created_at=DATE,updated_at=DATE,body=["가상 시험"]),
+]
+STATE={"agents":[{"id":"jihun","name":"대표","role":"대표","room":"ceo","status":"online"},{"id":"gpt","name":"GPT","role":"개발","room":"ops","status":"idle"},{"id":"pickle2","name":"피클2","role":"QA","room":"ops","status":"idle"}],"messages":[],"tasks":[{"id":7,"title":"가상 업무","status":"todo","assignee":"gpt"}]}
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+    def copyfile(self,source,outputfile):
+        try:super().copyfile(source,outputfile)
+        except (BrokenPipeError,ConnectionResetError):pass  # browser cancelled resource request
+
+async def main():
+    srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=str(ROOT)))
+    threading.Thread(target=srv.serve_forever,daemon=True).start()
+    base=f"http://127.0.0.1:{srv.server_port}"
+    try:
+        async with async_playwright() as p:
+            browser=await p.chromium.launch(channel="chrome",args=["--no-sandbox"])
+            for width,height in [(390,844),(1440,900)]:
+                page=await browser.new_page(viewport={"width":width,"height":height},reduced_motion="reduce",timezone_id="Asia/Seoul")
+                mode={"reports":"ok"};writes=[]
+                async def handle(route):
+                    req=route.request
+                    path=urlsplit(req.url).path
+                    if not req.url.startswith(base+"/"):
+                        await route.abort();return
+                    if path.startswith("/api/"):
+                        if req.method!="GET":
+                            writes.append(path);await route.fulfill(status=403,json={"error":"fixture_readonly"});return
+                        data,status={},200
+                        if path=="/api/reports":
+                            if mode["reports"]=="error":status,data=403,{"error":"fixture_forbidden"}
+                            elif mode["reports"]=="malformed":data={"unexpected":[]}
+                            else:data={"reports":REPORTS}
+                        elif path=="/api/state":
+                            data=dict(STATE,quotas={"gpt":{"remaining_tokens":120,"source":"fixture","observed_at":datetime.now(timezone.utc).isoformat()}},presence={"gpt":{"source":"role_key","age_seconds":1,"last_seen":DATE}})
+                        elif path=="/api/whoami":data={"actor":"jihun","role":"owner","authenticated":True,"credential":"role_key","can_write":True}
+                        elif path=="/api/events":data={"events":[],"cursor":0,"last_seq":0}
+                        elif path=="/api/tasks":data={"tasks":STATE["tasks"]}
+                        elif path=="/api/messages":data={"messages":[]}
+                        elif path=="/api/runs":data={"runs":[{"id":"run_usage_fixture","task_id":"7","agent":"gpt","status":"succeeded","started_at":datetime.now(timezone.utc).isoformat(),"evidence":[],"usage":{"input_tokens":20,"output_tokens":10,"cost":0.01,"currency":"USD"}}]}
+                        elif path=="/api/rooms/meeting/sessions":
+                            data={"contract":1,"total":1,"sessions":[{"id":"mtg_1","version":2,"title":"가상 협업 회의","invited":["gpt","pickle2"],"people":{"gpt":{"joined":True},"pickle2":{"joined":False}},"events":[{"actor":"gpt","action":"join","text":"","at":DATE}],"event_count":1,"closed_at":None}]}
+                        else:status,data=404,{"error":"fixture_not_found"}
+                        await route.fulfill(status=status,json=data);return
+                    if path=="/office/workspace/index.json":
+                        await route.fulfill(json={"items":[{"task_id":"public-fixture","title":"공개 파일 예시","owner":"gpt","reviewer":"pickle2","version":"v1","stage":"03_approval_queue","stage_label":"결재 대기","path":"office/workspace/03_approval_queue/fixture.md","sha256":"0"*64,"committed_at":DATE}]});return
+                    await route.continue_()
+                await page.route("**/*",handle)
+                await page.add_init_script("""localStorage.setItem('pickle-hq:config:v1',JSON.stringify({mode:'office_api',office:{baseUrl:location.origin,key:'fixture-only',pollMs:60000},supabase:{url:'',key:'',table:'hq_state',rowId:'main'},firebase:{url:'',path:'hq'}}));""")
+                await page.goto(base+"/index.html",wait_until="domcontentloaded")
+                await page.wait_for_function("window.HQLedger && window.HQWorkspace && HQLedger.apiState().state==='ok' && document.querySelector('#approvalList .appr')",timeout=30000)
+                await page.evaluate("HQWorkspace.open('approval','all')")
+                await page.locator("#viewApproval").wait_for(state="visible")
+                assert await page.locator("#apprPending").inner_text()=="1"
+                assert await page.locator("#apprQa").inner_text()=="1"
+                assert await page.locator("#approvalList .appr").count()==3
+                await page.locator("#approvalPhase").select_option("attention")
+                assert await page.locator("#approvalList .appr").count()==1
+                assert "가상 보완 요청" in await page.locator("#approvalList").inner_text()
+                await page.locator("#approvalPhase").select_option("")
+                await page.locator("#approvalFilterSource").select_option("workspace")
+                assert await page.locator("#approvalList .appr").count()==1
+                assert await page.locator("#approvalList [data-qa], #approvalList [data-decide]").count()==0
+                for theme in ["light","dark"]:
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    assert await page.locator("#viewApproval .ldg-review-filters").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                await page.evaluate("HQWorkspace.open('reports','all')")
+                await page.locator("#viewReports").wait_for(state="visible")
+                await page.locator("#reportFilterSource").select_option("server")
+                await page.locator("#reportFilterVersion").select_option("missing")
+                assert await page.locator("#reportList .rep").count()==1
+                assert "가상 보완 요청" in await page.locator("#reportList").inner_text()
+                await page.locator("#reportFilterVersion").select_option("recorded")
+                assert await page.locator("#reportList .rep").count()==2
+                for theme in ["light","dark"]:
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    assert await page.locator("#viewReports .ldg-review-filters").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                await page.locator(".ldg-recovery-note summary").click()
+                assert "아직 연결되지 않았습니다" in await page.locator(".ldg-recovery-note").inner_text()
+                for error in ["error","malformed"]:
+                    mode["reports"]=error
+                    await page.evaluate("HQLedger.reload()")
+                    assert await page.locator("#apprPending").inner_text()=="미확인"
+                    assert await page.locator("#reportList .rep").count()==0
+                await page.evaluate("HQWorkspace.open('quota','system')")
+                await page.locator("#viewQuota").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('[data-token-quota=gpt]')?.textContent.includes('120')",timeout=15000)
+                assert await page.evaluate("HQQuota.judge({remaining_tokens:10,source:'fixture',observed_at:new Date(Date.now()+60000).toISOString()}).k==='unsupported'")
+                assert await page.evaluate("HQQuota.judge({remaining_tokens:10,source:'fixture',observed_at:new Date(Date.now()-700000).toISOString()}).k==='old'")
+                await page.locator("[data-quota-usage]").click()
+                await page.locator(".usage6").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('.usage6-grid')?.textContent.includes('30')",timeout=15000)
+                await page.locator("[data-aip-quota]").click()
+                await page.locator("#viewQuota").wait_for(state="visible")
+                await page.evaluate("HQWorkspace.open('meeting','all')")
+                await page.locator("#viewMeeting").wait_for(state="visible")
+                await page.locator("#hqIndependentMeeting > summary").click()
+                await page.locator(".hq-collab-summary").wait_for(state="visible",timeout=15000)
+                assert await page.locator(".hq-collab-summary b").all_inner_texts()==["2명","1명","1건","원장 미연결"]
+                for theme in ["light","dark"]:
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    assert await page.locator(".hq-collab-summary").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                await page.locator("#hqIndependentMeeting button",has_text="실행 관제 보기").click()
+                await page.locator(".dsp6").wait_for(state="visible")
+                await page.wait_for_function("HQWorkspace.__shell56===true",timeout=15000)
+                await page.evaluate("HQWorkspace.open('quota','system')")
+                assert await page.evaluate("location.hash")=="#quota"
+                await page.evaluate("HQWorkspace.open('meeting','all')")
+                assert await page.evaluate("location.hash")=="#meeting?scope=all"
+                await page.go_back()
+                await page.wait_for_function("HQWorkspace.active()==='quota' && HQWorkspace.scope()==='system'")
+                await page.go_forward()
+                await page.wait_for_function("HQWorkspace.active()==='meeting' && HQWorkspace.scope()==='all'")
+                await page.locator(".v54-dock-more > summary").click()
+                await page.locator("#hqShellTools").wait_for(state="visible")
+                await page.locator("#hqShellTools input").fill("사용량")
+                assert await page.locator("#hqShellTools .hq-tool[data-tool=quota]").is_visible()
+                await page.locator("#hqShellTools input").press("Escape")
+                await page.locator("#hqShellTools .hq-tool[data-tool=quota]").click()
+                await page.locator("#viewQuota").wait_for(state="visible")
+                assert await page.evaluate("location.hash")=="#quota"
+                # Test actual chat layout with synthetic long conversation nodes only.
+                await page.evaluate("HQWorkspace.open('personalChat','personal')")
+                await page.locator("#hqShellChat").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('#homeChatLog').clientHeight>100")
+                await page.evaluate("""() => { const log=document.querySelector('#homeChatLog'); log.replaceChildren();
+                  for(let i=0;i<30;i++){const a=document.createElement('article');a.className='hq-personal-msg';a.textContent='가상 대화 '+i+' — 채팅 기록 세로 공간 검사';log.append(a);} }""")
+                async def chat_geometry(min_log):
+                    g=await page.evaluate("""() => { const box=document.querySelector('#hqShellChat'),log=document.querySelector('#homeChatLog'),input=document.querySelector('#homeChatInput'),send=document.querySelector('#homeChatSend');
+                      const b=box.getBoundingClientRect(),l=log.getBoundingClientRect(),i=input.getBoundingClientRect(),s=send.getBoundingClientRect();
+                      return {panel:b.height,log:l.height,scroll:log.scrollHeight,logClient:log.clientHeight,top:b.top,bottom:b.bottom,view:innerHeight,inputBottom:i.bottom,sendBottom:s.bottom,over:box.scrollWidth>box.clientWidth+1}; }""")
+                    assert g["log"]>=min_log,g
+                    assert g["scroll"]>g["logClient"],g
+                    assert g["inputBottom"]<=g["bottom"]+1 and g["sendBottom"]<=g["bottom"]+1,g
+                    assert not g["over"],g
+                    return g
+                for theme in ["light","dark"]:
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    geom=await chat_geometry(440 if width==390 else 460)
+                    print(f"PASS chat space {width}x{height} {theme}: panel={geom['panel']:.0f}px log={geom['log']:.0f}px",flush=True)
+                if width==390:
+                    await page.set_viewport_size({"width":360,"height":640})
+                    await page.wait_for_function("Math.abs(document.querySelector('#hqShellChat').getBoundingClientRect().height-640)<3")
+                    geom=await chat_geometry(260)
+                    print(f"PASS compact phone 360x640: log={geom['log']:.0f}px",flush=True)
+                    await page.set_viewport_size({"width":390,"height":430})
+                    await page.wait_for_function("Math.abs(document.querySelector('#hqShellChat').getBoundingClientRect().height-430)<3")
+                    geom=await chat_geometry(96)
+                    print(f"PASS short viewport 390x430: log={geom['log']:.0f}px; composer visible",flush=True)
+                    await page.set_viewport_size({"width":width,"height":height})
+                    await page.locator(".hq-shell-chat-close").click()
+                else:
+                    await page.locator("#homeChatMax").click()
+                    await page.wait_for_function("document.documentElement.classList.contains('hq-chat-max')")
+                    geom=await page.evaluate("document.querySelector('#homeChatLog').getBoundingClientRect().height")
+                    assert geom>=700,geom
+                    print(f"PASS desktop expanded chat: log={geom:.0f}px",flush=True)
+                    await page.locator("#homeChatMax").click()
+                await page.evaluate("HQWorkspace.open('chat','system')")
+                await page.locator("#viewChat").wait_for(state="visible")
+                team=await page.locator("#chatScroll").evaluate("e=>e.getBoundingClientRect().height")
+                assert team>=300,team
+                print(f"PASS shared chat {width}x{height}: log={team:.0f}px",flush=True)
+                assert not writes,writes
+                print(f"PASS full index {width}x{height}: approval/source/version/unknown states; quota/usage/meeting navigation; light/dark; no writes",flush=True)
+                await page.close()
+            await browser.close()
+    finally:srv.shutdown();srv.server_close()
+
+if __name__=="__main__":asyncio.run(main())

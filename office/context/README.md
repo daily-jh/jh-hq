@@ -1,0 +1,3 @@
+# Context snapshots — draft candidates
+
+Existing office/CLAUDE.md and agents SOP remain authoritative under the approved V6 policy. These files are proposed short projections, not new policy authorities. Do not load them into a real AI until approved hashes, data scope and provider integration are verified. Read core + assigned role + explicitly required topics (at most three in this prototype), never the entire directory. Preserve mandatory instructions; stop on missing or stale policy. Context bytes are not token counts. No personal records or credentials in this public repository. Runtime scheduler, authenticated claims, write leases and provider use are not enabled by these files.

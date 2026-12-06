@@ -245,10 +245,11 @@ class BudgetManager:
         est_tokens: int = 0,
         est_cost_micros: int = 0,
         now: Optional[float] = None,
+        *, join_transaction: bool = False,
     ) -> Reservation:
         """상한 안에서만 원자적으로 예약한다. 넘으면 `BudgetExceeded`(즉시 차단)."""
         current = db.now_ts() if now is None else float(now)
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             check = self.check(pool_id, est_tokens, est_cost_micros, now=current)
             if not check.ok:
                 db.log_event(
@@ -301,9 +302,11 @@ class BudgetManager:
         actual_tokens: int,
         actual_cost_micros: int,
         now: Optional[float] = None,
+        *,
+        join_transaction: bool = False,
     ) -> Dict[str, Any]:
         """실제 사용량으로 정산한다. 같은 예약을 두 번 정산해도 한 번만 반영한다."""
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             row = self.conn.execute(
                 "SELECT * FROM budget_reservations WHERE reservation_id=?",
                 (str(reservation_id),),
