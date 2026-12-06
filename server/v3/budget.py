@@ -301,9 +301,11 @@ class BudgetManager:
         actual_tokens: int,
         actual_cost_micros: int,
         now: Optional[float] = None,
+        *,
+        join_transaction: bool = False,
     ) -> Dict[str, Any]:
         """실제 사용량으로 정산한다. 같은 예약을 두 번 정산해도 한 번만 반영한다."""
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             row = self.conn.execute(
                 "SELECT * FROM budget_reservations WHERE reservation_id=?",
                 (str(reservation_id),),
