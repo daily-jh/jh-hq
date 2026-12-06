@@ -14,6 +14,7 @@ on:
       - gpt/v631-capacity-planner
       - gpt/v632-capacity-routing
       - gpt/v633-knowledge-handoff
+      - gpt/v634-ssalmuk-daily
       - main
   workflow_dispatch:
 permissions:
@@ -81,3 +82,5 @@ jobs:
           /tmp/jhq-ui-venv/bin/python tests/test_execution_console_browser.py
 
           /tmp/jhq-ui-venv/bin/python tests/test_ledger_full_index_browser.py
+
+          /tmp/jhq-ui-venv/bin/python tests/test_ssalmuk_browser.py
