@@ -11,6 +11,7 @@ on:
       - gpt/v628-session-observation
       - gpt/v629-recovery-gate
       - gpt/v630-release-readiness
+      - gpt/v631-capacity-planner
       - main
   workflow_dispatch:
 permissions:
@@ -68,7 +69,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node --test tests/release-readiness-v6.test.cjs tests/session-observation-v6.test.cjs tests/schedule-draft-v6.test.cjs tests/dispatch-panel-v6.test.cjs tests/dispatch-foundation.test.cjs tests/ai-perf-v6.test.cjs tests/design-v63.test.cjs tests/shell-v56.test.cjs tests/workspace-scroll-v6.test.cjs tests/v6-task-evidence.test.js tests/v6-work-lanes.test.js tests/library-v6.test.cjs tests/hq-ledger-workflow-v32.test.cjs tests/ledger-review-v6.test.cjs tests/usage-collab-v6.test.cjs tests/chat-space-v6.test.cjs tests/chat-v621-fullscreen.test.cjs
+      - run: node --test tests/capacity-planner-v6.test.cjs tests/release-readiness-v6.test.cjs tests/session-observation-v6.test.cjs tests/schedule-draft-v6.test.cjs tests/dispatch-panel-v6.test.cjs tests/dispatch-foundation.test.cjs tests/ai-perf-v6.test.cjs tests/design-v63.test.cjs tests/shell-v56.test.cjs tests/workspace-scroll-v6.test.cjs tests/v6-task-evidence.test.js tests/v6-work-lanes.test.js tests/library-v6.test.cjs tests/hq-ledger-workflow-v32.test.cjs tests/ledger-review-v6.test.cjs tests/usage-collab-v6.test.cjs tests/chat-space-v6.test.cjs tests/chat-v621-fullscreen.test.cjs
       - name: Browser layout and interaction fixture (no external AI or live APIs)
         run: |
           python3 -m venv /tmp/jhq-ui-venv
