@@ -7,11 +7,13 @@ from the key; caller-provided actor/project/classification/grant are forbidden.
 """
 from .delegation_policy import plan, Identity, ID, ITEM, ROLE
 
-def apply(backend, *, identity, request, now, enabled=False):
+def apply(backend, *, identity, request, now, enabled=False, delivery=None):
     if enabled is not True:
         return 404, {"error":"delegation_disabled"}
     if not isinstance(identity, Identity) or identity.credential != "role_key":
         return 403, {"error":"role_key_required"}
+    if delivery is not None and (getattr(backend, "conn", None) is not delivery.conn):
+        raise RuntimeError("delivery must use the task connection")
     if type(request) is not dict:
         return 422, {"error":"invalid_fields"}
     op = request.get("operation")
@@ -55,6 +57,8 @@ def apply(backend, *, identity, request, now, enabled=False):
             if changed is not True:
                 return 409, {"error":"version_or_intent_conflict"}
             backend.audit("delegation.reassigned",identity.actor,d.source_key,target.role)
+            if delivery is not None:
+                delivery.enqueue(d.source_key,target.account,d.delivery,now)
             return 200, {"task_id":backend.stored_task_id(d.source_key),"state":d.delivery,
                          "execution_allowed":False}
         if prior is not None:
@@ -66,5 +70,7 @@ def apply(backend, *, identity, request, now, enabled=False):
                          "execution_allowed":False}
         backend.insert(d,source,target,identity.actor)
         backend.audit("delegation.created",identity.actor,d.source_key,target.role)
+        if delivery is not None:
+            delivery.enqueue(d.source_key,target.account,d.delivery,now)
         return 201, {"task_id":backend.stored_task_id(d.source_key),"state":d.delivery,
                      "execution_allowed":False}

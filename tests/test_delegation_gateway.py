@@ -8,11 +8,13 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"server"))
 from v3.delegation_policy import Identity,Source,Target,Grant,ExistingTask
 from v3.delegation_gateway import apply
+from v3.delivery_receipts import Delivery,Current,install
 
 class Fixture:
     def __init__(self):
         self.db=sqlite3.connect(":memory:",isolation_level=None)
         self.db.executescript("CREATE TABLE tasks(k TEXT PRIMARY KEY, project TEXT, original TEXT, target TEXT, version INTEGER, status TEXT, intent INTEGER); CREATE TABLE audit(event TEXT, actor TEXT, k TEXT, role TEXT);")
+        self.conn=self.db
         self.fail_audit=False
         self.source=Source("186","jihun","jh-hq","development",True)
     @contextmanager
@@ -94,6 +96,26 @@ class GatewayTests(unittest.TestCase):
         self.b.db.execute("UPDATE tasks SET intent=1")
         self.assertEqual(self.call(dict(r,expected_version=2))[0],409)
         self.assertEqual(self.b.count(),1)
+    def test_delivery_in_same_transaction(self):
+        install(self.b.conn)
+        def resolve(key,actor):
+            row=self.b.conn.execute('SELECT rowid,version,target,status FROM tasks WHERE k=?',(key,)).fetchone()
+            if not row or self.b.roles().get(row[2])!=actor: return None
+            return Current(str(row[0]),key,row[1],actor,row[2],row[3],True)
+        d=Delivery(self.b.conn,resolve)
+        self.assertEqual(self.call(delivery=d)[0],201)
+        self.assertEqual(self.call(delivery=d)[0],200)
+        i=Identity('claude','role_key','agent')
+        self.assertEqual(len(d.inbox(i)['items']),1)
+        r=dict(self.req,operation='reassign',role='gemini.research',expected_version=1)
+        self.b.conn.execute("CREATE TRIGGER fail_receipt BEFORE INSERT ON v6_delivery_receipts BEGIN SELECT RAISE(ABORT,'fixture failure'); END;")
+        with self.assertRaises(sqlite3.IntegrityError):self.call(r,delivery=d)
+        self.assertEqual(self.b.conn.execute('SELECT target,version FROM tasks').fetchone(),('claude.be',1))
+        self.assertEqual(len(d.inbox(i)['items']),1)
+        self.b.conn.execute('DROP TRIGGER fail_receipt')
+        self.assertEqual(self.call(r,delivery=d)[0],200)
+        self.assertEqual(d.inbox(i)['items'],[])
+        self.assertEqual(len(d.inbox(Identity('gemini','role_key','agent'))['items']),1)
     def test_rollback_including_audit(self):
         self.b.fail_audit=True
         with self.assertRaises(RuntimeError): self.call()
