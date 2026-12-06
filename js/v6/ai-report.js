@@ -73,7 +73,7 @@ function usageHTML(api,ui){
 
 /* ── 순수 함수: state + reports → 화면 모델 ── */
 function model(state,reports,now,days,runsApi){
- state=state||{};now=now||Date.now();var RA=runsApi&&runsApi.state==='ok'?runsApi:null,allRuns=RA?RA.list||[]:[];
+ state=state||{};now=now||Date.now();var RA=runsApi&&['ok','scoped'].includes(runsApi.state)?runsApi:null,aggregateRA=RA&&RA.state==='ok',allRuns=RA?RA.list||[]:[];
  var members=state.members||[],msgs=(state.messages||[]).filter(function(m){return m&&m.authorId;});
  var from=days?now-days*DAY:-Infinity,today=kday(now);
  var rows=(state.tasks||[]).map(function(task){
@@ -95,7 +95,7 @@ function model(state,reports,now,days,runsApi){
   done:done.length,review:done.filter(function(r){return r.st==='review';}).length,bare:done.filter(function(r){return r.st==='bare';}).length,
   wait:rows.filter(function(r){return r.raw==='todo';}).length,failed:null,runsToday:null};
  var perRuns=allRuns.filter(function(r){return (t(r.started_at)||0)>=from;});
- if(RA){kpi.failed=perRuns.filter(function(r){return r.status==='failed'||r.status==='blocked';}).length;kpi.runsToday=allRuns.filter(function(r){return isFinite(t(r.started_at))&&kday(t(r.started_at))===today;}).length;}
+ if(aggregateRA){kpi.failed=perRuns.filter(function(r){return r.status==='failed'||r.status==='blocked';}).length;kpi.runsToday=allRuns.filter(function(r){return isFinite(t(r.started_at))&&kday(t(r.started_at))===today;}).length;}
  /* 일별 처리량: 접수 = 등록일, 완료 = 완료 업무의 마지막 갱신일(완료 시각 기록이 없어서) */
  var n=Math.min(days||14,14),daily=[];
  for(var i=n-1;i>=0;i--){var d=kday(now-i*DAY);daily.push({day:d,created:rows.filter(function(r){return isFinite(t(r.createdAt))&&kday(t(r.createdAt))===d;}).length,
@@ -120,8 +120,8 @@ function model(state,reports,now,days,runsApi){
  var spans=done.map(function(r){return t(r.updatedAt)-t(r.createdAt);}).filter(function(x){return isFinite(x)&&x>=0;}).sort(function(a,b){return a-b;});
  var perf={touched:per.length,done:done.length,reviewed:done.filter(function(r){return r.st==='ok';}).length,
   selfOnly:kpi.review,bare:done.filter(function(r){return r.st==='bare';}).length,
-  median:spans.length?spans[Math.floor(spans.length/2)]:NaN,spanN:spans.length,runsOk:!!RA};
- if(RA){var fin=perRuns.filter(function(r){return ['succeeded','failed','canceled'].indexOf(r.status)>=0;}),dl=perRuns.filter(function(r){return r.delegated_from;}),dlFin=dl.filter(function(r){return ['succeeded','failed','canceled'].indexOf(r.status)>=0;});
+  median:spans.length?spans[Math.floor(spans.length/2)]:NaN,spanN:spans.length,runsOk:!!aggregateRA};
+ if(aggregateRA){var fin=perRuns.filter(function(r){return ['succeeded','failed','canceled'].indexOf(r.status)>=0;}),dl=perRuns.filter(function(r){return r.delegated_from;}),dlFin=dl.filter(function(r){return ['succeeded','failed','canceled'].indexOf(r.status)>=0;});
   var us=usageModel({state:'ok',at:now,list:allRuns},now,days).overall,cs=Object.keys(us.currencies);
   var rd=perRuns.map(function(r){return r.duration_ms;}).filter(function(x){return typeof x==='number';}).sort(function(a,b){return a-b;});
   Object.assign(perf,{runs:perRuns.length,fin:fin.length,failed:fin.filter(function(r){return r.status==='failed';}).length,retries:perRuns.filter(function(r){return r.retry_of;}).length,
@@ -239,7 +239,7 @@ function syncRunsScope(){var DB=root.HQDB,g=DB&&DB.getMode&&DB.getMode()==='offi
 var RUN_WHY={401:'키 인증 실패(401)',403:'권한 없음(403)',404:'서버에 실행기록 API가 아직 없어요'};
 function loadRuns(force){var DB=root.HQDB,g=syncRunsScope();if(g===null||runsBusy||!DB||!DB.officeRequest){if(g===null){runsApi={state:'local',list:[],at:0};ui.runsNote='서버 미연결';}return Promise.resolve();}
  if(!force&&Date.now()-runsApi.at<60000)return Promise.resolve();runsBusy=true;runsApi={state:'loading',list:[],at:Date.now()};ui.runsNote='실행기록 조회 중';var e=++runsEpoch;
- return DB.officeRequest('GET','/api/runs?limit=500').then(function(d){if(e!==runsEpoch||syncRunsScope()!==g)return;if(!d||!Array.isArray(d.runs)||d.runs.some(function(r){return !r||typeof r.id!=='string'||!r.id||!Array.isArray(r.evidence)&&r.evidence!=null;}))throw Error('invalid run response');runsApi={state:'ok',list:d.runs,at:Date.now()};ui.runsNote='';})
+ return DB.officeRequest('GET','/api/runs?limit=500').then(function(d){if(e!==runsEpoch||syncRunsScope()!==g)return;if(!d||!Array.isArray(d.runs)||d.runs.some(function(r){return !r||typeof r.id!=='string'||!r.id||!Array.isArray(r.evidence)&&r.evidence!=null;}))throw Error('invalid run response');if(d.scope!=null&&!['owner','self'].includes(d.scope))throw Error('invalid run scope');runsApi={state:d.scope==='self'?'scoped':'ok',list:d.runs,at:Date.now()};ui.runsNote=d.scope==='self'?'본인 실행기록만 조회 · 전체 통계 미확인':'';})
   .catch(function(err){if(e!==runsEpoch||syncRunsScope()!==g)return;var st=err&&err.status;runsApi={state:'error',list:[],at:Date.now()};ui.runsNote=RUN_WHY[st]||'실행기록 서버 연결 실패';})
   .then(function(){if(e!==runsEpoch||syncRunsScope()!==g)return;runsBusy=false;paint();});}
 
@@ -259,7 +259,7 @@ function paint(){
  var focusValue=focusButton?d.activeElement.getAttribute(focusButton):null;
  box.innerHTML='<div class="aip-bar-top"><div class="aip-tabs" role="tablist">'+tabs.map(function(x){return '<button type="button" role="tab" id="aipTab-'+x[0]+'" aria-selected="'+(ui.tab===x[0])+'" tabindex="'+(ui.tab===x[0]?0:-1)+'" data-aip-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
   '<div class="aip-tools">'+sel('days',String(ui.days),PERIODS.map(function(p){return [String(p[0]),p[1]];}))+'<button type="button" class="aip-btn" data-aip-refresh>새로고침</button><button type="button" class="aip-btn" data-aip-old>이전 보고 기록</button></div></div>'+
-  '<div class="aip-panel" role="tabpanel" aria-labelledby="aipTab-'+ui.tab+'">'+(ui.tab==='dispatch'?DP.render(last,runsApi.state==='ok'?runsApi.list:null,ui.now,paint,ui):ui.tab==='history'?history(M,ui):ui.tab==='perf'?perf(M,ui):ui.tab==='usage'?usageHTML(runsApi,ui):overview(M,ui))+'</div>';
+  '<div class="aip-panel" role="tabpanel" aria-labelledby="aipTab-'+ui.tab+'">'+(runsApi.state==='scoped'?'<p class="aip-note" role="status">본인 실행기록만 조회 · 다른 AI의 실행 및 전체 사용량은 미확인입니다.</p>':'')+(ui.tab==='dispatch'?DP.render(last,runsApi.state==='ok'?runsApi.list:null,ui.now,paint,ui):ui.tab==='history'?history(M,ui):ui.tab==='perf'?perf(M,ui):ui.tab==='usage'?usageHTML(runsApi,ui):overview(M,ui))+'</div>';
  if(keep){var i=box.querySelector('[data-aip-f="'+keep+'"]');if(i){i.focus({preventScroll:true});if(range&&range[0]!=null&&i.setSelectionRange){try{i.setSelectionRange(range[0],range[1]);}catch(e){}}}}
  var nextHelp=box.querySelector('.dsp6-help');if(nextHelp&&helpOpen)nextHelp.open=true;
  if(!keep&&focusButton){var next=Array.from(box.querySelectorAll('['+focusButton+']')).find(function(n){return n.getAttribute(focusButton)===focusValue;});if(next)next.focus({preventScroll:true});}
