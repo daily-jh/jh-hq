@@ -47,6 +47,8 @@ class Fixture:
     def audit(self,event,actor,key,role):
         if self.fail_audit: raise RuntimeError("fixture audit failure")
         self.db.execute("INSERT INTO audit VALUES(?,?,?,?)",(event,actor,key,role))
+    def stored_task_id(self,key):
+        return self.db.execute("SELECT rowid FROM tasks WHERE k=?",(key,)).fetchone()[0]
     def count(self):
         return self.db.execute("SELECT count(*) FROM tasks").fetchone()[0]
 
@@ -62,7 +64,7 @@ class GatewayTests(unittest.TestCase):
         return apply(self.b,**args)
     def test_create_replay_conflict(self):
         status,d=self.call()
-        self.assertEqual(status,201); self.assertFalse(d["execution_allowed"])
+        self.assertEqual(status,201); self.assertFalse(d["execution_allowed"]); self.assertEqual(d["task_id"],1)
         self.assertEqual(self.call()[0],200)
         self.assertEqual(self.call(dict(self.req,role="gemini.research"))[0],409)
         self.assertEqual(self.b.count(),1)
