@@ -1142,6 +1142,7 @@ class DailyRoomService:
             json.dumps(categories, ensure_ascii=False, sort_keys=True),
             json.dumps(actions, ensure_ascii=False, sort_keys=True),
             note,
+            *([datetime.now(LOCAL_TZ).date().isoformat()] if "ssalmuk" in keys else []),
         )
         meta = self.conn.execute("SELECT * FROM daily_summary_meta WHERE id=1").fetchone()
         if (
