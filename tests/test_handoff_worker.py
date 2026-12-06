@@ -282,6 +282,28 @@ class TestHandoffWorker(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
         self.assertEqual(self.adapter.dispatch_calls,1)
 
+    def test_expired_running_intent_cannot_be_requeued_or_handed_off(self):
+        from v3.v6_tasks import InvalidTransition
+        t=self.claimed()
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        store=self.factory(self.c).store
+        with self.assertRaises(InvalidTransition):
+            store.transition(t["task_id"],"HANDOFF","jihun",
+                {"waiting_for":"pickle2","wait_reason":"expired"},
+                fencing_token=t["fencing_token"],now=self.now)
+        wait=store.transition(t["task_id"],"WAITING","gpt",
+            {"waiting_for":"jihun","wait_reason":"unknown_outcome"},
+            fencing_token=t["fencing_token"],now=self.now)
+        for status in ("QUEUED","ACKNOWLEDGED","RUNNING","HANDOFF"):
+            with self.assertRaises(InvalidTransition):
+                store.transition(t["task_id"],status,"gpt",expected_version=wait["version"],now=self.now)
+        self.assertEqual(store.get(t["task_id"])["version"],wait["version"])
+        self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
     def test_manual_fixture_result_cannot_attach_worker(self):
         t=self.claimed()
         self.call(PREFIX+"/"+t["task_id"]+"/result",{"version":t["version"],"fence":t["fencing_token"]},"gpt-fixture")
