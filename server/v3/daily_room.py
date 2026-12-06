@@ -102,6 +102,7 @@ CATEGORIES: Tuple[Dict[str, str], ...] = (
     {"key": "privacy_withdrawals", "label": "개인정보 탈퇴·정리", "owner": "pickle2"},
     {"key": "naverpay_points", "label": "네이버페이 적립·쿠폰", "owner": "pickle2"},
     {"key": "morning_briefing", "label": "아침 브리핑", "owner": "pickle1"},
+    {"key": "ssalmuk", "label": "쌀먹 현황", "owner": "pickle1"},
 )
 CATEGORY_LABELS: Dict[str, str] = {item["key"]: item["label"] for item in CATEGORIES}
 CATEGORY_OWNERS: Dict[str, str] = {item["key"]: item["owner"] for item in CATEGORIES}
@@ -406,6 +407,86 @@ def _scan_sensitive(value: Any, field: str) -> None:
                 field=field,
                 pattern=name,
             )
+
+
+# Keep the deployed SQLite schema compatible: the reserved storage key is
+# internal only and is never exposed as a metric or accepted from producers.
+_SSALMUK_DETAILS = "_ssalmuk_details"
+_SSALMUK_NUMBERS = {"today_points", "month_points", "joined_panels", "total_panels", "events_applied"}
+
+
+def _ssalmuk_number(value: Any, field: str, minimum: int = 0) -> int:
+    if type(value) is not int or not minimum <= value <= 100000000:
+        raise DailyValidation("0 이상의 정수 지표가 필요합니다.", field=field)
+    return value
+
+
+def _ssalmuk_text(value: Any, field: str, limit: int = 120) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+        raise DailyValidation("비어 있지 않은 제한 길이 문자열이 필요합니다.", field=field)
+    return value.strip()
+
+
+def _ssalmuk_metrics(raw: Mapping[str, Any]) -> Dict[str, Any]:
+    out = {}
+    for key, value in raw.items():
+        field = "categories.metrics." + str(key)
+        if key in _SSALMUK_NUMBERS:
+            out[key] = _ssalmuk_number(value, field)
+        elif key == "withdrawable_panels":
+            if not isinstance(value, list) or len(value) > 100:
+                raise DailyValidation("출금 가능 패널은 이름 배열입니다.", field=field)
+            names = [_ssalmuk_text(v, field) for v in value]
+            if len(names) != len(set(names)):
+                raise DailyValidation("중복 패널 이름입니다.", field=field)
+            out[key] = names
+        else:
+            raise DailyValidation("지원하지 않는 쌀먹 지표입니다.", field=field)
+    return out
+
+
+def _ssalmuk_details(raw: Any) -> Dict[str, Any]:
+    field = "categories.details"
+    if not isinstance(raw, Mapping) or set(raw) - {"panels", "events"}:
+        raise DailyValidation("details 는 panels/events 객체입니다.", field=field)
+    out = {}
+    for key, rows in raw.items():
+        if not isinstance(rows, list) or len(rows) > 100:
+            raise DailyValidation("최대 100개 항목의 배열이 필요합니다.", field=field + "." + key)
+        cleaned = []
+        for row in rows:
+            if not isinstance(row, Mapping):
+                raise DailyValidation("항목은 객체여야 합니다.", field=field)
+            if key == "panels":
+                if set(row) - {"name", "status", "points", "threshold", "progress"}:
+                    raise DailyValidation("허용되지 않는 패널 필드입니다.", field=field)
+                points = _ssalmuk_number(row.get("points"), field + ".points")
+                threshold = _ssalmuk_number(row.get("threshold"), field + ".threshold", 1)
+                supplied = row.get("progress")
+                if supplied is not None and (type(supplied) not in (int, float) or not 0 <= supplied <= 100):
+                    raise DailyValidation("progress 는 0~100입니다.", field=field + ".progress")
+                cleaned.append({"name": _ssalmuk_text(row.get("name"), field),
+                                "status": _ssalmuk_text(row.get("status"), field, 80),
+                                "points": points, "threshold": threshold,
+                                "progress": round(min(100, 100 * points / threshold), 1)})
+            else:
+                if set(row) - {"title", "prize", "announce"}:
+                    raise DailyValidation("허용되지 않는 경품 필드입니다.", field=field)
+                announce = row.get("announce")
+                if announce is not None:
+                    try:
+                        if not isinstance(announce, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", announce):
+                            raise ValueError()
+                        datetime.strptime(announce, "%Y-%m-%d")
+                    except ValueError:
+                        raise DailyValidation("발표일은 YYYY-MM-DD 또는 null입니다.", field=field + ".announce")
+                cleaned.append({"title": _ssalmuk_text(row.get("title"), field, 200),
+                                "prize": _ssalmuk_text(row.get("prize"), field, 200),
+                                "announce": announce})
+        if key == "panels" and len({p["name"] for p in cleaned}) != len(cleaned):
+            raise DailyValidation("중복 패널 이름입니다.", field=field)
+        out[key] = cleaned
+    return out
 
 
 def _parse_due(value: Any) -> Optional[str]:
@@ -786,6 +867,7 @@ class DailyRoomService:
                 metrics = json.loads(row["metrics_json"] or "{}")
             except ValueError:
                 metrics = {}
+            details = metrics.pop(_SSALMUK_DETAILS, None) if row["category"] == "ssalmuk" and isinstance(metrics, dict) else None
             categories.append({
                 "key": row["category"],
                 "label": CATEGORY_LABELS.get(row["category"], row["category"]),
@@ -794,6 +876,7 @@ class DailyRoomService:
                 "status_label": STATUS_LABELS.get(row["status"], row["status"]),
                 "headline": row["headline"],
                 "metrics": metrics if isinstance(metrics, dict) else {},
+                **({"details": details} if isinstance(details, dict) else {}),
                 "note": row["note"],
                 "updated_at": row["updated_at"],
                 "updated_by": row["updated_by"],
@@ -927,6 +1010,10 @@ class DailyRoomService:
                 metrics[name] = None
             else:
                 metrics[name] = str(mvalue)[:MAX_METRIC_STR_CHARS]
+        if key == "ssalmuk":
+            metrics = _ssalmuk_metrics(metrics_raw)
+            if "details" in item:
+                metrics[_SSALMUK_DETAILS] = _ssalmuk_details(item["details"])
         note = _clean(item.get("note"), MAX_NOTE_CHARS)
         return {
             "key": key,
@@ -1080,6 +1167,16 @@ class DailyRoomService:
                     [item["action_id"] for item in actions] if actions else [],
                 )
             for item in categories:
+                stored_metrics = item["metrics"]
+                if item["key"] == "ssalmuk" and mode == "merge":
+                    old = self.conn.execute("SELECT metrics_json FROM daily_summary WHERE category=?", ("ssalmuk",)).fetchone()
+                    previous = json.loads(old["metrics_json"]) if old else {}
+                    previous = previous if isinstance(previous, dict) else {}
+                    stored_metrics = {**previous, **stored_metrics}
+                    if _SSALMUK_DETAILS in item["metrics"]:
+                        stored_metrics[_SSALMUK_DETAILS] = {**(previous.get(_SSALMUK_DETAILS) or {}), **item["metrics"][_SSALMUK_DETAILS]}
+                if item["key"] == "ssalmuk" and "joined_panels" in stored_metrics and "total_panels" in stored_metrics and stored_metrics["joined_panels"] > stored_metrics["total_panels"]:
+                    raise DailyValidation("가입 패널 수가 전체 패널 수를 초과합니다.", field="categories.metrics.joined_panels")
                 self.conn.execute(
                     "INSERT INTO daily_summary(category, owner, status, headline, metrics_json, "
                     "note, updated_at, updated_by) VALUES (?,?,?,?,?,?,?,?) "
@@ -1088,7 +1185,7 @@ class DailyRoomService:
                     "metrics_json=excluded.metrics_json, note=excluded.note, "
                     "updated_at=excluded.updated_at, updated_by=excluded.updated_by",
                     (item["key"], item["owner"], item["status"], item["headline"],
-                     json.dumps(item["metrics"], ensure_ascii=False, sort_keys=True),
+                     json.dumps(stored_metrics, ensure_ascii=False, sort_keys=True),
                      item["note"], now, access.actor),
                 )
             for item in actions:
