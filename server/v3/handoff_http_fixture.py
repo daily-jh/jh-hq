@@ -199,7 +199,9 @@ class HandoffHttpFixture:
     def current_reviewer(self, task, now):
         """Fixture-only fresh QA profile gate; no role membership inference."""
         p=self.profiles.get("pickle2.qa")
-        if (not isinstance(p,Profile) or self.store.roles.get("pickle2.qa")!=p.binding.account
+        assigned=self.profiles.get(task.get("assigned_role"))
+        if (not isinstance(assigned,Profile) or self.binding_hash(assigned)!=task.get("role_profile_version")
+                or not isinstance(p,Profile) or p.binding.project!=assigned.binding.project or self.store.roles.get("pickle2.qa")!=p.binding.account
                 or p.binding.role!="pickle2.qa" or p.binding.account==task.get("executing_account")
                 or p.enabled is not True or p.approved is not True
                 or p.binding.policy_version!=self.store.active_policy_version
