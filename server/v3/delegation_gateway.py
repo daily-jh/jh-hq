@@ -5,11 +5,13 @@ All backend methods, including resolution and audit, must use the same atomic
 transaction. The route must authenticate first and pass an Identity derived
 from the key; caller-provided actor/project/classification/grant are forbidden.
 """
-from .delegation_policy import plan, ExistingTask, ID, ITEM, ROLE
+from .delegation_policy import plan, Identity, ID, ITEM, ROLE
 
 def apply(backend, *, identity, request, now, enabled=False):
     if enabled is not True:
         return 404, {"error":"delegation_disabled"}
+    if not isinstance(identity, Identity) or identity.credential != "role_key":
+        return 403, {"error":"role_key_required"}
     if type(request) is not dict:
         return 422, {"error":"invalid_fields"}
     op = request.get("operation")
@@ -53,16 +55,16 @@ def apply(backend, *, identity, request, now, enabled=False):
             if changed is not True:
                 return 409, {"error":"version_or_intent_conflict"}
             backend.audit("delegation.reassigned",identity.actor,d.source_key,target.role)
-            return 200, {"task_id":d.task_id,"state":d.delivery,
+            return 200, {"task_id":backend.stored_task_id(d.source_key),"state":d.delivery,
                          "execution_allowed":False}
         if prior is not None:
             # Replay only for exactly the same original task assignment. Do not
             # let a second create overwrite the target or revive a past task.
             if not backend.matches_original_assignment(d.source_key,source,target):
                 return 409, {"error":"canonical_source_conflict"}
-            return 200, {"task_id":d.task_id,"state":"existing_task",
+            return 200, {"task_id":backend.stored_task_id(d.source_key),"state":"existing_task",
                          "execution_allowed":False}
         backend.insert(d,source,target,identity.actor)
         backend.audit("delegation.created",identity.actor,d.source_key,target.role)
-        return 201, {"task_id":d.task_id,"state":d.delivery,
+        return 201, {"task_id":backend.stored_task_id(d.source_key),"state":d.delivery,
                      "execution_allowed":False}
