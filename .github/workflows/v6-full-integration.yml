@@ -5,6 +5,7 @@ on:
       - gpt/v6-full-integration-20261206
       - gpt/v624-delegation-gate
       - gpt/v625-pull-handoff
+      - gpt/v626-agent-schedules
       - main
   workflow_dispatch:
 permissions:
@@ -30,6 +31,7 @@ jobs:
           python3 tests/test_delegation_policy.py
           python3 tests/test_delegation_gateway.py
           python3 tests/test_delivery_receipts.py
+          python3 tests/test_agent_schedules.py
           python3 tests/test_cli_bridge.py
           python3 tests/test_handoff_policy.py
           python3 tests/test_handoff_receipts.py
