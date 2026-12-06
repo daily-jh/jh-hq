@@ -54,6 +54,22 @@ class TestWorkspace(unittest.TestCase):
             with self.assertRaises(GuardError): self.reserve({p:0},task="T2")
         self.assertGreater(self.reserve({"other":0},task="T2"),0)
 
+    def test_existing_file_blocks_parent_or_descendant(self):
+        self.seed("dir/file")
+        for path in ["dir","dir/file/sub","DIR/FILE"]:
+            with self.assertRaises(GuardError): self.reserve({path:0},now=103)
+        self.assertGreater(self.reserve({"dir/other":0},now=103),0)
+
+    def test_quarantined_path_cannot_restore_over_live_descendant(self):
+        self.seed("a")
+        l=self.reserve({"a":1},now=102)
+        self.guard.approve_recovery(l,owner="jihun",path="a",operation="quarantine",now=103)
+        self.guard.recover(l,actor="gpt",path="a",operation="quarantine",now=104)
+        child=self.reserve({"a/b":0},now=105)
+        self.guard.write(child,actor="gpt",digests={"a/b":self.digest},now=106)
+        with self.assertRaises(GuardError): self.reserve({"a":2},now=107)
+        self.assertIsNone(self.guard.current("a")["digest"])
+
     def test_concurrent_two_agents_one_lease(self):
         def run(task):
             c=db.connect(str(self.path))
