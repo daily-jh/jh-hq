@@ -31,3 +31,10 @@ jobs:
           python3 tests/test_handoff_worker.py
           python3 tests/test_v3_receipts.py
           python3 tests/test_v3_review_room.py
+          python3 tests/test_v3_daily_room.py
+          python3 tests/test_v3_bootstrap_accounts.py
+          python3 tests/test_v3_install_support.py
+          python3 tests/test_v3_install_checks.py
+      - name: Inspect canonical key compatibility in tracked runtime callers
+        run: |
+          git grep -n -e 'msg:hq:' -e 'Job.create(' -- server scripts || true

@@ -50,17 +50,90 @@ class HandoffHttpFixture:
     def view(t):
         return {k:t[k] for k in ("task_id","status","assigned_account","assigned_role","version","fencing_token","lease_until")}
 
-    def bound_task(self, task_id, caller):
+    def visible_task(self, task_id, caller):
         t=self.store.get(task_id)
         if (not TASK.fullmatch(task_id) or t["requester"]!=self.store.owner
                 or t["data_scope"]!=["synthetic"] or t.get("parent_task_id") is not None
                 or not t["idempotency_key"].startswith("msg:hq:fixture-")
                 or (caller.actor not in (self.store.owner,t["assigned_account"]))):
             raise TaskNotFound("fixture task not visible")
+        source=t["idempotency_key"].removeprefix("msg:hq:")
+        if not SOURCE.fullmatch(source) or task_id!="fx-"+sha256(source.encode()).hexdigest():
+            raise TaskNotFound("fixture source mismatch")
+        return t
+
+    def bound_task(self, task_id, caller):
+        t=self.visible_task(task_id,caller)
         p=self.profiles.get(t["assigned_role"])
         if not p or self.binding_hash(p)!=t["role_profile_version"]:
             raise GateError("binding_changed")
         return t,p
+
+    def recovery(self, task_id, caller):
+        """Read only: saved evidence survives expiry, policy revocation and restart.
+
+        A historical receipt is not a new lease or an external report. Never
+        return worker output or credentials, and never repair by replay.
+        """
+        from .lease import LeaseManager
+        from .worker_runner import Job
+        with db.transaction(self.conn):
+            t=self.visible_task(task_id,caller)
+            result={"fixture":True,"task":self.view(t),"external_dispatch":False,
+                    "recovery_only":True,"state":"not_claimed"}
+            r=self.receipts._existing(task_id)
+            link=self.conn.execute("SELECT * FROM fixture_handoff_worker_links WHERE task_id=?",(task_id,)).fetchone()
+            record=LeaseManager(self.conn).idempotency_record(t["idempotency_key"])
+            def uncertain():
+                return dict(result,state="needs_confirmation")
+            if r is None:
+                return uncertain() if link or record else result
+            if (r["source_key"]!=t["idempotency_key"] or r["account"]!=t["assigned_account"]
+                    or r["binding_hash"]!=t["role_profile_version"]
+                    or r["fence"]!=t["fencing_token"] or r["task_version"]>t["version"]):
+                return uncertain()
+            if link and (link["task_version"],link["fence"])!=(r["task_version"],r["fence"]):
+                return uncertain()
+            if r["state"]!="result_saved":
+                if record and record["status"]=="done":
+                    return uncertain()
+                # No distinction between live/abandoned sends is inferred here.
+                return dict(result,state="needs_confirmation" if link or record else "intent_only")
+            raw=json.dumps({"fixture":"success"},sort_keys=True)
+            expected=sha256(raw.encode()).hexdigest()
+            if r["result_json"]!=raw or r["result_hash"]!=expected:
+                return uncertain()
+            if link:
+                j=Job.create(t["assigned_role"],{"fixture":"handoff"},job_id=task_id,
+                             idem_key=t["idempotency_key"],est_tokens=10)
+                if (not link["worker_lease_id"] or not record or record["status"]!="done"
+                        or record["lease_id"]!=link["worker_lease_id"]
+                        or record["fingerprint"]!=j.fingerprint()):
+                    return uncertain()
+                lease=LeaseManager(self.conn).get(link["worker_lease_id"])
+                summary=record["result"]
+                if (not lease or lease.status!="completed" or lease.job_key!=task_id
+                        or lease.worker_id!=link["worker_id"] or not isinstance(summary,dict)
+                        or summary.get("job_id")!=task_id or summary.get("role_id")!=t["assigned_role"]
+                        or summary.get("slot_id")!=link["slot_id"]
+                        or summary.get("output")!={"echo":j.payload,"slot_id":link["slot_id"],
+                            "lease_id":lease.lease_id,"provider":"mock"}):
+                    return uncertain()
+            elif record:
+                return uncertain()
+            rows={row["kind"]:row for row in self.conn.execute(
+                "SELECT * FROM v6_handoff_outbox WHERE task_id=?",(task_id,))}
+            review=rows.get("review_pending")
+            final=rows.get("final_report")
+            if (not review or review["result_hash"]!=expected
+                    or review["dedup_key"]!="review:"+r["source_key"]
+                    or (final and (final["result_hash"]!=expected
+                                   or final["dedup_key"]!="report:"+r["source_key"]))):
+                return uncertain()
+            return dict(result,state="result_saved",result_hash=expected,
+                        evidence_kind="mock_worker" if link else "manual_fixture",
+                        review_state=review["state"],
+                        fixture_report_state=final["state"] if final else "not_queued")
 
     def handle(self, method,path,caller,body):
         # Caller is derived only by the existing V3 HTTP authenticator.
@@ -82,9 +155,12 @@ class HandoffHttpFixture:
                     policy_version="1.0",role_profile_version=self.binding_hash(p),
                     data_scope=["synthetic"],idempotency_key="msg:hq:"+source),caller.actor,now=self.clock())
                 return 200,{"fixture":True,"task":self.view(t)}
-            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result))?",path)
+            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery))?",path)
             if not match: return 404,{"error":"not_found"}
             task_id,action=match.groups()
+            if action=="recovery":
+                if method!="GET": return 405,{"error":"method_not_allowed"}
+                return 200,self.recovery(task_id,caller)
             if action is None:
                 if method!="GET": return 405,{"error":"method_not_allowed"}
                 t,_=self.bound_task(task_id,caller)

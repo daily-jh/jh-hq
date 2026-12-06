@@ -112,6 +112,64 @@ class TestHandoffWorker(unittest.TestCase):
         self.assertEqual(self.leases.get(r.lease_id).status,"active")
         self.assertEqual(g.run(self.runner).status,"needs_confirmation")
         self.assertEqual(self.adapter.dispatch_calls,1)
+    def recovery(self,t,key="owner-fixture",method="GET"):
+        return self.api.handle(method,PREFIX+"/"+t["task_id"]+"/recovery",{"x-api-key":key},None)
+
+    def test_recovery_after_expiry_and_policy_change_without_dispatch(self):
+        t=self.claimed()
+        gate=self.gate(t)
+        self.assertEqual(gate.run(self.runner).status,"completed")
+        self.now+=1000
+        self.facts=Readiness()
+        self.profiles["gpt.plan"]=replace(self.profiles["gpt.plan"],
+            binding=replace(self.profiles["gpt.plan"].binding,model="changed"))
+        before=list(self.c.iterdump())
+        for key in ("owner-fixture","gpt-fixture"):
+            s,p=self.recovery(t,key)
+            self.assertEqual(s,200,p)
+            self.assertEqual(p["state"],"result_saved")
+            self.assertEqual(p["evidence_kind"],"mock_worker")
+            self.assertEqual(p["fixture_report_state"],"not_queued")
+            self.assertNotIn("output",p)
+            self.assertFalse(p["external_dispatch"])
+        self.assertEqual(before,list(self.c.iterdump()))
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_recovery_unknown_no_replay_or_false_completion(self):
+        t=self.claimed()
+        self.assertEqual(self.recovery(t)[1]["state"],"intent_only")
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        s,p=self.recovery(t)
+        self.assertEqual(s,200,p)
+        self.assertEqual(p["state"],"needs_confirmation")
+        self.assertNotIn("result_hash",p)
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_recovery_mismatched_worker_or_outbox_evidence(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.assertEqual(g.run(self.runner).status,"completed")
+        self.c.execute("UPDATE v6_handoff_outbox SET result_hash=?",(sha256(b"wrong").hexdigest(),))
+        self.assertEqual(self.recovery(t)[1]["state"],"needs_confirmation")
+        self.c.execute("UPDATE v6_handoff_outbox SET result_hash=(SELECT result_hash FROM v6_handoff_receipts)")
+        self.c.execute("UPDATE idempotency_keys SET result_json='{}'")
+        self.assertEqual(self.recovery(t)[1]["state"],"needs_confirmation")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_recovery_acl_manual_fixture_and_no_write_method(self):
+        t=self.claimed()
+        self.call(PREFIX+"/"+t["task_id"]+"/result",{"version":t["version"],"fence":t["fencing_token"]},"gpt-fixture")
+        self.now+=180
+        self.assertEqual(self.recovery(t,"gpt-fixture")[1]["evidence_kind"],"manual_fixture")
+        self.assertEqual(self.recovery(t,"wrong-key")[0],401)
+        other=V3Api(self.c,authenticator=Authenticator({"jihun":"owner-fixture","gpt":"gpt-fixture","pickle2":"qa-fixture"}),handoff_fixture_factory=self.factory)
+        self.assertEqual(other.handle("GET",PREFIX+"/"+t["task_id"]+"/recovery",{"x-api-key":"qa-fixture"},None)[0],404)
+        self.assertEqual(self.recovery(t,method="POST")[0],405)
+        self.assertEqual(self.adapter.dispatch_calls,0)
+
     def test_manual_fixture_result_cannot_attach_worker(self):
         t=self.claimed()
         self.call(PREFIX+"/"+t["task_id"]+"/result",{"version":t["version"],"fence":t["fencing_token"]},"gpt-fixture")
