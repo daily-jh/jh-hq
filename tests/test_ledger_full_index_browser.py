@@ -3,6 +3,7 @@ import asyncio
 import functools
 import http.server
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
@@ -17,6 +18,9 @@ REPORTS=[
 STATE={"agents":[{"id":"jihun","name":"대표","role":"대표","room":"ceo","status":"online"},{"id":"gpt","name":"GPT","role":"개발","room":"ops","status":"idle"},{"id":"pickle2","name":"피클2","role":"QA","room":"ops","status":"idle"}],"messages":[],"tasks":[{"id":7,"title":"가상 업무","status":"todo","assignee":"gpt"}]}
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
+    def copyfile(self,source,outputfile):
+        try:super().copyfile(source,outputfile)
+        except (BrokenPipeError,ConnectionResetError):pass  # browser cancelled resource request
 
 async def main():
     srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=str(ROOT)))
@@ -41,12 +45,15 @@ async def main():
                             if mode["reports"]=="error":status,data=403,{"error":"fixture_forbidden"}
                             elif mode["reports"]=="malformed":data={"unexpected":[]}
                             else:data={"reports":REPORTS}
-                        elif path=="/api/state":data=STATE
+                        elif path=="/api/state":
+                            data=dict(STATE,quotas={"gpt":{"remaining_tokens":120,"source":"fixture","observed_at":datetime.now(timezone.utc).isoformat()}},presence={"gpt":{"source":"role_key","age_seconds":1,"last_seen":DATE}})
                         elif path=="/api/whoami":data={"actor":"jihun","role":"owner","authenticated":True,"credential":"role_key","can_write":True}
                         elif path=="/api/events":data={"events":[],"cursor":0,"last_seq":0}
                         elif path=="/api/tasks":data={"tasks":STATE["tasks"]}
                         elif path=="/api/messages":data={"messages":[]}
-                        elif path=="/api/runs":data={"runs":[]}
+                        elif path=="/api/runs":data={"runs":[{"id":"run_usage_fixture","task_id":"7","agent":"gpt","status":"succeeded","started_at":datetime.now(timezone.utc).isoformat(),"evidence":[],"usage":{"input_tokens":20,"output_tokens":10,"cost":0.01,"currency":"USD"}}]}
+                        elif path=="/api/rooms/meeting/sessions":
+                            data={"contract":1,"total":1,"sessions":[{"id":"mtg_1","version":2,"title":"가상 협업 회의","invited":["gpt","pickle2"],"people":{"gpt":{"joined":True},"pickle2":{"joined":False}},"events":[{"actor":"gpt","action":"join","text":"","at":DATE}],"event_count":1,"closed_at":None}]}
                         else:status,data=404,{"error":"fixture_not_found"}
                         await route.fulfill(status=status,json=data);return
                     if path=="/office/workspace/index.json":
@@ -89,8 +96,28 @@ async def main():
                     await page.evaluate("HQLedger.reload()")
                     assert await page.locator("#apprPending").inner_text()=="미확인"
                     assert await page.locator("#reportList .rep").count()==0
+                await page.evaluate("HQWorkspace.open('quota','system')")
+                await page.locator("#viewQuota").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('[data-token-quota=gpt]')?.textContent.includes('120')",timeout=15000)
+                assert await page.evaluate("HQQuota.judge({remaining_tokens:10,source:'fixture',observed_at:new Date(Date.now()+60000).toISOString()}).k==='unsupported'")
+                assert await page.evaluate("HQQuota.judge({remaining_tokens:10,source:'fixture',observed_at:new Date(Date.now()-700000).toISOString()}).k==='old'")
+                await page.locator("[data-quota-usage]").click()
+                await page.locator(".usage6").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('.usage6-grid')?.textContent.includes('30')",timeout=15000)
+                await page.locator("[data-aip-quota]").click()
+                await page.locator("#viewQuota").wait_for(state="visible")
+                await page.evaluate("HQWorkspace.open('meeting','all')")
+                await page.locator("#viewMeeting").wait_for(state="visible")
+                await page.locator("#hqIndependentMeeting > summary").click()
+                await page.locator(".hq-collab-summary").wait_for(state="visible",timeout=15000)
+                assert await page.locator(".hq-collab-summary b").all_inner_texts()==["2명","1명","1건","원장 미연결"]
+                for theme in ["light","dark"]:
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    assert await page.locator(".hq-collab-summary").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                await page.locator("#hqIndependentMeeting button",has_text="실행 관제 보기").click()
+                await page.locator(".dsp6").wait_for(state="visible")
                 assert not writes,writes
-                print(f"PASS full index {width}x{height}: approval/source/version/unknown states; light/dark; no writes",flush=True)
+                print(f"PASS full index {width}x{height}: approval/source/version/unknown states; quota/usage/meeting navigation; light/dark; no writes",flush=True)
                 await page.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()
