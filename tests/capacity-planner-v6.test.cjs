@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const api=require('../js/v6/capacity-planner.js');
+const now=api.kst('2026-12-07T09:00');
+const x={account:'gemini',unit:'percent',cap:90,used:53,reserved:0,unknown:0,safety:0,cost:13,duration:3,buffer:60,reset:api.kst('2026-12-07T12:00'),forecast:false,secondary:null};
+test('illustrative screenshot calculation',()=>{const p=api.plan(x,now);assert.equal(p.remaining,37);assert.equal(p.capacity,2);assert.equal(p.slots,2);assert.equal(p.spacing,60);assert.equal(p.executionAllowed,false);assert.ok(p.rows.every(r=>r.end<=p.deadline));});
+test('credits and safety',()=>{const p=api.plan({...x,account:'flow',unit:'credits',cap:10000,used:733,cost:15,reserved:30,unknown:15,safety:15},now);assert.equal(p.remaining,9207);assert.equal(p.capacity,613);assert.equal(p.slots,40);});
+test('shared secondary cap',()=>{const p=api.plan({...x,secondary:{unit:'requests',cap:10,used:9,reserved:0,unknown:0,safety:0,cost:1},forecast:true,cycleMinutes:240},now);assert.equal(p.capacity,1);assert.equal(p.future.length,0);});
+test('unknown or expired reset',()=>{const p=api.plan({...x,reset:null},now);assert.equal(p.slots,null);assert.equal(p.rows.length,0);assert.equal(api.plan({...x,reset:now},now).slots,null);});
+test('time capacity and no overlap',()=>{const p=api.plan({...x,cap:100,used:0,cost:1,duration:50},now);assert.equal(p.slots,2);assert.ok(p.rows[0].end<=p.rows[1].start);assert.equal(api.plan({...x,used:100,reserved:50},now).capacity,0);});
+test('conditional full reset forecast',()=>{const p=api.plan({...x,forecast:true,cycleMinutes:240},now);assert.ok(p.future.length>0);assert.ok(p.future.every(r=>r.count===6&&r.deadline<=now+86400000));for(const k of ['reserved','unknown'])assert.equal(api.plan({...x,forecast:true,cycleMinutes:240,[k]:1},now).future.length,0);});
+test('invalid values',()=>{for(const patch of [{used:NaN},{reserved:-1},{cost:0},{cap:101},{duration:0},{account:'fake'},{unit:'fake'},{reset:NaN},{safety:0.5}])assert.throws(()=>api.plan({...x,...patch},now));assert.throws(()=>api.kst('2026-02-30T09:00'));});
+test('large preview bounded',()=>{const p=api.plan({...x,unit:'credits',cap:1000000000,used:0,cost:1,duration:1,buffer:0,reset:now+1440*60000},now);assert.equal(p.capacity,1000000000);assert.equal(p.slots,1440);assert.equal(p.rows.length,100);});
