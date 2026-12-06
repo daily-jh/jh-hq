@@ -136,6 +136,51 @@ class HandoffHttpFixture:
                         review_state=review["state"],
                         fixture_report_state=final["state"] if final else "not_queued")
 
+    def recovery_plan(self,task_id,caller):
+        """Read-only triage from the same transaction as historical evidence.
+        Recommendations never confer execution, budget release or reassignment.
+        """
+        with db.transaction(self.conn):
+            t=self.visible_task(task_id,caller)
+            evidence=self.recovery(task_id,caller,join_transaction=True)
+            history=self.store._execution_history_exists(t)
+            now=self.clock()
+            lease=t.get("lease_until")
+            expired=False
+            if lease:
+                try:
+                    expired=datetime.fromisoformat(lease.replace("Z","+00:00")).timestamp()<=now
+                except (AttributeError,ValueError,TypeError,OverflowError):
+                    expired=True
+            policy_ok=t["policy_version"]==self.store.active_policy_version
+            assigned=self.profiles.get(t["assigned_role"])
+            binding_ok=isinstance(assigned,Profile) and self.binding_hash(assigned)==t["role_profile_version"]
+            usage=self.conn.execute("""SELECT u.state AS usage_state,b.status AS reservation_state
+                FROM fixture_worker_usage u LEFT JOIN budget_reservations b
+                ON b.reservation_id=u.reservation_id WHERE u.task_id=?""",(task_id,)).fetchone()
+            if t["status"] in ("COMPLETED","CANCELLED"):
+                action="TERMINAL_READ_ONLY"
+            elif evidence["state"]=="result_saved":
+                action="REVIEW_SAVED_EVIDENCE" if policy_ok and binding_ok else "HISTORICAL_EVIDENCE_ONLY"
+            elif evidence["state"]=="needs_confirmation" or history or t["fencing_token"] or t["status"]=="RUNNING":
+                action="RECONCILE_NO_REPLAY"
+            elif not policy_ok or not binding_ok:
+                action="WAIT_POLICY_OR_BINDING"
+            elif t["status"] in ("QUEUED","ACKNOWLEDGED","WAITING","WAITING_FOR_EXECUTION"):
+                action="COORDINATOR_REVIEW_PRESTART"
+            else:
+                action="MANUAL_REVIEW"
+            budget="NO_LINKED_RESERVATION"
+            if usage:
+                budget=("HOLD_RESERVED" if usage["reservation_state"]=="reserved"
+                    else "SETTLED_READ_ONLY" if usage["reservation_state"]=="settled"
+                    else "ACCOUNTING_REVIEW")
+            return {"fixture":True,"task":self.view(t),"action":action,
+                    "effective_wait_reason":None if policy_ok and binding_ok else
+                        ("policy_mismatch" if not policy_ok else "binding_changed"),
+                    "execution_history":history,"lease_expired":expired,"budget":budget,
+                    "rerun_allowed":False,"reassign_allowed":False,"release_allowed":False}
+
     def reconcile_usage(self,task_id,caller,body):
         """Owner-only accounting correction from stored mock evidence.
 
@@ -269,7 +314,7 @@ class HandoffHttpFixture:
                     policy_version="1.0",role_profile_version=self.binding_hash(p),
                     data_scope=["synthetic"],idempotency_key="msg:hq:"+source),caller.actor,now=self.clock())
                 return 200,{"fixture":True,"task":self.view(t)}
-            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery|submit-review|approve-review|reconcile-usage))?",path)
+            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery|recovery-plan|submit-review|approve-review|reconcile-usage))?",path)
             if not match: return 404,{"error":"not_found"}
             task_id,action=match.groups()
             if action=="reconcile-usage":
@@ -278,6 +323,9 @@ class HandoffHttpFixture:
             if action in ("submit-review","approve-review"):
                 if method!="POST": return 405,{"error":"method_not_allowed"}
                 return self.review(task_id,action,caller,body)
+            if action=="recovery-plan":
+                if method!="GET": return 405,{"error":"method_not_allowed"}
+                return 200,self.recovery_plan(task_id,caller)
             if action=="recovery":
                 if method!="GET": return 405,{"error":"method_not_allowed"}
                 return 200,self.recovery(task_id,caller)
