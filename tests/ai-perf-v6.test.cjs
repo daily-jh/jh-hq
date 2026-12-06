@@ -50,3 +50,10 @@ test('runs API: KPI, perf and drawer data come from real runs only',()=>{
   const p=M.perf;assert.equal(p.failed,1);assert.equal(p.fin,3);assert.equal(p.retries,1);assert.equal(p.delegOk,1);assert.equal(p.tokens,150);assert.equal(p.tokN,1);assert.equal(p.costN,0);
   assert.equal(A.model(state,[],now,14,{state:'error',list:[]}).kpi.failed,null);
 });
+
+test('self-scoped run records never become whole-office statistics',()=>{
+ const api={state:'scoped',at:now,list:[{id:'run_1',task_id:'2',agent:'gpt',status:'failed',started_at:'2026-12-02T01:00:00Z',evidence:[]}]};
+ const m=A.model(state,[],now,14,api);
+ assert.equal(m.rows.find(r=>r.id==='2').run.id,'run_1');
+ assert.equal(m.kpi.failed,null);assert.equal(m.kpi.runsToday,null);assert.equal(m.perf.runsOk,false);
+});
