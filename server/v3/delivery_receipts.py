@@ -5,12 +5,14 @@ transaction as the real task mutation. No model calls, remote sends or claims.
 A receipt means the assigned account saw an invitation, NOT task ACK/RUNNING.
 """
 from dataclasses import dataclass
+from contextlib import contextmanager
 import re
 from .delegation_policy import Identity, ACCOUNTS, PENDING
 from . import db
 
 KEY = re.compile(r"msg:hq:[1-9][0-9]{0,19}(?::item:[a-z0-9][a-z0-9_-]{0,47})?\Z")
 TID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
+MAX_INT = 2**63-1
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS v6_delivery_receipts(
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,7 +50,7 @@ def _valid(c):
     return (isinstance(c,Current) and type(c.task_id) is str
             and TID.fullmatch(c.task_id) and type(c.source_key) is str
             and KEY.fullmatch(c.source_key) and type(c.version) is int
-            and c.version>=1 and c.account in ACCOUNTS
+            and 1<=c.version<=MAX_INT and c.account in ACCOUNTS
             and type(c.role) is str and c.visible is True and c.status in PENDING)
 
 def _actor(identity):
@@ -56,7 +58,18 @@ def _actor(identity):
             and identity.role=="agent" and identity.actor in ACCOUNTS)
 
 def _clock(now):
-    if type(now) is not int or now<0: raise ValueError("invalid clock")
+    if type(now) is not int or not 0<=now<=MAX_INT: raise ValueError("invalid clock")
+
+@contextmanager
+def _read_snapshot(conn):
+    # Deferred read snapshot; frequent inbox polls must not reserve write locks.
+    conn.execute('BEGIN')
+    try:
+        yield
+        conn.execute('COMMIT')
+    except BaseException:
+        if conn.in_transaction: conn.execute('ROLLBACK')
+        raise
 
 class Delivery:
     def __init__(self,conn,resolve):
@@ -95,9 +108,9 @@ class Delivery:
         zero every new scan. No writes on poll, and no title/content returned.
         """
         if not _actor(identity): raise PermissionError("role key required")
-        if type(limit) is not int or not 1<=limit<=100 or type(after) is not int or after<0:
+        if type(limit) is not int or not 1<=limit<=100 or type(after) is not int or not 0<=after<=MAX_INT:
             raise ValueError("invalid pagination")
-        with db.transaction(self.conn):
+        with _read_snapshot(self.conn):
             rows=self.conn.execute("SELECT seq,source_key,task_id,version,role,mode FROM v6_delivery_receipts WHERE account=? AND superseded=0 AND seen_at IS NULL AND seq>? ORDER BY seq LIMIT ?",
                 (identity.actor,after,limit+1)).fetchall()
             page=rows[:limit]
@@ -109,7 +122,7 @@ class Delivery:
     def seen(self,identity,seq,version,now):
         if not _actor(identity): raise PermissionError("role key required")
         _clock(now)
-        if type(seq) is not int or seq<1 or type(version) is not int or version<1:
+        if type(seq) is not int or not 1<=seq<=MAX_INT or type(version) is not int or not 1<=version<=MAX_INT:
             raise ValueError("invalid receipt")
         with db.transaction(self.conn):
             row=self.conn.execute("SELECT seq,source_key,task_id,version,role,mode,seen_at FROM v6_delivery_receipts WHERE seq=? AND account=? AND superseded=0",
