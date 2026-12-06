@@ -80,15 +80,17 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(call(enabled=False)[0],404)
         self.assertEqual(call(identity=Identity("claude","legacy_shared_key","agent"))[0],403)
         self.assertEqual(call(query={"actor":"gemini"})[0],422)
+        self.assertEqual(call(query={"after":"9999999999999999999"})[0],422)
         self.assertEqual(call(query={"after":"0","limit":"1"})[1]["items"][0]["seq"],seq)
         self.assertEqual(call(method="POST",path="/api/v6/inbox/seen",body={"seq":seq,"version":1,"actor":"claude"})[0],422)
         self.assertEqual(call(method="POST",path="/api/v6/inbox/seen",body={"seq":seq,"version":1})[0],200)
         self.assertEqual(call()[1]["items"],[])
     def test_input_and_pagination(self):
         seq=self.queue()
-        for kw in ({"limit":True},{"limit":101},{"after":-1}):
+        for kw in ({"limit":True},{"limit":101},{"after":-1},{"after":2**63}):
             with self.assertRaises(ValueError):self.d.inbox(self.i,**kw)
         with self.assertRaises(ValueError):self.d.seen(self.i,True,1,101)
+        with self.assertRaises(ValueError):self.d.seen(self.i,2**63,1,101)
         self.assertEqual(self.d.seen(self.i,seq,2,101)["state"],"not_current")
         self.assertEqual(self.d.inbox(self.i,after=seq)["items"],[])
 if __name__=="__main__":unittest.main()
