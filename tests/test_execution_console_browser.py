@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML="""<!doctype html><html lang=ko data-theme=light><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<link rel=stylesheet href="/css/v6-ai-report.css"><link rel=stylesheet href="/css/v6-execution-console.css">
+<link rel=stylesheet href="/css/v6-ai-report.css"><link rel=stylesheet href="/css/v6-execution-console.css"><link rel="stylesheet" href="/css/v6-usage-collab.css">
 <style>html,body{margin:0;font:16px Arial,sans-serif}html[data-theme=dark]{--g-surface:#20242b;--g-fill:#2a3038;--g-label:#f3f4f6;--g-label2:#bfc8d4;--g-sep:#424852;background:#15191f;color:#f3f4f6}#viewAireport{width:100%;box-sizing:border-box;padding:12px}#airBody{min-width:0}</style>
 <section id=viewAireport><div id=airBody></div></section><div id=hqSingleOffice style="position:relative;height:340px"></div>
 <link rel=stylesheet href="/css/hq-work-status-v68.css"><script>
@@ -22,7 +22,7 @@ window.HQOfficeV6Scene={actors:[{id:'gpt',name:'GPT'}]};window.HQWorkspace={open
 <script>
 window.HQDB={getMode:()=>window.mode,getConnectionGeneration:()=>window.gen,getStatus:()=>({snapshotFresh:window.fresh}),
 officeRequest:(method,path)=>{window.calls.push([method,path]);if(method!=='GET')throw Error('write forbidden');
-return Promise.resolve(path.includes('profiles')?{profiles:[{agent_id:'gpt',kind:'account',enabled:true,mode:'worker',quota:'available',probe:'passed',executor_verified:true,budget_allowed:true,checked_at:new Date().toISOString()}]}:{runs:[{id:'run_1',task_id:'1',agent:'gpt',status:'failed',started_at:new Date().toISOString(),evidence:[]}]});}};
+return Promise.resolve(path.includes('profiles')?{profiles:[{agent_id:'gpt',kind:'account',enabled:true,mode:'worker',quota:'available',probe:'passed',executor_verified:true,budget_allowed:true,checked_at:new Date().toISOString()}]}:{runs:[{id:'run_1',task_id:'1',agent:'gpt',status:'failed',started_at:new Date().toISOString(),evidence:[],usage:{input_tokens:10,output_tokens:20,cost:0.01,currency:'USD'}}]});}};
 window.gen=1;window.mode='office_api';window.fresh=true;window.calls=[];
 window.fixture={members:[],messages:[],tasks:[{id:'1',title:'복구 확인이 필요한 가상 업무',assigneeId:'gpt',status:'doing'},{id:'2',title:'긴제목'+('ABCDEFGHIJK'.repeat(18)),assigneeId:'claude',status:'todo'}]};
 </script>
@@ -75,7 +75,17 @@ async def main():
                 assert await page.locator("#aipDrawer").is_visible()
                 await page.keyboard.press("Escape")
                 assert not await page.locator("#aipDrawer").is_visible()
+                await page.locator("#aipTab-usage").click()
+                assert "30" in await page.locator(".usage6-grid").inner_text()
+                assert "운영 예약 원장 미연결" in await page.locator(".usage6-grid").inner_text()
+                for theme in ["light","dark"]:
+                    await page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
+                    assert await page.locator(".usage6").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                await page.locator("[data-aip-quota]").click()
+                assert await page.evaluate("opened[0]==='quota'")
                 await page.evaluate("window.mode='local';window.gen++;window.fresh=false;HQAIReport.refresh()")
+                assert "실행기록 미확인" in await page.locator(".usage6-note").first.inner_text()
+                await page.locator("#aipTab-dispatch").click()
                 assert await page.locator(".dsp6-task").count()==0
                 assert "로컬 예시" in await page.locator(".dsp6-sources").inner_text()
                 assert await page.evaluate("calls.every(c=>c[0]==='GET')")

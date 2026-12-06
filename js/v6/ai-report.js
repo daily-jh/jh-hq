@@ -31,6 +31,46 @@ function viewState(task,ev){
 function refs(text,id){var re=/\[업무 #([A-Za-z0-9._:-]{1,120})\]/g,m,s=String(text||'');while((m=re.exec(s)))if(m[1]===String(id))return true;return false;}
 function urls(text){return (String(text||'').match(/https?:\/\/[^\s<>"')\]]+/g)||[]);}
 
+/* Reported usage, not provider invoice or budget pool. */
+function usageSummary(runs){
+ var count=Object.create(null),unique=[],excluded=0;
+ (runs||[]).forEach(function(r){if(r&&typeof r.id==='string'&&r.id)count[r.id]=(count[r.id]||0)+1;});
+ (runs||[]).forEach(function(r){if(r&&typeof r.id==='string'&&r.id&&count[r.id]===1)unique.push(r);else excluded++;});
+ var tokens=0,tokN=0,overflow=false,currencies=Object.create(null),costN=0;
+ unique.forEach(function(r){var u=r.usage||{},i=u.input_tokens,o=u.output_tokens;
+  if(Number.isSafeInteger(i)&&i>=0&&Number.isSafeInteger(o)&&o>=0&&Number.isSafeInteger(i+o)){
+   if(Number.isSafeInteger(tokens+i+o)){tokens+=i+o;tokN++;}else overflow=true;
+  }
+  if(typeof u.cost==='number'&&Number.isFinite(u.cost)&&u.cost>=0&&typeof u.currency==='string'&&/^[A-Z]{3}$/.test(u.currency)){
+   var c=currencies[u.currency]||(currencies[u.currency]={amount:0,n:0,overflow:false});
+   if(Number.isFinite(c.amount+u.cost)){c.amount+=u.cost;c.n++;costN++;}else c.overflow=true;
+  }
+ });
+ return {runs:unique.length,tokens:overflow?null:tokens,tokN:tokN,costN:costN,currencies:currencies,excluded:excluded};
+}
+function usageModel(api,now,days){
+ var known=!!(api&&api.state==='ok'&&Array.isArray(api.list)&&Number.isFinite(api.at)&&api.at<=now&&now-api.at<=60000);
+ var from=days?now-days*DAY:-Infinity,raw=known?api.list:[],seen=Object.create(null);
+ raw.forEach(function(r){if(r&&typeof r.id==='string')seen[r.id]=(seen[r.id]||0)+1;});
+ var rows=raw.filter(function(r){var at=t(r&&r.started_at);return r&&typeof r.id==='string'&&r.id&&seen[r.id]===1&&isFinite(at)&&at>=from&&at<=now&&AIS.includes(r.agent);});
+ return {known:known,overall:usageSummary(rows),excluded:raw.length-rows.length,agents:AIS.map(function(id){return {id:id,name:NAMES[id],usage:usageSummary(rows.filter(function(r){return r.agent===id;}))};})};
+}
+function usageCosts(s){
+ var keys=Object.keys(s.currencies).sort();
+ return keys.length?keys.map(function(c){var x=s.currencies[c];return x.overflow?'미확인':x.amount.toLocaleString('ko-KR',{maximumFractionDigits:6})+' '+c+' ('+x.n+'건)';}).join(' · '):'미확인';
+}
+function usageHTML(api,ui){
+ var m=usageModel(api,ui.now,ui.days),s=m.overall;
+ function val(v){return m.known?String(v):'미확인';}
+ function tok(x){return m.known&&x.tokN&&x.tokens!=null?x.tokens.toLocaleString('ko-KR'):'미확인';}
+ return '<section class="usage6"><header><p>V6 · 사용량 관리</p><h2>AI 사용량 및 한도</h2><p>실행 기록의 보고 사용량 · 공급자 청구서 및 실시간 잔여 한도와 별개입니다.</p></header>'+
+ '<p class="usage6-note" role="status">'+(m.known?'서버 실행기록 조회 · 최대 500건 · 기간 내 확인된 계정 기록만':'실행기록 미확인 · 0으로 추정하지 않음')+'</p>'+
+ '<div class="usage6-grid">'+[['조회된 실행',val(s.runs),'선택 기간 내 기록'],['보고 토큰',tok(s),m.known?s.tokN+'/'+s.runs+'건 완전한 입력·출력 기록':'미확인'],['보고 비용',m.known?usageCosts(s):'미확인','통화별 별도 합산'],['사용량 예약','미확인','운영 예약 원장 미연결'],['미정산 사용량','미확인','정산 증거 원장 미연결'],['실행권·정산 조치','비활성화','재실행·예약 해제 불가']].map(function(k){return '<article><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></article>';}).join('')+'</div>'+
+ '<p class="usage6-note">기간 외·중복·시간 또는 계정 미확인 '+esc(m.known?m.excluded:'미확인')+'건 제외. 누락 가능성이 있으며 예약량과 사용량의 차이를 추정하지 않습니다.</p>'+
+ '<h3>AI별 보고 사용량</h3><div class="usage6-agents">'+m.agents.map(function(x){var u=x.usage;return '<article><h4>'+esc(x.name)+'</h4><dl><dt>실행 기록</dt><dd>'+esc(val(u.runs))+'</dd><dt>보고 토큰</dt><dd>'+esc(tok(u))+'</dd><dt>토큰 기록 범위</dt><dd>'+esc(m.known?u.tokN+'/'+u.runs+'건':'미확인')+'</dd><dt>보고 비용</dt><dd>'+esc(m.known?usageCosts(u):'미확인')+'</dd><dt>예약·미정산</dt><dd>미확인</dd></dl></article>';}).join('')+'</div>'+
+ '<button type="button" class="aip-btn" data-aip-quota>계정별 잔여 한도 보기</button><button type="button" class="aip-btn" data-aip-tab="dispatch">실행 관제</button></section>';
+}
+
 /* ── 순수 함수: state + reports → 화면 모델 ── */
 function model(state,reports,now,days,runsApi){
  state=state||{};now=now||Date.now();var RA=runsApi&&runsApi.state==='ok'?runsApi:null,allRuns=RA?RA.list||[]:[];
@@ -82,12 +122,12 @@ function model(state,reports,now,days,runsApi){
   selfOnly:kpi.review,bare:done.filter(function(r){return r.st==='bare';}).length,
   median:spans.length?spans[Math.floor(spans.length/2)]:NaN,spanN:spans.length,runsOk:!!RA};
  if(RA){var fin=perRuns.filter(function(r){return ['succeeded','failed','canceled'].indexOf(r.status)>=0;}),dl=perRuns.filter(function(r){return r.delegated_from;}),dlFin=dl.filter(function(r){return ['succeeded','failed','canceled'].indexOf(r.status)>=0;});
-  var known=perRuns.filter(function(r){return r.usage&&(r.usage.input_tokens!=null||r.usage.output_tokens!=null);}),cost=perRuns.filter(function(r){return r.usage&&r.usage.cost!=null;});
+  var us=usageSummary(perRuns),cs=Object.keys(us.currencies);
   var rd=perRuns.map(function(r){return r.duration_ms;}).filter(function(x){return typeof x==='number';}).sort(function(a,b){return a-b;});
   Object.assign(perf,{runs:perRuns.length,fin:fin.length,failed:fin.filter(function(r){return r.status==='failed';}).length,retries:perRuns.filter(function(r){return r.retry_of;}).length,
    deleg:dlFin.length,delegOk:dlFin.filter(function(r){return r.status==='succeeded';}).length,
-   tokens:known.reduce(function(a,r){return a+(r.usage.input_tokens||0)+(r.usage.output_tokens||0);},0),tokN:known.length,
-   cost:cost.reduce(function(a,r){return a+r.usage.cost;},0),costN:cost.length,cur:(cost[0]&&cost[0].usage.currency)||'',runMedian:rd.length?rd[Math.floor(rd.length/2)]:NaN,runMedN:rd.length});}
+   tokens:us.tokens,tokN:us.tokN,
+   cost:cs.length===1?us.currencies[cs[0]].amount:null,costN:us.costN,cur:cs.length===1?cs[0]:'',costText:usageCosts(us),runMedian:rd.length?rd[Math.floor(rd.length/2)]:NaN,runMedN:rd.length});}
  return {rows:rows,per:per,kpi:kpi,daily:daily,ais:ais,alerts:alerts,perf:perf};
 }
 
@@ -159,8 +199,8 @@ function perf(M,ui){var p=M.perf,pname=PERIODS.filter(function(x){return x[0]===
   metric('근거 없는 완료',pct(p.bare,p.done),'근거 없음 '+p.bare+' / 완료 '+p.done)+
   metric('처리시간 중앙값',dur(p.median),'등록→마지막 갱신(근사, 대기 포함) · '+p.spanN+'건')+
   (p.runsOk?metric('오류·실패율',pct(p.failed,p.fin),'실패 '+p.failed+' / 끝난 실행 '+p.fin)+metric('재시도 비율',pct(p.retries,p.runs),'재시도 '+p.retries+' / 실행 '+p.runs)+
-   metric('대행 성공률',pct(p.delegOk,p.deleg),'성공 '+p.delegOk+' / 끝난 대행 '+p.deleg)+metric('토큰',p.tokN?p.tokens.toLocaleString():'미확인',p.tokN?'값이 있는 실행 '+p.tokN+'/'+p.runs+'건만 합산':'공급자 사용량 보고 없음',!p.tokN)+
-   metric('비용',p.costN?(Math.round(p.cost*100)/100)+' '+p.cur:'미확인',p.costN?'값이 있는 실행 '+p.costN+'/'+p.runs+'건만':'비용 보고 없음',!p.costN)+metric('실행시간 중앙값',dur(p.runMedian),'시작→종료 · '+p.runMedN+'건')
+   metric('대행 성공률',pct(p.delegOk,p.deleg),'성공 '+p.delegOk+' / 끝난 대행 '+p.deleg)+metric('토큰',p.tokN&&p.tokens!=null?p.tokens.toLocaleString():'미확인',p.tokN?'값이 있는 실행 '+p.tokN+'/'+p.runs+'건만 합산':'공급자 사용량 보고 없음',!p.tokN)+
+   metric('비용',p.costN?p.costText:'미확인',p.costN?'값이 있는 실행 '+p.costN+'/'+p.runs+'건만':'비용 보고 없음',!p.costN)+metric('실행시간 중앙값',dur(p.runMedian),'시작→종료 · '+p.runMedN+'건')
   :metric('오류·실패율','미확인',ui.runsNote,1)+metric('재작업률','미확인',ui.runsNote,1)+
   metric('대행 성공률','미확인',ui.runsNote,1)+metric('토큰·비용','미확인',ui.runsNote,1))+'</section>'+
   '<section class="aip-card"><h3>AI별 처리 <small>'+pname+' · 역할·난이도가 달라 순위로 보지 않아요</small></h3><div class="aip-ptable" role="table">'+
@@ -203,14 +243,14 @@ function loadRuns(force){var DB=root.HQDB,g=syncRunsScope();if(g===null||runsBus
   .catch(function(err){if(e!==runsEpoch||syncRunsScope()!==g)return;var st=err&&err.status;runsApi={state:'error',list:[],at:Date.now()};ui.runsNote=RUN_WHY[st]||'실행기록 서버 연결 실패';})
   .then(function(){if(e!==runsEpoch||syncRunsScope()!==g)return;runsBusy=false;paint();});}
 
-try{var saved=root.localStorage&&root.localStorage.getItem('hq-aip-v1');if(saved){saved=JSON.parse(saved);if(['overview','history','perf','dispatch'].indexOf(saved.tab)>=0)ui.tab=saved.tab;if([7,14,30,0].indexOf(saved.days)>=0)ui.days=saved.days;}}catch(e){}
+try{var saved=root.localStorage&&root.localStorage.getItem('hq-aip-v1');if(saved){saved=JSON.parse(saved);if(['overview','history','perf','dispatch','usage'].indexOf(saved.tab)>=0)ui.tab=saved.tab;if([7,14,30,0].indexOf(saved.days)>=0)ui.days=saved.days;}}catch(e){}
 function save(){try{root.localStorage.setItem('hq-aip-v1',JSON.stringify({tab:ui.tab,days:ui.days}));}catch(e){}}
 function reports(){try{return root.HQLedger&&root.HQLedger.reports?root.HQLedger.reports():[];}catch(e){return [];}}
 var M=null;
 function paint(){
  var d=root.document,view=d&&d.getElementById('viewAireport'),box=view&&view.querySelector('#airBody');if(!box||!last)return;
  ui.now=Date.now();loadRuns();M=model(last,reports(),ui.now,ui.days,runsApi);
- var DP=root.HQDispatchPanel,tabs=[['overview','종합 현황'],['history','실행 이력'],['perf','성과 분석']].concat(DP?[['dispatch','실행 관제']]:[]);if(ui.tab==='dispatch'&&!DP)ui.tab='overview';
+ var DP=root.HQDispatchPanel,tabs=[['overview','종합 현황'],['history','실행 이력'],['perf','성과 분석'],['usage','사용량·한도']].concat(DP?[['dispatch','실행 관제']]:[]);if(ui.tab==='dispatch'&&!DP)ui.tab='overview';
  var focus=d.activeElement&&box.contains(d.activeElement)?d.activeElement.getAttribute('data-aip-f'):null;
  var keep=['q','dspQ','dspAgent','dspPhase','days','ai','st','lv'].includes(focus)?focus:null;
  var range=keep&&(focus==='q'||focus==='dspQ')?[d.activeElement.selectionStart,d.activeElement.selectionEnd]:null;
@@ -219,7 +259,7 @@ function paint(){
  var focusValue=focusButton?d.activeElement.getAttribute(focusButton):null;
  box.innerHTML='<div class="aip-bar-top"><div class="aip-tabs" role="tablist">'+tabs.map(function(x){return '<button type="button" role="tab" id="aipTab-'+x[0]+'" aria-selected="'+(ui.tab===x[0])+'" tabindex="'+(ui.tab===x[0]?0:-1)+'" data-aip-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
   '<div class="aip-tools">'+sel('days',String(ui.days),PERIODS.map(function(p){return [String(p[0]),p[1]];}))+'<button type="button" class="aip-btn" data-aip-refresh>새로고침</button><button type="button" class="aip-btn" data-aip-old>이전 보고 기록</button></div></div>'+
-  '<div class="aip-panel" role="tabpanel" aria-labelledby="aipTab-'+ui.tab+'">'+(ui.tab==='dispatch'?DP.render(last,runsApi.state==='ok'?runsApi.list:null,ui.now,paint,ui):ui.tab==='history'?history(M,ui):ui.tab==='perf'?perf(M,ui):overview(M,ui))+'</div>';
+  '<div class="aip-panel" role="tabpanel" aria-labelledby="aipTab-'+ui.tab+'">'+(ui.tab==='dispatch'?DP.render(last,runsApi.state==='ok'?runsApi.list:null,ui.now,paint,ui):ui.tab==='history'?history(M,ui):ui.tab==='perf'?perf(M,ui):ui.tab==='usage'?usageHTML(runsApi,ui):overview(M,ui))+'</div>';
  if(keep){var i=box.querySelector('[data-aip-f="'+keep+'"]');if(i){i.focus({preventScroll:true});if(range&&range[0]!=null&&i.setSelectionRange){try{i.setSelectionRange(range[0],range[1]);}catch(e){}}}}
  var nextHelp=box.querySelector('.dsp6-help');if(nextHelp&&helpOpen)nextHelp.open=true;
  if(!keep&&focusButton){var next=Array.from(box.querySelectorAll('['+focusButton+']')).find(function(n){return n.getAttribute(focusButton)===focusValue;});if(next)next.focus({preventScroll:true});}
@@ -244,17 +284,19 @@ function onClick(e){var b=e.target.closest('button,[data-aip-close]');if(!b)retu
  if('dspMore' in ds){ui.dspPage++;paint();return;}
  if(ds.dspCopy){var st=root.HQDB&&root.HQDB.getStatus?root.HQDB.getStatus():null;var txt=st&&st.snapshotFresh===true&&root.HQDispatchPanel?root.HQDispatchPanel.copyText(last,ds.dspCopy):'';var nav=root.navigator;if(txt&&nav&&nav.clipboard)nav.clipboard.writeText(txt).then(function(){b.textContent='복사됨';},function(){b.textContent='복사 실패';});return;}
  if('aipRefresh' in ds){b.disabled=true;b.textContent='불러오는 중…';var p=root.HQLedger&&root.HQLedger.reload?root.HQLedger.reload():null;if(root.HQDispatchPanel)root.HQDispatchPanel.reload();Promise.all([Promise.resolve(p).catch(function(){}),loadRuns(true)]).then(paint);return;}
+ if('aipQuota' in ds){if(root.HQWorkspace)root.HQWorkspace.open('quota','system');return;}
  if('aipOld' in ds){if(root.HQWorkspace)root.HQWorkspace.open('reports','personal');return;}
  if(ds.aipReports){closeDrawer();if(root.HQLedger&&root.HQLedger.showTaskReports)root.HQLedger.showTaskReports(ds.aipReports);return;}
 }
 function onInput(e){var f=e.target.getAttribute&&e.target.getAttribute('data-aip-f');if(!f)return;
  if(f==='days'){ui.days=Number(e.target.value)||0;save();}else {ui[f]=e.target.value;if(f.indexOf('dsp')===0)ui.dspPage=1;}ui.page=1;paint();}
 function onKey(e){var tb=e.target.closest&&e.target.closest('[role=tab][data-aip-tab]');if(!tb||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;
- var order=['overview','history','perf'].concat(root.HQDispatchPanel?['dispatch']:[]),i=order.indexOf(ui.tab)+(e.key==='ArrowRight'?1:-1);ui.tab=order[(i+order.length)%order.length];save();paint();var n=root.document.getElementById('aipTab-'+ui.tab);if(n)n.focus();}
+ var order=['overview','history','perf','usage'].concat(root.HQDispatchPanel?['dispatch']:[]),i=order.indexOf(ui.tab)+(e.key==='ArrowRight'?1:-1);ui.tab=order[(i+order.length)%order.length];save();paint();var n=root.document.getElementById('aipTab-'+ui.tab);if(n)n.focus();}
 function start(){var d=root.document,view=d&&d.getElementById('viewAireport');if(!view||view.dataset.air)return;view.dataset.air='1';
  view.addEventListener('click',onClick);view.addEventListener('change',onInput);view.addEventListener('keydown',onKey);
  view.addEventListener('input',function(e){if(e.target.getAttribute&&['q','dspQ'].includes(e.target.getAttribute('data-aip-f')))onInput(e);});}
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
 function openExecution(){if(!root.HQDispatchPanel)return false;ui.tab='dispatch';save();paint();return true;}
-return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState,openExecution:openExecution});
+function openUsage(){ui.tab='usage';save();paint();return true;}
+return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState,openExecution:openExecution,openUsage:openUsage,usageSummary:usageSummary,usageModel:usageModel,usageHTML:usageHTML});
 });
