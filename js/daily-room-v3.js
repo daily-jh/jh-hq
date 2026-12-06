@@ -246,6 +246,7 @@
   var SSALMUK_COMMAND = '@피클1 오늘 설문·출석·경품 응모 바로 실행해 줘';
   function ssalmukNumber(v) { return Number.isSafeInteger(v) && v >= 0 ? v : null; }
   function ssalmukValue(v, unit) { var n = ssalmukNumber(v); return n === null ? '미보고' : n.toLocaleString('ko-KR') + (unit || ''); }
+  function ssalmukDate(iso){var d=new Date(iso);if(!iso||!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
   function ssalmukCard(report, options) {
     options = options || {};
     var m = report && report.metrics || {}, d = report && report.details || {};
@@ -253,6 +254,10 @@
     var events = Array.isArray(d.events) ? d.events.slice(0,100) : [];
     var ready = Array.isArray(m.withdrawable_panels) ? m.withdrawable_panels.filter(function(n){return typeof n === 'string';}) : null;
     var joined = ssalmukNumber(m.joined_panels), total = ssalmukNumber(m.total_panels);
+    var stamps=report&&report.metric_updated_at||{},today=ssalmukDate(new Date().toISOString());
+    var dailyStamp=ssalmukDate(stamps.today_points),monthlyStamp=ssalmukDate(stamps.month_points);
+    var todayValue=dailyStamp===today?ssalmukValue(m.today_points,' P'):'미보고';
+    var monthValue=monthlyStamp&&monthlyStamp.slice(0,7)===today.slice(0,7)?ssalmukValue(m.month_points,' P'):'미보고';
     var summary = options.supported === false ? '서버 업데이트 필요' : !report ? '아직 보고 없음' : '최근 보고 ' + relTime(report.updated_at);
     function tile(label,value){return '<div class="hqd-ss-tile"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';}
     var panelHtml = panels.filter(function(p){return p && typeof p.name === 'string';}).map(function(p){
@@ -270,7 +275,7 @@
     return '<section class="hqd-ss hqd-section" aria-label="쌀먹 현황"><header class="hqd-ss-head"><div><h3>🪙 쌀먹 현황</h3><small>'+esc(summary)+'</small></div>'+
       '<button type="button" class="hqd-ss-run" data-hqd="ssalmuk-run"'+(options.enabled&&!options.busy?'':' disabled')+'>'+ (options.busy?'요청 전송 중…':'오늘 쌀먹 바로 실행')+'</button></header>'+
       '<p class="hqd-ss-hint">11:00 경품 · 18:30 설문 · 19:00 쇼핑 (한국시간) · 피클 보고 기준</p>'+
-      '<div class="hqd-ss-tiles">'+tile('오늘 적립액',ssalmukValue(m.today_points,' P'))+tile('이번 달 설문 누적',ssalmukValue(m.month_points,' P'))+
+      '<div class="hqd-ss-tiles">'+tile('오늘 적립액',todayValue)+tile('이번 달 설문 누적',monthValue)+
       tile('가입 패널',joined===null||total===null?'미보고':joined+' / '+total)+tile('응모 경품',ssalmukValue(m.events_applied,' 건'))+'</div>'+
       '<div class="hqd-ss-columns"><div><h4>설문 패널</h4><p class="hqd-ss-hint">'+esc(ready===null?'출금 가능 미보고':ready.length?'출금 가능 '+ready.length+'곳 · '+ready.join(', '):'출금 가능 보고 0곳')+'</p>'+
       '<ul class="hqd-ss-list">'+(panelHtml||'<li class="hqd-ss-row">'+(Array.isArray(d.panels)?'등록된 패널 없음':'패널 상세 미보고')+'</li>')+'</ul></div>'+
