@@ -101,6 +101,12 @@ async def main():
                 await page.wait_for_function("document.querySelector('[data-token-quota=gpt]')?.textContent.includes('120')",timeout=15000)
                 assert await page.evaluate("HQQuota.judge({remaining_tokens:10,source:'fixture',observed_at:new Date(Date.now()+60000).toISOString()}).k==='unsupported'")
                 assert await page.evaluate("HQQuota.judge({remaining_tokens:10,source:'fixture',observed_at:new Date(Date.now()-700000).toISOString()}).k==='old'")
+                await page.locator("#viewQuota [data-sch6-open]").click()
+                await page.locator(".sch6-dialog [data-sch-account=pickle1]").wait_for(state="visible")
+                assert await page.locator(".sch6-dialog [data-sch-poll=pickle1]").input_value()=="5"
+                assert await page.locator(".sch6-dialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                await page.keyboard.press("Escape")
+                assert not await page.locator(".sch6-dialog").is_visible()
                 await page.locator("[data-quota-usage]").click()
                 await page.locator(".usage6").wait_for(state="visible")
                 await page.wait_for_function("document.querySelector('.usage6-grid')?.textContent.includes('30')",timeout=15000)
