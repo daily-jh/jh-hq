@@ -44,6 +44,10 @@ class HandoffReceipts:
             result_hash TEXT NOT NULL, approval_version INTEGER,
             state TEXT NOT NULL CHECK(state IN ('pending','sending_unknown','confirmed')),
             UNIQUE(task_id,kind))''')
+        self.conn.execute('''CREATE TABLE IF NOT EXISTS fixture_handoff_worker_links (
+            task_id TEXT PRIMARY KEY REFERENCES v6_tasks(task_id),
+            worker_id TEXT NOT NULL, slot_id TEXT NOT NULL, task_version INTEGER NOT NULL,
+            fence INTEGER NOT NULL, worker_lease_id TEXT UNIQUE)''')
 
     def _existing(self, task_id):
         return self.conn.execute('SELECT * FROM v6_handoff_receipts WHERE task_id=?', (task_id,)).fetchone()

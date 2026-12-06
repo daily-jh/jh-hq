@@ -170,7 +170,17 @@ class WorkerRunner:
         now: Optional[float] = None,
         ttl_seconds: float = 120.0,
         max_attempts: int = 5,
+        *, handoff_gate=None,
     ) -> RunOutcome:
+        # Canonical V6 namespace cannot use an ungated legacy worker.
+        if job.idem_key.strip().startswith("msg:hq:") or job.job_id.startswith("fx-") or handoff_gate is not None:
+            from .handoff_worker import WorkerHandoff
+            if type(handoff_gate) is not WorkerHandoff:
+                return RunOutcome(job.job_id, "failed", "v6_gate_required", retryable=False)
+            try:
+                handoff_gate.validate(self, job)
+            except Exception:
+                return RunOutcome(job.job_id, "failed", "v6_gate_blocked", retryable=False)
         fingerprint = job.fingerprint()
 
         if self.reclaim_before_run:
@@ -235,7 +245,7 @@ class WorkerRunner:
 
         # lease 를 잡은 뒤의 어떤 실패도 lease·idempotency 를 붙잡은 채 밖으로 새지 않게 한다(F-02).
         try:
-            return self._execute(job, lease, fingerprint, now=now)
+            return self._execute(job, lease, fingerprint, now=now, handoff_gate=handoff_gate)
         except RoleNotFound as exc:
             return self._abort(job, lease.lease_id, "role_not_found", exc.code, str(exc), now=now)
         except IdempotencyConflict as exc:
@@ -249,7 +259,8 @@ class WorkerRunner:
             )
 
     def _execute(
-        self, job: Job, lease: Any, fingerprint: str, now: Optional[float] = None
+        self, job: Job, lease: Any, fingerprint: str, now: Optional[float] = None,
+        handoff_gate=None,
     ) -> RunOutcome:
         """lease 획득 이후의 본체. 여기서 나는 예외는 `run_once` 가 lease·idempotency 를 정리한다."""
         est_tokens = max(MIN_EST_TOKENS, int(job.est_tokens or 0))
@@ -268,7 +279,13 @@ class WorkerRunner:
 
         unavailable: list = []
         last_error = ""
-        for target in decision.targets:
+        targets = decision.targets
+        if handoff_gate is not None:
+            targets = tuple(t for t in targets if handoff_gate.target_matches(self, t))
+            if len(targets) != 1:
+                return self._stop(job, lease.lease_id, "failed", "v6_exact_target_required",
+                                  "no single approved worker/model slot", now=now)
+        for target in targets:
             try:
                 reservation = self.budgets.reserve(
                     target.pool_id, est_tokens, target.estimated_cost_micros, now=now
@@ -286,6 +303,8 @@ class WorkerRunner:
             # A process crash after this point leaves an in-progress key, never a retryable failure.
             try:
                 with db.transaction(self.leases.conn):
+                    if handoff_gate is not None:
+                        handoff_gate.before_dispatch(self, job, lease, target)
                     changed = self.leases.conn.execute(
                         "UPDATE idempotency_keys SET lease_id=?, error='dispatch_pending', updated_at=? "
                         "WHERE idem_key=? AND fingerprint=? AND status='in_progress'",
@@ -324,7 +343,7 @@ class WorkerRunner:
                 )
             except ProviderUnavailable:
                 # Preserve only the existing provably offline fixture fallback.
-                if type(self.adapter) is MockAdapter and target.provider == "mock":
+                if handoff_gate is None and type(self.adapter) is MockAdapter and target.provider == "mock":
                     self.budgets.release(reservation.reservation_id)
                     unavailable.append(target.slot_id)
                     last_error = "fixture pre-send unavailable"
@@ -359,6 +378,8 @@ class WorkerRunner:
                         "over_cap": settlement.get("over_cap", False), "output": result.output,
                         "evidence": db.redact(result.evidence),
                     }
+                    if handoff_gate is not None:
+                        handoff_gate.finalize(self, job, lease, target, result)
                     self.leases.complete(lease.lease_id, now=now, join_transaction=True)
                     self.leases.finish_idempotent(job.idem_key, fingerprint, summary,
                                                   now=now, join_transaction=True)

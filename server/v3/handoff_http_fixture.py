@@ -118,6 +118,8 @@ class HandoffHttpFixture:
                     return 200,{"fixture":True,"external_dispatch":False,"state":"fixture_intent_saved","task":self.view(updated)}
                 if t["status"]!="RUNNING" or t["fencing_token"]!=body["fence"] or not t["lease_until"] or datetime.fromisoformat(t["lease_until"].replace("Z","+00:00")).timestamp()<=now:
                     raise GateError("stale_or_expired_fence")
+                if self.conn.execute("SELECT 1 FROM fixture_handoff_worker_links WHERE task_id=?", (task_id,)).fetchone():
+                    raise GateError("worker_managed_result_only")
                 r=self.receipts.save_fixture_result(task_id,caller=caller.actor,
                     expected_version=t["version"],fencing_token=body["fence"],
                     result={"fixture":"success"},join_transaction=True)
