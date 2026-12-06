@@ -21,13 +21,14 @@ test('상태 칸 값만 있고 기록이 없으면 미확인(none)이며 RUNNING
   assert.match(doing.label, /실행 기록 없음/);
   const done = E.evidence(T('done'), []);
   assert.equal(done.level, 'none');
+  assert.equal(done.status, 'QUEUED');
   assert.match(done.label, /근거 기록 없음/);
 });
 
 test('담당 계정의 [업무 #id] 기록은 자기 보고(reported)일 뿐 검수가 아니다', () => {
   assert.equal(E.evidence(T('todo'), [M(700, 'claude', '[업무 #12] 확인했습니다')]).status, 'ACKNOWLEDGED');
   const run = E.evidence(T('doing'), [M(700, 'claude', '[업무 #12] 착수')]);
-  assert.deepEqual([run.status, run.level], ['RUNNING', 'reported']);
+  assert.deepEqual([run.status, run.level], ['ACKNOWLEDGED', 'reported']);
   const rep = E.evidence(T('done'), [M(700, 'claude', '[업무 #12] 완료, PR #95')]);
   assert.deepEqual([rep.status, rep.level], ['REVIEW', 'reported']);
   assert.match(rep.label, /독립 검수 없음/);
@@ -35,7 +36,7 @@ test('담당 계정의 [업무 #id] 기록은 자기 보고(reported)일 뿐 검
 
 test('다른 계정의 검수 기록 또는 대표 승인만 reviewed 로 본다', () => {
   const qa = E.evidence(T('done'), [M(700, 'claude', '[업무 #12] 완료'), M(701, 'pickle2', '[업무 #12] 검수 통과')]);
-  assert.deepEqual([qa.status, qa.level], ['COMPLETED', 'reviewed']);
+  assert.deepEqual([qa.status, qa.level], ['REVIEW', 'reviewed']);
   const owner = E.evidence(T('done'), [M(702, 'jihun', '[업무 #12] 승인')]);
   assert.equal(owner.level, 'reviewed');
   const self = E.evidence(T('done'), [M(703, 'claude', '[업무 #12] 검수 통과')]);
@@ -74,3 +75,13 @@ test('index.html 은 app.js 보다 먼저 모듈을 불러오고, app.js 는 모
   assert.equal(uses.length, 2);
   assert.equal((app.match(/window\.HQV6TaskEvidence\?/g) || []).length, 2, '모듈이 없으면 건너뛴다');
 });
+
+ test('검수 요청·실패·미승인·URL은 승인 또는 완료를 승격시키지 않는다',()=>{
+ for(const text of ['검수 요청','검수 실패','검수 미통과','승인 대기','승인 불가','검수 통과 아님','QA failed','https://example.test/review']){
+  assert.notEqual(E.evidence(T('done'),[M(701,'pickle2','[업무 #12] '+text)]).level,'reviewed');
+ }
+ const result=E.evidence(T('done'),[M(703,'claude','[업무 #12] 완료하지 못함 https://example.test')]);
+ assert.equal(result.level,'none');
+ assert.doesNotMatch(E.chipHTML(T('done'),[M(701,'pickle2','[업무 #12] 검수 통과')]),/data-v6-status=|COMPLETED/);
+ assert.match(E.chipHTML(T('done'),[M(701,'pickle2','[업무 #12] 검수 통과')]),/승인 미확인/);
+ });
