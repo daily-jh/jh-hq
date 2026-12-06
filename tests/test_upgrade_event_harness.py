@@ -55,6 +55,8 @@ class EventHarnessTests(unittest.TestCase):
             self.assertEqual(data["events"][0]["type"],"run.started")
             self.assertFalse(data["events"][0]["execution_authority"])
             self.assertTrue(data["baseline_only"])
+        self.assertEqual(self.req("/api/runs","gpt")[1]["scope"],"self")
+        self.assertEqual(self.req("/api/runs","jihun")[1]["scope"],"owner")
         self.assertEqual(self.req("/api/runs/"+rid,"claude")[0],404)
         self.assertEqual(self.req("/api/runs","claude")[1]["runs"],[])
         self.assertEqual(self.req("/api/runs","legacy")[0],403)
