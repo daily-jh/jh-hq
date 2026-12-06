@@ -1,0 +1,25 @@
+name: Workspace guard offline regression
+on:
+  push:
+    branches:
+      - gpt/v6-workspace-guard-20261206
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: workspace-guard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline-workspace:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Synthetic workspace, context and V6 regression
+        run: |
+          python3 tests/test_ops_efficiency.py
+          python3 tests/test_workspace_guard.py
+          python3 tests/test_v6_tasks.py
