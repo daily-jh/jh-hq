@@ -77,7 +77,7 @@
       "label": "운영 배포·독립 검수",
       "files": [
         ".github/workflows/v6-full-integration.yml",
-        "docs/v6-operations/02-release-gate.md"
+        "docs/v6/release-readiness-20261207.md"
       ],
       "remaining": "운영 백업·복원·릴리스 승인·실환경 독립 QA"
     }
