@@ -52,7 +52,7 @@ function fmt(t){return new Date(t+9*3600000).toISOString().slice(5,16).replace('
 function el(tag,attrs,value){var n=root.document.createElement(tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});if(value!==undefined)n.textContent=value;return n;}
 function btn(t,fn){var b=el('button',{type:'button',class:'aip-btn'},t);b.addEventListener('click',fn);return b;}
 var dlg,opener,fields={},out,log=[],inputsByAccount={},current='gpt',result=null;
-function label(parent,t,input){var l=el('label');l.append(el('span',{},t),input);parent.append(l);return input;}
+function label(parent,t,input){input.setAttribute('aria-label',t);var l=el('label');l.append(el('span',{},t),input);parent.append(l);return input;}
 function sel(parent,t,options){var s=el('select');Object.keys(options).forEach(function(k){s.append(el('option',{value:k},options[k]));});return label(parent,t,s);}
 function num(parent,k,t){fields[k]=label(parent,t,el('input',{type:'number',min:'0',max:'1000000000',step:'1',placeholder:'직접 입력'}));}
 function value(k){var a=fields[k];return a.value.trim()===''?NaN:a.valueAsNumber;}
