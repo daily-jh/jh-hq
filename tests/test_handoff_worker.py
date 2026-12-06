@@ -210,7 +210,8 @@ class TestHandoffWorker(unittest.TestCase):
         approve={"version":review["version"],"result_hash":digest}
         for changed in (replace(original,enabled=False),replace(original,approved=False),
                         replace(original,verified_at=self.now-900),
-                        replace(original,binding=replace(original.binding,policy_sha256="0"*64))):
+                        replace(original,binding=replace(original.binding,policy_sha256="0"*64)),
+                        replace(original,binding=replace(original.binding,project="other-project"))):
             self.profiles["pickle2.qa"]=changed
             self.assertEqual(self.api.handle("POST",path+"/approve-review",{"x-api-key":"qa-fixture"},approve)[0],409)
             self.assertEqual(self.factory(self.c).store.get(t["task_id"])["status"],"REVIEW")
