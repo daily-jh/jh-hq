@@ -13,6 +13,7 @@ on:
       - gpt/v630-release-readiness
       - gpt/v631-capacity-planner
       - gpt/v632-capacity-routing
+      - gpt/v633-knowledge-handoff
       - main
   workflow_dispatch:
 permissions:
@@ -42,6 +43,7 @@ jobs:
           python3 tests/test_delivery_receipts.py
           python3 tests/test_agent_schedules.py
           python3 tests/test_capacity_routing.py
+          python3 tests/test_knowledge_handoff.py
           python3 tests/test_tool_watch_policy.py
           python3 tests/test_session_observation.py
           python3 tests/test_cli_bridge.py
