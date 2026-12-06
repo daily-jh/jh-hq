@@ -12,6 +12,7 @@ POLICY_VERSION = "v6.24-delegation-1"
 ACCOUNTS = frozenset(("pickle1", "pickle2", "gpt", "claude", "gemini", "notion"))
 GENERAL = frozenset(("general", "development"))
 ID = re.compile(r"[1-9][0-9]{0,19}\Z")
+ITEM = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}\Z")
 PROJECT = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}\Z")
 ROLE = re.compile(r"[a-z][a-z0-9]*(?:\.[a-z][a-z0-9_-]*)?\Z")
 PENDING = frozenset(("QUEUED", "WAITING", "WAITING_FOR_EXECUTION"))
@@ -29,6 +30,7 @@ class Source:
     project: str
     classification: str
     verified: bool = False
+    work_item: str = "root"  # server-resolved, immutable approved plan slot
 
 @dataclass(frozen=True)
 class Grant:
@@ -91,6 +93,7 @@ def plan(*, identity, source, grant, target, roles, now,
     if (not isinstance(source, Source) or source.verified is not True
             or type(source.message_id) is not str or not ID.fullmatch(source.message_id)
             or type(source.project) is not str or not PROJECT.fullmatch(source.project)
+            or type(source.work_item) is not str or not ITEM.fullmatch(source.work_item)
             or source.requester != "jihun" or source.classification not in GENERAL):
         return deny("unverified_or_restricted_source")
     if actor != "jihun":
@@ -113,6 +116,8 @@ def plan(*, identity, source, grant, target, roles, now,
     if operation not in ("create", "reassign"):
         return deny("operation_not_permitted")
     key = "msg:hq:" + source.message_id
+    if source.work_item != "root":
+        key += ":item:" + source.work_item
     if operation == "reassign":
         if (not isinstance(existing, ExistingTask) or existing.source_key != key
                 or existing.project != source.project or existing.status not in PENDING
