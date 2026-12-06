@@ -1,0 +1,22 @@
+/* V6.26 예약 초안: 기존 색상 토큰과 반응형 터치 컨트롤 */
+.sch6-dialog{box-sizing:border-box;width:min(860px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:1px solid var(--g-sep,#ddd);border-radius:16px;background:var(--g-surface,#fff);color:var(--g-label,#202124);font:inherit;overscroll-behavior:contain}
+.sch6-dialog::backdrop{background:rgba(0,0,0,.5)}
+.sch6-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-18px;background:var(--g-surface,#fff);z-index:1;padding:10px 0}
+.sch6-head h2,.sch6-card h3{margin:0;font-size:1.1rem}
+.sch6-dialog p{font-size:.85rem;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+.sch6-warning{font-weight:700;color:var(--g-label,#202124);border:1px solid var(--g-sep,#ddd);border-radius:8px;padding:10px}
+.sch6-status{min-height:1.4em;color:var(--g-label2,#555)}
+.sch6-status[data-error="1"]{color:var(--aip-err,#b4372f);font-weight:600}
+.sch6-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sch6-card{min-width:0;border:1px solid var(--g-sep,#ddd);border-radius:12px;padding:12px}
+.sch6-card .sch6-meta{color:var(--g-label2,#666)}
+.sch6-dialog label{display:grid;gap:4px;min-width:0;font-size:13px;margin:6px 0}
+.sch6-dialog input,.sch6-dialog select{box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:44px;border-radius:8px;padding:6px;border:1px solid var(--g-sep2,#ccc);background:var(--g-fill,#f5f5f5);color:var(--g-label,#202124);font:inherit}
+.sch6-window{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}
+.sch6-dialog .aip-btn{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.sch6-window button{margin-bottom:6px;padding:0 8px}
+.sch6-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.sch6-reservation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.sch6-dialog :focus-visible{outline:2px solid var(--g-pri,#327bd1);outline-offset:2px}
+html[data-theme=dark] .sch6-dialog{color-scheme:dark}
+@media(max-width:600px){.sch6-grid,.sch6-reservation{grid-template-columns:minmax(0,1fr)}.sch6-dialog{padding:12px}.sch6-head{top:-12px}}

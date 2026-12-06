@@ -26,7 +26,7 @@ return Promise.resolve(path.includes('profiles')?{profiles:[{agent_id:'gpt',kind
 window.gen=1;window.mode='office_api';window.fresh=true;window.calls=[];
 window.fixture={members:[],messages:[],tasks:[{id:'1',title:'복구 확인이 필요한 가상 업무',assigneeId:'gpt',status:'doing'},{id:'2',title:'긴제목'+('ABCDEFGHIJK'.repeat(18)),assigneeId:'claude',status:'todo'}]};
 </script>
-<script src="/js/v6/dispatch-foundation.js"></script><script src="/js/v6/dispatch-panel.js"></script><script src="/js/v6/task-evidence.js"></script><script src="/js/v6/ai-report.js"></script>
+<script src="/js/v6/dispatch-foundation.js"></script><script src="/js/v6/dispatch-panel.js"></script><script src="/js/v6/schedule-draft.js"></script><script src="/js/v6/task-evidence.js"></script><script src="/js/v6/ai-report.js"></script>
 <script src="/js/hq-work-status-v68.js"></script><script>document.addEventListener('DOMContentLoaded',()=>{HQAIReport.render(fixture);});</script></html>"""
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -59,6 +59,38 @@ async def main():
                     assert await page.locator(".dsp6").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1"),(width,theme,"console overflow")
                     assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,theme,"page overflow")
                     assert await page.locator(".dsp6-actions button").first.evaluate("e=>e.getBoundingClientRect().height>=44")
+                await page.locator("[data-sch6-open]").click()
+                dialog=page.locator(".sch6-dialog")
+                await dialog.locator("[data-sch-account=gpt]").wait_for()
+                assert await dialog.locator(".sch6-card").count()==7
+                assert "운영 예약 비활성화" in await dialog.inner_text()
+                for theme in ["light","dark"]:
+                    await page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
+                    assert await dialog.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(width,theme,"schedule overflow")
+                poll=dialog.locator("[data-sch-poll=gpt]")
+                await poll.fill("4")
+                await dialog.get_by_role("button",name="검증 및 정책 JSON 저장").click()
+                assert "5~1440" in await dialog.locator(".sch6-status").inner_text()
+                await poll.fill("20")
+                await page.evaluate("HQAIReport.refresh()")
+                assert await poll.input_value()=="20"
+                async with page.expect_download() as download:
+                    await dialog.get_by_role("button",name="검증 및 정책 JSON 저장").click()
+                saved=await download.value
+                import json
+                result=json.loads(Path(await saved.path()).read_text())
+                assert result["status"]=="proposed_disabled" and result["profiles"]["gpt"]["poll_minutes"]==20
+                await dialog.locator('input[type=file]').set_input_files(str(ROOT/"assets/org/agent-schedules.json"))
+                await page.wait_for_function("document.querySelector('.sch6-status').textContent.includes('불러왔습니다')")
+                assert await poll.input_value()=="15"
+                await dialog.get_by_label("대표 지시 원글 번호").fill("186")
+                await dialog.get_by_label("예약 시작 (KST)").fill("2026-12-08T09:00")
+                async with page.expect_download() as res:
+                    await dialog.get_by_role("button",name="개별 예약 초안 JSON 저장").click()
+                saved_res=await res.value
+                assert json.loads(Path(await saved_res.path()).read_text())["not_before"]=="2026-12-08T09:00:00+09:00"
+                await page.keyboard.press("Escape")
+                assert not await dialog.is_visible()
                 field=page.locator("[data-aip-f=dspQ]")
                 await field.fill("복구")
                 assert await page.locator(".dsp6-task").count()==1
