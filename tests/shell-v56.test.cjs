@@ -27,3 +27,21 @@ test('dark mode: shell tokens are redefined for data-theme=dark and the header g
  const dark=css.match(/html\.hq-shell56\[data-theme="dark"\]\{([^}]*)\}/);assert.ok(dark);for(const t of ['--g-ground','--g-surface','--g-label','--g-sep','--g-pri','--g-glass'])assert.ok(dark[1].includes(t+':'),t);
  assert.ok(!/background:rgba\(255,255,255,\.8/.test(css));assert.match(js,/hq-theme-btn/);assert.match(js,/'hq-theme'/);});
 test('phones: work board lets lanes take their natural height',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');assert.match(css,/#viewWork \.board--wide\{flex:none;overflow:visible;grid-template-rows:none/);});
+
+test('every menu view has a canonical address; scope survives history',()=>{
+ for(const name of ['daily','aireport','work','reports','approval','meeting','memo','system','chat','org','crew','quota','personal','personalChat'])for(const scope of ['personal','system','all']){
+  const route=S.routeFromHash(S.hashFor(name,scope));assert.deepEqual(route,{name,scope},name+':'+scope);
+ }
+ assert.deepEqual(S.routeFromHash('#quota'),{name:'quota',scope:'system'});
+ assert.deepEqual(S.routeFromHash('#files?scope=all'),{name:'reports',scope:'all'});
+ assert.deepEqual(S.routeFromHash('#bad?scope=system'),{name:'personalChat',scope:'personal'});
+ assert.deepEqual(S.routeFromHash('#quota?scope=bogus'),{name:'quota',scope:'system'});
+});
+test('unconfirmed counts never become zero and menu destinations remain reachable',()=>{
+ const g=S.toolGroups({approval:2,qa:null},[]);
+ assert.equal(g[0].items[1].sub,'결재 2 · 검수 미확인');
+ assert.match(S.toolGroups({},[])[0].items[1].sub,/미확인/);
+ const items=g.flatMap(x=>x.items),keys=items.map(x=>x.id||x.href);
+ assert.equal(new Set(keys).size,keys.length);
+ for(const x of items.filter(x=>x.id))assert.equal(S.viewFromHash(S.hashFor(x.id,x.scope||'personal')),x.id);
+});
