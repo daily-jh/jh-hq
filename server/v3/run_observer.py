@@ -6,6 +6,7 @@ writes, task assignments, or automatic retries of work. The transport is
 loopback-only in the CLI; use an explicitly authorized role key.
 """
 import argparse
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -64,7 +65,21 @@ class Observer:
                 or body.get("role")!=("owner" if self.account=="jihun" else "agent")):
             raise PermissionError("observer identity mismatch")
 
-    def _baseline(self,reason):
+    @contextmanager
+    def _commit(self,expected):
+        # Network I/O happens before this short transaction. Concurrent
+        # observers cannot replace a newer cursor or change account scope.
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            current=self.conn.execute("SELECT account,cursor,anchor FROM observer_state").fetchone()
+            if current!=expected:raise ValueError("observer cursor changed; poll again")
+            yield
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def _baseline(self,reason,expected):
         code,b=self._get("/api/events/baseline")
         if (code!=200 or b.get("execution_authority") is not False
                 or b.get("baseline_only") is not True):
@@ -86,7 +101,7 @@ class Observer:
             seen.add(r["id"])
             rows.append(tuple(r[k] for k in ("id","task_id","agent","status","version","updated_at")))
         self._check_identity()
-        with self.conn:
+        with self._commit(expected):
             self.conn.execute("DELETE FROM observed_runs")
             self.conn.executemany("INSERT INTO observed_runs VALUES(?,?,?,?,?,?)",rows)
             self.conn.execute("INSERT OR REPLACE INTO observer_state VALUES(1,?,?,?)",
@@ -98,17 +113,17 @@ class Observer:
         # error the caller must treat the previous observations as stale.
         self._check_identity()
         row=self.conn.execute("SELECT account,cursor,anchor FROM observer_state").fetchone()
-        if row is None:return self._baseline("baseline")
+        if row is None:return self._baseline("baseline",None)
         account,since,anchor=row
         if account!=self.account:raise PermissionError("cache scope changed")
         query={"since":since,"limit":200}
         if anchor is not None:query["anchor"]=anchor
         code,b=self._get("/api/events?"+urllib.parse.urlencode(query))
         if code==409 and b.get("resync_required") is True:
-            return self._baseline("resynced")
+            return self._baseline("resynced",row)
         if code!=200 or b.get("execution_authority") is not False:raise ValueError("event response unavailable")
         if b.get("resync_required") is True or since==0:
-            return self._baseline("resynced")
+            return self._baseline("resynced",row)
         cursor,next_anchor=cursor_pair(b)
         if cursor<since or not integer(b.get("last_seq")) or b["last_seq"]<cursor:
             raise ValueError("invalid event range")
@@ -126,9 +141,9 @@ class Observer:
                 run_change=True
         # Refresh current authorized snapshot when run events occur. Never
         # replay event payloads as commands. A pruned run disappears on refresh.
-        if run_change:return self._baseline("updated")
+        if run_change:return self._baseline("updated",row)
         self._check_identity()
-        with self.conn:
+        with self._commit(row):
             self.conn.execute("UPDATE observer_state SET cursor=?,anchor=? WHERE singleton=1",(cursor,next_anchor))
         return {"state":"no_run_change","cursor":cursor,"execution_allowed":False}
 
@@ -162,7 +177,9 @@ def main():
     os.umask(0o077)
     # Host operator must provision a private cache directory and serialize
     # timer invocations. Never accept an arbitrary URL or store credentials.
-    if args.cache.is_symlink() or not args.cache.parent.is_dir():
+    if (args.cache.is_symlink() or not args.cache.parent.is_dir()
+            or args.cache.parent.stat().st_mode & 0o077
+            or (args.cache.exists() and (not args.cache.is_file() or args.cache.stat().st_mode & 0o077))):
         print("observer disabled: invalid cache path",file=sys.stderr);return 2
     try:
         conn=sqlite3.connect(args.cache,timeout=5)
