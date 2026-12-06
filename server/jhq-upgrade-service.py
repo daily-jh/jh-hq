@@ -947,6 +947,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/events":
                 if method == "GET":
                     return self.get_events(query)
+            if path == "/api/events/baseline" and method == "GET":
+                return self.event_baseline()
             if path == "/api/events/stream" and method == "GET":
                 return self.stream_events(query)
             return self.error(HTTPStatus.NOT_FOUND, "not found")
@@ -1628,6 +1630,24 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"agent": row})
 
     # ── events ────────────────────────────────────────────
+    def event_baseline(self):
+        """Atomic run-observation snapshot and cursor for a fresh consumer.
+        Does not enumerate the legacy task ledger or confer execution rights.
+        """
+        actor = self.require_auth()
+        if not actor:
+            return
+        if actor == LEGACY_ACTOR:
+            return self.error(403, "role key required for observation baseline")
+        with STORE.lock:
+            cursor = int(STORE.data["seq"]["event"])
+            fields = ("id", "task_id", "agent", "status", "version", "updated_at")
+            runs = [{k: r.get(k) for k in fields} for r in STORE.data["runs"]
+                    if can_view_run(actor, r)]
+            out = {"runs": runs, "cursor": cursor, "anchor": cursor_anchor(cursor),
+                   "baseline_only": True, "execution_authority": False}
+        return self.send_json(200, out)
+
     def get_events(self, query):
         actor = self.require_auth()
         if not actor:
@@ -1673,6 +1693,8 @@ class Handler(BaseHTTPRequestHandler):
         self.cors()
         self.end_headers()
         last = since
+        if since == 0:
+            self.wfile.write(b'event: baseline_only\ndata: {"execution_authority":false}\n\n')
         started = time.time()
         while time.time() - started < 300:  # 5분 후 정상 종료 — 클라이언트가 재접속한다
             with STORE.lock:
@@ -1688,6 +1710,9 @@ class Handler(BaseHTTPRequestHandler):
             for e in rows:
                 payload = json.dumps(e, ensure_ascii=False)
                 self.wfile.write(("id: %d\nevent: %s\ndata: %s\n\n" % (e["seq"], e["type"], payload)).encode("utf-8"))
+            self.wfile.write(("event: cursor\ndata: %s\n\n" %
+                              json.dumps({"cursor": last, "anchor": anchor,
+                                          "execution_authority": False})).encode("utf-8"))
             self.wfile.write(b": keep-alive\n\n")
             self.wfile.flush()
             time.sleep(2)
