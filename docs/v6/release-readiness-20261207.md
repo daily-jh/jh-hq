@@ -6,6 +6,8 @@ python3 server/v3/release_preflight.py
 python3 tests/test_release_preflight.py
 ```
 Read-only checks over fixed public source files; report SHA-256 and byte counts, no installation. Inventory OK is not runtime readiness, security certification, or authorization. Run from the exact reviewed commit. Full CI is required separately. Check actual deployment artifact revision, not just GitHub main.
+## Historical policy source
+The approved V6 gate document referenced by the draft contract is at https://github.com/daily-jh/jh-hq/blob/580e237bf58ce217a22ce62cccddd6f8ec9f2471/docs/v6-operations/02-release-gate.md (blob 44bde9515e9454222506a20dfb954cd72e5b470e). The path returned 404 on current main during preflight. The current inventory checks this new runbook instead, not historical-policy approval. Before activation the owner must verify the pinned policy and reconcile current policy files and approved hashes; do not silently restore or replace that authority.
 ## Ordered release gates
 1. Authorized host operator identifies the real service /api/tasks handler, actual DB and Caddy routes. Back up and verify restoration on isolated staging. See docs/v6/delegation-ssh-handoff.md. Do not replace live service with fixture or expose mock routes.
 2. Integrate role-key and owner-approved project grants plus source/work-item binding, actual task DB and delivery receipts in same transaction; test denied writes, replay, rollback, legacy compatibility.
