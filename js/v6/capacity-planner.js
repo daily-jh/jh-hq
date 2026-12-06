@@ -59,7 +59,7 @@ function value(k){var a=fields[k];return a.value.trim()===''?NaN:a.valueAsNumber
 function capture(){var m={};Object.keys(fields).forEach(function(k){if(k==='account')return;m[k]=fields[k].type==='checkbox'?fields[k].checked:fields[k].value;});inputsByAccount[current]=m;}
 function restore(){var m=inputsByAccount[current]||{};Object.keys(fields).forEach(function(k){if(k==='account')return;var a=fields[k];if(a.type==='checkbox')a.checked=m[k]===true;else if(a.tagName==='SELECT')a.value=m[k]||'requests';else a.value=m[k]||'';});}
 function collect(){
- var x={account:current,unit:fields.unit.value,cap:value('cap'),used:value('used'),reserved:value('reserved'),unknown:value('unknown'),safety:value('safety'),cost:value('cost'),duration:value('duration'),buffer:value('buffer'),reset:fields.reset.value?kst(fields.reset.value):null,forecast:fields.forecast.checked,cycleMinutes:value('cycleMinutes'),secondary:null};
+ var x={account:current,unit:fields.unit.value,cap:value('cap'),used:value('used'),reserved:value('reserved'),unknown:value('unknown'),safety:value('safety'),cost:value('cost'),duration:value('duration'),buffer:value('buffer'),reset:fields.reset.value?kst(fields.reset.value):null,forecast:fields.forecast.checked,cycleMinutes:fields.forecast.checked?value('cycleMinutes'):null,secondary:null};
  if(fields.secondary.checked){x.secondary={unit:fields.sUnit.value,cap:value('sCap'),used:value('sUsed'),reserved:value('sReserved'),unknown:value('sUnknown'),safety:value('sSafety'),cost:value('sCost')};}
  return x;
 }
@@ -73,7 +73,7 @@ function calculate(){
  if(p.slots===null)out.append(el('p',{},'초기화 시각이 없거나 안전 마감이 지나 시간표를 제시하지 않습니다.'));
  else if(!p.slots)out.append(el('p',{},'현재 입력값으로 안전하게 배치할 수 있는 작업이 없습니다.'));
  else{out.append(el('h3',{},'이번 주기 순차 작업 배치 초안'));table(out,['순서','시작(KST)','종료 예상(KST)'],p.rows.map(function(r,i){return [i+1,fmt(r.start),fmt(r.end)];}));if(p.slots>100)out.append(el('p',{},'표는 최대 100건만 표시합니다.'));}
- if(p.future.length){out.append(el('h3',{},'다음 24시간 가정 시나리오 (완전 초기화 가정)'));table(out,['초기화(KST)','안전 마감(KST)','예상 작업'],p.future.map(function(r){return [fmt(r.start),fmt(r.deadline),r.count];}));}
+ if(p.future.length){out.append(el('h3',{},'다음 24시간 가정 시나리오 (완전 초기화 가정)'));table(out,['초기화(KST)','안전 마감(KST)','예상 작업'],p.future.map(function(r){return [fmt(r.start),fmt(r.deadline),r.count];}));if(p.future.length===24)out.append(el('p',{},'최대 24개 주기 표시 · 이후 주기는 생략합니다.'));}
  else if(x.forecast)out.append(el('p',{},'추가 한도·예약·미확정량 또는 초기화 정보 때문에 다음 주기 추정을 보류했습니다.'));
  out.append(btn('계산 기록에 추가',function(){if(!result)return;log.unshift(JSON.parse(JSON.stringify(result)));log=log.slice(0,30);renderLog();}),btn('계산 초안 JSON 내보내기',function(){if(!result)return;var u=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)+'\n'],{type:'application/json'}));var a=el('a',{href:u,download:'jhq-capacity-estimate.json'});root.document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);}));
  }catch(e){out.append(el('p',{role:'alert'},e.message));}
