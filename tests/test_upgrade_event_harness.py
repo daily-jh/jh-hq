@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sqlite3
+import sys
 import threading
 import unittest
 import urllib.request
@@ -11,6 +13,8 @@ import urllib.error
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'server'))
+from v3.run_observer import Observer,local_transport
 
 class EventHarnessTests(unittest.TestCase):
     def setUp(self):
@@ -102,6 +106,34 @@ class EventHarnessTests(unittest.TestCase):
         self.assertEqual(self.req("/api/events/baseline","claude")[1]["runs"],[])
         self.assertEqual(self.req("/api/events/baseline","legacy")[0],403)
         self.assertEqual(self.req("/api/events?since=1&anchor="+b["anchor"])[1]["events"],[])
+    def test_observer_real_http_baseline_incremental_and_gap(self):
+        rid=self.create()
+        with sqlite3.connect(":memory:") as conn:
+            obs=Observer(conn,"gpt",local_transport("gpt-fixture-key",self.server.server_port))
+            b=obs.poll_once()
+            self.assertEqual(b,{"state":"baseline","cursor":1,"count":1,"execution_allowed":False})
+            self.assertEqual(obs.poll_once()["state"],"no_run_change")
+            self.assertEqual(self.req("/api/runs/"+rid,method="PATCH",body={"version":1,"status":"blocked"})[0],200)
+            self.assertEqual(obs.poll_once()["state"],"updated")
+            self.assertEqual(conn.execute("SELECT id,status,version FROM observed_runs").fetchall(),[(rid,"blocked",2)])
+            with self.m.STORE.lock:
+                for i in range(5002):self.m.STORE.event("agent.upserted","fixture","gpt",{})
+            self.assertEqual(obs.poll_once()["state"],"resynced")
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM observed_runs").fetchone()[0],1)
+            self.assertEqual(conn.execute("SELECT cursor FROM observer_state").fetchone()[0],5004)
+            with self.assertRaises(ValueError):Observer(conn,"claude",local_transport("claude-fixture-key",self.server.server_port))
+    def test_observer_identity_failure_and_cas(self):
+        rid=self.create()
+        with sqlite3.connect(":memory:") as conn:
+            wrong=Observer(conn,"gpt",local_transport("claude-fixture-key",self.server.server_port))
+            with self.assertRaises(PermissionError):wrong.poll_once()
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM observer_state").fetchone()[0],0)
+            obs=Observer(conn,"gpt",local_transport("gpt-fixture-key",self.server.server_port))
+            obs.poll_once()
+            before=conn.execute("SELECT * FROM observer_state").fetchone()
+            with self.assertRaises(ValueError):
+                with obs._commit(None):pass
+            self.assertEqual(conn.execute("SELECT * FROM observer_state").fetchone(),before)
     def test_declared_delegation_does_not_grant_access(self):
         code,r=self.req("/api/runs",method="POST",body={"task_id":"fixture","idem_key":"fixture","delegated_from":"claude"})
         self.assertEqual(code,201)
