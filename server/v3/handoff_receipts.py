@@ -131,9 +131,10 @@ class HandoffReceipts:
             return None
         return prev
 
-    def enqueue_fixture_report(self, task_id, *, reviewer, expected_version):
-        self._begin()
-        try:
+    def enqueue_fixture_report(self, task_id, *, reviewer, expected_version, join_transaction=False):
+        if self.conn.in_transaction and not join_transaction:
+            raise RuntimeError("transaction already active")
+        with db.transaction(self.conn, join_existing=join_transaction):
             prev = self._approved(task_id, reviewer, expected_version)
             if prev is None:
                 return Receipt("blocked", "independent_fixture_review_required")
@@ -146,11 +147,7 @@ class HandoffReceipts:
                 return Receipt("duplicate", row["state"], row["result_hash"])
             self.conn.execute("INSERT INTO v6_handoff_outbox VALUES(?,?,?,?,?,'pending')",
                               (key, task_id, "final_report", prev["result_hash"], expected_version))
-            self.conn.commit()
             return Receipt("report_queued", "fixture_only", prev["result_hash"])
-        finally:
-            if self.conn.in_transaction:
-                self.conn.rollback()
 
     def _report(self, task_id, caller):
         if caller != getattr(self.store, "owner", None):

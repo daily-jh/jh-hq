@@ -371,6 +371,17 @@ class V6TaskStore:
             raise Forbidden("only the assigned account may acknowledge or start", actor=actor)
         if to == "REVIEW" and actor != cur.get("executing_account"):
             raise Forbidden("only the executing account may submit for review", actor=actor)
+        if frm == "REVIEW" and to in ("APPROVAL", "COMPLETED"):
+            reviewer = cur.get("reviewer")
+            if (not reviewer or reviewer not in self.roles.values()
+                    or reviewer == cur.get("executing_account")
+                    or actor != reviewer or nxt.get("reviewer") != reviewer):
+                raise Forbidden("only the previously assigned independent reviewer may approve", actor=actor)
+        if nxt.get("review_status") == "approved" and cur.get("review_status") != "approved":
+            if not (frm == "REVIEW" and to in ("APPROVAL", "COMPLETED")
+                    and actor == cur.get("reviewer")) and not (
+                    frm == "APPROVAL" and to == "COMPLETED" and actor == self.owner):
+                raise Forbidden("review approval cannot be supplied by the executor", actor=actor)
         if to == "COMPLETED":
             if frm == "APPROVAL" and actor != self.owner:
                 raise Forbidden("only the owner may complete from APPROVAL", actor=actor)

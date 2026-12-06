@@ -55,7 +55,7 @@ class HandoffHttpFixture:
         if (not TASK.fullmatch(task_id) or t["requester"]!=self.store.owner
                 or t["data_scope"]!=["synthetic"] or t.get("parent_task_id") is not None
                 or not t["idempotency_key"].startswith("msg:hq:fixture-")
-                or (caller.actor not in (self.store.owner,t["assigned_account"]))):
+                or (caller.actor not in (self.store.owner,t["assigned_account"],t.get("reviewer")))):
             raise TaskNotFound("fixture task not visible")
         source=t["idempotency_key"].removeprefix("msg:hq:")
         if not SOURCE.fullmatch(source) or task_id!="fx-"+sha256(source.encode()).hexdigest():
@@ -69,7 +69,7 @@ class HandoffHttpFixture:
             raise GateError("binding_changed")
         return t,p
 
-    def recovery(self, task_id, caller):
+    def recovery(self, task_id, caller, *, join_transaction=False):
         """Read only: saved evidence survives expiry, policy revocation and restart.
 
         A historical receipt is not a new lease or an external report. Never
@@ -77,7 +77,7 @@ class HandoffHttpFixture:
         """
         from .lease import LeaseManager
         from .worker_runner import Job
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             t=self.visible_task(task_id,caller)
             result={"fixture":True,"task":self.view(t),"external_dispatch":False,
                     "recovery_only":True,"state":"not_claimed"}
@@ -135,6 +135,41 @@ class HandoffHttpFixture:
                         review_state=review["state"],
                         fixture_report_state=final["state"] if final else "not_queued")
 
+    def review(self,task_id,action,caller,body):
+        if set(body)!={"version","result_hash"} or type(body["version"]) is not int or body["version"]<1 or type(body["result_hash"]) is not str:
+            return 422,{"error":"invalid_review_fields"}
+        with db.transaction(self.conn):
+            t=self.visible_task(task_id,caller)
+            if caller.role!="agent":
+                return 403,{"error":"forbidden"}
+            if t["version"]!=body["version"]:
+                raise GateError("stale_version")
+            evidence=self.recovery(task_id,caller,join_transaction=True)
+            digest=evidence.get("result_hash")
+            if evidence["state"]!="result_saved" or evidence.get("evidence_kind")!="mock_worker" or digest!=body["result_hash"]:
+                raise GateError("verified_mock_worker_receipt_required")
+            now=self.clock()
+            if action=="submit-review":
+                reviewer=self.store.roles.get("pickle2.qa")
+                if caller.actor!=t["executing_account"] or t["status"]!="RUNNING":
+                    return 403,{"error":"forbidden"}
+                if not reviewer or reviewer==caller.actor:
+                    raise GateError("independent_reviewer_unavailable")
+                updated=self.store.transition(task_id,"REVIEW",caller.actor,
+                    {"reviewer":reviewer,"review_status":"pending","artifact_refs":["fixture:sha256:"+digest]},
+                    expected_version=t["version"],fencing_token=t["fencing_token"],now=now,join_transaction=True)
+                return 200,{"fixture":True,"task":self.view(updated),"state":"review_pending"}
+            if caller.actor!=t.get("reviewer") or caller.actor==t["executing_account"] or t["status"]!="REVIEW":
+                return 403,{"error":"forbidden"}
+            updated=self.store.transition(task_id,"APPROVAL",caller.actor,
+                {"review_status":"approved","evidence_refs":["fixture-review:"+digest]},
+                expected_version=t["version"],now=now,join_transaction=True)
+            queued=self.receipts.enqueue_fixture_report(task_id,reviewer=caller.actor,
+                expected_version=updated["version"],join_transaction=True)
+            if queued.state!="report_queued":
+                raise GateError(queued.reason)
+            return 200,{"fixture":True,"task":self.view(updated),"state":"fixture_report_queued","external_dispatch":False}
+
     def handle(self, method,path,caller,body):
         # Caller is derived only by the existing V3 HTTP authenticator.
         if not caller.is_person or caller.credential!="role_key":
@@ -155,9 +190,12 @@ class HandoffHttpFixture:
                     policy_version="1.0",role_profile_version=self.binding_hash(p),
                     data_scope=["synthetic"],idempotency_key="msg:hq:"+source),caller.actor,now=self.clock())
                 return 200,{"fixture":True,"task":self.view(t)}
-            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery))?",path)
+            match=re.fullmatch(re.escape(PREFIX)+r"/(fx-[0-9a-f]{64})(?:/(ack|claim|result|recovery|submit-review|approve-review))?",path)
             if not match: return 404,{"error":"not_found"}
             task_id,action=match.groups()
+            if action in ("submit-review","approve-review"):
+                if method!="POST": return 405,{"error":"method_not_allowed"}
+                return self.review(task_id,action,caller,body)
             if action=="recovery":
                 if method!="GET": return 405,{"error":"method_not_allowed"}
                 return 200,self.recovery(task_id,caller)

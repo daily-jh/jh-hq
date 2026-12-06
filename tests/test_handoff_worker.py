@@ -29,7 +29,9 @@ class TestHandoffWorker(unittest.TestCase):
         b=Binding("gpt","gpt.plan","fixture-project","mock-frontier","fixture-session","1.0",sha256(self.snapshot).hexdigest())
         self.profiles={"gpt.plan":Profile(b,True,True,True,True,self.now)}
         self.facts=Readiness(True,True,True,False,True)
-        self.auth=Authenticator({"jihun":"owner-fixture","gpt":"gpt-fixture"})
+        qa=Binding("pickle2","pickle2.qa","fixture-project","mock-frontier","fixture-session","1.0",sha256(self.snapshot).hexdigest())
+        self.profiles["pickle2.qa"]=Profile(qa,True,True,True,True,self.now)
+        self.auth=Authenticator({"jihun":"owner-fixture","gpt":"gpt-fixture","pickle2":"qa-fixture"})
         self.api=V3Api(self.c,authenticator=self.auth,handoff_fixture_factory=self.factory)
         self.registry=Registry(self.c,allow_clock_override=True)
         self.registry.seed_roster()
@@ -169,6 +171,43 @@ class TestHandoffWorker(unittest.TestCase):
         self.assertEqual(other.handle("GET",PREFIX+"/"+t["task_id"]+"/recovery",{"x-api-key":"qa-fixture"},None)[0],404)
         self.assertEqual(self.recovery(t,method="POST")[0],405)
         self.assertEqual(self.adapter.dispatch_calls,0)
+
+    def test_authenticated_review_and_atomic_report_queue(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.assertEqual(g.run(self.runner).status,"completed")
+        digest=self.recovery(t)[1]["result_hash"]
+        path=PREFIX+"/"+t["task_id"]
+        payload={"version":t["version"],"result_hash":digest}
+        s,p=self.api.handle("POST",path+"/submit-review",{"x-api-key":"gpt-fixture"},dict(payload,reviewer="gpt"))
+        self.assertEqual(s,422)
+        review=self.call(path+"/submit-review",payload,"gpt-fixture")["task"]
+        approval={"version":review["version"],"result_hash":digest}
+        for key in ("gpt-fixture","owner-fixture"):
+            self.assertEqual(self.api.handle("POST",path+"/approve-review",{"x-api-key":key},approval)[0],403)
+        self.c.execute("""CREATE TRIGGER fail_report_queue BEFORE INSERT ON v6_handoff_outbox
+                         WHEN NEW.kind='final_report' BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        self.assertEqual(self.api.handle("POST",path+"/approve-review",{"x-api-key":"qa-fixture"},approval)[0],500)
+        self.assertEqual(self.factory(self.c).store.get(t["task_id"])["status"],"REVIEW")
+        self.c.execute("DROP TRIGGER fail_report_queue")
+        p=self.call(path+"/approve-review",approval,"qa-fixture")
+        self.assertEqual(p["state"],"fixture_report_queued")
+        self.assertEqual(p["task"]["status"],"APPROVAL")
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM v6_handoff_outbox WHERE kind='final_report'").fetchone()[0],1)
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_direct_store_proxy_approval_denied(self):
+        from v3.v6_tasks import Forbidden
+        t=self.claimed()
+        g=self.gate(t)
+        self.assertEqual(g.run(self.runner).status,"completed")
+        digest=self.recovery(t)[1]["result_hash"]
+        store=self.factory(self.c).store
+        store.transition(t["task_id"],"REVIEW","gpt",{"reviewer":"pickle2","artifact_refs":["fixture:sha256:"+digest]},fencing_token=t["fencing_token"])
+        with self.assertRaises(Forbidden):
+            store.transition(t["task_id"],"APPROVAL","gpt",{"review_status":"approved","evidence_refs":["fixture-review:"+digest]})
+        with self.assertRaises(Forbidden):
+            store.transition(t["task_id"],"COMPLETED","gpt",{"reviewer":"gpt","review_status":"approved","evidence_refs":["fixture-review:"+digest]})
 
     def test_manual_fixture_result_cannot_attach_worker(self):
         t=self.claimed()
