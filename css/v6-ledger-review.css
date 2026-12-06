@@ -1,0 +1,11 @@
+/* V6 evidence-first review and library filters; scoped to existing views. */
+:is(#viewApproval,#viewReports) .ldg-review-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;margin:8px 0 12px;border:1px solid var(--g-sep,#8885);border-radius:12px;background:var(--g-card,transparent);min-width:0}
+.ldg-review-filters label{display:grid;gap:4px;font-size:12px;min-width:0}
+.ldg-review-filters select{font:inherit;font-size:14px;min-width:0;width:100%;min-height:44px;border:1px solid var(--g-sep,#8886);border-radius:8px;color:inherit;background:var(--g-card,var(--panel,#fff));padding:6px 8px;box-sizing:border-box}
+.ldg-review-filters :is(output,p){grid-column:1/-1;font-size:12px;color:inherit;margin:0;opacity:.85;overflow-wrap:anywhere}
+.ldg-phase{min-width:0;margin:0 0 14px}.ldg-phase .ldg-sub{margin:8px 0}.ldg-evidence-note,.ldg-recovery-note{font-size:12px;line-height:1.6;padding:10px;border:1px solid var(--g-sep,#8885);border-radius:10px;overflow-wrap:anywhere}
+.ldg-recovery-note summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.ldg-recovery-note p{margin:4px 0}
+#viewApproval .appr__acts button{min-height:44px}#viewApproval .appr__title{overflow-wrap:anywhere}
+:is(#viewApproval,#viewReports) .ldg-review-filters select:focus-visible,.ldg-recovery-note summary:focus-visible{outline:2px solid var(--g-pri,#2676c8);outline-offset:2px}
+html[data-theme=dark] .ldg-review-filters select{background:var(--g-card,#20242b)}
+@media(max-width:400px){.ldg-review-filters select{font-size:16px}}

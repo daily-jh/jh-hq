@@ -23,6 +23,7 @@
     local: { seq: 1, items: [], read: {} },
     reports: [], serverReports: [], serverActor: null, scope: null, generation: 0,
     cat: '전체',
+    approvalPhase: '', approvalSource: '', reportSource: '', reportVersion: '',
     q: '',
     author: '',
     selReport: null,
@@ -108,13 +109,14 @@
     }
     return HQDB.officeRequest('GET', '/api/reports?limit=100').then(function (data) {
       if(generation!==S.generation||scope!==ledgerScope())return [];
+      var list = Array.isArray(data) ? data : data && (data.reports || data.items);
+      if (!Array.isArray(list) || list.some(function(r){return !r || !r.id;})) throw Error('보고 목록 응답 형식 미확인');
       S.api = { state: 'ok', status: 200, detail: '서버 응답 수신', at: nowIso() };
       HQDB.officeRequest('GET', '/api/whoami').then(function (who) {
         if(generation!==S.generation||scope!==ledgerScope())return;
         S.serverActor=who&&who.actor&&['owner','agent'].includes(who.role)?{actor:who.actor,role:who.role}:null;
         refreshActors(members(),ownerId());
       }).catch(function(){if(generation===S.generation&&scope===ledgerScope()){S.serverActor=null;refreshActors(members(),ownerId());}});
-      var list = Array.isArray(data) ? data : (data && (data.reports || data.items)) || [];
       return list.map(fromServer).filter(Boolean);
     }).catch(function (err) {
       if(generation!==S.generation||scope!==ledgerScope())return [];
@@ -165,6 +167,7 @@
   function load() {
     resetScope();
     var generation=++S.generation,scope=ledgerScope();
+    if(scope){S.api={state:'idle',status:0,detail:'서버 재조회 중',at:null};S.serverReports=[];S.serverActor=null;renderCore();}
     loadLocal();
     var ws = fetch(WS_URL, { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('workspace index ' + r.status);
@@ -277,7 +280,7 @@
   }
 
   function approvalItems() {
-    var server=(S.scope===ledgerScope()?S.serverReports||[]:[]).filter(function(r){return r.kind==='approval';});
+    var server=(S.scope===ledgerScope()&&S.api.state==='ok'?S.serverReports||[]:[]).filter(function(r){return r.kind==='approval';});
     var ws = ((S.ws && S.ws.items) || []).filter(function (it) { return it.stage === '03_approval_queue' || it.stage === '04_archive'; }).map(function (it) {
       return {
         id: 'ws-appr:' + it.task_id + ':' + it.version, kind: 'approval', taskId: it.task_id, title: it.title,
@@ -296,7 +299,7 @@
 
   function workspaceItems(items){var scope=D.opts&&D.opts.getWorkspaceScope?D.opts.getWorkspaceScope():'all';var s=D.opts&&D.opts.getState?D.opts.getState():null;if(scope==='all'||!window.HQWorkspace||!s)return items;var classify=HQWorkspace.classifier(s.tasks,s.messages);return items.filter(function(r){return classify(r)===scope;});}
   function allReports() {
-    var out = (S.scope===ledgerScope()?S.serverReports||[]:[]).slice().concat(workspaceReports());
+    var out = (S.scope===ledgerScope()&&S.api.state==='ok'?S.serverReports||[]:[]).slice().concat(workspaceReports());
     var d = dailyReport(); if (d) out.push(d);
     var i = issueReport(); if (i) out.push(i);
     return out;
@@ -304,7 +307,7 @@
 
   /* ── 렌더: 통계·탭 배지 ───────────────────────────────── */
   function pendingCounts() {
-    var items=workspaceItems(approvalItems());
+    var items=workspaceItems(approvalItems()).filter(function(x){return x.source==='server'&&S.api.state==='ok';});
     return {
       qa: items.filter(function (x) { return x.status === 'qa_pending' || x.status === 'submitted'; }).length,
       approval: items.filter(function (x) { return x.status === 'approval_pending'; }).length,
@@ -319,13 +322,13 @@
   }
   function paintBadges() {
     var c = pendingCounts();
-    var un = unreadCount();var uncertain=!!ledgerScope()&&(S.scope!==ledgerScope()||S.api.state!=='ok');
+    var un = unreadCount();var uncertain=!ledgerScope()||S.scope!==ledgerScope()||S.api.state!=='ok';
     var setTxt = function (id, v) { var n = document.getElementById(id); if (n) n.textContent = String(v); };
     setTxt('approvalBadge', uncertain?'미확인':c.total);
     setTxt('reportBadge', un);
-    setTxt('apprPending', c.approval);
-    setTxt('apprQa', c.qa);
-    setTxt('apprDone', c.done);
+    setTxt('apprPending', uncertain?'미확인':c.approval);
+    setTxt('apprQa', uncertain?'미확인':c.qa);
+    setTxt('apprDone', uncertain?'미확인':c.done);
     setTxt('reportUnread', un);
     setTxt('reportTotal',workspaceItems(allReports()).length);
     var jn = document.getElementById('approvalJumpN'); if (jn) jn.textContent = uncertain?'미확인':String(c.total);
@@ -343,6 +346,19 @@
   }
 
   /* ── 렌더: 결재함 ─────────────────────────────────────── */
+  function approvalPhase(x) {
+    if (['qa_pending','submitted'].includes(x.status))return 'qa';
+    if(x.status==='approval_pending')return 'decision';
+    if(['supplement','qa_failed','rejected'].includes(x.status))return 'attention';
+    if(['approved','archived'].includes(x.status))return 'closed';
+    return 'unknown';
+  }
+  function approvalVisible(items,source,phase){
+    return items.filter(function(x){return (!source||x.source===source)&&(!phase||approvalPhase(x)===phase);});
+  }
+  function reportVisible(r,source,version){
+    return (!source||r.source===source)&&(!version||(version==='recorded'?!!r.version&&r.versionRecorded!==false:r.versionRecorded===false||!r.version));
+  }
   function renderApprovals() {
     if (!D.apprList) return;
     var items=workspaceItems(approvalItems());
@@ -352,18 +368,15 @@
         '<span class="ldg-src__sep">·</span> 파일 카탈로그 ' + ((S.ws && S.ws.items) || []).length + '건' +
         '<span class="ldg-src__sep">·</span> 이 브라우저 기록 ' + S.local.items.length + '건';
     }
-    var open = items.filter(function (x) { return ['qa_pending', 'submitted', 'approval_pending', 'supplement', 'qa_failed'].indexOf(x.status) >= 0; });
-    var closed = items.filter(function (x) { return ['approved', 'rejected', 'archived'].indexOf(x.status) >= 0; });
-    var html = '';
-    if (!open.length) {
-      html += '<p class="ldg-empty">결재 대기 중인 안건이 없습니다. ' +
-        (c.done ? '처리 완료 ' + c.done + '건은 아래 이력에 있습니다.' : '새 안건은 아래 <b>결재 상신</b>으로 시험할 수 있습니다.') + '</p>';
-    } else {
-      html += open.map(approvalCard).join('');
-    }
-    if (closed.length) {
-      html += '<h3 class="ldg-sub">처리 이력 <span>' + closed.length + '</span></h3>' + closed.map(approvalCard).join('');
-    }
+    var serverKnown=!!ledgerScope()&&S.scope===ledgerScope()&&S.api.state==='ok';
+    var selected=approvalVisible(items,S.approvalSource,S.approvalPhase);
+    var groups=[['attention','보완·반려'],['qa','독립 검수 대기'],['decision','대표 결재 대기'],['closed','승인·보관 기록'],['unknown','상태 확인 필요']];
+    if(D.apprPhase)D.apprPhase.value=S.approvalPhase;
+    if(D.apprFilterSource)D.apprFilterSource.value=S.approvalSource;
+    if(D.apprMatch)D.apprMatch.textContent='조회 범위 '+selected.length+'건 / '+items.length+'건';
+    var html='<p class="ldg-evidence-note">'+(serverKnown?'서버 조회 범위(최대 100건) · 상단 통계는 서버 결재만 집계':'서버 결재 상태 미확인 · 파일·로컬 기록은 실제 승인 근거가 아닙니다.')+'</p>';
+    if(!selected.length)html+='<p class="ldg-empty">'+(serverKnown?'조회 범위에서 조건에 맞는 기록 없음':'선택한 범위의 기록 없음 · 서버 결재는 미확인')+'</p>';
+    groups.forEach(function(g){var rows=selected.filter(function(x){return approvalPhase(x)===g[0];});if(rows.length)html+='<section class="ldg-phase"><h3 class="ldg-sub">'+g[1]+' <span>'+rows.length+'</span></h3>'+rows.map(approvalCard).join('')+'</section>';});
     D.apprList.innerHTML = html;
     bindAvatarFallback(D.apprList);
   }
@@ -389,7 +402,7 @@
       incident: ['장애', 'bad']
     };
     var m = map[item.status] || [item.status, 'wait'];
-    return '<span class="lchip lchip--' + m[1] + '">' + esc(m[0]) + '</span>';
+    return '<span class="lchip lchip--' + (item.source==='server'?m[1]:'wait') + '">' + esc(m[0]+(item.source==='server'?'':' 표시')) + '</span>';
   }
 
   function approvalCard(item) {
@@ -401,6 +414,7 @@
       failed: ['QA 실패', 'bad'], blocked: ['자체 QA 차단', 'bad']
     };
     var qm = qaMap[qa.state] || ['QA 미기록', 'wait'];
+    if(item.source!=='server')qm=['카탈로그·로컬 기록 · 실제 승인 미확인','wait'];
     var atts = (item.attachments || []).map(function (f) {
       return '<li><span class="ldg-file__n">' + esc(f.name || f.path) + '</span>' +
         (f.sha256 ? '<code>' + esc(String(f.sha256).slice(0, 12)) + '…</code>' : '') +
@@ -408,7 +422,7 @@
     }).join('');
     var canQa = qaActionAllowed(item);
     var canDecide = decisionActionAllowed(item);
-    var canResubmit = item.status === 'supplement' || item.status === 'qa_failed' || item.status === 'rejected';
+    var canResubmit = (item.status === 'supplement' || item.status === 'qa_failed' || item.status === 'rejected') && (!ledgerScope()||(item.source==='server'&&S.api.state==='ok'));
     var hist = (item.history || []).map(function (h) {
       var hh = memberOf(h.actor);
       return '<li><time>' + esc(fmtDate(h.at)) + '</time><b>' + esc(hh ? hh.name : (h.actor === 'system' ? '시스템' : h.actor)) + '</b>' +
@@ -475,14 +489,14 @@
     batchUndo=null;saveLocal();renderReports();
   }
   function clearReportFilters(focus) {
-    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null;
+    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null; S.reportSource=''; S.reportVersion='';
     if (D.repSearch) D.repSearch.value = '';
     renderReports();
     if (focus && D.repSearch) D.repSearch.focus();
   }
   /* V6.23: [최신 글] — 필터를 지우고 가장 최근 보고를 바로 연다. */
   function openLatestReport() {
-    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null;
+    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null; S.reportSource=''; S.reportVersion='';
     if (D.repSearch) D.repSearch.value = '';
     var latest = S.reports.slice().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); })[0];
     renderReports();
@@ -496,6 +510,9 @@
   function renderReports() {
     if (!D.repList) return;
     S.reports=workspaceItems(allReports());
+    if(D.repSource)D.repSource.value=S.reportSource;
+    if(D.repVersion)D.repVersion.value=S.reportVersion;
+    if(D.repSourceNote)D.repSourceNote.textContent=ledgerScope()&&S.api.state==='ok'?'서버 조회 범위 최대 100건 · 파일·화면 집계 별도':'서버 보고 미확인 · 표시된 기록만 조회';
     var cats = {};
     S.reports.forEach(function (r) { cats[r.category] = (cats[r.category] || 0) + 1; });
     if (D.repFilters) {
@@ -526,6 +543,7 @@
     var q = String(S.q || '').trim().toLowerCase();
     var owner = ownerId();
     var list = S.reports.filter(function (r) {
+      if(!reportVisible(r,S.reportSource,S.reportVersion))return false;
       if(S.linkTask!=null&&String(r.taskId)!==S.linkTask)return false;
       if (S.cat !== '전체' && r.category !== S.cat) return false;
       if (S.author === '__owner' && String(r.authorId) !== owner) return false;
@@ -534,7 +552,7 @@
       return [r.title, r.taskId, r.category, r.body.join(' '), (memberOf(r.authorId) || {}).name].join(' ').toLowerCase().indexOf(q) >= 0;
     });
     if (D.repMatch) {
-      var filtering = !!q || (S.cat && S.cat !== '전체') || !!S.author;
+      var filtering = !!q || (S.cat && S.cat !== '전체') || !!S.author || !!S.reportSource || !!S.reportVersion;
       D.repMatch.textContent = filtering ? '검색 ' + list.length + '건 / 전체 ' + S.reports.length + '건' : '전체 ' + S.reports.length + '건';
     }
     if (!list.length) {
@@ -561,7 +579,7 @@
         '<b class="rep__title">' + esc(r.title) + '</b>' +
         '<span class="rep__meta">' + (a ? esc(a.name) : (r.source === 'state' ? '자동 집계' : '시스템')) +
           (r.taskId ? ' · <code>' + esc(r.taskId) + '</code>' : '') +
-          ' · ' + (r.source === 'server' ? '서버' : r.source === 'workspace' ? '파일' : r.source === 'state' ? '화면 집계' : '시스템') + '</span>' +
+          ' · ' + (r.source === 'server' ? '서버' : r.source === 'workspace' ? '파일' : r.source === 'state' ? '화면 집계' : '시스템') + ' · '+esc(r.version&&r.versionRecorded!==false?r.version:'버전 미등록')+'</span>' +
       '</button></article>';
   }
 
@@ -884,6 +902,10 @@
   }
 
   function bind() {
+    if(D.apprPhase)D.apprPhase.addEventListener('change',function(){S.approvalPhase=D.apprPhase.value;renderApprovals();});
+    if(D.apprFilterSource)D.apprFilterSource.addEventListener('change',function(){S.approvalSource=D.apprFilterSource.value;renderApprovals();});
+    if(D.repSource)D.repSource.addEventListener('change',function(){S.reportSource=D.repSource.value;S.selReport=null;renderReports();});
+    if(D.repVersion)D.repVersion.addEventListener('change',function(){S.reportVersion=D.repVersion.value;S.selReport=null;renderReports();});
     if (D.apprList) {
       D.apprList.addEventListener('click', function (e) {
         if(handleTaskLink(e))return;
@@ -1067,7 +1089,7 @@
     if(D.opts.onTask)D.opts.onTask(b.dataset.ledgerTask);return true;
   }
   function showTaskReports(id){
-    S.linkTask=String(id);S.cat='전체';S.q='';S.author='';S.selReport=null;
+    S.linkTask=String(id);S.cat='전체';S.q='';S.author='';S.selReport=null;S.reportSource='';S.reportVersion='';
     if(D.repSearch)D.repSearch.value='';
     if(D.opts.onNavigate)D.opts.onNavigate('reports','all');
     renderReports();
@@ -1085,6 +1107,7 @@
   function resetScope(){
     var scope=ledgerScope();if(S.scope===scope)return;
     batchUndo=null;visibleReports=[];S.scope=scope;S.scopeEpoch=(S.scopeEpoch||0)+1;S.generation++;S.serverReports=[];S.serverActor=null;S.selReport=null;S.pendingDecision=null;S.linkTask=null;S.api={state:scope?'idle':'local',status:0,detail:'연결 변경 · 보고 재조회 필요',at:null};
+    S.approvalPhase='';S.approvalSource=scope?'server':'';S.reportSource='';S.reportVersion='';
     if(D.decDialog&&D.decDialog.open)D.decDialog.close();
     refreshActors._sig=null;refreshActors(members(),ownerId());
   }
@@ -1092,7 +1115,7 @@
     resetScope();
     var id=String(rawId||'');if(!id)return;
     var known=(S.serverReports||[]).find(function(r){return r.rawId===id;});
-    function show(r){S.linkTask=null;S.cat='전체';S.q='';S.author='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports','all');openReport(r.id);}
+    function show(r){S.linkTask=null;S.cat='전체';S.q='';S.author='';S.reportSource='';S.reportVersion='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports','all');openReport(r.id);}
     if(known){show(known);return;}
     var scope=ledgerScope(),generation=S.generation;if(!scope){toast('서버 연결이 필요합니다.');return;}
     HQDB.officeRequest('GET','/api/reports/'+encodeURIComponent(id)).then(function(res){
@@ -1126,6 +1149,8 @@
     D.opts = opts || {};
     D.apprList = $('#approvalList');
     D.apprSource = $('#apprSource');
+    D.apprPhase=$('#approvalPhase');D.apprFilterSource=$('#approvalFilterSource');D.apprMatch=$('#approvalMatch');
+    D.repSource=$('#reportFilterSource');D.repVersion=$('#reportFilterVersion');D.repSourceNote=$('#reportSourceNote');
     D.repList = $('#reportList');
     D.repFilters = $('#reportFilters');
     D.repSenders = $('#reportSenders');

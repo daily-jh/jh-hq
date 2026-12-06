@@ -451,7 +451,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <link rel="stylesheet" href="css/hq-command-v67.css?v=1"><link rel="stylesheet" href="css/hq-work-status-v68.css?v=6.23-execution">
 <link rel="stylesheet" href="css/hq-ux-v612.css?v=2">
 <link rel="stylesheet" href="css/hq-queue-v613.css?v=1">
-<link rel="stylesheet" href="css/hq-report-v615.css?v=1">
+<link rel="stylesheet" href="css/hq-report-v615.css?v=1"><link rel="stylesheet" href="css/v6-ledger-review.css?v=1">
 <link rel="stylesheet" href="css/hq-server-v616.css?v=1">
 <link rel="stylesheet" href="css/hq-audit-v617.css?v=1">
 <link rel="stylesheet" href="css/hq-common-v618.css?v=1">
@@ -713,7 +713,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
             <p id="actorHint" class="ldg-actorbar__hint"></p>
             <button type="button" class="btn btn--sm btn--ghost ldg-refresh" id="ledgerRefresh" title="서버 결재·보고 다시 불러오기">↻ 새로고침</button>
           </div>
-          <div id="approvalList" class="appr-list" aria-live="polite"></div>
+          <div class="ldg-review-filters"><label>출처<select id="approvalFilterSource"><option value="">전체 기록</option><option value="server">서버 결재</option><option value="workspace">파일 카탈로그</option><option value="local">로컬 기록</option></select></label><label>처리 단계<select id="approvalPhase"><option value="">전체 단계</option><option value="attention">보완·반려</option><option value="qa">검수 대기</option><option value="decision">결재 대기</option><option value="closed">승인·보관</option><option value="unknown">상태 미확인</option></select></label><output id="approvalMatch" aria-live="polite"></output></div><div id="approvalList" class="appr-list" aria-live="polite"></div>
 
           <details class="ldg-submit">
             <summary>＋ 결재 상신 <i>· 서버 미연결 시 이 브라우저에만 기록됩니다</i></summary>
@@ -758,6 +758,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
         <div class="ldg-main">
           <div class="ldg-filters" id="reportFilters" role="group" aria-label="보고 분류 필터"></div>
           <div class="ldg-filters ldg-senders" id="reportSenders" role="group" aria-label="보고 작성자 필터"><span class="ldg-senders__k">작성자</span></div>
+          <div class="ldg-review-filters"><label>출처<select id="reportFilterSource"><option value="">전체 기록</option><option value="server">서버 보고</option><option value="workspace">파일 카탈로그</option><option value="state">화면 집계</option></select></label><label>등록 버전<select id="reportFilterVersion"><option value="">전체 버전</option><option value="recorded">등록 버전 있음</option><option value="missing">버전 미등록</option></select></label><p id="reportSourceNote" role="status"></p></div><details class="ldg-recovery-note"><summary>폐기·복구 및 버전 관리</summary><p>등록된 보고의 버전 비교는 상세 화면에서 확인할 수 있습니다. 실제 폐기·복구 원장은 아직 연결되지 않았습니다. 삭제·복구 작업을 이 화면에서 실행하지 않습니다.</p></details>
           <div class="ldg-search"><label class="ldg-search__field" for="reportSearch"><span>검색</span><input type="search" id="reportSearch" placeholder="제목 · 업무 ID · 작성자 · 본문" aria-label="보고 검색" aria-controls="reportList"></label><output class="ldg-search__count" id="reportMatch" role="status" aria-live="polite">전체 0건</output><button type="button" class="btn btn--sm ldg-search__jump" id="reportLatest" aria-label="검색과 필터를 지우고 가장 최근 보고를 연다">최신 글</button></div>
           <div id="reportList" class="rep-list" aria-live="polite"></div>
         </div>
@@ -1179,7 +1180,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/db.js?v=416-timeout"></script>
 <script src="js/readonly-guard.js?v=43-identity"></script>
 <script src="js/org.js?v=2-connection"></script>
-<script src="js/ledger.js?v=40-aip-v615"></script>
+<script src="js/ledger.js?v=40-aip-v6-review"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=55-daily-focus"></script>
 <script src="js/hq-workspace-core-v6.js?v=6.23"></script><script src="js/hq-mobile-status-v419.js?v=420"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=6.5.0-v611-v617-integrated-v618-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
