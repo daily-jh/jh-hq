@@ -1,0 +1,18 @@
+# V6.34.1 server-first event harness (2026-12-07)
+## Basis and scope
+User-approved prior benchmark: server-driven detection, minimal context, evidence-based completion and checkpoint recovery. The supplied external Notion lecture was inaccessible; the review instead used Anthropic's public best practices and long-running harness guidance. This change implements the first priority on the existing 8788 service and a read-only observer, not an AI caller.
+## Existing service changes
+- GET /api/runs and individual runs now require a role key and only expose own runs or owner view. Shared legacy key denied. Self-declared delegation does not confer access. This intentionally restricts existing dashboards using legacy keys; validate UI access before deploying.
+- run.* events use the same ACL; explicitly mark execution_authority=false. Run status is reported observation, not an independently verified provider dispatch, task completion or owner approval.
+- GET /api/events supports cursor + optional anchor; stale retention (5000 events), cursor ahead of server or mismatched retained event identity returns 409/resync_required. since=0 is baseline_only, not an instruction to replay. Anchor detects replacement when retained identity differs; a restore to exactly identical history is not independently detectable.
+- GET /api/events/baseline is a single-lock minimal run projection and corresponding latest cursor/anchor, role-key only. SSE sends cursor and resync_required controls; initial zero is baseline_only. Existing UI/consumer handling of new controls needs independent live verification.
+- Run-write save failure restores the full retained event list, including the event evicted at the 5000 cap.
+## Optional read-only local observer
+server/v3/run_observer.py: one-shot standard-library loopback GET, role identity checked, account-scoped SQLite snapshot and cursor, compare-and-swap commit. On first use or gap it snapshots current runs; on visible run changes it refreshes current state; otherwise advances cursor. Never replays historical event payload as a command. No provider calls, no server writes, no AI tokens for the polling logic. No raw prompts, usage evidence, titles or checkpoint contents stored. Errors return nonzero; previous cache must be treated as stale. This is not the 8787 task ledger or a dispatch queue.
+Authorized host operator only: after backup and deploying reviewed 8788 candidate in staging, provision private cache directory/file and a distinct approved role key in environment (JHQ_OBSERVER_KEY; do not echo or commit). Example from repository root:
+```sh
+python3 server/v3/run_observer.py --account gpt --cache /path/to/private/run-observer.sqlite3
+```
+Default port 8788. Use a private directory with 0700 and file 0600. No network exposure needed. The host operator can configure a serialized systemd timer after verification (30–60 sec proposed). Timer not installed. No new port. Health checks must consider observer exit status and last successful observation. Use separate cache per role. Actual task-source 8787 integration, global project ACL, true provider telemetry, scheduler, completion contract/independent evidence, checkpoint binding and selective model dispatch remain subsequent work. Do not interpret this module as detecting new 8787 messages or granting calls.
+## Tests
+Isolated loopback HTTP fixture with synthetic role keys and JSON store; GET ACL, baseline, incremental events, retention gap, failed save rollback, observer CAS and identity. Existing full CI remains required. No SSH, production service change or provider execution.
