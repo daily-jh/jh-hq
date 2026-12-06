@@ -14,6 +14,7 @@ on:
       - gpt/v631-capacity-planner
       - gpt/v632-capacity-routing
       - gpt/v633-knowledge-handoff
+      - gpt/v634-event-harness
       - main
   workflow_dispatch:
 permissions:
@@ -38,6 +39,7 @@ jobs:
           set -e
           python3 server/v3/release_preflight.py
           python3 tests/test_release_preflight.py
+          python3 tests/test_upgrade_event_harness.py
           python3 tests/test_delegation_policy.py
           python3 tests/test_delegation_gateway.py
           python3 tests/test_delivery_receipts.py
