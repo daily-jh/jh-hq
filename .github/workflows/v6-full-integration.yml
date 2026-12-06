@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - gpt/v6-full-integration-20261206
+      - gpt/v624-delegation-gate
+      - main
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +26,8 @@ jobs:
       - name: Same-commit first-stage and ops regression
         run: |
           set -e
+          python3 tests/test_delegation_policy.py
+          python3 tests/test_delegation_gateway.py
           python3 tests/test_cli_bridge.py
           python3 tests/test_handoff_policy.py
           python3 tests/test_handoff_receipts.py
