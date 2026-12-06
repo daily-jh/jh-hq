@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "timezone": "Asia/Seoul",
+  "status": "proposed_disabled",
+  "profiles": {
+    "pickle1": {
+      "mode": "coordinator",
+      "poll_minutes": 5,
+      "windows": [
+        [
+          "07:00",
+          "23:30"
+        ]
+      ]
+    },
+    "pickle2": {
+      "mode": "worker",
+      "poll_minutes": 5,
+      "windows": [
+        [
+          "07:00",
+          "23:30"
+        ]
+      ]
+    },
+    "gpt": {
+      "mode": "worker",
+      "poll_minutes": 15,
+      "windows": [
+        [
+          "08:00",
+          "23:30"
+        ]
+      ]
+    },
+    "claude": {
+      "mode": "worker",
+      "poll_minutes": 15,
+      "windows": [
+        [
+          "09:00",
+          "23:00"
+        ]
+      ]
+    },
+    "gemini": {
+      "mode": "worker",
+      "poll_minutes": 30,
+      "windows": [
+        [
+          "08:00",
+          "22:00"
+        ]
+      ]
+    },
+    "notion": {
+      "mode": "worker",
+      "poll_minutes": 15,
+      "windows": [
+        [
+          "08:00",
+          "23:00"
+        ]
+      ]
+    },
+    "ieum": {
+      "mode": "manual",
+      "poll_minutes": null,
+      "windows": []
+    }
+  }
+}
