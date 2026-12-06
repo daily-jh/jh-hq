@@ -1256,6 +1256,19 @@ class DailyRoomService:
                 "idempotency": "same idempotency_key replays the stored result (no duplicate row)",
             },
             "categories": category_catalog(),
+            "ssalmuk": {
+                "version": 1,
+                "writers": ["jihun", "pickle1", "pickle2"],
+                "mode": "merge",
+                "numeric_metrics": sorted(_SSALMUK_NUMBERS),
+                "array_metrics": {"withdrawable_panels": "string[]"},
+                "details": {"panels": ["name", "status", "points", "threshold", "progress"],
+                            "events": ["title", "prize", "announce"]},
+                "max_collection_items": 100,
+                "merge_semantics": "omitted fields preserved; supplied arrays replace collection",
+                "metric_updated_at": "server receipt time, not independent observation evidence",
+                "timezone": "Asia/Seoul",
+            },
             "statuses": [{"key": s, "label": STATUS_LABELS[s]} for s in DAILY_STATUSES],
             "action_kinds": [
                 {"key": k, "label": ACTION_KIND_LABELS[k]} for k in ACTION_KINDS
