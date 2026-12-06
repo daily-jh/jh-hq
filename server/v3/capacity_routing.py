@@ -82,7 +82,8 @@ def _fits_window(profile,now,finish,urgent):
     return True
 
 def advise(*,identity,source,grant,roles,scheduled,pools,candidates,now,
-           schedule_approved=False,enabled=False,preferred_role=None):
+           schedule_approved=False,enabled=False,preferred_role=None,
+           task_prestart_verified=False):
     """Only explicitly approved candidates, no auto substitution or quota sum.
 
     scheduled is the verified reservation for the original task. Alternative
@@ -92,7 +93,7 @@ def advise(*,identity,source,grant,roles,scheduled,pools,candidates,now,
     """
     out={"action":"BLOCKED","preferred":None,"alternatives":[],"checks":[],
          "execution_allowed":False,"assignment_allowed":False,"reservation_allowed":False}
-    if (enabled is not True or schedule_approved is not True or not _aware(now)
+    if (enabled is not True or schedule_approved is not True or task_prestart_verified is not True or not _aware(now)
             or not isinstance(identity,Identity) or identity.actor not in ("jihun","pickle1","pickle2")
             or not isinstance(source,Source) or not isinstance(scheduled,ScheduledTask)
             or scheduled.verified is not True or not _aware(scheduled.not_before)
@@ -105,6 +106,10 @@ def advise(*,identity,source,grant,roles,scheduled,pools,candidates,now,
         out["action"]="WAIT_RESERVED_TIME";return out
     valid=[]
     seen=set()
+    # A known prior intent anywhere is a task-level barrier, not a reason to switch.
+    if any(isinstance(c,Candidate) and isinstance(c.facts,WakeFacts)
+           and c.facts.prior_intent is not False for c in candidates):
+        out['action']='RECONCILE_NO_REPLAY';return out
     for c in candidates:
         if not isinstance(c,Candidate) or not isinstance(c.target,Target) or not isinstance(c.target.role,str) or c.target.role in seen:
             return out
