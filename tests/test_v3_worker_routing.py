@@ -521,6 +521,42 @@ class RunnerTests(BaseCase):
         self.assertEqual(self.leases.get(first.lease_id).status, "completed")
         self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "done")
 
+    def test_atomic_finalization_rollback_keeps_intent_and_reservation(self):
+        from unittest.mock import patch
+        runner = self._stack_slot()
+        job = Job.create("pickle1.infra", {"fixture": "atomic"}, est_tokens=100)
+        original = self.leases.finish_idempotent
+
+        def fail_after_write(*args, **kwargs):
+            original(*args, **kwargs)
+            raise RuntimeError("fixture failure after result write")
+
+        with patch.object(self.leases, "finish_idempotent", side_effect=fail_after_write):
+            outcome = runner.run_once(job)
+        self.assertEqual(outcome.status, "needs_confirmation")
+        self.assertEqual(self.leases.get(outcome.lease_id).status, "active")
+        record = self.leases.idempotency_record(job.idem_key)
+        self.assertEqual(record["status"], "in_progress")
+        self.assertIsNone(record["result"])
+        self.assertEqual(record["error"], "unknown_outcome")
+        row = self.conn.execute("SELECT status FROM budget_reservations").fetchone()
+        self.assertEqual(row["status"], "reserved")
+        self.assertEqual(runner.run_once(job).status, "needs_confirmation")
+        self.assertEqual(self.adapter.dispatch_calls, 1)
+
+    def test_explicit_savepoint_rollback_is_atomic(self):
+        with self.assertRaises(RuntimeError):
+            with db.transaction(self.conn):
+                self.conn.execute("CREATE TABLE fixture_atomic (v INTEGER)")
+                with db.transaction(self.conn, join_existing=True):
+                    self.conn.execute("INSERT INTO fixture_atomic VALUES (1)")
+                raise RuntimeError("fixture rollback")
+        self.assertIsNone(self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE name='fixture_atomic'").fetchone())
+        with self.assertRaises(RuntimeError):
+            with db.transaction(self.conn, join_existing=True):
+                pass
+
     def test_runner_budget_stop_calls_no_adapter(self):
         runner = self._stack_slot(pool_cap_tokens=10)
         job = Job.create("pickle1.infra", {"big": True}, est_tokens=100)
@@ -630,7 +666,7 @@ class RunnerTests(BaseCase):
         self.assertEqual(self.leases.get(stale.lease_id).status, "expired")
         self.assertEqual(self.adapter.dispatch_calls, 1)
 
-    def test_runner_dispatch_failure_releases_budget_and_marks_failed(self):
+    def test_runner_dispatch_exception_preserves_reservation_and_blocks_replay(self):
         runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
                               "worker-run", BoomAdapter())
         self.online()
@@ -639,10 +675,11 @@ class RunnerTests(BaseCase):
         self.activate("slot-run")
         job = Job.create("pickle1.infra", {"z": 3}, est_tokens=10)
         outcome = runner.run_once(job)
-        self.assertEqual(outcome.status, "failed")
-        self.assertEqual(outcome.code, "dispatch_failed")
-        self.assertEqual(self.budget.status("pool-run")["tokens_used"], 0)
-        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "failed")
+        self.assertEqual(outcome.status, "needs_confirmation")
+        self.assertEqual(outcome.code, "unknown_outcome")
+        self.assertGreater(self.budget.status("pool-run")["tokens_used"], 0)
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "in_progress")
+        self.assertEqual(runner.run_once(job).status, "needs_confirmation")
 
     def test_runner_provider_unavailable_falls_back_to_second_verified_slot(self):
         self.online("pickle2")
@@ -1035,7 +1072,7 @@ class ProviderHttpBlockingTests(BaseCase):
         self.assertEqual(outcome.code, "dispatch_failed")
         self.assertEqual(adapter.dispatch_calls, 1)  # 대체 슬롯 호출 금지
 
-    def test_http_5xx_is_retryable_and_switches_slot(self):
+    def test_http_5xx_is_ambiguous_and_never_switches_slot(self):
         self.online("pickle2")
         self.pool("pool-frontier")
         self.pool("pool-balanced")
@@ -1049,14 +1086,19 @@ class ProviderHttpBlockingTests(BaseCase):
         adapter.http_error_slots = {"slot-frontier": 503}
         runner = WorkerRunner(self.registry, self.router, self.leases, self.budget,
                               "worker-q", adapter)
-        outcome = runner.run_once(Job.create("pickle2.qa", {"q": 2}, est_tokens=10))
-        self.assertEqual(outcome.status, "completed")
-        self.assertEqual(outcome.target.slot_id, "slot-balanced")
-        self.assertEqual(adapter.dispatch_calls, 2)
-        retryable = [e for e in db.events_since(self.conn)
-                     if e["type"] == "dispatch.retryable_error"]
-        self.assertEqual(len(retryable), 1)
-        self.assertIs(retryable[0]["payload"]["retryable"], True)
+        job = Job.create("pickle2.qa", {"q": 2}, est_tokens=10)
+        outcome = runner.run_once(job)
+        self.assertEqual(outcome.status, "needs_confirmation")
+        self.assertEqual(outcome.target.slot_id, "slot-frontier")
+        self.assertFalse(outcome.retryable)
+        self.assertEqual(adapter.dispatch_calls, 1)
+        self.assertEqual(runner.run_once(job).status, "needs_confirmation")
+        self.assertEqual(adapter.dispatch_calls, 1)
+        self.assertGreater(self.budget.status("pool-frontier")["tokens_used"], 0)
+        self.assertEqual(self.budget.status("pool-balanced")["tokens_used"], 0)
+        self.assertEqual(self.leases.idempotency_record(job.idem_key)["status"], "in_progress")
+        unknown = [e for e in db.events_since(self.conn) if e["type"] == "dispatch.unknown"]
+        self.assertEqual(len(unknown), 1)
 
     def test_gemini_adapter_uses_verified_model_and_counts_tokens(self):
         self.online("gemini")
