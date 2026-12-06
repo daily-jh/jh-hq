@@ -31,7 +31,7 @@
     : (typeof self !== 'undefined' ? self : this)), function (globalObj) {
   'use strict';
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var DEFAULT_POLL_MS = 15000;
 
   // 로드 환경(브라우저·웹워커·Node·스텁 DOM)에서 전역 객체를 찾는다.
@@ -73,7 +73,8 @@
     { key: 'arcteryx_restock', label: '아크테릭스 재입고 감시', owner: 'pickle1' },
     { key: 'privacy_withdrawals', label: '개인정보 탈퇴·정리', owner: 'pickle2' },
     { key: 'naverpay_points', label: '네이버페이 적립·쿠폰', owner: 'pickle2' },
-    { key: 'morning_briefing', label: '아침 브리핑', owner: 'pickle1' }
+    { key: 'morning_briefing', label: '아침 브리핑', owner: 'pickle1' },
+    { key: 'ssalmuk', label: '쌀먹 현황', owner: 'pickle1' }
   ];
 
   // UI groups only; do not change underlying server category IDs or owners.
@@ -242,8 +243,49 @@
     };
   }
 
+  var SSALMUK_COMMAND = '@피클1 오늘 설문·출석·경품 응모 바로 실행해 줘';
+  function ssalmukNumber(v) { return Number.isSafeInteger(v) && v >= 0 ? v : null; }
+  function ssalmukValue(v, unit) { var n = ssalmukNumber(v); return n === null ? '미보고' : n.toLocaleString('ko-KR') + (unit || ''); }
+  function ssalmukDate(iso){var d=new Date(iso);if(!iso||!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
+  function ssalmukCard(report, options) {
+    options = options || {};
+    var m = report && report.metrics || {}, d = report && report.details || {};
+    var panels = Array.isArray(d.panels) ? d.panels.slice(0,100) : [];
+    var events = Array.isArray(d.events) ? d.events.slice(0,100) : [];
+    var ready = Array.isArray(m.withdrawable_panels) ? m.withdrawable_panels.filter(function(n){return typeof n === 'string';}) : null;
+    var joined = ssalmukNumber(m.joined_panels), total = ssalmukNumber(m.total_panels);
+    var stamps=report&&report.metric_updated_at||{},today=ssalmukDate(new Date().toISOString());
+    var dailyStamp=ssalmukDate(stamps.today_points),monthlyStamp=ssalmukDate(stamps.month_points);
+    var todayValue=dailyStamp===today?ssalmukValue(m.today_points,' P'):'미보고';
+    var monthValue=monthlyStamp&&monthlyStamp.slice(0,7)===today.slice(0,7)?ssalmukValue(m.month_points,' P'):'미보고';
+    var summary = options.supported === false ? '서버 업데이트 필요' : !report ? '아직 보고 없음' : '최근 보고 ' + relTime(report.updated_at);
+    function tile(label,value){return '<div class="hqd-ss-tile"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';}
+    var panelHtml = panels.filter(function(p){return p && typeof p.name === 'string';}).map(function(p){
+      var points=ssalmukNumber(p.points), threshold=ssalmukNumber(p.threshold);
+      var progress=points!==null&&threshold>0?Math.min(100,Math.floor(points/threshold*100)):null;
+      var reached=points!==null&&threshold>0&&points>=threshold;
+      return '<li class="hqd-ss-row"><div class="hqd-ss-line"><b>'+esc(p.name)+'</b>'+
+        (reached?'<span class="hqd-ss-ready">출금 기준 도달</span>':'<span>'+esc(p.status||'상태 미보고')+'</span>')+
+        '</div><div class="hqd-ss-line"><span>'+esc(ssalmukValue(points,' P'))+' / '+esc(ssalmukValue(threshold,' P'))+'</span><b>'+esc(progress===null?'미확인':progress+'%')+'</b></div>'+
+        (progress===null?'':'<progress max="100" value="'+progress+'" aria-label="'+esc(p.name)+' 출금 기준 달성률">'+progress+'%</progress>')+'</li>';
+    }).join('');
+    var eventHtml=events.filter(function(e){return e&&typeof e.title==='string';}).slice().sort(function(a,b){return String(a.announce||'9999').localeCompare(String(b.announce||'9999'));}).map(function(e){
+      return '<li class="hqd-ss-row"><div class="hqd-ss-line"><b>'+esc(e.title)+'</b></div><span>'+esc(e.prize||'경품 미보고')+'</span><span>발표 '+esc(e.announce||'미정')+'</span></li>';
+    }).join('');
+    return '<section class="hqd-ss hqd-section" aria-label="쌀먹 현황"><header class="hqd-ss-head"><div><h3>🪙 쌀먹 현황</h3><small>'+esc(summary)+'</small></div>'+
+      '<button type="button" class="hqd-ss-run" data-hqd="ssalmuk-run"'+(options.enabled&&!options.busy?'':' disabled')+'>'+ (options.busy?'요청 전송 중…':'오늘 쌀먹 바로 실행')+'</button></header>'+
+      '<p class="hqd-ss-hint">11:00 경품 · 18:30 설문 · 19:00 쇼핑 (한국시간) · 피클 보고 기준</p>'+
+      '<div class="hqd-ss-tiles">'+tile('오늘 적립액',todayValue)+tile('이번 달 설문 누적',monthValue)+
+      tile('가입 패널',joined===null||total===null?'미보고':joined+' / '+total)+tile('응모 경품',ssalmukValue(m.events_applied,' 건'))+'</div>'+
+      '<div class="hqd-ss-columns"><div><h4>설문 패널</h4><p class="hqd-ss-hint">'+esc(ready===null?'출금 가능 미보고':ready.length?'출금 가능 '+ready.length+'곳 · '+ready.join(', '):'출금 가능 보고 0곳')+'</p>'+
+      '<ul class="hqd-ss-list">'+(panelHtml||'<li class="hqd-ss-row">'+(Array.isArray(d.panels)?'등록된 패널 없음':'패널 상세 미보고')+'</li>')+'</ul></div>'+
+      '<div><h4>최근 응모 경품 · 발표일</h4><ul class="hqd-ss-list">'+(eventHtml||'<li class="hqd-ss-row">'+(Array.isArray(d.events)?'응모 내역 없음':'경품 상세 미보고')+'</li>')+'</ul></div></div>'+
+      '<p class="hqd-ss-hint" role="status">'+esc(options.notice||(!options.enabled?'대표 역할 키와 서버 연결이 필요합니다.':'라운지에 실행 요청을 남깁니다. 실제 완료 여부는 피클 보고를 확인하세요.'))+'</p></section>';
+  }
+
   var STYLE_ID = 'hqd-styles';
   var CSS = [
+    '.hqd .hqd-ss{background:var(--panel,var(--hqd-card));color:var(--text,var(--hqd-strong));border-color:var(--line-2,var(--hqd-line));padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere}.hqd-ss-head,.hqd-ss-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.hqd-ss-head h3{font-size:17px;margin:0}.hqd-ss small,.hqd-ss-hint,.hqd-ss-row span,.hqd-ss-tile span{font-size:12px;color:var(--muted,var(--hqd-dim))}.hqd-ss-run{min-height:44px;border:1px solid var(--line-2,#a5bdb2);border-radius:10px;background:#27634f;color:#fff;padding:8px 13px;font:inherit;font-weight:700;cursor:pointer}.hqd-ss-run:disabled{opacity:.55;cursor:not-allowed}.hqd-ss-run:focus-visible{outline:2px solid var(--blue,#2267a8);outline-offset:2px}.hqd-ss-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px}.hqd-ss-tile{min-width:0;padding:10px;border:1px solid var(--line-2,var(--hqd-line));border-radius:10px;background:var(--bg-2,var(--hqd-bg));display:grid;gap:4px}.hqd-ss-tile strong{font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}.hqd-ss-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.hqd-ss-columns>div{min-width:0}.hqd-ss-columns h4{font-size:13px;margin:0 0 7px}.hqd-ss-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:7px}.hqd-ss-row{border:1px solid var(--line-2,var(--hqd-line));border-radius:9px;padding:9px;display:grid;gap:4px;min-width:0}.hqd-ss-row progress{width:100%;height:10px;accent-color:#29976d}.hqd-ss-row .hqd-ss-ready{color:var(--text,var(--hqd-strong));font-weight:700;border:1px solid #29976d;border-radius:999px;padding:2px 7px}.hqd-ss-hint{margin:0}@media(max-width:520px){.hqd-ss-head{align-items:stretch}.hqd-ss-run{width:100%}.hqd-ss-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.hqd-ss-columns{grid-template-columns:minmax(0,1fr)}}',
     '.hqd-action-filters{display:flex;gap:6px;flex-wrap:wrap;padding:5px 10px 8px}.hqd-action-filters button[aria-pressed=true]{background:var(--hqd-accent);border-color:var(--hqd-accent);color:#fff}.hqd-source{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;font-size:12px}.hqd-source>span{font-weight:700;color:var(--hqd-dim)}.hqd-source-link{color:var(--hqd-accent);text-decoration:none;border:1px solid var(--hqd-line);border-radius:7px;padding:5px 8px}.hqd-source-link:hover{text-decoration:underline}.hqd-feed-warning{padding:6px 10px}',
     '.hqd-compact-groups{padding:0 10px}.hqd-group{border-bottom:1px solid var(--hqd-line)}.hqd-group:last-child{border:0}.hqd-group>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 2px}.hqd-group>summary b:before{content:"▸ ";color:var(--hqd-dim)}.hqd-group[open]>summary b:before{content:"▾ "}.hqd-group .hqd-grid{padding:0 0 10px}.hqd-inline-more{flex:none;max-width:42%;font-size:11px}.hqd-inline-more summary{cursor:pointer;color:var(--hqd-accent)}.hqd-inline-more .hqd-action-hooks{padding-top:6px}.hqd-action{border:0;border-bottom:1px solid var(--hqd-line);border-radius:0}.hqd-action:last-child{border-bottom:0}.hqd-manage{padding:8px 10px}.hqd-cat{white-space:normal;overflow-wrap:anywhere}',
     '.hqd{--hqd-line:#dfe6e2;--hqd-dim:#6b7a74;--hqd-strong:#1f2b26;--hqd-accent:#2f6b57;',
@@ -358,6 +400,7 @@
       messagesOk: false,
       pollMs: options.pollMs || DEFAULT_POLL_MS
     };
+    var ssalmukBusy=false,ssalmukNotice='',ssalmukSent=false;
     var el = null;
     var parts = null;
     var timer = null;
@@ -698,9 +741,22 @@
         ' · 인계 ' + esc(counts.handoffs_open || 0) + '</span></div>';
     }
 
+    function ssalmukSupported(){return !!(state.contract&&Array.isArray(state.contract.categories)&&state.contract.categories.some(function(c){return c.key==='ssalmuk';}));}
+    function ssalmukEnabled(){return !destroyed&&state.summaryOk&&state.connection==='live'&&ssalmukSupported()&&!!(state.reader&&state.reader.role==='owner'&&state.reader.can_write)&&typeof options.onSsalmukRun==='function'&&!ssalmukSent;}
+    function ssalmukHtml(){return ssalmukCard(state.summaryOk?summaryCategories().ssalmuk:null,{supported:state.contract?ssalmukSupported():undefined,enabled:ssalmukEnabled(),busy:ssalmukBusy,notice:ssalmukNotice});}
+    function runSsalmuk(){
+      if(ssalmukBusy||!ssalmukEnabled())return;
+      ssalmukBusy=true;ssalmukNotice='';render();
+      Promise.resolve().then(function(){if(!ssalmukEnabled())throw Error('권한 또는 연결이 변경되었습니다.');return options.onSsalmukRun(SSALMUK_COMMAND);}).then(function(msg){
+        if(!msg||msg.id==null)throw Error('메시지 ID 미확인');
+        ssalmukSent=true;ssalmukNotice='라운지 요청 저장 완료 · 메시지 #'+msg.id+' · 작업 완료는 아직 미확인';
+      }).catch(function(){ssalmukSent=true;ssalmukNotice='전송 결과 미확인 · 중복 요청 방지를 위해 라운지를 먼저 확인하세요.';}).finally(function(){ssalmukBusy=false;if(!destroyed)render();});
+    }
+
     function boardsHtml() {
       var reported=state.summaryOk?summaryCategories():{},catalog=categoryCatalog().slice(),knownKeys=new Set(catalog.map(function(c){return c.key;}));
       Object.keys(reported).forEach(function(k){if(!knownKeys.has(k))catalog.push(reported[k]);});
+      catalog=catalog.filter(function(c){return c.key!=='ssalmuk';});
       return '<div class="hqd-section"><h4><span>분야별 보고</span><span class="hqd-sub">'+(state.summaryOk?Object.keys(reported).length+'개 분야 보고':'현황 미확인')+'</span></h4><div class="hqd-compact-groups">'+groupCategories(catalog).map(function(g){var n=g.items.filter(function(c){return !!reported[c.key];}).length;return '<details class="hqd-group" data-hqd-fold="group-'+esc(g.id)+'"><summary><b>'+esc(g.label)+'</b><span class="hqd-sub">'+(state.summaryOk?n+'/'+g.items.length+' 보고':'미확인')+'</span></summary><div class="hqd-grid">'+g.items.map(function(c){return renderCategoryCard(c,reported[c.key]);}).join('')+'</div></details>';}).join('')+'</div></div>';
     }
 
@@ -745,6 +801,7 @@
         '<div data-hqd-part="notice"></div>',
         '<div data-hqd-part="stats"></div>',
         '<div data-hqd-part="actions"></div>',
+        '<div data-hqd-part="ssalmuk"></div>',
         '<div data-hqd-part="boards"></div>',
         '<div class="hqd-section"><h4><span>최근 보고·협업 댓글</span>' +
           '<span class="hqd-sub" data-hqd-part="feed-count"></span></h4>' +
@@ -821,13 +878,14 @@
       if (!parts) {
         // 스텁 DOM·렌더 불가 환경 폴백 — 전체 문자열 한 번에.
         el.innerHTML = headHtml() + renderBanner() + noticeHtml() + statsHtml() +
-          renderActions() + boardsHtml() + feedSectionHtml();
+          renderActions() + ssalmukHtml() + boardsHtml() + feedSectionHtml();
         return;
       }
       updatePart('head', headHtml());
       updatePart('banner', renderBanner());
       updatePart('notice', noticeHtml());
       updatePart('stats', statsHtml());
+      updatePart('ssalmuk', ssalmukHtml());
       updatePart('boards', boardsHtml());
       updatePart('actions', renderActions());
       updatePart('feed-count', esc(state.messages.length) + '건');
@@ -864,6 +922,7 @@
       var role = own.getAttribute('data-hqd');
       if (role === 'refresh') { if (!own.disabled) refresh(); }
       else if(role==='add-action')openActionDialog(null);
+      else if(role==='ssalmuk-run'&&!own.disabled)runSsalmuk();
       else if (role === 'send') submitReport();
     }
 
@@ -989,6 +1048,7 @@
 
   return {
     VERSION: VERSION,
+    ssalmukCard:ssalmukCard, SSALMUK_COMMAND:SSALMUK_COMMAND,
     createClient: createClient,
     createDailyRoom: createDailyRoom,
     mountTab: mountTab,

@@ -2342,6 +2342,18 @@
         apiBase: dailyApiBase(),
         getKey: function(){return mountedKey;},
         pollMs: 30000,
+        onSsalmukRun:function(command){
+          if(sig!==currentAuditScope()||HQDB.getMode()!=='office_api'||readOnlyBlocked())return Promise.reject(Error('서버 연결 또는 권한 변경'));
+          return HQDB.officeIdentity().then(function(identity){
+            if(sig!==currentAuditScope()||!identity||identity.actor!=='jihun'||!identity.canWrite)throw Error('대표 역할 키 필요');
+            return HQDB.sendOfficeMessage(identity.actor,command,'lounge');
+          }).then(function(msg){
+            if(sig!==currentAuditScope()||!msg||msg.id==null)throw Error('전송 확인 불가');
+            if(state&&!state.messages.some(function(m){return String(m.id)===String(msg.id);}))state.messages.push(msg);
+            if(state)renderAll();
+            return msg;
+          });
+        },
         onSummary:function(summary,meta){if(sig===currentAuditScope())renderHomeDaily(summary,meta);}
       });
       dailySig = sig;
