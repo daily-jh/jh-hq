@@ -55,3 +55,13 @@ test('duplicate profiles and missing enable flag fail closed',()=>{
  assert.equal(D.model(state,[],{state:'ok',list:[profile,profile]},now).agents.find(a=>a.id==='gpt').conn,'unk');
  assert.equal(D.connState({...profile,enabled:undefined},now),'unk');
 });
+
+test('future probe does not claim a recent check',()=>{
+ const h=D.html(D.model(state,[],{state:'ok',list:[{agent_id:'gpt',enabled:true,checked_at:'2026-12-03T00:00:00Z'}]},now),'',now,{},'server');
+ assert.doesNotMatch(h,/방금/);
+});
+test('more than 500 open tasks can still be paged',()=>{
+ const many={tasks:Array.from({length:501},(_,i)=>({id:String(i),title:'task-'+i,assigneeId:'gpt',status:'todo'}))};
+ const h=D.html(D.model(many,[],{state:'ok',list:[]},now),'',now,{dspPage:26},'server');
+ assert.match(h,/task-500/);assert.doesNotMatch(h,/data-dsp-more/);
+});

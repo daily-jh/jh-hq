@@ -9,8 +9,10 @@ test('personal chat focuses the fixed chat instead of opening a popup',()=>{cons
  assert.deepEqual(b.calls.map(c=>c[0]+':'+(c[1]||'')),['open:work','close:']);});
 test('system and all-record chat still use the workspace',()=>{const b=fakeBase();const w=S.wrap(b.api,{chat(){},sync(){}});w.open('personalChat','all');assert.equal(w.isOpen(),true);w.open('chat','system');assert.equal(w.active(),'chat');});
 test('wrapper keeps the rest of the HQWorkspace API',()=>{const b=fakeBase();const w=S.wrap(b.api,{chat(){},sync(){}});assert.equal(w.scope(),'personal');assert.equal(w.personalTargets,b.api.personalTargets);assert.equal(w.__shell56,true);assert.ok(Object.isFrozen(w));});
-test('index loads the shell after the V5 stylesheet and before the app scripts',()=>{const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- assert.ok(html.indexOf('css/hq-shell-v56.css')>html.indexOf('css/hq-single-office-v5.css'));assert.ok(html.indexOf('js/hq-shell-v56.js')<html.indexOf('js/app.js'));});
+test('V6 consolidated entrypoint keeps workspace and office styles and shell before app',()=>{const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.ok(html.includes('css/hq-workspace-core-v6.css'));assert.ok(html.includes('css/hq-office-core-v6.css'));
+ assert.ok(!html.includes('css/hq-shell-v56.css'));assert.ok(!html.includes('css/hq-single-office-v5.css'));
+ assert.ok(html.indexOf('js/hq-shell-v56.js')>=0&&html.indexOf('js/hq-shell-v56.js')<html.indexOf('js/app.js'));});
 test('step 2 map cleanup: zone labels, idle sub-role tags and demo buttons hidden',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
  assert.match(css,/#v5Stage span\.v5-team\{display:none\}/);assert.match(css,/\.v5-actor\[data-role-parent\]\+\.v5-name\{font-size/);assert.match(css,/\.v558-bubble\{top:24%\}/);assert.match(css,/\.v54-camera button:not\(\[data-camera\]\)\{display:none\}/);});
 test('step 4 phones: bottom tab bar and hidden closed chat sheet',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');

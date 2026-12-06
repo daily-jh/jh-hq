@@ -15,7 +15,7 @@ var CONN={ready:['점검 통과','ok'],scheduled:['예약 때만','run'],manual:
 var ACK={queued:['인지 미확인','mute'],delivered:['전달됨','mute'],acknowledged:['확인함','run'],accepted:['수락','run'],declined:['거절','warn'],run_recorded:['실행기록 있음','ok']};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function t(iso){var n=Date.parse(iso||'');return isFinite(n)?n:NaN;}
-function when(iso,now){var n=t(iso);if(!isFinite(n))return '미확인';var m=Math.round((now-n)/6e4);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<2880)return Math.round(m/60)+'시간 전';return Math.round(m/1440)+'일 전';}
+function when(iso,now){var n=t(iso);if(!isFinite(n)||n>now)return '미확인';var m=Math.round((now-n)/6e4);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<2880)return Math.round(m/60)+'시간 전';return Math.round(m/1440)+'일 전';}
 function connState(p,now){
  if(!p)return 'unk';
  if(p.enabled===false)return 'off';
@@ -39,7 +39,7 @@ function runState(task,runs,known){
 }
 function ackOf(task,runs){
  var F=root.HQDispatchFoundation,r=runs.filter(function(x){return String(x.task_id)===String(task.id);});
- var d={run_id:r.length?r[r.length-1].id:null,run_verified:r.some(validRun)};
+ var verified=r.filter(validRun);var d={run_id:verified.length?verified[verified.length-1].id:null,run_verified:verified.length>0};
  return F&&F.acknowledgementState?F.acknowledgementState(d):(d.run_verified?'run_recorded':'queued');
 }
 /* state: 화면 상태(tasks/members), runs: /api/runs 목록 또는 null(미확인), prof: {state,list} */
@@ -79,13 +79,13 @@ function html(M,note,now,ui,source){now=now||Date.now();ui=ui||{};source=source|
  ];
  var head='<section class="dsp6-hero"><div class="dsp6-top"><div><p class="dsp6-kicker">V6 · 실행 관리</p><h2>AI 실행 관제</h2><p>접수, 실행 기록, 검수와 정산을 구분합니다.</p></div><span class="dsp6-lock">자동 호출 비활성화</span></div>'+
  '<div class="dsp6-sources"><span>'+esc(label)+'</span><span>연결 점검 '+(M.profilesKnown?'조회됨':'미확인')+'</span><span>실행 이력 '+(M.runsKnown?'조회됨 · 최대 500건':'미확인')+'</span></div>'+
- '<p class="dsp6-note" role="status">'+esc(note||'운영 V6 실행권·복구 API 미연결. 이 화면은 조회 전용입니다.')+'</p></section>';
+ '<p class="dsp6-note" role="status">'+esc((note?note+' · ':'')+'운영 V6 실행권·복구 API 미연결. 이 화면은 조회 전용입니다.')+'</p></section>';
  var kp='<section class="dsp6-metrics" aria-label="실행 관제 요약">'+metrics.map(function(k){return '<div><span>'+esc(k[0])+'</span><strong>'+esc(k[1]==null?'—':k[1])+'</strong><small>'+esc(k[1]==null?'미확인':k[2])+'</small></div>';}).join('')+'</section>';
  var stages='<section class="dsp6-section"><header><h3>업무 처리 흐름</h3><small>단계 안내 · 실시간 실행 상태 아님</small></header><ol class="dsp6-flow">'+
  [['01','접수·배정','업무 보드'],['02','실행권','운영 연결 전'],['03','실행 기록','기존 실행 원장'],['04','검수·결재','독립 확인'],['05','보고·정산','운영 연결 전']].map(function(s){return '<li><span>'+s[0]+'</span><b>'+s[1]+'</b><small>'+s[2]+'</small></li>';}).join('')+
  '</ol><details class="dsp6-help"><summary>운영 모드 및 장애 처리 기준</summary><dl><dt>1안 · 피클 중심</dt><dd>지정 실행기와 한도 확인 후 진행</dd><dt>2안 · 서버 중심</dt><dd>승인된 실행 프로필이 있는 경우만</dd><dt>3안 · 안전 인수인계</dt><dd>권한·결과 미확인 시 수동 확인</dd></dl><p>현재 적용 모드, 실제 실행권 및 예약 정산은 확인되지 않았습니다. 불명확한 결과를 재실행하지 마세요.</p></details></section>';
  var ag='<section class="dsp6-section"><header><h3>실행기 연결</h3><small>15분 내 점검 기록 기준 · 권한 허가 아님</small></header><div class="dsp6-agents">'+M.agents.map(function(a){return '<article class="dsp6-agent"><div class="dsp6-agent-head"><b>'+esc(a.name)+'</b>'+chip(CONN,a.conn)+'</div><dl><dt>연결 방식</dt><dd>'+esc(a.mode)+'</dd><dt>점검</dt><dd>'+esc(when(a.checkedAt,now))+'</dd><dt>열린 업무</dt><dd>'+(trusted?a.open+'건':'미확인')+'</dd><dt>최근 실행기록</dt><dd>'+esc(a.lastRun?when(a.lastRun.started_at,now):(M.runsKnown?'조회 범위 내 없음':'미확인'))+'</dd></dl></article>';}).join('')+'</div></section>';
- var list=trusted?filtered(M,ui):[],limit=Math.min(500,20*(ui.dspPage||1)),rows=list.slice(0,limit);
+ var list=trusted?filtered(M,ui):[],limit=20*(ui.dspPage||1),rows=list.slice(0,limit);
  var filters='<div class="dsp6-filters"><input type="search" data-aip-f="dspQ" aria-label="실행 업무 검색" placeholder="업무명 · 번호 · 담당 AI" value="'+esc(ui.dspQ||'')+'"><select data-aip-f="dspAgent" aria-label="담당 AI">'+option('','전체 AI',ui.dspAgent||'')+M.agents.map(function(a){return option(a.id,a.name,ui.dspAgent||'');}).join('')+'</select><select data-aip-f="dspPhase" aria-label="실행 기록 상태">'+option('','전체 상태',ui.dspPhase||'')+Object.keys(PHASE).map(function(k){return option(k,PHASE[k][0],ui.dspPhase||'');}).join('')+'</select><button type="button" class="aip-btn" data-dsp-reset>초기화</button></div>';
  var tk='<section class="dsp6-section"><header><h3>우선 확인할 업무</h3><small>'+(trusted?list.length+'건 · 확인 필요 순':'데이터 미확인')+'</small></header>'+filters+
  (rows.length?'<div class="dsp6-queue">'+rows.map(function(x){return '<article class="dsp6-task"><div class="dsp6-task-main"><div class="dsp6-task-meta"><span>#'+esc(x.id)+'</span><span>'+esc(x.assignee)+'</span><span>보드 '+(x.raw==='doing'?'진행 표시':'대기')+'</span></div><h4>'+esc(x.title)+'</h4><div class="dsp6-task-chips">'+chip(PHASE,x.phase)+chip(CONN,x.conn)+'</div></div><div class="dsp6-actions"><button type="button" class="aip-btn" data-aip-task="'+esc(x.id)+'">상세 기록</button><button type="button" class="aip-btn" data-dsp-copy="'+esc(x.id)+'">확인 문구 복사</button></div></article>';}).join('')+'</div>':'<p class="dsp6-empty">'+(trusted?'조건에 맞는 열린 업무가 없습니다.':'서버의 최신 업무 목록을 확인한 후 표시합니다. 로컬 예시는 운영 업무로 집계하지 않습니다.')+'</p>')+
@@ -104,7 +104,7 @@ function load(force,done){var DB=root.HQDB,g=resetScope();
   .catch(function(err){if(e!==epoch||scope()!==g)return;prof={state:'error',list:[],at:Date.now()};note=WHY[err&&err.status]||'연결 점검 API 응답 미확인';})
   .then(function(){if(e!==epoch||scope()!==g)return;busy=false;if(done)done();});
 }
-function render(state,runs,now,repaint,ui){var g=resetScope(),DB=root.HQDB,st=DB&&DB.getStatus?DB.getStatus():null,source=g===null?'demo':st&&st.snapshotFresh===true?'server':'unknown';
+function render(state,runs,now,repaint,ui){var g=resetScope(),DB=root.HQDB,st=DB&&DB.getStatus?DB.getStatus():null,source=g===null?(DB&&DB.getMode&&DB.getMode()==='local'?'demo':'unknown'):st&&st.snapshotFresh===true?'server':'unknown';
  load(false,repaint);return html(model(source==='server'?state:{tasks:[]},g===null?null:runs,prof,now),note,now,ui,source);}
 function copyText(state,id){var x=(state&&state.tasks||[]).find(function(k){return String(k.id)===String(id);});if(!x)return '';
  return '[업무 #'+x.id+'] '+String(x.title||'').replace(/[\r\n]+/g,' ')+'\n담당: '+(NAMES[x.assigneeId]||x.assigneeId||'미정')+'\n기존 실행·결과·검수 기록을 먼저 확인해 주세요. 실행 결과가 불명확하면 재호출하지 말고 확인 필요로 보고해 주세요.\n결과 / 근거 / 후속 3줄로 회신해 주세요.';}

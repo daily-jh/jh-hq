@@ -214,10 +214,15 @@ function paint(){
  var focus=d.activeElement&&box.contains(d.activeElement)?d.activeElement.getAttribute('data-aip-f'):null;
  var keep=['q','dspQ','dspAgent','dspPhase','days','ai','st','lv'].includes(focus)?focus:null;
  var range=keep&&(focus==='q'||focus==='dspQ')?[d.activeElement.selectionStart,d.activeElement.selectionEnd]:null;
+ var help=box.querySelector('.dsp6-help'),helpOpen=!!(help&&help.open);
+ var focusButton=d.activeElement&&box.contains(d.activeElement)?['data-dsp-copy','data-aip-task','data-dsp-more','data-dsp-reset','data-aip-tab','data-aip-refresh'].find(function(k){return d.activeElement.hasAttribute(k);}):null;
+ var focusValue=focusButton?d.activeElement.getAttribute(focusButton):null;
  box.innerHTML='<div class="aip-bar-top"><div class="aip-tabs" role="tablist">'+tabs.map(function(x){return '<button type="button" role="tab" id="aipTab-'+x[0]+'" aria-selected="'+(ui.tab===x[0])+'" tabindex="'+(ui.tab===x[0]?0:-1)+'" data-aip-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
   '<div class="aip-tools">'+sel('days',String(ui.days),PERIODS.map(function(p){return [String(p[0]),p[1]];}))+'<button type="button" class="aip-btn" data-aip-refresh>새로고침</button><button type="button" class="aip-btn" data-aip-old>이전 보고 기록</button></div></div>'+
   '<div class="aip-panel" role="tabpanel" aria-labelledby="aipTab-'+ui.tab+'">'+(ui.tab==='dispatch'?DP.render(last,runsApi.state==='ok'?runsApi.list:null,ui.now,paint,ui):ui.tab==='history'?history(M,ui):ui.tab==='perf'?perf(M,ui):overview(M,ui))+'</div>';
  if(keep){var i=box.querySelector('[data-aip-f="'+keep+'"]');if(i){i.focus({preventScroll:true});if(range&&range[0]!=null&&i.setSelectionRange){try{i.setSelectionRange(range[0],range[1]);}catch(e){}}}}
+ var nextHelp=box.querySelector('.dsp6-help');if(nextHelp&&helpOpen)nextHelp.open=true;
+ if(!keep&&focusButton){var next=Array.from(box.querySelectorAll('['+focusButton+']')).find(function(n){return n.getAttribute(focusButton)===focusValue;});if(next)next.focus({preventScroll:true});}
  if(ui.open)openDrawer(ui.open,true);
 }
 function render(state){if(state)last=state;paint();}
