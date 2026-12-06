@@ -19,7 +19,7 @@ JH-HQ P5~P6 서버 업그레이드 — 결재/보고, 자료실, 조직, 이벤�
     GET    /api/agents
     POST   /api/agents                      {id, parent_id, kind, name, role, capabilities, concurrency, connection_status}
     GET    /api/events?since=&limit=        (호출자 ACL 로 걸러서 반환 — private/ceo_only 은 차단)
-    GET    /api/runs?task_id=&agent=&limit= (실행기록 — legacy 공용키 읽기 허용)
+    GET    /api/runs?task_id=&agent=&limit= (실행기록 — 대표 및 본인 역할키만)
     GET    /api/runs/{run_id}
     POST   /api/runs                        {task_id, idem_key, title, delegated_from, retry_of, checkpoint}  (역할키 — agent 는 키에서)
     PATCH  /api/runs/{run_id}               {version(필수), status, error, evidence[{kind,ref}], usage{input_tokens,output_tokens,cost,currency,source}, checkpoint}
@@ -395,6 +395,13 @@ def identity_conflict(actor: str, body: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def can_view_run(actor: str, run: Dict[str, Any]) -> bool:
+    # No authoritative task ACL exists in this sidecar. Delegation/report
+    # metadata is self-declared, not permission to see another actor's run.
+    return actor != LEGACY_ACTOR and actor in KEYS and (
+        is_owner(actor) or run.get("agent") == actor)
+
+
 def can_view_event(actor: str, ev: Dict[str, Any]) -> bool:
     """이벤트 가시성 — 참조 대상(report/artifact)의 ACL 을 그대로 따른다. 판단할 수 없으면 닫는다."""
     etype = str(ev.get("type") or "")
@@ -405,6 +412,9 @@ def can_view_event(actor: str, ev: Dict[str, Any]) -> bool:
     if etype.startswith("artifact."):
         art = artifact_by_id(agg)
         return bool(art) and can_view_artifact(actor, art)
+    if etype.startswith("run."):
+        run = next((r for r in STORE.data["runs"] if r.get("id") == agg), None)
+        return bool(run) and can_view_run(actor, run)
     if etype.startswith("agent."):
         return True  # 조직도 메타데이터 — 비공개 자료 없음
     return False  # 모르는 유형은 숨긴다(새 이벤트는 여기 분류를 추가해야 보인다)
@@ -421,10 +431,37 @@ def visible_events(actor: str, since: int, limit: int) -> Tuple[List[Dict[str, A
         cursor = max(cursor, seq)  # 숨긴 이벤트도 커서는 넘긴다(무한 재조회 방지)
         if not can_view_event(actor, e):
             continue
+        if str(e.get("type","")).startswith("run."):
+            # A reported run is observation only, never provider execution proof.
+            e = {**e, "execution_authority": False}
         out.append(e)
         if len(out) >= limit:
             break
     return out, cursor
+
+
+def event_cursor_state(since: int, anchor: Optional[str] = None) -> Dict[str, Any]:
+    """Called under STORE.lock. Anchors detect replaced retained history.
+    Cursor zero is a baseline read, not permission to replay historical work.
+    """
+    last = int(STORE.data["seq"]["event"])
+    events = STORE.data["events"]
+    floor = int(events[0]["seq"]) if events else last + 1
+    reason = None
+    if since < 0 or since > last:
+        reason = "cursor_out_of_range"
+    elif since < floor - 1:
+        reason = "retention_gap"
+    elif anchor is not None and (since == 0 or not any(
+            e.get("seq") == since and e.get("event_id") == anchor for e in events)):
+        reason = "anchor_mismatch"
+    return {"last_seq": last, "oldest_seq": floor, "resync_required": reason is not None,
+            "reason": reason, "execution_authority": False}
+
+
+def cursor_anchor(seq: int) -> Optional[str]:
+    return next((e.get("event_id") for e in reversed(STORE.data["events"])
+                 if e.get("seq") == seq), None)
 
 
 def can_view_artifact(actor: str, art: Dict[str, Any]) -> bool:
@@ -910,6 +947,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/events":
                 if method == "GET":
                     return self.get_events(query)
+            if path == "/api/events/baseline" and method == "GET":
+                return self.event_baseline()
             if path == "/api/events/stream" and method == "GET":
                 return self.stream_events(query)
             return self.error(HTTPStatus.NOT_FOUND, "not found")
@@ -1043,14 +1082,17 @@ class Handler(BaseHTTPRequestHandler):
         if not actor:
             return
         query = query or {}
-        if method == "GET":  # legacy 공용키 포함 읽기 허용 — 본문·로그 원문은 저장하지 않는다
+        if method == "GET":
+            if actor == LEGACY_ACTOR:
+                return self.error(403, "role key required to read runs")
             with STORE.lock:
-                rows = STORE.data["runs"]
+                rows = [r for r in STORE.data["runs"] if can_view_run(actor, r)]
                 if run_id is not None:
                     row = next((r for r in rows if r["id"] == run_id), None)
                     if row is None:
                         return self.error(404, "run not found")
-                    return self.send_json(200, {"run": json.loads(json.dumps(row)), "contract": 1})
+                    return self.send_json(200, {"run": json.loads(json.dumps(row)), "contract": 1,
+                                                "scope": "owner" if is_owner(actor) else "self"})
                 task = (query.get("task_id") or [""])[0]
                 agent = (query.get("agent") or [""])[0]
                 try:
@@ -1059,7 +1101,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.error(400, "limit must be a number")
                 out = [r for r in rows if (not task or r["task_id"] == task) and (not agent or r["agent"] == agent)]
                 return self.send_json(200, {"runs": json.loads(json.dumps(out[-limit:][::-1])),
-                                            "total": len(out), "contract": 1})
+                                            "total": len(out), "contract": 1,
+                                            "scope": "owner" if is_owner(actor) else "self"})
         if actor == LEGACY_ACTOR:
             return self.error(403, "role key required to write runs")
         body, err = self.read_json()
@@ -1070,7 +1113,7 @@ class Handler(BaseHTTPRequestHandler):
         with STORE.lock:
             before = json.loads(json.dumps(STORE.data["runs"]))
             seq_before = dict(STORE.data["seq"])
-            ev_len = len(STORE.data["events"])
+            events_before = list(STORE.data["events"])
             try:
                 if method == "POST":
                     code, payload = run_create(actor, body)
@@ -1081,7 +1124,7 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 STORE.data["runs"] = before
                 STORE.data["seq"] = seq_before
-                del STORE.data["events"][ev_len:]
+                STORE.data["events"] = events_before
                 return self.error(503, "run not saved")
         if code >= 400:
             return self.error(code, payload.get("error", "invalid run"))
@@ -1589,6 +1632,24 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"agent": row})
 
     # ── events ────────────────────────────────────────────
+    def event_baseline(self):
+        """Atomic run-observation snapshot and cursor for a fresh consumer.
+        Does not enumerate the legacy task ledger or confer execution rights.
+        """
+        actor = self.require_auth()
+        if not actor:
+            return
+        if actor == LEGACY_ACTOR:
+            return self.error(403, "role key required for observation baseline")
+        with STORE.lock:
+            cursor = int(STORE.data["seq"]["event"])
+            fields = ("id", "task_id", "agent", "status", "version", "updated_at")
+            runs = [{k: r.get(k) for k in fields} for r in STORE.data["runs"]
+                    if can_view_run(actor, r)]
+            out = {"runs": runs, "cursor": cursor, "anchor": cursor_anchor(cursor),
+                   "baseline_only": True, "execution_authority": False}
+        return self.send_json(200, out)
+
     def get_events(self, query):
         actor = self.require_auth()
         if not actor:
@@ -1601,10 +1662,17 @@ class Handler(BaseHTTPRequestHandler):
             limit = min(500, max(1, int((query.get("limit") or ["200"])[0])))
         except ValueError:
             limit = 200
+        anchor = (query.get("anchor") or [None])[0]
         with STORE.lock:
+            meta = event_cursor_state(since, anchor)
+            if meta["resync_required"] and (since != 0 or anchor is not None):
+                return self.send_json(409, {**meta, "events": [], "cursor": since})
+            # Initial callers may inspect retained observations, but must
+            # establish a full baseline before consuming them as changes.
             rows, cursor = visible_events(actor, since, limit)
-            last_seq = STORE.data["seq"]["event"]
-        return self.send_json(200, {"events": rows, "last_seq": last_seq, "cursor": cursor})
+            next_anchor = cursor_anchor(cursor)
+        return self.send_json(200, {**meta, "events": rows, "cursor": cursor,
+                                    "anchor": next_anchor, "baseline_only": since == 0})
 
     def stream_events(self, query=None):
         actor = self.require_auth()
@@ -1615,6 +1683,11 @@ class Handler(BaseHTTPRequestHandler):
             since = int(raw_since or 0)
         except ValueError:
             since = 0
+        anchor = ((query or {}).get("anchor") or [None])[0]
+        with STORE.lock:
+            meta = event_cursor_state(since, anchor)
+            if meta["resync_required"]:
+                return self.send_json(409, {**meta, "events": [], "cursor": since})
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -1622,23 +1695,26 @@ class Handler(BaseHTTPRequestHandler):
         self.cors()
         self.end_headers()
         last = since
+        if since == 0:
+            self.wfile.write(b'event: baseline_only\ndata: {"execution_authority":false}\n\n')
         started = time.time()
         while time.time() - started < 300:  # 5분 후 정상 종료 — 클라이언트가 재접속한다
             with STORE.lock:
-                rows: List[Dict[str, Any]] = []
-                for e in STORE.data["events"]:
-                    seq = int(e.get("seq") or 0)
-                    if seq <= last:
-                        continue
-                    last = seq  # 숨긴 이벤트도 커서는 넘긴다(무한 재전송 방지)
-                    if not can_view_event(actor, e):
-                        continue
-                    rows.append(e)
-                    if len(rows) >= 100:
-                        break
+                meta = event_cursor_state(last, anchor)
+                if not meta["resync_required"]:
+                    rows, last = visible_events(actor, last, 100)
+                    anchor = cursor_anchor(last)
+            if meta["resync_required"]:
+                self.wfile.write(("event: resync_required\ndata: %s\n\n" %
+                                  json.dumps(meta)).encode("utf-8"))
+                self.wfile.flush()
+                return
             for e in rows:
                 payload = json.dumps(e, ensure_ascii=False)
                 self.wfile.write(("id: %d\nevent: %s\ndata: %s\n\n" % (e["seq"], e["type"], payload)).encode("utf-8"))
+            self.wfile.write(("event: cursor\ndata: %s\n\n" %
+                              json.dumps({"cursor": last, "anchor": anchor,
+                                          "execution_authority": False})).encode("utf-8"))
             self.wfile.write(b": keep-alive\n\n")
             self.wfile.flush()
             time.sleep(2)
