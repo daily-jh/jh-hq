@@ -420,7 +420,21 @@ class WorkerRunner:
         self, job: Job, lease_id: str, status: str, code: str, detail: str,
         now: Optional[float] = None,
     ) -> RunOutcome:
-        """실패 결과를 남기고 lease·idempotency 를 끝낸다(정리 중 예외는 삼킨다)."""
+        """Only a known pre-dispatch failure may reset a key for retry."""
+        try:
+            record = self.leases.idempotency_record(job.idem_key)
+        except Exception:
+            return RunOutcome(job.job_id, "needs_confirmation", "unknown_outcome",
+                              detail="cannot read durable dispatch state", lease_id=lease_id,
+                              retryable=False)
+        if record and record["status"] == "done":
+            return RunOutcome(job.job_id, "duplicate", "duplicate_suppressed",
+                              output=record["result"], lease_id=record["lease_id"])
+        if record and record["status"] == "in_progress" and record["error"] in (
+                "dispatch_pending", "unknown_outcome"):
+            return RunOutcome(job.job_id, "needs_confirmation", "unknown_outcome",
+                              detail="prior dispatch must be reconciled", lease_id=lease_id,
+                              retryable=False)
         try:
             self.leases.fail(lease_id, code, now=now)
         except Exception:  # 이미 끝난 lease 등 — 정리 실패가 원래 오류를 덮지 않게 한다
