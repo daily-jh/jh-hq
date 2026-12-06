@@ -1,0 +1,45 @@
+name: V6 combined offline integration
+on:
+  push:
+    branches:
+      - gpt/v6-ops-integration-20261206
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v6-ops-combined-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  combined-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require public repository standard runner
+        env:
+          IS_PRIVATE: ${{ github.event.repository.private }}
+        run: test "$IS_PRIVATE" = false
+      - name: Same-commit first-stage and ops regression
+        run: |
+          set -e
+          python3 tests/test_cli_bridge.py
+          python3 tests/test_handoff_policy.py
+          python3 tests/test_handoff_receipts.py
+          python3 tests/test_handoff_receipts_v6.py
+          python3 tests/test_v3_worker_routing.py
+          python3 tests/test_v6_tasks.py
+          python3 tests/test_v3_http.py
+          python3 tests/test_handoff_http.py
+          python3 tests/test_handoff_worker.py
+          python3 tests/test_v3_receipts.py
+          python3 tests/test_v3_review_room.py
+          python3 tests/test_v3_daily_room.py
+          python3 tests/test_v3_bootstrap_accounts.py
+          python3 tests/test_v3_install_support.py
+          python3 tests/test_v3_install_checks.py
+          python3 tests/test_ops_efficiency.py
+          python3 tests/test_workspace_guard.py
+          python3 tests/test_policy_checkpoints.py
+          python3 tests/test_git_team_fixture.py
