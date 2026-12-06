@@ -282,6 +282,25 @@ class TestHandoffWorker(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
         self.assertEqual(self.adapter.dispatch_calls,1)
 
+    def test_recovery_plan_read_only_holds_budget(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        path=PREFIX+"/"+t["task_id"]+"/recovery-plan"
+        before=list(self.c.iterdump())
+        status,plan=self.api.handle("GET",path,{"x-api-key":"owner-fixture"},None)
+        self.assertEqual(status,200,plan)
+        self.assertEqual(plan["action"],"RECONCILE_NO_REPLAY")
+        self.assertEqual(plan["budget"],"HOLD_RESERVED")
+        self.assertTrue(plan["lease_expired"])
+        self.assertFalse(plan["rerun_allowed"] or plan["reassign_allowed"] or plan["release_allowed"])
+        self.assertEqual(self.api.handle("POST",path,{"x-api-key":"owner-fixture"},{})[0],405)
+        self.assertEqual(self.api.handle("GET",path,{"x-api-key":"qa-fixture"},None)[0],404)
+        self.assertEqual(before,list(self.c.iterdump()))
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
     def test_expired_running_intent_cannot_be_requeued_or_handed_off(self):
         from v3.v6_tasks import InvalidTransition
         t=self.claimed()
