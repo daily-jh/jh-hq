@@ -22,12 +22,13 @@ window.HQOfficeV6Scene={actors:[{id:'gpt',name:'GPT'}]};window.HQWorkspace={open
 <script>
 window.HQDB={getMode:()=>window.mode,getConnectionGeneration:()=>window.gen,getStatus:()=>({snapshotFresh:window.fresh}),
 officeRequest:(method,path)=>{window.calls.push([method,path]);if(method!=='GET')throw Error('write forbidden');
+if(path==='/api/v6/session-observations')return Promise.resolve({status:'observed',observed_at:Math.floor(Date.now()/1000),execution_authority:false,accounts:[{account:'gpt',working:0,permission_wait:1,idle:0,unknown:0,ended:0}]});
 return Promise.resolve(path.includes('profiles')?{profiles:[{agent_id:'gpt',kind:'account',enabled:true,mode:'worker',quota:'available',probe:'passed',executor_verified:true,budget_allowed:true,checked_at:new Date().toISOString()}]}:{runs:[{id:'run_1',task_id:'1',agent:'gpt',status:'failed',started_at:new Date().toISOString(),evidence:[],usage:{input_tokens:10,output_tokens:20,cost:0.01,currency:'USD'}}]});}};
 window.gen=1;window.mode='office_api';window.fresh=true;window.calls=[];
 window.fixture={members:[],messages:[],tasks:[{id:'1',title:'복구 확인이 필요한 가상 업무',assigneeId:'gpt',status:'doing'},{id:'2',title:'긴제목'+('ABCDEFGHIJK'.repeat(18)),assigneeId:'claude',status:'todo'}]};
 </script>
 <script src="/js/v6/dispatch-foundation.js"></script><script src="/js/v6/dispatch-panel.js"></script><script src="/js/v6/schedule-draft.js"></script><script src="/js/v6/task-evidence.js"></script><script src="/js/v6/ai-report.js"></script>
-<script src="/js/hq-work-status-v68.js"></script><script>document.addEventListener('DOMContentLoaded',()=>{HQAIReport.render(fixture);});</script></html>"""
+<script src="/js/v6/session-observation.js"></script><script src="/js/hq-work-status-v68.js"></script><script>document.addEventListener('DOMContentLoaded',()=>{HQAIReport.render(fixture);});</script></html>"""
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_GET(self):
@@ -50,6 +51,9 @@ async def main():
                 await page.locator(".hq-work-status summary").click()
                 assert "진행 표시 1" in await page.locator(".hq-work-status summary").inner_text()
                 assert await page.locator(".hq-work-status").get_attribute("data-active")=="false"
+                await page.wait_for_function("document.querySelector('.hq-session-observation')?.textContent.includes('도구 승인 대기 1건')")
+                assert await page.evaluate("HQSessionObservation.account('gpt').kind==='permission_wait'")
+                assert await page.evaluate("HQSessionObservation.account('claude').kind==='unknown'")
                 await page.locator(".hq-island-ops").click()
                 assert await page.evaluate("opened[0]==='aireport'")
                 assert await page.locator("[data-aip-tab=dispatch]").get_attribute("aria-selected")=="true"
@@ -120,6 +124,7 @@ async def main():
                 await page.locator("#aipTab-dispatch").click()
                 assert await page.locator(".dsp6-task").count()==0
                 assert "로컬 예시" in await page.locator(".dsp6-sources").inner_text()
+                assert await page.evaluate("HQSessionObservation.account('gpt').kind==='unknown'")
                 assert await page.evaluate("calls.every(c=>c[0]==='GET')")
                 assert not errors,errors
                 print(f"PASS {width}x{height}: light/dark, overflow, controls, focus, detail, scope reset",flush=True)
