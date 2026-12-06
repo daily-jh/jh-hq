@@ -110,6 +110,8 @@ class WorkspaceGuard:
                     raise GuardError("write lease conflict")
                 if any(p != h and p.casefold() == h.casefold() for h in history):
                     raise GuardError("case alias conflict")
+                if any(p != h and overlaps(p,h) and self.current(h)["digest"] is not None for h in history):
+                    raise GuardError("existing file/descendant conflict")
             cur = self.conn.execute("""INSERT INTO fixture_write_leases(task_id,actor,task_version,task_fence,expires_at,state)
                 VALUES(?,?,?,?,?,'active')""",(task_id,actor,version,fence,now+ttl))
             lease = cur.lastrowid
