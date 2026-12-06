@@ -1,0 +1,19 @@
+name: V6 execution UI regression
+on:
+  push:
+    branches:
+      - gpt/v6-execution-ux-20261206
+permissions:
+  contents: read
+concurrency:
+  group: execution-ui-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test tests/dispatch-panel-v6.test.cjs tests/dispatch-foundation.test.cjs tests/ai-perf-v6.test.cjs tests/design-v63.test.cjs tests/shell-v56.test.cjs tests/workspace-scroll-v6.test.cjs tests/v6-task-evidence.test.js tests/v6-work-lanes.test.js
