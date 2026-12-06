@@ -16,6 +16,7 @@ HTML = """<!doctype html><html lang="ko" data-theme="light"><meta charset="utf-8
 window.sent=[];
 window.reader={actor:'jihun',role:'owner',can_write:true,can_write_summary:true};
 window.report={key:'ssalmuk',headline:'fixture',updated_at:new Date().toISOString(),
+ metric_updated_at:{today_points:new Date().toISOString(),month_points:new Date().toISOString()},
  metrics:{today_points:120,month_points:2500,joined_panels:2,total_panels:3,events_applied:4,withdrawable_panels:['가상패널']},
  details:{panels:[{name:'가상패널',status:'완료',points:500,threshold:500},{name:'패널 B',status:'대기',points:100,threshold:500}],
  events:[{title:'가상 행사',prize:'상품권',announce:'2026-12-15'},{title:'<img src=x onerror=alert(1)>',prize:'가상',announce:null}]}};
@@ -65,6 +66,8 @@ async def main():
                     await page.evaluate("(t)=>document.documentElement.dataset.theme=t",theme)
                     assert await card.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1"),(width,theme)
                     assert await btn.evaluate("(e)=>e.getBoundingClientRect().height>=44")
+                await page.evaluate("report.metric_updated_at.today_points='2000-01-01T00:00:00Z';tab.refresh()")
+                await page.wait_for_function("document.querySelector('.hqd-ss-tiles').textContent.includes('미보고')")
                 await btn.click()
                 await page.wait_for_function("document.querySelector('.hqd-ss').textContent.includes('fixture-1')")
                 assert await page.evaluate("sent.length===1&&sent[0]===HQDailyRoom.SSALMUK_COMMAND")
