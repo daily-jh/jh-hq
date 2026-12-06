@@ -24,7 +24,7 @@ class TestPolicyCheckpoints(unittest.TestCase):
         self.rev=self.reg.approve_manifest(owner="jihun",expected_revision=0,hashes=self.hashes)
         self.binding=ProjectBinding("gpt","gpt.plan","fixture-project","fixture-model","fixture-session","fixture-profile")
         self.result=sha256(b"fixture result").hexdigest()
-        for task,actor,role in [("T1","gpt","gpt.plan"),("T2","gpt","gpt.plan"),("T3","pickle2","pickle2.qa")]:
+        for task,actor,role in [("T1","gpt","gpt.plan"),("T2","gpt","gpt.plan"),("T3","pickle2","pickle2.qa"),("T4","gpt","gpt.plan")]:
             self.store.create(dict(task_id=task,requester="jihun",assigned_account=actor,assigned_role=role,
                 policy_version="1.0",role_profile_version="fixture",idempotency_key="msg:hq:"+task,
                 data_scope=["synthetic"]),"jihun")
@@ -100,6 +100,29 @@ class TestPolicyCheckpoints(unittest.TestCase):
             with self.assertRaises(CheckpointError): self.bind("T2",**args)
         self.bind("T2",source_task_id="T1",source_checkpoint=2)
         self.assertEqual(self.reg._pin("T2")["source_checkpoint"],2)
+
+    def test_same_checkpoint_cannot_fork(self):
+        self.bind()
+        t=self.start()
+        self.checkpoint(t)
+        self.wait(t)
+        self.bind("T2",source_task_id="T1",source_checkpoint=1)
+        with self.assertRaises(CheckpointError):
+            self.bind("T4",source_task_id="T1",source_checkpoint=1)
+
+    def test_source_reactivated_blocks_continuation(self):
+        self.bind()
+        t=self.start()
+        self.checkpoint(t)
+        self.wait(t)
+        self.bind("T2",source_task_id="T1",source_checkpoint=1)
+        nxt=self.start("T2")
+        # Simulate concurrent source state change directly in the synthetic DB.
+        self.conn.execute("UPDATE v6_tasks SET status='RUNNING',fencing_token=fencing_token+1 WHERE task_id='T1'")
+        with self.assertRaises(CheckpointError):
+            self.reg.context("T2",**self.auth(nxt),documents=self.docs)
+        with self.assertRaises(CheckpointError):
+            self.checkpoint(nxt)
 
     def test_no_raw_context_or_result_text_stored(self):
         self.bind()
