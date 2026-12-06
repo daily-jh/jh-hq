@@ -16,12 +16,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 3
-      - name: Confirm pre-existing obsolete V5 test on baseline
-        run: |
-          git show d35e7e99e33d301d8b8506f041698cd5d25f17df:tests/shell-v56.test.cjs >/tmp/jhq-old-shell-test.cjs
-          git show d35e7e99e33d301d8b8506f041698cd5d25f17df:index.html | grep -F 'css/hq-workspace-core-v6.css'
-          ! git show d35e7e99e33d301d8b8506f041698cd5d25f17df:index.html | grep -F 'css/hq-shell-v56.css'
       - run: node --test tests/dispatch-panel-v6.test.cjs tests/dispatch-foundation.test.cjs tests/ai-perf-v6.test.cjs tests/design-v63.test.cjs tests/shell-v56.test.cjs tests/workspace-scroll-v6.test.cjs tests/v6-task-evidence.test.js tests/v6-work-lanes.test.js
       - name: Browser layout and interaction fixture (no external AI or live APIs)
         run: |
