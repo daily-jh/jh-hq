@@ -22,3 +22,5 @@ jobs:
           python3 -m venv /tmp/jhq-ui-venv
           /tmp/jhq-ui-venv/bin/pip install playwright==1.51.0
           /tmp/jhq-ui-venv/bin/python tests/test_execution_console_browser.py
+
+          /tmp/jhq-ui-venv/bin/python tests/test_ledger_full_index_browser.py
