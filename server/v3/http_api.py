@@ -206,6 +206,7 @@ class V3Api:
         registry_factory: Optional[Any] = None,
         review: Optional[ReviewRoomService] = None,
         daily: Optional[DailyRoomService] = None,
+        handoff_fixture_factory: Optional[Any] = None,
     ) -> None:
         self.conn = conn
         self.registry = registry
@@ -222,6 +223,8 @@ class V3Api:
         self.max_body_bytes = int(max_body_bytes)
         self.db_path = db_path
         self.registry_factory = registry_factory
+        # Explicit test injection only; run.py never enables this route.
+        self.handoff_fixture_factory = handoff_fixture_factory
         # 스레드형 서버(ThreadingHTTPServer)에서는 연결을 스레드 간에 공유하지 않는다.
         # 요청마다 연결을 열고 닫아 '다른 스레드에서 만진 연결' 오류와 잠금 혼선을 피한다.
         self.per_request = bool(per_request) if per_request is not None else bool(db_path)
@@ -316,6 +319,8 @@ class V3Api:
         query = query or {}
         if path == "/api/health":
             return self._health(method)
+        if path == "/api/v6/handoff-fixture" or path.startswith("/api/v6/handoff-fixture/"):
+            return self._handoff_fixture(method, path, headers, body)
         # 일상업무 보고창 (daily) — 대표 지시 #246
         if path == "/api/rooms/daily/messages":
             return self._daily_messages(method, headers, body, query, ROOM_DAILY)
@@ -361,6 +366,32 @@ class V3Api:
         if path == "/api/v3/models":
             return self._models(method, headers)
         return 404, {"error": "not_found", "message": "없는 경로입니다: %s" % path}
+
+    def _handoff_fixture(self, method, path, headers, body):
+        if self.handoff_fixture_factory is None:
+            return 404, {"error": "not_found"}
+        caller = self.authenticator.authenticate(headers)
+        _require_person(caller, "synthetic handoff")
+        # Reject ambiguous role keys, including collision with the legacy key.
+        key = self.authenticator._api_key(headers).encode("utf-8")
+        matches = sum(hmac.compare_digest(k.encode("utf-8"), key)
+                      for k, _ in self.authenticator._pairs)
+        legacy = self.authenticator._legacy
+        if matches != 1 or (legacy and hmac.compare_digest(legacy.encode("utf-8"), key)):
+            return 403, {"error": "ambiguous_credential"}
+        payload, error = self._json_body(body)
+        if error:
+            return error
+        if self.per_request:
+            from . import db as _db
+            conn = _db.connect(self.db_path)
+            try:
+                return self.handoff_fixture_factory(conn).handle(method, path, caller, payload)
+            finally:
+                conn.close()
+        if self.conn is None:
+            return 503, {"error": "fixture_unavailable"}
+        return self.handoff_fixture_factory(self.conn).handle(method, path, caller, payload)
 
     # ── 공개·읽기 ─────────────────────────────────────────
     def _health(self, method: str) -> Tuple[int, Dict[str, Any]]:

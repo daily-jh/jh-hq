@@ -11,6 +11,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 from .handoff_policy import check_preflight
+from . import db
 
 
 @dataclass(frozen=True)
@@ -53,9 +54,8 @@ class HandoffReceipts:
         self.conn.execute('BEGIN IMMEDIATE')
 
     def reserve(self, task_id, *, facts, caller, expected_version, fencing_token,
-                requested, profile, snapshot, now):
-        self._begin()
-        try:
+                requested, profile, snapshot, now, join_transaction=False):
+        with db.transaction(self.conn, join_existing=join_transaction):
             task = self.store.get(task_id)
             decision = check_preflight(facts=facts, task=task, caller=caller,
                 expected_version=expected_version, fencing_token=fencing_token,
@@ -73,20 +73,15 @@ class HandoffReceipts:
                 return Receipt('needs_confirmation', 'intent_already_recorded')
             self.conn.execute('INSERT INTO v6_handoff_receipts(task_id,source_key,binding_hash,account,task_version,fence,state) VALUES(?,?,?,?,?,?,?)',
                 (task_id, task['idempotency_key'], digest, caller, expected_version, fencing_token, 'intent'))
-            self.conn.commit()
             return Receipt('intent_saved', 'fixture_only_no_dispatch')
-        finally:
-            if self.conn.in_transaction:
-                self.conn.rollback()
 
-    def save_fixture_result(self, task_id, *, caller, expected_version, fencing_token, result):
+    def save_fixture_result(self, task_id, *, caller, expected_version, fencing_token, result, join_transaction=False):
         # Fixed fixture payload: never accept arbitrary documents or provider claims.
         if type(result) is not dict or result != {'fixture': 'success'}:
             return Receipt('blocked', 'invalid_fixture_result')
         raw = json.dumps(result, sort_keys=True)
         digest = sha256(raw.encode()).hexdigest()
-        self._begin()
-        try:
+        with db.transaction(self.conn, join_existing=join_transaction):
             task = self.store.get(task_id)
             prev = self._existing(task_id)
             if (prev is None or type(expected_version) is not int or type(fencing_token) is not int
@@ -104,11 +99,7 @@ class HandoffReceipts:
                 raise RuntimeError("receipt conflict")
             self.conn.execute("INSERT INTO v6_handoff_outbox VALUES(?,?,?,?,NULL,'pending')",
                               ("review:" + prev["source_key"], task_id, "review_pending", digest))
-            self.conn.commit()
             return Receipt('result_saved', 'fixture_only_not_completed', digest)
-        finally:
-            if self.conn.in_transaction:
-                self.conn.rollback()
 
     def _approved(self, task_id, caller, version):
         task = self.store.get(task_id)

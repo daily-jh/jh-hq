@@ -245,10 +245,10 @@ class V6TaskStore:
     # ── 전이 ─────────────────────────────────────────────
     def transition(self, task_id: str, to_status: str, actor: str, fields: Optional[Mapping[str, Any]] = None,
                    expected_version: Optional[int] = None, fencing_token: Optional[int] = None,
-                   now: Optional[float] = None) -> Dict[str, Any]:
+                   now: Optional[float] = None, *, join_transaction: bool = False) -> Dict[str, Any]:
         fields = dict(fields or {})
         stamp = db.utc_iso(now)
-        with db.transaction(self.conn):
+        with db.transaction(self.conn, join_existing=join_transaction):
             cur = self.get(task_id)
             frm = cur["status"]
             if to_status not in self.states:

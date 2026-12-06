@@ -27,5 +27,6 @@ jobs:
           python3 tests/test_v3_worker_routing.py
           python3 tests/test_v6_tasks.py
           python3 tests/test_v3_http.py
+          python3 tests/test_handoff_http.py
           python3 tests/test_v3_receipts.py
           python3 tests/test_v3_review_room.py
