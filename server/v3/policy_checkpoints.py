@@ -59,6 +59,8 @@ class PolicyCheckpoints:
                 binding_json TEXT NOT NULL, topics_json TEXT NOT NULL,
                 bundle_hash TEXT NOT NULL, source_task_id TEXT REFERENCES v6_tasks(task_id),
                 source_checkpoint INTEGER, bound_by TEXT NOT NULL)""")
+            self.conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS fixture_one_continuation
+                ON fixture_context_pins(source_task_id,source_checkpoint) WHERE source_task_id IS NOT NULL""")
             self.conn.execute("""CREATE TABLE IF NOT EXISTS fixture_checkpoints(
                 task_id TEXT NOT NULL REFERENCES v6_tasks(task_id),
                 seq INTEGER NOT NULL, task_version INTEGER NOT NULL,
@@ -142,6 +144,9 @@ class PolicyCheckpoints:
             if source_task_id is not None:
                 if source_task_id == task_id or type(source_checkpoint) is not int or source_checkpoint < 1:
                     raise CheckpointError("invalid continuation")
+                if self.conn.execute("SELECT 1 FROM fixture_context_pins WHERE source_task_id=? AND source_checkpoint=?",
+                    (source_task_id,source_checkpoint)).fetchone():
+                    raise CheckpointError("checkpoint already has a continuation")
                 src = self._task(source_task_id)
                 pin = self._pin(source_task_id)
                 latest = self.latest(source_task_id)
@@ -168,6 +173,13 @@ class PolicyCheckpoints:
                 or type(version) is not int or t["version"] != version
                 or type(fence) is not int or fence < 1 or t["fencing_token"] != fence):
             raise CheckpointError("stale or unauthorized execution")
+        if p["source_task_id"] is not None:
+            src = self._task(p["source_task_id"])
+            latest = self.latest(p["source_task_id"])
+            if (src["status"] not in ("WAITING","COMPLETED") or not latest
+                    or latest["seq"] != p["source_checkpoint"]
+                    or latest["fence"] != src["fencing_token"]):
+                raise CheckpointError("continuation source changed")
         return t,p,b
 
     def context(self, task_id, *, actor, version, fence, documents, known_bundle_hash=None):
