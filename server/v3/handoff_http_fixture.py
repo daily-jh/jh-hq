@@ -14,7 +14,8 @@ import tempfile
 from . import db
 from .v6_tasks import V6TaskStore, V6TaskError, TaskNotFound, IdempotencyConflict
 from .handoff_receipts import HandoffReceipts
-from .handoff_policy import Profile, Readiness
+from .handoff_policy import Profile, Readiness, policy_matches
+from math import isfinite
 
 
 PREFIX = "/api/v6/handoff-fixture"
@@ -195,6 +196,20 @@ class HandoffHttpFixture:
             return 200,{"fixture":True,"state":"usage_reconciled","execution_state":"needs_confirmation",
                         "external_dispatch":False,"tokens":u["tokens"],"cost_micros":u["cost_micros"]}
 
+    def current_reviewer(self, task, now):
+        """Fixture-only fresh QA profile gate; no role membership inference."""
+        p=self.profiles.get("pickle2.qa")
+        if (not isinstance(p,Profile) or self.store.roles.get("pickle2.qa")!=p.binding.account
+                or p.binding.role!="pickle2.qa" or p.binding.account==task.get("executing_account")
+                or p.enabled is not True or p.approved is not True
+                or p.binding.policy_version!=self.store.active_policy_version
+                or not policy_matches(self.snapshot,p.binding.policy_sha256)
+                or type(now) not in (int,float) or not isfinite(now)
+                or type(p.verified_at) not in (int,float) or not isfinite(p.verified_at)
+                or not 0<=now-p.verified_at<900):
+            raise GateError("independent_reviewer_not_current")
+        return p.binding.account
+
     def review(self,task_id,action,caller,body):
         if set(body)!={"version","result_hash"} or type(body["version"]) is not int or body["version"]<1 or type(body["result_hash"]) is not str:
             return 422,{"error":"invalid_review_fields"}
@@ -210,7 +225,7 @@ class HandoffHttpFixture:
                 raise GateError("verified_mock_worker_receipt_required")
             now=self.clock()
             if action=="submit-review":
-                reviewer=self.store.roles.get("pickle2.qa")
+                reviewer=self.current_reviewer(t,now)
                 if caller.actor!=t["executing_account"] or t["status"]!="RUNNING":
                     return 403,{"error":"forbidden"}
                 if not reviewer or reviewer==caller.actor:
@@ -221,6 +236,8 @@ class HandoffHttpFixture:
                 return 200,{"fixture":True,"task":self.view(updated),"state":"review_pending"}
             if caller.actor!=t.get("reviewer") or caller.actor==t["executing_account"] or t["status"]!="REVIEW":
                 return 403,{"error":"forbidden"}
+            if self.current_reviewer(t,now)!=caller.actor:
+                raise GateError("independent_reviewer_binding_changed")
             updated=self.store.transition(task_id,"APPROVAL",caller.actor,
                 {"review_status":"approved","evidence_refs":["fixture-review:"+digest]},
                 expected_version=t["version"],now=now,join_transaction=True)
