@@ -10,8 +10,8 @@ var AIS=['gpt','pickle1','pickle2','claude','notion','gemini'];
 var NAMES={gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion',gemini:'Gemini'};
 var MST={online:'온라인',busy:'업무 중',approval:'결재 대기',meeting:'회의 중',idle:'대기',waiting:'합류 대기',away:'자리 비움',offline:'오프라인'};
 /* 화면 상태: 색 + 글자 함께 */
-var ST={ok:['완료 · 검수 기록','ok'],review:['검수 대기 · 자기 보고','warn'],bare:['완료 표시 · 근거 없음','mute'],run:['진행 중 · 보고 있음','run'],idle:['진행 표시 · 기록 없음','mute'],wait:['대기','mute']};
-var LV={reviewed:'검수 기록',reported:'자기 보고',none:'미확인'};
+var ST={ok:['검수 회신 · 승인 미확인','warn'],review:['완료 보고 · 검수 미확인','warn'],bare:['완료 표시 · 근거 없음','mute'],run:['담당 회신 · 실행 미확인','mute'],idle:['진행 표시 · 기록 없음','mute'],wait:['대기 표시','mute']};
+var LV={reviewed:'검수 관련 회신',reported:'자기 보고',none:'미확인'};
 var PERIODS=[[7,'최근 7일'],[14,'최근 14일'],[30,'최근 30일'],[0,'전체']];
 var DAY=864e5,STALE=48*36e5,PAGE=20;
 var RS={running:'실행 중',succeeded:'성공',failed:'실패',blocked:'중단',canceled:'취소'};
@@ -103,12 +103,12 @@ function overview(M,ui){
  var tot=M.daily.reduce(function(a,d){return [a[0]+d.created,a[1]+d.done];},[0,0]);
  return '<section class="aip-kpis">'+
   (k.runsToday!=null?kpiBox('오늘 실행',k.runsToday,'오늘 시작된 실행기록',null,'base'):kpiBox('오늘 갱신된 업무',k.today,'실행 기록이 없어 업무 갱신 기준',null,'base'))+
-  kpiBox('진행 중',k.doing,'지금 · 사무실 업무 기준(노션 TASK와 별도)','doing','run')+
-  kpiBox('완료',k.done,pname+' · 완료 표시'+(k.bare?' · 근거 없음 '+k.bare:''),'done','ok')+
+  kpiBox('진행 표시',k.doing,'업무 보드 기준 · 실행권 미확인','doing','base')+
+  kpiBox('완료 표시',k.done,pname+' · 보드 기준'+(k.bare?' · 근거 없음 '+k.bare:''),'done','base')+
   kpiBox('검수 대기',k.review,pname+' · 자기 보고만 있음','review','warn')+
   kpiBox('오류·중단',k.failed,k.failed==null?ui.runsNote:pname+' · 실패·중단된 실행',k.failed?'failed':null,'err')+'</section>'+
   (M.alerts.length?'<section class="aip-alert" role="status"><b>확인 필요</b><ul>'+M.alerts.map(function(a){return '<li><button type="button" data-aip-go="'+a.k+'">'+esc(a.text)+' ›</button></li>';}).join('')+'</ul></section>'
-   :'<p class="aip-ok">지금 따로 확인할 것은 없어요.</p>')+
+   :'<p class="aip-ok">조회된 보드에서 추가 경고 없음 · 실제 V6 승인 상태는 미확인</p>')+
   '<div class="aip-two"><section class="aip-card"><h3>업무 처리량 <small>최근 '+M.daily.length+'일'+(ui.days!==M.daily.length?'(그래프는 14일까지)':'')+' · 접수 '+tot[0]+' · 완료 '+tot[1]+'</small></h3>'+
   '<div class="aip-chart"><div class="aip-axis" aria-hidden="true"><span>'+max+'</span><span>'+(max%2===0?max/2:'')+'</span><span>0</span></div><div class="aip-bars" role="img" aria-label="최근 '+M.daily.length+'일 접수 '+tot[0]+'건, 완료 '+tot[1]+'건">'+bars+'</div></div>'+
   '<p class="aip-legend"><i class="b-in"></i>접수(등록일) <i class="b-done"></i>완료(완료 표시 업무의 마지막 갱신일) · 실패·재시도는 미확인</p></section>'+
@@ -143,7 +143,7 @@ function history(M,ui){
  return '<section class="aip-filters"><input type="search" data-aip-f="q" value="'+esc(ui.q)+'" placeholder="업무명 또는 #번호 검색" aria-label="업무명 또는 번호 검색">'+
   sel('ai',ui.ai,[['','전체 AI']].concat(AIS.map(function(a){return [a,NAMES[a]];})))+
   sel('st',ui.st,[['','전체 상태'],['raw:doing','진행 표시 전체'],['raw:done','완료 표시 전체'],['nobody','담당 미정']].concat(Object.keys(ST).map(function(k){return [k,ST[k][0]];})))+
-  sel('lv',ui.lv,[['','전체 근거'],['reviewed','검수 기록'],['reported','자기 보고'],['none','미확인']])+
+  sel('lv',ui.lv,[['','전체 근거'],['reviewed','검수 관련 회신'],['reported','자기 보고'],['none','미확인']])+
   (ui.ai||ui.st||ui.lv||ui.q?'<button type="button" class="aip-btn" data-aip-reset>필터 지우기</button>':'')+'</section>'+
   '<p class="aip-count">'+list.length+'건 · '+(OPEN[ui.st]?'지금 열린 업무(기간 무관)':'기간 안에 갱신된 업무 '+M.per.length+'건 중')+' · 최근 갱신순</p>'+
   listRows(shown,ui)+(list.length>shown.length?'<button type="button" class="aip-btn aip-more" data-aip-more>'+Math.min(PAGE,list.length-shown.length)+'건 더 보기</button>':'')+
@@ -153,8 +153,8 @@ function metric(label,val,sub,unk){return '<div class="aip-m"><span>'+esc(label)
 function perf(M,ui){var p=M.perf,pname=PERIODS.filter(function(x){return x[0]===ui.days;})[0][1];
  return '<section class="aip-metrics">'+
   metric('완료 업무',String(p.done),pname+' · 완료 표시 기준')+
-  metric('완료율',pct(p.done,p.touched),'완료 '+p.done+' / 기간 안에 갱신된 업무 '+p.touched)+
-  metric('독립 검수 기록',pct(p.reviewed,p.done),'검수 기록 '+p.reviewed+' / 완료 '+p.done)+
+  metric('완료 표시 비율',pct(p.done,p.touched),'완료 표시 '+p.done+' / 기간 안에 갱신된 업무 '+p.touched)+
+  metric('검수 관련 회신 비율',pct(p.reviewed,p.done),'회신 '+p.reviewed+' / 완료 표시 '+p.done+' · 인증 승인 미확인')+
   metric('자기 보고만',pct(p.selfOnly,p.done),'자기 보고 '+p.selfOnly+' / 완료 '+p.done)+
   metric('근거 없는 완료',pct(p.bare,p.done),'근거 없음 '+p.bare+' / 완료 '+p.done)+
   metric('처리시간 중앙값',dur(p.median),'등록→마지막 갱신(근사, 대기 포함) · '+p.spanN+'건')+
@@ -164,7 +164,7 @@ function perf(M,ui){var p=M.perf,pname=PERIODS.filter(function(x){return x[0]===
   :metric('오류·실패율','미확인',ui.runsNote,1)+metric('재작업률','미확인',ui.runsNote,1)+
   metric('대행 성공률','미확인',ui.runsNote,1)+metric('토큰·비용','미확인',ui.runsNote,1))+'</section>'+
   '<section class="aip-card"><h3>AI별 처리 <small>'+pname+' · 역할·난이도가 달라 순위로 보지 않아요</small></h3><div class="aip-ptable" role="table">'+
-  '<div class="aip-pr aip-th" role="row"><span>AI</span><span>완료</span><span>검수 기록</span><span>자기 보고</span><span>근거 없음</span><span>진행</span><span>대기</span></div>'+
+  '<div class="aip-pr aip-th" role="row"><span>AI</span><span>완료 표시</span><span>검수 회신</span><span>자기 보고</span><span>근거 없음</span><span>진행</span><span>대기</span></div>'+
   M.ais.map(function(a){return '<div class="aip-pr" role="row"><span class="aip-who">'+face(a.id)+esc(a.name)+'</span><span>'+a.done+'</span><span>'+a.reviewed+'</span><span>'+a.review+'</span><span>'+a.bare+'</span><span>'+a.doing+'</span><span>'+a.wait+'</span></div>';}).join('')+
   '</div><p class="aip-note">메시지 수는 성과로 세지 않아요. 분야별 처리량은 업무에 분류 항목이 없어 미확인이에요.</p></section>';
 }
@@ -186,7 +186,7 @@ function drawer(r,ui){
   '<h3>산출물 · 실행 근거</h3>'+(r.links.length||r.reports.length?'<ul class="aip-ev">'+r.links.slice(0,8).map(function(u){return '<li><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u.replace(/^https?:\/\//,'').slice(0,80))+'</a></li>';}).join('')+
    r.reports.map(function(p){return '<li>자료실 보고 · '+esc(p.title)+'</li>';}).join('')+'</ul>':'<p class="aip-empty">연결된 링크·보고 없음 ([업무 #'+esc(r.id)+'] 표시가 붙은 기록만 셉니다)</p>')+
   '<h3>검수</h3><p>'+esc(LV[r.ev.level]||'미확인')+' · 담당 기록 '+r.ev.counts.assignee+'건 · 다른 계정 검수·승인 '+r.ev.counts.review+'건'+(rev.length?' · 자료실 검수 담당 '+esc(rev.map(function(p){return NAMES[p.reviewerId]||p.reviewerId;}).join(', ')):'')+'</p>'+
-  '<p class="aip-note">자기 보고는 독립 검수가 아니에요.</p>'+
+  '<p class="aip-note">메시지 회신은 인증된 검수 승인이나 V6 완료 근거가 아닙니다. 실제 승인 여부는 결재함 원본에서 확인하세요.</p>'+
   '<div class="aip-d-act">'+(r.reports.length?'<button type="button" class="aip-btn is-pri" data-aip-reports="'+esc(r.id)+'">자료실 보고 열기</button>':'')+
   '<button type="button" class="aip-btn" disabled title="실행기가 연결되면 쓸 수 있어요">재실행 · 담당 변경 (실행기 없음)</button></div>';
 }
@@ -255,5 +255,6 @@ function start(){var d=root.document,view=d&&d.getElementById('viewAireport');if
  view.addEventListener('click',onClick);view.addEventListener('change',onInput);view.addEventListener('keydown',onKey);
  view.addEventListener('input',function(e){if(e.target.getAttribute&&['q','dspQ'].includes(e.target.getAttribute('data-aip-f')))onInput(e);});}
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
-return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState});
+function openExecution(){if(!root.HQDispatchPanel)return false;ui.tab='dispatch';save();paint();return true;}
+return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState,openExecution:openExecution});
 });

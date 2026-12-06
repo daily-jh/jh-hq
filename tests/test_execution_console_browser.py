@@ -14,7 +14,11 @@ HTML="""<!doctype html><html lang=ko data-theme=light><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <link rel=stylesheet href="/css/v6-ai-report.css"><link rel=stylesheet href="/css/v6-execution-console.css">
 <style>html,body{margin:0;font:16px Arial,sans-serif}html[data-theme=dark]{--g-surface:#20242b;--g-fill:#2a3038;--g-label:#f3f4f6;--g-label2:#bfc8d4;--g-sep:#424852;background:#15191f;color:#f3f4f6}#viewAireport{width:100%;box-sizing:border-box;padding:12px}#airBody{min-width:0}</style>
-<section id=viewAireport><div id=airBody></div></section>
+<section id=viewAireport><div id=airBody></div></section><div id=hqSingleOffice style="position:relative;height:340px"></div>
+<link rel=stylesheet href="/css/hq-work-status-v68.css"><script>
+window.HQOfficeAssignments={source:()=>'server',jobs:()=>({gpt:[{doing:true}]}),account:()=>true};
+window.HQOfficeV6Scene={actors:[{id:'gpt',name:'GPT'}]};window.HQWorkspace={open:(view,scope)=>{window.opened=[view,scope]}};
+</script>
 <script>
 window.HQDB={getMode:()=>window.mode,getConnectionGeneration:()=>window.gen,getStatus:()=>({snapshotFresh:window.fresh}),
 officeRequest:(method,path)=>{window.calls.push([method,path]);if(method!=='GET')throw Error('write forbidden');
@@ -23,7 +27,7 @@ window.gen=1;window.mode='office_api';window.fresh=true;window.calls=[];
 window.fixture={members:[],messages:[],tasks:[{id:'1',title:'복구 확인이 필요한 가상 업무',assigneeId:'gpt',status:'doing'},{id:'2',title:'긴제목'+('ABCDEFGHIJK'.repeat(18)),assigneeId:'claude',status:'todo'}]};
 </script>
 <script src="/js/v6/dispatch-foundation.js"></script><script src="/js/v6/dispatch-panel.js"></script><script src="/js/v6/task-evidence.js"></script><script src="/js/v6/ai-report.js"></script>
-<script>document.addEventListener('DOMContentLoaded',()=>{HQAIReport.render(fixture);});</script></html>"""
+<script src="/js/hq-work-status-v68.js"></script><script>document.addEventListener('DOMContentLoaded',()=>{HQAIReport.render(fixture);});</script></html>"""
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_GET(self):
@@ -43,7 +47,12 @@ async def main():
                 errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
                 await page.route("**/*",lambda route:route.continue_() if route.request.url.startswith(base+"/") else route.abort())
                 await page.goto(base+"/fixture")
-                await page.locator("[data-aip-tab=dispatch]").click()
+                await page.locator(".hq-work-status summary").click()
+                assert "진행 표시 1" in await page.locator(".hq-work-status summary").inner_text()
+                assert await page.locator(".hq-work-status").get_attribute("data-active")=="false"
+                await page.locator(".hq-island-ops").click()
+                assert await page.evaluate("opened[0]==='aireport'")
+                assert await page.locator("[data-aip-tab=dispatch]").get_attribute("aria-selected")=="true"
                 await page.wait_for_function("document.querySelectorAll('.dsp6-task').length===2 && document.querySelector('.dsp6-task').textContent.includes('확인 필요')")
                 for theme in ["light","dark"]:
                     await page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)

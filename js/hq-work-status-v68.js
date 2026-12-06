@@ -14,17 +14,17 @@ var unread=verified&&report&&/^\d+$/.test(report.textContent.trim())?report.text
 var active=rows.filter(function(r){return r.doing||r.waiting;});var sig=JSON.stringify([source,active,pending,unread]);if(sig===signature)return;signature=sig;
 var body=panel.lastElementChild, summary=panel.firstElementChild;
 var doing=active.reduce(function(n,r){return n+r.doing;},0), waiting=active.reduce(function(n,r){return n+r.waiting;},0);
-summary.replaceChildren(el('span','hq-island-dot'),el('span','hq-island-label',source==='unknown'?'연결 미확인':source==='demo'?'예시 업무':'업무 현황'));
-if(source!=='unknown')summary.append(el('span','hq-island-count','진행 '+doing),el('span','hq-island-count','대기 '+waiting));
-summary.append(el('span','hq-island-chevron','⌄'));panel.dataset.source=source;panel.dataset.active=String(doing>0);
-body.replaceChildren();body.append(el('p','hq-work-status-note',source==='unknown'?'서버 데이터 미확인':source==='demo'?'예시 데이터 · 실제 실행 아님':'서버 기록 기준 · 실제 실행 여부는 별도 확인'));
+summary.replaceChildren(el('span','hq-island-dot'),el('span','hq-island-label',source==='unknown'?'연결 미확인':source==='demo'?'예시 업무':'업무 보드'));
+if(source!=='unknown')summary.append(el('span','hq-island-count','진행 표시 '+doing),el('span','hq-island-count','대기 '+waiting));
+summary.append(el('span','hq-island-chevron','⌄'));panel.dataset.source=source;panel.dataset.active='false';
+body.replaceChildren();body.append(el('p','hq-work-status-note',source==='unknown'?'서버 데이터 미확인':source==='demo'?'예시 데이터 · 실제 실행 아님':'업무 보드 상태 · 실제 V6 실행권과 실행 여부 미확인'));
 var links=el('div','hq-island-inbox');
 [['approval','결재·검수',pending],['reports','미열람 보고',unread]].forEach(function(item){
 var b=el('button','hq-island-link');b.type='button';b.append(el('span','',item[1]),el('b','',item[2]));b.addEventListener('click',function(){var target=d.querySelector('.modebar__btn[data-view="'+item[0]+'"]');if(target){panel.open=false;target.click();}});links.append(b);
-});body.append(links,el('p','hq-work-status-note','보고 읽음은 이 브라우저 기준 · 결재·보고함의 원본 기록을 확인하세요.'));
+});var ops=el('button','hq-island-link hq-island-ops');ops.type='button';ops.append(el('b','','실행 관제 열기'),el('span','','연결·실행기록·확인 필요 업무'));ops.disabled=!(window.HQWorkspace&&window.HQAIReport&&window.HQAIReport.openExecution);ops.addEventListener('click',function(){if(ops.disabled)return;panel.open=false;window.HQWorkspace.open('aireport','personal');window.HQAIReport.openExecution();});body.append(links,ops,el('p','hq-work-status-note','보고 읽음은 이 브라우저 기준 · 결재·보고함의 원본 기록을 확인하세요.'));
 if(source==='unknown')return;
-if(!active.length){body.append(el('p','','확인된 진행·미회신 업무 없음'));return;}
-active.forEach(function(r){var line=el('div','hq-work-status-row');line.append(el('b','',r.name));var states=el('span','');if(r.doing)states.append(el('span','hq-work-doing','진행 '+r.doing));if(r.waiting)states.append(el('span','hq-work-waiting','회신 대기 '+r.waiting));line.append(states);body.append(line);});
+if(!active.length){body.append(el('p','','조회된 보드에 진행·대기 표시 없음'));return;}
+active.forEach(function(r){var line=el('div','hq-work-status-row');line.append(el('b','',r.name));var states=el('span','');if(r.doing)states.append(el('span','hq-work-doing','진행 표시 '+r.doing));if(r.waiting)states.append(el('span','hq-work-waiting','회신 대기 '+r.waiting));line.append(states);body.append(line);});
 }
 setInterval(tick,1500);tick();
 })();
