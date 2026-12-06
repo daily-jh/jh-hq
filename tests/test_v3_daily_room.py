@@ -482,6 +482,44 @@ class DailySummaryTests(DailyCase):
         self.assertEqual(status, 201)
         self.assertEqual(payload["summary"]["revision"], 2)
 
+    def test_ssalmuk_two_reporters_merge_and_details(self):
+        first = {"key": "ssalmuk", "headline": "설문 보고", "metrics": {
+            "today_points": 120, "month_points": 2500, "joined_panels": 1,
+            "total_panels": 2, "withdrawable_panels": ["테스트패널"]},
+            "details": {"panels": [{"name": "테스트패널", "status": "완료",
+                "points": 500, "threshold": 500, "progress": 99}]}}
+        self.assertEqual(self.post_summary(P1_KEY, {"categories": [first]})[0], 201)
+        second = {"key": "ssalmuk", "headline": "경품 보고", "metrics": {"events_applied": 3},
+                  "details": {"events": [{"title": "테스트 행사", "prize": "상품권", "announce": "2026-12-15"}]}}
+        self.assertEqual(self.post_summary(P2_KEY, {"mode": "merge", "categories": [second]})[0], 201)
+        saved = next(c for c in self.summary()["categories"] if c["key"] == "ssalmuk")
+        self.assertEqual(saved["metrics"]["today_points"], 120)
+        self.assertEqual(saved["metrics"]["events_applied"], 3)
+        self.assertEqual(saved["metrics"]["withdrawable_panels"], ["테스트패널"])
+        self.assertNotIn("_ssalmuk_details", saved["metrics"])
+        self.assertEqual(saved["details"]["panels"][0]["progress"], 100)
+        self.assertEqual(saved["details"]["events"][0]["announce"], "2026-12-15")
+        self.assertEqual(self.post_summary(P2_KEY, {"mode": "merge", "categories": [second]})[0], 200)
+        self.assertEqual(self.post_summary(GPT_KEY, {"categories": [first]})[0], 403)
+        self.assertEqual(self.post_summary(LEGACY_KEY, {"categories": [first]})[0], 403)
+
+    def test_ssalmuk_validation_and_clear(self):
+        base = {"key": "ssalmuk", "headline": "테스트"}
+        for bad in [
+            {"metrics": {"today_points": -1}},
+            {"metrics": {"joined_panels": 3, "total_panels": 2}},
+            {"metrics": {"withdrawable_panels": "패널"}},
+            {"metrics": {"today_points": True}},
+            {"metrics": {"_ssalmuk_details": {}}},
+            {"details": {"events": [{"title": "테스트", "prize": "상품권", "announce": "2026-02-30"}]}},
+            {"details": {"panels": [{"name": "테스트", "status": "완료", "points": 1, "threshold": 0}]}},
+        ]:
+            self.assertEqual(self.post_summary(P1_KEY, {"categories": [{**base, **bad}]})[0], 422, bad)
+        first = {**base, "metrics": {"withdrawable_panels": ["테스트"]}}
+        self.assertEqual(self.post_summary(P1_KEY, {"categories": [first]})[0], 201)
+        self.assertEqual(self.post_summary(P2_KEY, {"categories": [{**base, "metrics": {"withdrawable_panels": []}}]})[0], 201)
+        self.assertEqual(self.summary()["categories"][0]["metrics"]["withdrawable_panels"], [])
+
     def test_category_validation(self):
         status, payload = self.post_summary(
             P1_KEY, {"categories": [{"key": "bogus", "headline": "x"}]}
