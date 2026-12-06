@@ -412,6 +412,7 @@ def _scan_sensitive(value: Any, field: str) -> None:
 # Keep the deployed SQLite schema compatible: the reserved storage key is
 # internal only and is never exposed as a metric or accepted from producers.
 _SSALMUK_DETAILS = "_ssalmuk_details"
+_SSALMUK_METRIC_TIMES = "_ssalmuk_metric_times"
 _SSALMUK_NUMBERS = {"today_points", "month_points", "joined_panels", "total_panels", "events_applied"}
 
 
@@ -868,6 +869,7 @@ class DailyRoomService:
             except ValueError:
                 metrics = {}
             details = metrics.pop(_SSALMUK_DETAILS, None) if row["category"] == "ssalmuk" and isinstance(metrics, dict) else None
+            metric_times = metrics.pop(_SSALMUK_METRIC_TIMES, None) if row["category"] == "ssalmuk" and isinstance(metrics, dict) else None
             categories.append({
                 "key": row["category"],
                 "label": CATEGORY_LABELS.get(row["category"], row["category"]),
@@ -877,6 +879,7 @@ class DailyRoomService:
                 "headline": row["headline"],
                 "metrics": metrics if isinstance(metrics, dict) else {},
                 **({"details": details} if isinstance(details, dict) else {}),
+                **({"metric_updated_at": metric_times} if isinstance(metric_times, dict) else {}),
                 "note": row["note"],
                 "updated_at": row["updated_at"],
                 "updated_by": row["updated_by"],
@@ -1175,6 +1178,9 @@ class DailyRoomService:
                     stored_metrics = {**previous, **stored_metrics}
                     if _SSALMUK_DETAILS in item["metrics"]:
                         stored_metrics[_SSALMUK_DETAILS] = {**(previous.get(_SSALMUK_DETAILS) or {}), **item["metrics"][_SSALMUK_DETAILS]}
+                if item["key"] == "ssalmuk":
+                    stamps = stored_metrics.get(_SSALMUK_METRIC_TIMES, {})
+                    stored_metrics = {**stored_metrics, _SSALMUK_METRIC_TIMES: {**stamps, **{k: now for k in item["metrics"] if k != _SSALMUK_DETAILS}}}
                 if item["key"] == "ssalmuk" and "joined_panels" in stored_metrics and "total_panels" in stored_metrics and stored_metrics["joined_panels"] > stored_metrics["total_panels"]:
                     raise DailyValidation("가입 패널 수가 전체 패널 수를 초과합니다.", field="categories.metrics.joined_panels")
                 self.conn.execute(
