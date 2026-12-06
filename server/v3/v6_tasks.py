@@ -243,6 +243,29 @@ class V6TaskStore:
         return self.get(t["task_id"])
 
     # ── 전이 ─────────────────────────────────────────────
+    def _execution_history_exists(self, task):
+        """Any retained intent/lease/result is a barrier to automatic replay.
+
+        V6 is additive; deployments without fixture tables still check the
+        existing V3 job/idempotency ledgers if present. Absence is not proof
+        of an external non-send; this is a local safety barrier only.
+        """
+        tables={r[0] for r in self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        checks=(
+            ("v6_handoff_receipts","task_id",task["task_id"]),
+            ("fixture_handoff_worker_links","task_id",task["task_id"]),
+            ("fixture_worker_usage","task_id",task["task_id"]),
+            ("v6_handoff_outbox","task_id",task["task_id"]),
+            ("leases","job_key",task["task_id"]),
+            ("idempotency_keys","idem_key",task.get("idempotency_key")),
+        )
+        for table,column,key in checks:
+            if table in tables and key is not None and self.conn.execute(
+                    f"SELECT 1 FROM {table} WHERE {column}=? LIMIT 1",(key,)).fetchone():
+                return True
+        return False
+
     def transition(self, task_id: str, to_status: str, actor: str, fields: Optional[Mapping[str, Any]] = None,
                    expected_version: Optional[int] = None, fencing_token: Optional[int] = None,
                    now: Optional[float] = None, *, join_transaction: bool = False) -> Dict[str, Any]:
@@ -255,6 +278,9 @@ class V6TaskStore:
                 raise InvalidTransition("unknown status", to=to_status)
             if to_status not in self.transitions.get(frm, set()):
                 raise InvalidTransition("transition not allowed", frm=frm, to=to_status)
+            if to_status in ("QUEUED","ACKNOWLEDGED","RUNNING","HANDOFF") and self._execution_history_exists(cur):
+                raise InvalidTransition("prior execution history requires reconciliation; no replay or reassignment",
+                                        frm=frm,to=to_status)
             if cur["policy_version"] != self.active_policy_version:
                 raise PolicyMismatch("task policy_version differs from active policy",
                                      task=cur["policy_version"], active=self.active_policy_version)

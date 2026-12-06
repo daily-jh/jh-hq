@@ -196,6 +196,29 @@ class TestHandoffWorker(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM v6_handoff_outbox WHERE kind='final_report'").fetchone()[0],1)
         self.assertEqual(self.adapter.dispatch_calls,1)
 
+    def test_review_rechecks_current_qa_profile(self):
+        t=self.claimed()
+        self.assertEqual(self.gate(t).run(self.runner).status,"completed")
+        digest=self.recovery(t)[1]["result_hash"]
+        path=PREFIX+"/"+t["task_id"]
+        submit={"version":t["version"],"result_hash":digest}
+        original=self.profiles["pickle2.qa"]
+        self.profiles["pickle2.qa"]=replace(original,approved=False)
+        self.assertEqual(self.api.handle("POST",path+"/submit-review",{"x-api-key":"gpt-fixture"},submit)[0],409)
+        self.profiles["pickle2.qa"]=original
+        review=self.call(path+"/submit-review",submit,"gpt-fixture")["task"]
+        approve={"version":review["version"],"result_hash":digest}
+        for changed in (replace(original,enabled=False),replace(original,approved=False),
+                        replace(original,verified_at=self.now-900),
+                        replace(original,binding=replace(original.binding,policy_sha256="0"*64)),
+                        replace(original,binding=replace(original.binding,project="other-project"))):
+            self.profiles["pickle2.qa"]=changed
+            self.assertEqual(self.api.handle("POST",path+"/approve-review",{"x-api-key":"qa-fixture"},approve)[0],409)
+            self.assertEqual(self.factory(self.c).store.get(t["task_id"])["status"],"REVIEW")
+        self.profiles["pickle2.qa"]=original
+        self.assertEqual(self.call(path+"/approve-review",approve,"qa-fixture")["state"],"fixture_report_queued")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
     def test_direct_store_proxy_approval_denied(self):
         from v3.v6_tasks import Forbidden
         t=self.claimed()
@@ -256,6 +279,47 @@ class TestHandoffWorker(unittest.TestCase):
         s,p=self.api.handle("POST",PREFIX+"/"+t["task_id"]+"/reconcile-usage",
             {"x-api-key":"owner-fixture"},{"version":t["version"]})
         self.assertEqual(s,409,p)
+        self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_recovery_plan_read_only_holds_budget(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        path=PREFIX+"/"+t["task_id"]+"/recovery-plan"
+        before=list(self.c.iterdump())
+        status,plan=self.api.handle("GET",path,{"x-api-key":"owner-fixture"},None)
+        self.assertEqual(status,200,plan)
+        self.assertEqual(plan["action"],"RECONCILE_NO_REPLAY")
+        self.assertEqual(plan["budget"],"HOLD_RESERVED")
+        self.assertTrue(plan["lease_expired"])
+        self.assertFalse(plan["rerun_allowed"] or plan["reassign_allowed"] or plan["release_allowed"])
+        self.assertEqual(self.api.handle("POST",path,{"x-api-key":"owner-fixture"},{})[0],405)
+        self.assertEqual(self.api.handle("GET",path,{"x-api-key":"qa-fixture"},None)[0],404)
+        self.assertEqual(before,list(self.c.iterdump()))
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_expired_running_intent_cannot_be_requeued_or_handed_off(self):
+        from v3.v6_tasks import InvalidTransition
+        t=self.claimed()
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        store=self.factory(self.c).store
+        with self.assertRaises(InvalidTransition):
+            store.transition(t["task_id"],"HANDOFF","jihun",
+                {"waiting_for":"pickle2","wait_reason":"expired"},
+                fencing_token=t["fencing_token"],now=self.now)
+        wait=store.transition(t["task_id"],"WAITING","gpt",
+            {"waiting_for":"jihun","wait_reason":"unknown_outcome"},
+            fencing_token=t["fencing_token"],now=self.now)
+        for status in ("QUEUED","ACKNOWLEDGED","RUNNING","HANDOFF"):
+            with self.assertRaises(InvalidTransition):
+                store.transition(t["task_id"],status,"gpt",expected_version=wait["version"],now=self.now)
+        self.assertEqual(store.get(t["task_id"])["version"],wait["version"])
         self.assertEqual(self.c.execute("SELECT status FROM budget_reservations").fetchone()[0],"reserved")
         self.assertEqual(self.adapter.dispatch_calls,1)
 

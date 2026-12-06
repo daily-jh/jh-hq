@@ -9,6 +9,7 @@ on:
       - gpt/v626-schedule-ui
       - gpt/v627-tool-watch-policy
       - gpt/v628-session-observation
+      - gpt/v629-recovery-gate
       - main
   workflow_dispatch:
 permissions:
