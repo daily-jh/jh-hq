@@ -24,6 +24,7 @@ on:
       - gpt/v639-durable-queue-recovery
       - gpt/v640-responder-audit
       - gpt/v641-notebook-library-preview
+      - gpt/v641-runtime-and-notebook-reconcile
       - main
   workflow_dispatch:
 permissions:
@@ -54,6 +55,8 @@ jobs:
           python3 tests/test_intake_policy.py
           python3 tests/test_responder_audit.py
           python3 tests/test_notebook_preview.py
+          python3 tests/test_runtime_routes.py
+          python3 tests/test_notebook_reconcile.py
           python3 tests/test_delegation_policy.py
           python3 tests/test_delegation_gateway.py
           python3 tests/test_delivery_receipts.py
