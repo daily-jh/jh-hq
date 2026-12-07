@@ -48,6 +48,10 @@ async def main():
                         elif path=="/api/state":
                             data=dict(STATE,quotas={"gpt":{"remaining_tokens":120,"source":"fixture","observed_at":datetime.now(timezone.utc).isoformat()}},presence={"gpt":{"source":"role_key","age_seconds":1,"last_seen":DATE}})
                         elif path=="/api/v6/session-observations":data={"status":"observed","observed_at":int(datetime.now(timezone.utc).timestamp()),"execution_authority":False,"accounts":[{"account":"gpt","working":0,"permission_wait":1,"idle":0,"unknown":0,"ended":0}]}
+                        elif path=="/api/rooms/daily/contract":data={"categories":[{"key":"ssalmuk","label":"쌀먹 현황","owner":"pickle1"}],"ssalmuk":{"version":1}}
+                        elif path=="/api/daily/summary":
+                            data={"summary":{"categories":[{"key":"ssalmuk","label":"쌀먹 현황","updated_at":datetime.now(timezone.utc).isoformat(),"metric_updated_at":{"today_points":datetime.now(timezone.utc).isoformat()},"metrics":{"today_points":120}}],"actions":[]},"reader":{"actor":"jihun","role":"owner","credential":"role_key","can_write":True,"can_write_summary":True}}
+                        elif path=="/api/rooms/daily/messages":data={"messages":[],"reader":{"actor":"jihun","role":"owner","credential":"role_key","can_write":True,"can_write_summary":True}}
                         elif path=="/api/whoami":data={"actor":"jihun","role":"owner","authenticated":True,"credential":"role_key","can_write":True}
                         elif path=="/api/events":data={"events":[],"cursor":0,"last_seq":0}
                         elif path=="/api/tasks":data={"tasks":STATE["tasks"]}
@@ -68,6 +72,21 @@ async def main():
                 assert await page.locator(".v6-chip[data-actor=gpt] .v6-chip__status").inner_text()=="도구 승인 대기"
                 assert await page.locator(".v6-chip[data-actor=gpt]").get_attribute("data-real")=="false"
                 print(f"PASS office session chip {width}x{height}: permission wait observed; not approval evidence",flush=True)
+                # Actual index mount, header shortcut, visibility and old server label alias.
+                for theme in ("light","dark"):
+                    await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
+                    await page.locator("#harvestJump").click()
+                    card=page.locator("#dailyRoomBody .hqd-ss")
+                    await card.wait_for(state="visible")
+                    await page.wait_for_function("document.querySelector('#dailyRoomBody .hqd-ss')?.textContent.includes('120 P')")
+                    assert "일일수확" in await card.inner_text()
+                    assert "쌀먹" not in await card.inner_text()
+                    assert await card.evaluate("e=>e.getBoundingClientRect().height>0&&e.scrollWidth<=e.clientWidth+1")
+                    assert await page.locator("#harvestJump").evaluate("e=>e.getBoundingClientRect().right<=innerWidth+1")
+                    await page.evaluate("HQWorkspace.close()")
+                    await page.locator("#hqWorkspaceDialog").wait_for(state="hidden")
+                assert await page.evaluate("!document.querySelector('#dailyRoomBody').hidden")
+                print(f"PASS actual daily harvest shortcut {width}x{height}: light/dark",flush=True)
                 await page.evaluate("HQWorkspace.open('approval','all')")
                 await page.locator("#viewApproval").wait_for(state="visible")
                 assert await page.locator("#apprPending").inner_text()=="1"
