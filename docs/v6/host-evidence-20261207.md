@@ -1,0 +1,16 @@
+# V6.42 host evidence and operational verification
+Base: PR #208 merged e4e7b5bd; full regression and browser CI passed. These source merges are not actual adapter deployments.
+## Current operational evidence and blockers
+- #1066 is the fixed GPT receipt test; #1067 records the attempted reactivation. Latest connector readback shows no ACK. Existing GPT hourly automation remains paused with original instructions; five other automations remain enabled. No slot freed or schedule modified. Do not replay or start a second routine. Owner may choose whether to consolidate a different recurring task; preserve its original scope and cadence if consolidation is approved.
+- Existing Claude and Gemini runtime service settings remain unverified since earlier host checks; V6.40 read-only inventory is merged but not executed on the real host. Notion dedicated HQ agent not found; Dot relay #145 remains draft/manual. No Notebook OAuth, remote source write or account binding verified.
+- Last supplied AWS observer evidence showed two successful 60-second timers. Recheck freshness rather than infer current health. Separate actual responder availability and reply evidence from daemon status.
+## One-time host audit
+Run on authorized AWS host using known reviewed Git checkout. Fetch main without changing checked-out files. Inspect the two exact public source files from the pinned tested commit before running. Execute each via git show piped to sudo python3 - only after review. No installation, service restart, environment change or credential output. Use set -o pipefail and verify each command exit. The host observer audit reports only fixed status fields, latest recognized JSON observation counters and timestamp/freshness; journal contents are not printed. V6.40 responder audit returns fixed inventory and recognized allowlist IDs only. A fresh log is not proof of continuous operation or actual AI execution. A failed or unrecognized state requires review, not an automatic retry.
+## Release gates
+1. Confirm exact current host observations, responder identity and approved sender/mention handling, actual budget and cursor behavior. Do not widen sender ACL or create a duplicate worker.
+2. Preserve all five existing user automations pending explicit decision. GPT receipt pilot after a slot is available: update old prompt to read-only, verify #1066 actual readback, one fixed ACK only and exact returned message ID; ambiguity blocks retransmission.
+3. Notebook separate personal-account read-only OAuth on approved device; no credentials in chat; verify owned notebook readback before explicit target and public manifest approval. Never upload private welfare cases.
+4. Notion dedicated published agent must be selected explicitly. Dot requires verified opt-in route; no unsolicited relay. No live provider calls or production task write before approved source binding, canonical key, durable intent, and budget/lease verification.
+5. Confirm live response and independently check result; status is not proof of execution. Preserve existing observers, Pickle routines, and stock system. If any gate is unknown, leave activation disabled.
+## Tests
+Five offline parser tests; full CI. No real journal, SSH, credentials or provider requests in tests. The new script is a diagnostic, not a production service or runtime dispatcher.
