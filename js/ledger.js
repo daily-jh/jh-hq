@@ -17,6 +17,16 @@
   var STORE = 'pickle-hq:ledger:v1';
   var CATS = ['일일', '주간', '진행', '완료', '장애', '검수', '개선 제안'];
 
+  /* V6.45: 필터 칩을 고정 목록(CATS)만으로 만들면, 보고 데이터에는 있는데 목록에 없는 분류
+     (예: 문서·링크)의 보고를 분류로 골라 볼 수 없었다. 실제 데이터의 분류를 뒤에 붙인다.
+     순서는 고정 목록 먼저, 새 분류는 가나다순(모듈 로드와 무관하게 같은 순서). */
+  function reportCategoryChips(counts) {
+    var extra = Object.keys(counts || {}).filter(function (c) {
+      return c && c !== '전체' && CATS.indexOf(c) < 0;
+    }).sort();
+    return ['전체'].concat(CATS, extra);
+  }
+
   var S = {
     ws: null, wsErr: '',
     api: { state: 'idle', status: 0, detail: '', at: null },
@@ -516,7 +526,7 @@
     var cats = {};
     S.reports.forEach(function (r) { cats[r.category] = (cats[r.category] || 0) + 1; });
     if (D.repFilters) {
-      var chips = ['전체'].concat(CATS);
+      var chips = reportCategoryChips(cats);
       D.repFilters.innerHTML = chips.map(function (c) {
         var n = c === '전체' ? S.reports.length : (cats[c] || 0);
         return '<button type="button" class="lfilter' + (S.cat === c ? ' is-on' : '') + '" data-cat="' + esc(c) + '" aria-pressed="' + (S.cat === c) + '">' +

@@ -45,3 +45,37 @@ test('unconfirmed counts never become zero and menu destinations remain reachabl
  assert.equal(new Set(keys).size,keys.length);
  for(const x of items.filter(x=>x.id))assert.equal(S.viewFromHash(S.hashFor(x.id,x.scope||'personal')),x.id);
 });
+
+// ── V6.45: 워크스페이스는 화면 안에서 닫을 수 있어야 한다(✕·ESC) ─────────
+function fakeShell(){
+  const listeners={};
+  const dialog={open:true,dataset:{},addEventListener(type,fn){listeners[type]=fn;},close(){this.open=false;if(listeners.close)listeners.close();}};
+  const doc={
+    activeElement:null,
+    addEventListener(type,fn){listeners[type]=fn;},
+    documentElement:{classList:{add(){},remove(){},contains(){return false;}}},
+    getElementById(id){return id==='hqWorkspaceDialog'?dialog:(id==='hqWorkspaceBody'?{}:(id==='hqWorkspaceMenu'?{querySelectorAll(){return [];}}:null));},
+    querySelector(){return null;},
+    createComment(){return {};}
+  };
+  return {dialog,doc,listeners};
+}
+function bootWorkspace(f){global.document=f.doc;delete require.cache[require.resolve('../js/hq-workspace-v32.js')];const H=require('../js/hq-workspace-v32.js');H.setup({onOpen(){},onClose(){}});return H;}
+function escEv(){return {key:'Escape',defaultPrevented:false,isComposing:false,preventDefault(){this.defaultPrevented=true;}};}
+test('ESC 를 누르면 열린 워크스페이스가 닫힌다',()=>{const f=fakeShell();bootWorkspace(f);
+ assert.equal(typeof f.listeners.keydown,'function','ESC 처리기가 연결되지 않았다');
+ const e=escEv();f.listeners.keydown(e);assert.equal(f.dialog.open,false,'ESC 로 닫히지 않았다');assert.equal(e.defaultPrevented,true);});
+test('닫힌 상태의 ESC 는 아무것도 건드리지 않는다',()=>{const f=fakeShell();bootWorkspace(f);f.dialog.open=false;const e=escEv();f.listeners.keydown(e);assert.equal(e.defaultPrevented,false);});
+test('입력 중 ESC 는 초안을 지키려고 먼저 입력에서 빠져나온다',()=>{const f=fakeShell();bootWorkspace(f);
+ let blurred=false;f.doc.activeElement={matches:sel=>sel.indexOf('textarea')>=0,closest:sel=>sel==='#hqWorkspaceDialog'?f.dialog:null,blur(){blurred=true;}};
+ f.listeners.keydown(escEv());assert.equal(blurred,true);assert.equal(f.dialog.open,true,'입력 중에 창이 닫혀 초안이 사라졌다');
+ f.doc.activeElement=null;f.listeners.keydown(escEv());assert.equal(f.dialog.open,false);});
+test('안쪽 대화상자가 열려 있으면 ESC 는 그쪽에 맡긴다',()=>{const f=fakeShell();bootWorkspace(f);
+ f.doc.querySelector=sel=>sel.indexOf('dialog[open]')>=0?{}:null;const e=escEv();f.listeners.keydown(e);
+ assert.equal(f.dialog.open,true);assert.equal(e.defaultPrevented,false);});
+test('셸 CSS 는 닫기 ✕ 를 숨기지 않는다',()=>{for(const file of ['css/hq-shell-v56.css','css/hq-office-core-v6.css']){
+ for(const line of fs.readFileSync(path.join(__dirname,'..',file),'utf8').split('\n')){
+  if(line.includes('data-ws-close'))assert.ok(!line.includes('display:none'),file+' 가 닫기 ✕ 를 숨긴다: '+line.slice(0,120));}}});
+test('배포 번들에도 같은 ESC 처리기가 들어간다',()=>{const marker="if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||!dialog||!dialog.open)return;";
+ const source=fs.readFileSync(path.join(__dirname,'..','js/hq-workspace-v32.js'),'utf8'),bundle=fs.readFileSync(path.join(__dirname,'..','js/hq-workspace-core-v6.js'),'utf8');
+ assert.ok(source.includes(marker),'원본에 처리기가 없다');assert.ok(bundle.includes(marker),'번들이 원본과 어긋났다');});
