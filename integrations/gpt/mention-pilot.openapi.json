@@ -1,0 +1,260 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "JH-HQ GPT message pilot",
+    "version": "0.1.0",
+    "description": "Candidate only. Import only after the authorized host operator verifies role-key sender binding and target ACL. Message posting is not task delegation or AI execution."
+  },
+  "servers": [
+    {
+      "url": "https://15-165-23-228.sslip.io",
+      "description": "지훈 님 AWS 비서실 서버 (표준 443). 브라우저 설정 모달의 Base URL과 같은 주소입니다."
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "paths": {
+    "/api/messages": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "operationId": "listJhqMessages",
+        "summary": "메시지 조회 (since 이후)",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "이 메시지 id 이후만. 생략하면 최근 메시지.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "메시지 배열 (오래된 순). `{ messages: [...] }` 형태도 허용",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Message"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postJhqMessage",
+        "summary": "Post one GPT-authored message with optional explicit target IDs",
+        "description": "Use only the GPT role key. The server must authenticate sender gpt; fixed sender is a legacy compatibility field, never authority. Target pilot only pickle1/pickle2. Do not infer broadcast or execute work from mentions. On unknown response reconcile stored message; never blindly resend.",
+        "x-openai-isConsequential": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageInput"
+              },
+              "examples": {
+                "ack": {
+                  "value": {
+                    "sender": "gpt",
+                    "room": "lounge",
+                    "text": "ACK only",
+                    "mentions": [
+                      "pickle2"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored message; verify actual sender, room, text, ID and mentions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role or target forbidden; do not retry"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "서버에서 발급한 키. 브라우저 설정 모달에서 입력하며 소스에는 절대 넣지 않습니다."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "잘못된 요청",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "인증 실패",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": [
+          "id",
+          "sender",
+          "text",
+          "room",
+          "mentions"
+        ],
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            ]
+          },
+          "sender": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          },
+          "mentions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "MessageInput": {
+        "type": "object",
+        "required": [
+          "sender",
+          "room",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sender": {
+            "type": "string",
+            "enum": [
+              "gpt"
+            ]
+          },
+          "room": {
+            "type": "string",
+            "enum": [
+              "lounge"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mentions": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "pickle1",
+                "pickle2"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

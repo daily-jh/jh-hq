@@ -26,6 +26,7 @@ on:
       - gpt/v641-notebook-library-preview
       - gpt/v641-runtime-and-notebook-reconcile
       - gpt/v642-host-evidence
+      - gpt/v643-mention-transport
       - main
   workflow_dispatch:
 permissions:
@@ -53,6 +54,7 @@ jobs:
           python3 tests/test_upgrade_event_harness.py
           python3 tests/test_response_evidence.py
           python3 tests/test_mention_contract.py
+          python3 tests/test_mention_pilot_openapi.py
           python3 tests/test_intake_policy.py
           python3 tests/test_responder_audit.py
           python3 tests/test_notebook_preview.py
