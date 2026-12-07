@@ -31,7 +31,7 @@
     : (typeof self !== 'undefined' ? self : this)), function (globalObj) {
   'use strict';
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var DEFAULT_POLL_MS = 15000;
 
   // 로드 환경(브라우저·웹워커·Node·스텁 DOM)에서 전역 객체를 찾는다.
@@ -154,6 +154,38 @@
     return days + '일 뒤';
   }
 
+  // 마감 업무의 실제 긴급도. 서버 kind 는 마감 계열을 모두 'deadline' 으로 주기 때문에
+  // 13일 뒤 일감까지 '마감 임박'으로 보여 목록 전체가 급해 보였다.
+  // 72시간 기준은 현황판 카운트(마감 임박(72시간))와 같은 값을 쓴다.
+  function deadlineState(due, nowMs) {
+    if (!due) return '마감';
+    var t = parseDue(due);
+    if (t === null) return '마감';
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    if (t < now) return '기한 지남';
+    var days = localDayIndex(t) - localDayIndex(now);
+    if (days <= 0) return '오늘 마감';
+    if (days <= 3) return '마감 임박';
+    return '마감';
+  }
+
+  function actionKindLabel(a, nowMs) {
+    var kind = a && a.kind;
+    if (kind === 'deadline') return deadlineState(a.due_at, nowMs);
+    return ACTION_LABELS[kind] || kind || '업무';
+  }
+
+  // 목록 한 줄의 머리표 — 유형 · 담당 · 기한. 기한이 지난 마감 업무에 '기한 지남 · 7일 지남'
+  // 처럼 같은 말을 두 번 쓰지 않고 날짜만 덧붙인다.
+  function actionMeta(a, nowMs) {
+    var kindLabel = actionKindLabel(a, nowMs);
+    var owner = OWNER_LABELS[a && a.owner] || (a && a.owner) || '담당 미지정';
+    var due = a && a.due_at ? String(a.due_at) : '';
+    if (!due) return kindLabel + ' · ' + owner;
+    if (kindLabel === '기한 지남' || kindLabel === '오늘 마감') return kindLabel + ' · ' + owner + ' (' + due + ')';
+    return kindLabel + ' · ' + owner + ' · ' + dueLabel(due, nowMs) + ' (' + due + ')';
+  }
+
   function DailyApiError(message, status, code, payload) {
     this.name = 'DailyApiError';
     this.message = message;
@@ -246,7 +278,32 @@
   var SSALMUK_COMMAND = '@피클1 오늘 설문·출석·경품 응모 바로 실행해 줘';
   function ssalmukNumber(v) { return Number.isSafeInteger(v) && v >= 0 ? v : null; }
   function ssalmukValue(v, unit) { var n = ssalmukNumber(v); return n === null ? '미보고' : n.toLocaleString('ko-KR') + (unit || ''); }
-  function ssalmukDate(iso){var d=new Date(iso);if(!iso||!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
+  // 서울 날짜(YYYY-MM-DD) — Intl 이 없는 실행 환경(구형 웹뷰·quickjs 테스트 하네스)에서도
+  // 같은 값을 내도록 UTC+9 로 직접 계산하고, 포맷터는 한 번만 만든다.
+  var SEOUL_YMD = null;
+  function seoulYmd(date) {
+    var d = date instanceof Date ? date : new Date(date);
+    if (!Number.isFinite(d.getTime())) return '';
+    if (SEOUL_YMD === null) {
+      SEOUL_YMD = false;
+      if (typeof Intl !== 'undefined' && Intl && typeof Intl.DateTimeFormat === 'function') {
+        try { SEOUL_YMD = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { SEOUL_YMD = false; }
+      }
+    }
+    if (SEOUL_YMD) { try { return SEOUL_YMD.format(d); } catch (e) { SEOUL_YMD = false; } }
+    var kst = new Date(d.getTime() + 9 * 3600000);
+    var mo = kst.getUTCMonth() + 1, day = kst.getUTCDate();
+    return kst.getUTCFullYear() + '-' + (mo < 10 ? '0' : '') + mo + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function ssalmukDate(iso){if(!iso)return '';return seoulYmd(new Date(iso));}
+  // 절대 시각 표기(서버 시각 툴팁용). '2시간 전' 만으로는 언제 갱신됐는지 알 수 없어 함께 보여 준다.
+  function seoulStamp(value) {
+    var d = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(d.getTime())) return '';
+    var kst = new Date(d.getTime() + 9 * 3600000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    return kst.getUTCFullYear() + '-' + p2(kst.getUTCMonth() + 1) + '-' + p2(kst.getUTCDate()) +
+      ' ' + p2(kst.getUTCHours()) + ':' + p2(kst.getUTCMinutes()) + ' KST';
+  }
   function ssalmukCard(report, options) {
     options = options || {};
     var m = report && report.metrics || {}, d = report && report.details || {};
@@ -645,7 +702,7 @@
       var actions=(state.summary&&state.summary.actions)||[],windows=actionWindows(actions,Date.now()),open=windows[state.actionFilter]||windows.all,done=actions.filter(function(a){return a.status==='done';});
       var manage='<div class="hqd-manage"><div><b>지금 처리할 일 '+windows.all.length+'건</b><small>마감 · 결정 · 인계를 한곳에서 확인</small></div>'+(canManageActions()?'<button type="button" class="hqd-btn is-primary" data-hqd="add-action">＋ 업무 추가</button>':'<small>읽기 전용</small>')+'</div>';
       var filters='<div class="hqd-action-filters" role="group" aria-label="처리할 일 기한 필터">'+[['all','전체'],['today','오늘·지남'],['week','내일~7일'],['later','이후·미정']].map(function(f){return '<button type="button" class="hqd-btn" data-hqd-filter="'+f[0]+'" aria-pressed="'+(state.actionFilter===f[0])+'">'+f[1]+' '+windows[f[0]].length+'</button>';}).join('')+'</div>';
-      var list=open.length?'<ul class="hqd-actions">'+open.map(function(a){var targets=a.kind==='handoff'&&['notion','gpt','gemini'].includes(a.handoff_to)?[a.handoff_to]:['notion','gpt'];var hooks=targets.map(function(t){return actionButton(t==='notion'?'노션 인계':t==='gpt'?'GPT 협업':'Gemini 인계',a,t,true);}).join('');return '<li class="hqd-action"><div class="hqd-action-main"><button type="button" class="hqd-action-title hqd-action-link" data-hqd-detail="'+esc(a.action_id)+'">'+esc(a.title)+'</button><span class="hqd-meta">'+esc(ACTION_LABELS[a.kind]||a.kind||'업무')+' · '+esc(OWNER_LABELS[a.owner]||a.owner||'담당 미지정')+(a.due_at?' · '+esc(dueLabel(a.due_at))+' ('+esc(a.due_at)+')':'')+'</span></div><details class="hqd-inline-more" data-hqd-fold="action-'+esc(a.action_id)+'"><summary>연결·인계</summary><div class="hqd-action-hooks">'+relatedLinks(a,true)+hooks+'</div></details></li>';}).join('')+'</ul>':'<div class="hqd-empty">'+(windows.all.length?'이 기한에 해당하는 업무가 없습니다.':'처리할 일이 없습니다.')+'</div>';
+      var list=open.length?'<ul class="hqd-actions">'+open.map(function(a){var targets=a.kind==='handoff'&&['notion','gpt','gemini'].includes(a.handoff_to)?[a.handoff_to]:['notion','gpt'];var hooks=targets.map(function(t){return actionButton(t==='notion'?'노션 인계':t==='gpt'?'GPT 협업':'Gemini 인계',a,t,true);}).join('');return '<li class="hqd-action"><div class="hqd-action-main"><button type="button" class="hqd-action-title hqd-action-link" data-hqd-detail="'+esc(a.action_id)+'">'+esc(a.title)+'</button><span class="hqd-meta">'+esc(actionMeta(a))+'</span></div><details class="hqd-inline-more" data-hqd-fold="action-'+esc(a.action_id)+'"><summary>연결·인계</summary><div class="hqd-action-hooks">'+relatedLinks(a,true)+hooks+'</div></details></li>';}).join('')+'</ul>':'<div class="hqd-empty">'+(windows.all.length?'이 기한에 해당하는 업무가 없습니다.':'처리할 일이 없습니다.')+'</div>';
       var history=done.length?'<details class="hqd-done" data-hqd-fold="done"><summary>완료 내역 '+done.length+'건</summary><ul class="hqd-actions">'+done.map(function(a){return '<li class="hqd-action"><button type="button" class="hqd-action-link" data-hqd-detail="'+esc(a.action_id)+'">'+esc(a.title)+'</button><small>완료</small></li>';}).join('')+'</ul></details>':'';
       return '<div class="hqd-section">'+manage+filters+list+history+'</div>';
     }
@@ -661,7 +718,7 @@
       var safeDue=action&&action.due_at?String(action.due_at).slice(0,10):'';
       var id='act_'+(globalObj.crypto&&globalObj.crypto.randomUUID?globalObj.crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2,14));
       dlg.innerHTML='<div class="hqd-action-modal"><header><h2>'+esc(action?action.title:'새 일상업무')+'</h2><button type="button" class="hqd-btn" data-action-close>닫기 ✕</button></header>'+
-        (action?'<p class="hqd-action-info">'+esc(ACTION_LABELS[action.kind]||action.kind)+' · '+esc(action.status==='done'?'완료':'진행 필요')+' · '+esc(OWNER_LABELS[action.owner]||action.owner||'담당 미정')+'</p><dl><dt>마감</dt><dd>'+esc(action.due_at||'미지정')+'</dd><dt>메모</dt><dd>'+esc(action.note||'없음')+'</dd><dt>협업 대상</dt><dd>'+esc(OWNER_LABELS[action.handoff_to]||action.handoff_to||'없음')+'</dd></dl>'+relatedLinks(action,false):
+        (action?'<p class="hqd-action-info">'+esc(actionKindLabel(action))+' · '+esc(action.status==='done'?'완료':'진행 필요')+' · '+esc(OWNER_LABELS[action.owner]||action.owner||'담당 미정')+'</p><dl><dt>마감</dt><dd>'+esc(action.due_at||'미지정')+'</dd><dt>메모</dt><dd>'+esc(action.note||'없음')+'</dd><dt>협업 대상</dt><dd>'+esc(OWNER_LABELS[action.handoff_to]||action.handoff_to||'없음')+'</dd></dl>'+relatedLinks(action,false):
         '<form data-action-form><label>업무 제목<input name="title" maxlength="120" required placeholder="예: 이번 주 방문 예약 확인"></label><label>유형<select name="kind"><option value="deadline">마감 업무</option><option value="decision">확인·결정</option><option value="handoff">협업 인계</option></select></label><label>담당<select name="owner">'+option('','미지정',false)+ownerOptions+'</select></label><label>마감일<input name="due" type="date" value="'+esc(safeDue)+'"></label><label data-action-target hidden>협업 대상<select name="target"><option value="gpt">GPT</option><option value="gemini">Gemini</option><option value="notion">Notion AI</option></select></label><label>메모<textarea name="note" maxlength="400" rows="3" placeholder="개인정보·인증키 입력 금지"></textarea></label><button type="submit" class="hqd-btn is-primary">서버에 추가</button></form>')+
         '<p class="hqd-action-feedback" role="status"></p>'+(action&&editable?'<p class="hqd-action-info">완료 처리하면 진행 목록에서 빠지며 완료 내역에 남습니다. 원본 삭제가 아닙니다.</p><button type="button" class="hqd-btn is-primary" data-action-state="'+(action.status==='done'?'open':'done')+'">'+(action.status==='done'?'진행 목록으로 복원':'완료 처리 · 목록에서 제거')+'</button>':'')+'</div>';
       doc.body.appendChild(dlg);
@@ -718,9 +775,9 @@
       var summary = state.summary;
       return '<div class="hqd-head"><span class="hqd-title">일상업무 보고</span>' +
         '<span class="hqd-badge ' + connectionClass() + '">' + esc(connectionLabel()) + '</span>' +
-        (summary && summary.revision ? '<span class="hqd-sub">현황판 rev.' + esc(summary.revision) +
+        (summary && summary.revision ? '<span class="hqd-sub" title="' + esc(seoulStamp(summary.updated_at)) + '">현황판 rev.' + esc(summary.revision) +
           (summary.updated_by ? ' · ' + esc(OWNER_LABELS[summary.updated_by] || summary.updated_by) +
-            ' ' + esc(relTime(summary.updated_at)) : '') + '</span>' : '') +
+            ' 갱신 ' + esc(relTime(summary.updated_at)) : '') + '</span>' : '') +
         '<span style="flex:1"></span>' +
         '<button class="hqd-btn" data-hqd="refresh"' + (state.loading ? ' disabled' : '') + '>새로고침</button>' +
         '</div>';
@@ -1053,6 +1110,7 @@
     createDailyRoom: createDailyRoom,
     mountTab: mountTab,
     dueLabel: dueLabel,
+    deadlineState:deadlineState,actionKindLabel:actionKindLabel,actionMeta:actionMeta,seoulYmd:seoulYmd,
     DailyApiError: DailyApiError,
     actionPayload:actionPayload,actionMatches:actionMatches,saveAction:saveAction,
     STATUS_LABELS: STATUS_LABELS,
