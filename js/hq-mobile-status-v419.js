@@ -17,7 +17,7 @@ function freshness(row,now){
 function snapshot(summary,now){
  if(!summary||!Array.isArray(summary.categories)||!Array.isArray(summary.actions))return null;
  var seen=new Set(),rows=[];
- summary.categories.forEach(function(c){if(!c||typeof c.key!=='string'||seen.has(c.key))return;seen.add(c.key);rows.push({key:c.key,label:String(c.label||c.key),owner:String(c.owner||''),status:String(c.status_label||c.status||''),headline:String(c.headline||''),fresh:freshness(c,now)});});
+ summary.categories.forEach(function(c){if(!c||typeof c.key!=='string'||seen.has(c.key))return;seen.add(c.key);rows.push({key:c.key,label:c.key==='ssalmuk'?'일일수확':String(c.label||c.key),owner:String(c.owner||''),status:String(c.status_label||c.status||''),headline:String(c.headline||''),fresh:freshness(c,now)});});
  var counts={reported:rows.length,attention:rows.filter(r=>['error','late'].includes(r.fresh.state)).length,unknown:rows.filter(r=>r.fresh.state==='unknown').length};
  return{rows:rows,counts:counts,revision:Number.isInteger(summary.revision)?summary.revision:null};
 }
