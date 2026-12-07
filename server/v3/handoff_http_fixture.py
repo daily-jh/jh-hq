@@ -136,11 +136,11 @@ class HandoffHttpFixture:
                         review_state=review["state"],
                         fixture_report_state=final["state"] if final else "not_queued")
 
-    def recovery_plan(self,task_id,caller):
+    def recovery_plan(self,task_id,caller,*,join_transaction=False):
         """Read-only triage from the same transaction as historical evidence.
         Recommendations never confer execution, budget release or reassignment.
         """
-        with db.transaction(self.conn):
+        with db.transaction(self.conn,join_existing=join_transaction):
             t=self.visible_task(task_id,caller)
             evidence=self.recovery(task_id,caller,join_transaction=True)
             history=self.store._execution_history_exists(t)
@@ -180,6 +180,39 @@ class HandoffHttpFixture:
                         ("policy_mismatch" if not policy_ok else "binding_changed"),
                     "execution_history":history,"lease_expired":expired,"budget":budget,
                     "rerun_allowed":False,"reassign_allowed":False,"release_allowed":False}
+
+    def queue_snapshot(self,caller):
+        """Bounded, owner/assignee-only inspection of durable fixture tasks.
+
+        No new queue table: the existing task store, receipts and lease/budget
+        evidence are authoritative. A prestart candidate is not dispatchable.
+        """
+        if not caller.is_person or caller.credential!="role_key":
+            raise GateError("role_key_required")
+        owner=caller.role=="owner" and caller.actor==self.store.owner
+        if not owner and caller.role!="agent":
+            raise GateError("role_key_required")
+        with db.transaction(self.conn):
+            # Limit scan to the caller's own synthetic root records; validate
+            # full canonical source binding and visibility before projection.
+            rows=self.conn.execute("""SELECT task_id FROM v6_tasks
+                WHERE requester=? AND parent_task_id IS NULL
+                  AND idempotency_key LIKE 'msg:hq:fixture-%'
+                  AND data_scope_json=? AND status NOT IN ('COMPLETED','CANCELLED')
+                  AND (? OR assigned_account=?)
+                ORDER BY created_at,task_id LIMIT 51""",
+                (self.store.owner,json.dumps(["synthetic"]),int(owner),caller.actor)).fetchall()
+            items=[]
+            for row in rows[:50]:
+                try:
+                    p=self.recovery_plan(row["task_id"],caller,join_transaction=True)
+                except TaskNotFound:
+                    continue
+                items.append({"task":p["task"],"action":p["action"],
+                              "budget":p["budget"],"lease_expired":p["lease_expired"],
+                              "execution_allowed":False})
+            return {"fixture":True,"items":items,"truncated":len(rows)>50,
+                    "external_dispatch":False,"execution_allowed":False}
 
     def reconcile_usage(self,task_id,caller,body):
         """Owner-only accounting correction from stored mock evidence.
@@ -299,6 +332,9 @@ class HandoffHttpFixture:
         if not caller.is_person or caller.credential!="role_key":
             return 403,{"error":"forbidden"}
         try:
+            if path==PREFIX+"/queue":
+                if method!="GET": return 405,{"error":"method_not_allowed"}
+                return 200,self.queue_snapshot(caller)
             if path==PREFIX:
                 if method!="POST": return 405,{"error":"method_not_allowed"}
                 if caller.role!="owner" or caller.actor!=self.store.owner:

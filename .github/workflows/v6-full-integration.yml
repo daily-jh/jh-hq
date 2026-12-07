@@ -21,6 +21,7 @@ on:
       - gpt/v634-event-harness-integrated
       - gpt/v637-response-evidence
       - gpt/v638-intake-policy
+      - gpt/v639-durable-queue-recovery
       - main
   workflow_dispatch:
 permissions:

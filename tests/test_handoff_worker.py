@@ -329,4 +329,64 @@ class TestHandoffWorker(unittest.TestCase):
         with self.assertRaises(GateError):self.gate(t)
         self.assertEqual(self.adapter.dispatch_calls,0)
 
+    def queue_after_reopen(self):
+        path=str(Path(self.tmp.name)/"fixture.sqlite3")
+        self.c.close()
+        c=db.connect(path)
+        self.addCleanup(c.close)
+        api=V3Api(c,authenticator=self.auth,handoff_fixture_factory=self.factory)
+        return c,api
+
+    def test_queue_pending_survives_reopen_and_is_role_scoped(self):
+        t=self.call(PREFIX,{"source_id":"fixture-queue-pending","role":"gpt.plan"},"owner-fixture")["task"]
+        c,api=self.queue_after_reopen()
+        before=list(c.iterdump())
+        def queue(key,method="GET"):
+            return api.handle(method,PREFIX+"/queue",{"x-api-key":key},None)
+        for key in ("owner-fixture","gpt-fixture"):
+            status,result=queue(key)
+            self.assertEqual(status,200,result)
+            self.assertEqual(len(result["items"]),1)
+            self.assertEqual(result["items"][0]["task"]["task_id"],t["task_id"])
+            self.assertEqual(result["items"][0]["action"],"COORDINATOR_REVIEW_PRESTART")
+            self.assertFalse(result["execution_allowed"] or result["external_dispatch"])
+        self.assertEqual(queue("qa-fixture")[1]["items"],[])
+        self.assertEqual(queue("wrong-key")[0],401)
+        self.assertEqual(queue("owner-fixture","POST")[0],405)
+        self.assertEqual(before,list(c.iterdump()))
+        self.assertEqual(self.adapter.dispatch_calls,0)
+
+    def test_queue_unknown_outcome_survives_reopen_no_reclaim(self):
+        t=self.claimed()
+        g=self.gate(t)
+        self.adapter.unavailable_slots.add("slot-fixture")
+        self.assertEqual(g.run(self.runner).status,"needs_confirmation")
+        self.now+=180
+        c,api=self.queue_after_reopen()
+        before=list(c.iterdump())
+        status,result=api.handle("GET",PREFIX+"/queue",{"x-api-key":"owner-fixture"},None)
+        self.assertEqual(status,200,result)
+        item=result["items"][0]
+        self.assertEqual(item["action"],"RECONCILE_NO_REPLAY")
+        self.assertEqual(item["budget"],"HOLD_RESERVED")
+        self.assertTrue(item["lease_expired"])
+        self.assertFalse(item["execution_allowed"])
+        status,_=api.handle("POST",PREFIX+"/"+t["task_id"]+"/claim",
+                            {"x-api-key":"gpt-fixture"},{"version":t["version"]})
+        self.assertEqual(status,409)
+        self.assertEqual(before,list(c.iterdump()))
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
+    def test_queue_saved_result_survives_reopen_without_dispatch(self):
+        t=self.claimed()
+        self.assertEqual(self.gate(t).run(self.runner).status,"completed")
+        c,api=self.queue_after_reopen()
+        before=list(c.iterdump())
+        status,result=api.handle("GET",PREFIX+"/queue",{"x-api-key":"gpt-fixture"},None)
+        self.assertEqual(status,200,result)
+        self.assertEqual(result["items"][0]["action"],"REVIEW_SAVED_EVIDENCE")
+        self.assertFalse(result["items"][0]["execution_allowed"])
+        self.assertEqual(before,list(c.iterdump()))
+        self.assertEqual(self.adapter.dispatch_calls,1)
+
 if __name__=="__main__": unittest.main(verbosity=2)
