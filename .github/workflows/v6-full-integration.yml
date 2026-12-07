@@ -25,6 +25,7 @@ on:
       - gpt/v640-responder-audit
       - gpt/v641-notebook-library-preview
       - gpt/v641-runtime-and-notebook-reconcile
+      - gpt/v642-host-evidence
       - main
   workflow_dispatch:
 permissions:
@@ -56,6 +57,7 @@ jobs:
           python3 tests/test_responder_audit.py
           python3 tests/test_notebook_preview.py
           python3 tests/test_runtime_routes.py
+          python3 tests/test_host_observation_audit.py
           python3 tests/test_notebook_reconcile.py
           python3 tests/test_delegation_policy.py
           python3 tests/test_delegation_gateway.py
