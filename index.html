@@ -398,7 +398,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 }
 
 </style><style id="hq-office-v421">
-.harvest-jump{min-height:36px;white-space:nowrap;font-weight:700;flex:0 0 auto;color:var(--text);border-color:var(--line-2,var(--line));}.harvest-jump:focus-visible{outline:2px solid var(--mint);outline-offset:2px}@media(max-width:760px){.topbar__right{flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}.harvest-jump{min-height:44px}}
+.harvest-jump{min-height:36px;white-space:nowrap;font-weight:700;flex:0 0 auto;color:var(--text);border-color:var(--line-2,var(--line));}.harvest-jump:focus-visible{outline:2px solid var(--mint);outline-offset:2px}@media(max-width:760px){.hq-home-actions #harvestJump{min-height:44px}}
 /* Compact three-floor view: one native projection for desktop and mobile. */
 #viewMap .hq-compact-floor{position:absolute;left:0;width:100%;overflow:hidden;border-radius:3px}
 #viewMap .hq-stage[data-art-view="plan"] .hq-three-floor-plan{background:#e1e8df}
@@ -484,7 +484,6 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     </div>
 
     <div class="topbar__right">
-      <button type="button" class="btn btn--sm harvest-jump" id="harvestJump" aria-label="일일수확 현황으로 이동" title="일일수확 · 설문·경품·쇼핑 적립 현황"><span aria-hidden="true">🌾</span> 일일수확</button>
       <button type="button" class="btn btn--sm approval-jump" id="approvalJump" aria-label="결재함으로 이동" title="결재 대기 현황 확인">
         <span aria-hidden="true">🗳️</span> 결재 대기 <b id="approvalJumpN">–</b>
       </button>
@@ -572,6 +571,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       <button type="button" class="btn btn--sm" data-home-ws="chat">개인 채팅</button>
       <button type="button" class="btn btn--sm" data-home-ws="work">내 업무 <b id="hqPersonalCount">–</b></button>
       <button type="button" class="btn btn--sm" data-home-ws="daily">일상 보고</button>
+      <button type="button" class="btn btn--sm harvest-jump" id="harvestJump" aria-label="일일수확 현황으로 이동" title="일일수확 · 설문·경품·쇼핑 적립 현황"><span aria-hidden="true">🌾</span> 일일수확</button>
       <button type="button" class="btn btn--sm" data-home-ws="reports">보고·자료</button>
       <a class="btn btn--sm" data-notion-open href="https://app.notion.com/p/41d2747d09b881789415eadbeb236814" target="_blank" rel="noopener noreferrer">노션 ↗</a><button type="button" class="btn btn--sm hq-dev-open" data-home-ws="system">시스템 개편 작업실 <b id="hqSystemCount">–</b></button>
     </div>
