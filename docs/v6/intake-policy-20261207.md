@@ -1,0 +1,13 @@
+# V6.38 common intake policy (candidate)
+## Existing live evidence
+V6.37 main a415708e; #1050 Pickle1 reported 5-minute polling, #1051 actual scheduled events readback succeeded, #1053 Pickle2 reported existing 5-minute schedule and text-only wake filter. #1054 merge notice has empty structured mentions. No evidence of further replies at this review. Neither new module nor AWS observer directly wakes an AI.
+## Implemented
+Read-only intake_policy.py consumes authenticated receiver, verified sender/source, source visibility and explicit canonical mentions from the real transport, or existing Delivery.inbox receipts with authoritative Current task/ACL in the same snapshot. Owner notice, peer notice, authorized assignment handoff notice, manual notice, ignored, blocked are distinct. All decisions wake_allowed=false and execution_allowed=false. Peer mention cannot create a delegated task. No text inference; invalid metadata fails closed. Observation keys are deterministic correlation identifiers, not a durable dedup ledger. Preserve canonical msg:hq:<id>[:item:<slot>] task authority in existing delegation_gateway and delivery_receipts. No new database, permission, API endpoint or scheduler.
+## Production integration gates
+1. Connector owner implements V6.37 explicit mentions and authentic readback; existing post_reply accepts text only. Real 8787 Node handler not available here. Do not spoof sender or widen existing sender filters.
+2. Pickle1/Pickle2 keep current 5-minute check.sh, compare candidate policy in shadow mode on authorized fixtures. Do not advance legacy cursor using shadow outcomes or replay old messages. Existing owner compatibility stays separate until approved migration. Apply structured targeting only after transport and sender/ACL contract verified. No unrestricted all-agent wakes.
+3. Claude/Gemini current sender gates remain unchanged. Approved handoff must bind to authoritative source, grant, assignment version, receipt and account. A notice is not permission to call a model.
+4. Future durable dispatch requires same task authority, lease/fence, bounded concurrency, token budget, unknown-outcome handling and explicit provider authorization. Do not automatically replay observed messages or use polling as provider calls.
+5. Validate in isolated fixture before any host deployment; independent live review required. No AWS, stock services, or current schedule edits in this PR.
+## Tests
+python3 tests/test_intake_policy.py (8 cases); full integration CI includes V6.37 tests. Tests do not contact providers, live APIs or external AI.

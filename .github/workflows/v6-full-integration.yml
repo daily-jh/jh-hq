@@ -20,6 +20,7 @@ on:
       - gpt/v634-event-harness
       - gpt/v634-event-harness-integrated
       - gpt/v637-response-evidence
+      - gpt/v638-intake-policy
       - main
   workflow_dispatch:
 permissions:
@@ -47,6 +48,7 @@ jobs:
           python3 tests/test_upgrade_event_harness.py
           python3 tests/test_response_evidence.py
           python3 tests/test_mention_contract.py
+          python3 tests/test_intake_policy.py
           python3 tests/test_delegation_policy.py
           python3 tests/test_delegation_gateway.py
           python3 tests/test_delivery_receipts.py
