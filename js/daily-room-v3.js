@@ -681,7 +681,7 @@
         return '<li class="hqd-msg"><div class="hqd-msg-top"><span class="hqd-msg-sender">' +
           esc(OWNER_LABELS[m.sender] || m.sender) + '</span><span>' +
           esc(KIND_LABELS[m.kind] || m.kind) + '</span>' +
-          (m.category_label ? '<span>' + esc(m.category_label) + '</span>' : '') +
+          (m.category_label ? '<span>' + esc(m.category==='ssalmuk'||m.category_key==='ssalmuk'||m.category_label==='쌀먹 현황'?'일일수확':m.category_label) + '</span>' : '') +
           (m.handoff_to ? '<span>→ ' + esc(m.handoff_to) + '</span>' : '') +
           '<span>' + esc(relTime(m.created_at)) + '</span></div>' +
           '<div class="hqd-msg-text">' + esc(m.text) + '</div></li>';
