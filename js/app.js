@@ -1381,6 +1381,14 @@
       });
     });
     if(el.activityList)el.activityList.addEventListener('click',function(e){var b=e.target.closest('[data-audit-report]');if(!b)return;if(window.HQLedger)HQLedger.openLinkedReport(b.dataset.auditReport);});
+    var harvestJump = $('#harvestJump');
+    if (harvestJump) harvestJump.addEventListener('click', function () {
+      setView('daily','personal');
+      requestAnimationFrame(function(){
+        var target=$('#dailyRoomBody .hqd-ss')||$('#dailyRoomBody');
+        if(target){target.scrollIntoView({block:'start',behavior:'auto'});}
+      });
+    });
     if (el.approvalJump) {
       el.approvalJump.addEventListener('click', function () {
         setView('approval','personal');
