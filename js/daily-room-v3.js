@@ -74,7 +74,7 @@
     { key: 'privacy_withdrawals', label: '개인정보 탈퇴·정리', owner: 'pickle2' },
     { key: 'naverpay_points', label: '네이버페이 적립·쿠폰', owner: 'pickle2' },
     { key: 'morning_briefing', label: '아침 브리핑', owner: 'pickle1' },
-    { key: 'ssalmuk', label: '쌀먹 현황', owner: 'pickle1' }
+    { key: 'ssalmuk', label: '일일수확', owner: 'pickle1' }
   ];
 
   // UI groups only; do not change underlying server category IDs or owners.
@@ -272,8 +272,8 @@
     var eventHtml=events.filter(function(e){return e&&typeof e.title==='string';}).slice().sort(function(a,b){return String(a.announce||'9999').localeCompare(String(b.announce||'9999'));}).map(function(e){
       return '<li class="hqd-ss-row"><div class="hqd-ss-line"><b>'+esc(e.title)+'</b></div><span>'+esc(e.prize||'경품 미보고')+'</span><span>발표 '+esc(e.announce||'미정')+'</span></li>';
     }).join('');
-    return '<section class="hqd-ss hqd-section" aria-label="쌀먹 현황"><header class="hqd-ss-head"><div><h3>🪙 쌀먹 현황</h3><small>'+esc(summary)+'</small></div>'+
-      '<button type="button" class="hqd-ss-run" data-hqd="ssalmuk-run"'+(options.enabled&&!options.busy?'':' disabled')+'>'+ (options.busy?'요청 전송 중…':'오늘 쌀먹 바로 실행')+'</button></header>'+
+    return '<section class="hqd-ss hqd-section" aria-label="일일수확"><header class="hqd-ss-head"><div><h3>🌾 일일수확</h3><small>'+esc(summary)+'</small></div>'+
+      '<button type="button" class="hqd-ss-run" data-hqd="ssalmuk-run"'+(options.enabled&&!options.busy?'':' disabled')+'>'+ (options.busy?'요청 전송 중…':'오늘 일일수확 바로 실행')+'</button></header>'+
       '<p class="hqd-ss-hint">11:00 경품 · 18:30 설문 · 19:00 쇼핑 (한국시간) · 피클 보고 기준</p>'+
       '<div class="hqd-ss-tiles">'+tile('오늘 적립액',todayValue)+tile('이번 달 설문 누적',monthValue)+
       tile('가입 패널',joined===null||total===null?'미보고':joined+' / '+total)+tile('응모 경품',ssalmukValue(m.events_applied,' 건'))+'</div>'+
@@ -565,7 +565,7 @@
 
     function categoryCatalog() {
       if (state.contract && Array.isArray(state.contract.categories) && state.contract.categories.length) {
-        return state.contract.categories;
+        return state.contract.categories.map(function(c){return c.key==='ssalmuk'?Object.assign({},c,{label:'일일수확'}):c;});
       }
       return FALLBACK_CATEGORIES;
     }
