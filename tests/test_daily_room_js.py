@@ -133,6 +133,16 @@ HARNESS = r"""
     out.version = HQDailyRoom.VERSION;
     out.api = Object.keys(HQDailyRoom).sort();
 
+    // 카드 지표는 js/hq-mobile-status-v419.js 의 사전을 쓴다. 하네스에서는 그 사전만
+    // 같은 모양으로 대신 세워 지표 렌더 경로를 그대로 검사한다.
+    globalThis.HQMobileStatus = {
+      metricsForDisplay: function (metrics) {
+        return Object.keys(metrics || {}).slice(0, 6).map(function (k) {
+          return { label: k, value: String(metrics[k]) };
+        });
+      }
+    };
+
     // 1) API 클라이언트 — 경로·헤더·오류 해석
     var captures = [];
     var responses = [
@@ -177,8 +187,8 @@ HARNESS = r"""
       hasMetric: html.indexOf('waiting 225') >= 0,
       unreportedCard: html.indexOf('미보고') >= 0,
       badge: html.indexOf('서버 연결됨') >= 0,
-      hasNotionHook: html.indexOf('노션에 인계') >= 0,
-      hasGptHook: html.indexOf('GPT에 협업 요청') >= 0,
+      hasNotionHook: html.indexOf('노션 인계') >= 0,
+      hasGptHook: html.indexOf('GPT 협업') >= 0,
       compose: html.indexOf('data-hqd="send"') >= 0,
       noFakeHandoff: html.indexOf('인계 완료') < 0
     };
@@ -208,7 +218,7 @@ HARNESS = r"""
     out.readOnly = {
       connection: room2.state.connection,
       disabled: html2.indexOf('disabled') >= 0,
-      hasHook: html2.indexOf('노션에 인계') >= 0,
+      hasHook: html2.indexOf('노션 인계') >= 0,
       noCompose: html2.indexOf('data-hqd="send"') < 0
     };
 
@@ -284,6 +294,35 @@ HARNESS = r"""
       yesterday: HQDailyRoom.dueLabel('2026-11-28', fixedNow),
       tonight: HQDailyRoom.dueLabel('2026-11-29T23:00:00+09:00', fixedNow),
       empty: HQDailyRoom.dueLabel('', fixedNow)
+    };
+
+    // 8-b) 마감 업무의 긴급도 라벨 — 13일 뒤 일감을 '마감 임박'으로 보이지 않는다.
+    out.deadline = {
+      overdue2: HQDailyRoom.deadlineState('2026-11-27', fixedNow),
+      today: HQDailyRoom.deadlineState('2026-11-29', fixedNow),
+      inTwo: HQDailyRoom.deadlineState('2026-12-01', fixedNow),
+      inThree: HQDailyRoom.deadlineState('2026-12-02', fixedNow),
+      inFour: HQDailyRoom.deadlineState('2026-12-03', fixedNow),
+      far: HQDailyRoom.deadlineState('2026-12-21', fixedNow),
+      noDue: HQDailyRoom.deadlineState(null, fixedNow),
+      badDue: HQDailyRoom.deadlineState('invalid', fixedNow),
+      kindDeadline: HQDailyRoom.actionKindLabel({ kind: 'deadline', due_at: '2026-12-21' }, fixedNow),
+      kindDecision: HQDailyRoom.actionKindLabel({ kind: 'decision', due_at: '2026-12-21' }, fixedNow),
+      kindHandoff: HQDailyRoom.actionKindLabel({ kind: 'handoff', due_at: null }, fixedNow),
+      metaOverdue: HQDailyRoom.actionMeta({ kind: 'deadline', owner: 'pickle1', due_at: '2026-11-27' }, fixedNow),
+      metaToday: HQDailyRoom.actionMeta({ kind: 'deadline', owner: 'pickle1', due_at: '2026-11-29' }, fixedNow),
+      metaSoon: HQDailyRoom.actionMeta({ kind: 'deadline', owner: 'pickle1', due_at: '2026-12-01' }, fixedNow),
+      metaFar: HQDailyRoom.actionMeta({ kind: 'deadline', owner: 'pickle2', due_at: '2026-12-21' }, fixedNow),
+      metaNoOwner: HQDailyRoom.actionMeta({ kind: 'decision', owner: '', due_at: null }, fixedNow)
+    };
+
+    // 8-c) 서울 날짜 — Intl 이 없어도 같은 값(이 하네스에는 Intl 없음)
+    out.seoul = {
+      hasIntl: typeof Intl !== 'undefined',
+      morning: HQDailyRoom.seoulYmd(new Date('2026-11-29T20:00:00+09:00')),
+      lateNight: HQDailyRoom.seoulYmd(new Date('2026-11-29T23:30:00+09:00')),
+      utcPreviousDay: HQDailyRoom.seoulYmd(new Date('2026-11-29T16:00:00Z')),
+      invalid: HQDailyRoom.seoulYmd(new Date('invalid'))
     };
 
     // 9) 운영 AWS 서버가 아직 v3 를 모를 때 — whoami 401 + 보고창 경로 404.
@@ -413,8 +452,9 @@ class DailyRoomJsTests(unittest.TestCase):
         cls.out = _run_harness()
 
     def test_module_loads_with_public_api(self):
-        self.assertEqual(self.out["version"], "1.2.0")
-        for name in ("createClient", "createDailyRoom", "mountTab", "DailyApiError", "dueLabel"):
+        self.assertEqual(self.out["version"], "1.5.0")
+        for name in ("createClient", "createDailyRoom", "mountTab", "DailyApiError", "dueLabel",
+                     "deadlineState", "actionKindLabel", "actionMeta", "seoulYmd"):
             self.assertIn(name, self.out["api"])
 
     def test_default_mount_uses_global_fetch_without_injection(self):
@@ -434,6 +474,38 @@ class DailyRoomJsTests(unittest.TestCase):
         self.assertEqual(due["yesterday"], "1일 지남")
         self.assertEqual(due["tonight"], "오늘")
         self.assertEqual(due["empty"], "")
+
+    def test_deadline_state_uses_real_due_date(self):
+        """13일 뒤 마감까지 '마감 임박'으로 보이던 라벨을 실제 기한으로 다시 계산한다."""
+        d = self.out["deadline"]
+        self.assertEqual(d["overdue2"], "기한 지남")
+        self.assertEqual(d["today"], "오늘 마감")
+        self.assertEqual(d["inTwo"], "마감 임박")
+        self.assertEqual(d["inThree"], "마감 임박")
+        self.assertEqual(d["inFour"], "마감")
+        self.assertEqual(d["far"], "마감")
+        self.assertEqual(d["noDue"], "마감")
+        self.assertEqual(d["badDue"], "마감")
+        self.assertEqual(d["kindDeadline"], "마감")
+        self.assertEqual(d["kindDecision"], "결정 필요")
+        self.assertEqual(d["kindHandoff"], "협업 인계")
+
+    def test_action_meta_does_not_repeat_lateness(self):
+        d = self.out["deadline"]
+        self.assertEqual(d["metaOverdue"], "기한 지남 · 피클1 (2026-11-27)")
+        self.assertEqual(d["metaToday"], "오늘 마감 · 피클1 (2026-11-29)")
+        self.assertEqual(d["metaSoon"], "마감 임박 · 피클1 · 2일 뒤 (2026-12-01)")
+        self.assertEqual(d["metaFar"], "마감 · 피클2 · 22일 뒤 (2026-12-21)")
+        self.assertEqual(d["metaNoOwner"], "결정 필요 · 담당 미지정")
+
+    def test_seoul_date_does_not_need_intl(self):
+        """Intl 이 없는 실행 환경(구형 웹뷰·이 하네스)에서도 일일수확 날짜가 서울 기준이다."""
+        seoul = self.out["seoul"]
+        self.assertFalse(seoul["hasIntl"], "하네스에 Intl 이 생기면 대체 경로를 검사하지 못합니다")
+        self.assertEqual(seoul["morning"], "2026-11-29")
+        self.assertEqual(seoul["lateNight"], "2026-11-29")
+        self.assertEqual(seoul["utcPreviousDay"], "2026-11-30")
+        self.assertEqual(seoul["invalid"], "")
 
     def test_client_uses_daily_paths_headers_and_reads_errors(self):
         client = self.out["client"]
