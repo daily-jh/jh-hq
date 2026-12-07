@@ -743,6 +743,10 @@ html:not([data-theme="dark"]) .ro-banner__tx span{color:#6b4c07}
 #hqWorkspaceDialog[open]{display:flex;flex-direction:column}
 #hqWorkspaceDialog::backdrop{background:rgba(10,20,28,.34);backdrop-filter:blur(2px)}
 .hq-ws-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+/* V6.45: 닫기 ✕ 를 다시 보이게 하면서, 긴 제목이 버튼을 밀어내지 않게 한다. */
+.hq-ws-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hq-ws-head [data-ws-close]{flex:none}
+@media(max-width:600px){.hq-ws-head [data-ws-close]{height:44px;min-width:44px}}
 .hq-ws-head h2{font-size:17px;margin:0}.hq-ws-head button{min-height:36px}
 .hq-ws-menu{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .hq-ws-menu button{min-height:36px}.hq-ws-menu button[aria-pressed=true]{border-color:var(--accent,#3f9b77);font-weight:800}

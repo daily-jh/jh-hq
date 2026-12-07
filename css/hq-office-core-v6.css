@@ -504,7 +504,7 @@ html.hq-shell56 #hqSingleOffice .v54-camera{max-width:calc(100% - var(--shell-ch
 .hq-shell-chat-close{display:none}
 /* the workspace becomes the main pane, not a popup */
 html.hq-shell56 #hqWorkspaceDialog[open]{position:fixed;inset:var(--shell-dock-h) var(--shell-chat-w) 0 0;z-index:85;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
-html.hq-shell56 #hqWorkspaceDialog [data-ws-close],html.hq-shell56 #hqWorkspaceMenu,html.hq-shell56 #hqWorkspaceIntro,html.hq-shell56 #hqWorkspaceScope{display:none!important}
+html.hq-shell56 #hqWorkspaceMenu,html.hq-shell56 #hqWorkspaceIntro,html.hq-shell56 #hqWorkspaceScope{display:none!important}
 html.hq-shell56 #hqWorkspaceDialog:not([data-shell-view=reports]) .hq-notion-links{display:none}
 html.hq-shell56 #hqWorkspaceDialog::backdrop{display:none}
 html.hq-shell56.hq-workspace-open,html.hq-shell56.hq-workspace-open body{overflow:hidden}

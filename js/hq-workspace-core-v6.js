@@ -268,6 +268,16 @@ function setup(options){
  if(cfg)return;cfg=options;var d=root.document;dialog=d.getElementById('hqWorkspaceDialog');host=d.getElementById('hqWorkspaceBody');menu=d.getElementById('hqWorkspaceMenu');
  dialog.addEventListener('close',function(){if(dialog.open)return;restore();current='';mode='personal';d.documentElement.classList.remove('hq-workspace-open');if(cfg.onClose)cfg.onClose();if(origin&&origin.isConnected)origin.focus({preventScroll:true});origin=null;var saved=scrollSnapshot;scrollSnapshot=null;if(saved&&root.scrollTo){root.scrollTo(saved.x,saved.y);if(root.requestAnimationFrame)root.requestAnimationFrame(function(){if(!dialog.open)root.scrollTo(saved.x,saved.y);});}});
  dialog.addEventListener('cancel',function(e){e.preventDefault();close();});
+ /* V6.45: 이 창은 모달이 아니라 셸이 showModal 을 show 로 바꿔 열기 때문에 ESC 의 cancel 이 오지 않는다.
+    닫기 ✕ 가 숨겨지던 시절에는 화면 안에서 나갈 길이 없었으므로, 문서에서 ESC 를 직접 받아 닫는다.
+    입력 중이면 먼저 입력에서 빠져나오고(초안 보호), 안쪽 대화상자가 열려 있으면 그쪽에 맡긴다. */
+ d.addEventListener('keydown',function(e){
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||!dialog||!dialog.open)return;
+  if(d.querySelector('dialog[open]:not(#hqWorkspaceDialog)'))return;
+  var t=d.activeElement;
+  if(t&&t!==dialog&&t.closest&&t.closest('#hqWorkspaceDialog')&&t.matches&&t.matches('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(t.blur)t.blur();return;}
+  e.preventDefault();close();
+ });
  dialog.addEventListener('pointerdown',function(e){backdropDown=outside(e);});
  dialog.addEventListener('pointerup',function(e){if(backdropDown&&outside(e))close();backdropDown=false;});
  dialog.addEventListener('click',function(e){var b=e.target.closest('[data-ws-open]');if(b)open(b.dataset.wsOpen,mode);else if(e.target.closest('[data-ws-close]'))close();});
