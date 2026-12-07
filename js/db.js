@@ -566,8 +566,18 @@
         throw new Error('서버 직원 명부에 등록된 발신자를 확인할 수 없습니다.');
       if (identity.role === 'agent' && room !== 'lounge')
         throw new Error('AI 직원 계정은 공동 라운지에서만 채팅할 수 있습니다.');
-      return self._request('POST', '/api/messages', {
-        sender: sender, text: text, room: room, mentions: self._mentionIds(text)
+      var payload={sender:sender,text:text,room:room,mentions:self._mentionIds(text)};
+      if(payload.mentions.length && (!global.HQMessageReadback || typeof global.HQMessageReadback.verify!=='function'))
+        throw new Error('수신자 검증 모듈을 불러오지 못했습니다. 페이지를 새로고침하세요.');
+      return self._request('POST','/api/messages',payload).then(function(raw){
+        if(!payload.mentions.length)return raw;
+        return global.HQMessageReadback.verify(payload,raw,function(mid){
+          return self._request('GET','/api/messages?since='+encodeURIComponent(String(mid-1))+'&limit=1');
+        });
+      }).catch(function(e){
+        self._refreshSoon();
+        if(e&&e.status>=400&&e.status<500)throw e;
+        throw new Error(String(e&&e.message||'메시지 전송 결과 미확인')+' · 중복 방지를 위해 대화 기록을 확인하세요.');
       });
     }).then(function (raw) {
       if (!raw || raw.id == null) throw new Error('서버가 메시지 ID를 반환하지 않았습니다. 재전송 전 대화를 확인하세요.');
