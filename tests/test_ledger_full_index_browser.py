@@ -237,6 +237,33 @@ async def main():
                 team=await page.locator("#chatScroll").evaluate("e=>e.getBoundingClientRect().height")
                 assert team>=300,team
                 print(f"PASS shared chat {width}x{height}: log={team:.0f}px",flush=True)
+                # V6.45: 워크스페이스는 헤더 ✕ 와 ESC 로 닫혀야 한다(셸은 showModal→show 로 열린다).
+                for name in ("daily","reports","aireport","quota"):
+                    await page.evaluate(f"HQWorkspace.open('{name}','personal')")
+                    dialog=page.locator("#hqWorkspaceDialog")
+                    await dialog.wait_for(state="visible")
+                    close_btn=dialog.locator("[data-ws-close]")
+                    await close_btn.wait_for(state="visible",timeout=5000)
+                    head=dialog.locator(".hq-ws-head")
+                    title=head.locator("h2")
+                    boxes=await page.evaluate("""() => { const h=document.querySelector('#hqWorkspaceDialog .hq-ws-head'),t=h.querySelector('h2'),b=h.querySelector('[data-ws-close]');
+                      const hr=h.getBoundingClientRect(),tr=t.getBoundingClientRect(),br=b.getBoundingClientRect();
+                      return {headW:hr.width,headH:hr.height,titleRight:tr.right,btnLeft:br.left,btnW:br.width,btnH:br.height,btnBottom:br.bottom,headBottom:hr.bottom,
+                              over:h.scrollWidth>h.clientWidth+1, btnRight:br.right, headRight:hr.right}; }""")
+                    assert not boxes["over"],boxes
+                    assert boxes["titleRight"]<=boxes["btnLeft"]+1,("제목이 닫기 버튼을 덮음",name,boxes)
+                    assert boxes["btnLeft"]>=0 and boxes["btnRight"]<=boxes["headRight"]+1,(name,boxes)
+                    assert boxes["btnW"]>=44 and boxes["btnH"]>=32,(name,boxes)
+                    await page.keyboard.press("Escape")
+                    await page.wait_for_function("!document.querySelector('#hqWorkspaceDialog').open",timeout=5000)
+                    # ✕ 버튼 클릭으로도 닫힌다
+                    await page.evaluate(f"HQWorkspace.open('{name}','personal')")
+                    await dialog.wait_for(state="visible")
+                    await dialog.locator("[data-ws-close]").click()
+                    await page.wait_for_function("!document.querySelector('#hqWorkspaceDialog').open",timeout=5000)
+                print(f"PASS workspace close {width}x{height}: 닫기 ✕ 노출·제목과 안 겹침·ESC/클릭 닫힘 4개 화면",flush=True)
+                await page.evaluate("HQWorkspace.open('chat','system')")
+                await page.locator("#viewChat").wait_for(state="visible")
                 assert not writes,writes
                 print(f"PASS full index {width}x{height}: approval/source/version/unknown states; quota/usage/meeting navigation; light/dark; no writes",flush=True)
                 await page.close()
