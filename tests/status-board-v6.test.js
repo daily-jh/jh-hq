@@ -8,4 +8,6 @@ test('totals and overdue',()=>{assert.deepEqual(SB.totals(data.areas),{open:2,do
 test('board escapes titles and shows 67% complete? no: 33%',()=>{const h=SB.boardHTML(data);assert.match(h,/33%/);assert.match(h,/&lt;b&gt;병원/);assert.doesNotMatch(h,/<b>병원/);assert.match(h,/기한 지남 1/);});
 test('sheet rows: only notion links, late marked, done tab',()=>{const h=SB.rowsHTML(SB.openTasks(data,'일상'),data.today);assert.match(h,/href="https:\/\/app.notion.com\/p\/abc"/);assert.doesNotMatch(h,/javascript:/);assert.match(h,/지남 11\/30/);assert.match(h,/미정/);
  const d=SB.rowsHTML(SB.doneTasks(data,'일상'),data.today);assert.match(d,/11\/21/);assert.match(SB.rowsHTML([],data.today),/없어요/);});
-test('menu has 상황판 tile opening in same tab',()=>{const h=S.toolsHTML(S.toolGroups({},[{href:'https://app.notion.com/p/x',label:'작업실'}]));assert.match(h,/href="board.html">/);assert.match(h,/상황판/);assert.match(h,/app.notion.com\/p\/x" target="_blank"/);});
+test('menu has 상황판 tile opening in same tab',()=>{const h=S.toolsHTML(S.toolGroups({},[{href:'https://app.notion.com/p/x',label:'작업실'}]));assert.match(h,/href="board.html">/);assert.match(h,/상황판/);assert.match(h,/app.notion.com\/p\/x" target="_blank"/);
+ /* V6.46: 상황판 이름은 board.html 타일 하나에만 붙는다(일상 보고 탭과 섞이지 않게) */
+ const tile=h.slice(h.indexOf('href="board.html">'));assert.match(tile.slice(0,400),/<b>상황판<\/b>/);});

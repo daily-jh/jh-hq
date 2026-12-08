@@ -134,12 +134,22 @@ html.hq-v5-active #hqWorkspaceDialog:has(#homePersonalChat) .hq-ws-menu,html.hq-
   #hqSingleOffice .v54-camera{bottom:calc(84px + env(safe-area-inset-bottom))}
   #hqSingleOffice #v5Chat{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+/* V6.46: 워크스페이스가 열리면 데스크톱 플로팅 독만 숨긴다.
+   모바일(≤600px)의 하단 고정 탭바는 그대로 남겨 아래 76px 빈 띠와 사라진 탭을 막는다. */
+@media(min-width:601px){
 html.hq-workspace-open #hqSingleOffice .v54-dock-links{
   opacity:0;pointer-events:none;transform:translate(-50%,130%);
   transition:transform .18s ease,opacity .18s ease;
 }
+}
 html.hq-workspace-open #hqSingleOffice #v5Chat,
 html.hq-workspace-open #hqSingleOffice .v54-camera{opacity:.35;pointer-events:none}
+/* V6.46: 폰에서는 반투명해진 채팅 버튼이 워크스페이스 본문 버튼(최신 글·확인 필요)을 덮으므로 아예 뺀다.
+   셸(hq-shell-v56.css)이 뒤에 로드되며 display:grid 를 다시 걸기 때문에 셸 포함 선택자를 함께 둔다. */
+@media(max-width:760px){
+html.hq-workspace-open #hqSingleOffice #v5Chat,
+html.hq-shell56.hq-workspace-open #hqSingleOffice #v5Chat{display:none}
+}
 @media(prefers-reduced-motion:reduce){
   html.hq-workspace-open #hqSingleOffice .v54-dock-links{transition:none}
 }

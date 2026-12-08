@@ -32,10 +32,13 @@ test('초안 표시·정책 고정 커밋', () => {
   assert.equal(spec.info.version, contract.contract_version);
 });
 
-test('기존 openapi.json 과 서버 디스패처에는 /api/v6 가 없다(G5 전 미노출)', () => {
+test('기존 openapi.json 과 서버 디스패처에는 /api/v6 가 없다(픽스처 경로만 예외)', () => {
   const legacy = JSON.parse(read('openapi.json'));
   assert.equal(Object.keys(legacy.paths).some((p) => p.startsWith('/api/v6')), false);
-  assert.doesNotMatch(read('server/v3/http_api.py'), /v6/);
+  /* V6.46: 테스트 전용 픽스처(/api/v6/handoff-fixture)만 허용하고 나머지 V6 경로는 아직 금지한다. */
+  const src = read('server/v3/http_api.py');
+  for (const m of src.matchAll(/["'](\/api\/v6[^"']*)["']/g)) assert.ok(m[1] === '/api/v6/handoff-fixture' || m[1].startsWith('/api/v6/handoff-fixture/'), `픽스처 밖 V6 경로: ${m[1]}`);
+  assert.doesNotMatch(src.replace(/\/api\/v6\/handoff-fixture/g, ''), /\/api\/v6/);
   assert.ok(Object.keys(spec.paths).every((p) => p.startsWith('/api/v6/')));
 });
 

@@ -272,19 +272,26 @@ test('출근/퇴근 버튼: 출근은 전원 자리로, 퇴근은 상시 운영�
   assert.equal(V.shiftIntent('gpt', null, null, ctx), null, '자동 일과');
 });
 
-test('실제 상태가 있어도 맞는 연출만 움직인다: 업무=잡담·보고·자료, 대기=휴식, 회의/오프라인=정지', () => {
+test('실제 상태가 있어도 맞는 연출만 움직인다: 업무=잡담·보고·자료·조사·메모, 대기=휴식, 회의/오프라인=정지', () => {
+  const WORK_MICRO = ['chat', 'report', 'print', 'research', 'note'];
   assert.equal(V.microKinds(undefined), null);
-  assert.deepEqual(V.microKinds('working'), ['chat', 'report', 'print']);
-  assert.deepEqual(V.microKinds('idle'), ['coffee', 'lounge', 'window']);
+  assert.deepEqual(V.microKinds('working'), WORK_MICRO);
+  assert.deepEqual(V.microKinds('idle'), ['coffee', 'lounge', 'window', 'stretch', 'snack', 'tea']);
   assert.deepEqual(V.microKinds('meeting'), []);
   assert.deepEqual(V.microKinds('offline'), []);
   const rng = seeded(21);
   for (let i = 0; i < 200; i++) {
     const o = microInput('work', rng);
-    o.allow = Object.fromEntries(o.movers.map((id) => [id, ['chat', 'report', 'print']]));
+    o.allow = Object.fromEntries(o.movers.map((id) => [id, WORK_MICRO]));
     const p = V.planMicro(o);
-    assert.ok(p && ['chat', 'report', 'print'].includes(p.kind), p && p.kind);
+    assert.ok(p && WORK_MICRO.includes(p.kind), p && p.kind);
   }
+});
+
+test('액터 상태 칩은 화면에 읽히는 말을 쓴다(연출·등록 같은 작업명이 아니라)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'hq-office-v6.js'), 'utf8');
+  assert.match(src, /state\.jobLabel = state\.briefing \? '보고 정리' : working \? '업무 진행' : live === 'responding' \? '응답 중' : '회신 대기';/);
+  for (const old of ['인수인계 연출', '진행 등록', '응답 상태']) assert.ok(!src.includes("'" + old + "'"), old + ' 가 남아 있다');
 });
 
 test('separate: no two stationary actors closer than body width (all seats + crowd)', () => {

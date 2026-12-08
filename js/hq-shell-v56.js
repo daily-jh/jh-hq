@@ -3,7 +3,7 @@
    and "personalChat" no longer opens a popup but focuses the fixed chat. Applies only while the V5 single office is active. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQShell56=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
-var TABS={personalChat:'내 비서',daily:'상황판',aireport:'AI 업무성과',reports:'자료실'};
+var TABS={personalChat:'내 비서',daily:'일상 보고',aireport:'AI 업무성과',reports:'자료실'};
 var SECONDARY={approval:'결재함',meeting:'회의실',memo:'메모',work:'AI 작업 보드'};
 var HASH={tools:'menu',daily:'work',aireport:'report',work:'aiwork',reports:'files',approval:'approval',meeting:'meeting',memo:'memo',system:'system',chat:'team-chat',org:'org',crew:'crew',quota:'quota',personal:'personal',personalChat:'secretary'};
 var SYSTEM=['work','system','chat','org','crew','quota'];
@@ -30,7 +30,7 @@ TI.finance='<path d="M4 4v16h16M7 15l4-4 3 2 5-7M15 6h4v4"/><path d="M9 19v-2M13
 function toolGroups(c,notion){c=c||{};var n=function(v){return Number.isSafeInteger(v)&&v>=0?v:null;};
  var appr=n(c.approval),qa=n(c.qa),unread=n(c.unread);
  return [
-  {title:'오늘 할 일',items:[{id:'daily',icon:'work',label:'상황판',sub:'노션 TASK 진행 현황',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'서버 결재 미확인':'결재 '+appr+' · 검수 '+(qa===null?'미확인':qa),g:'orange',badge:appr?appr:0},{id:'aireport',icon:'daily',label:'AI 업무성과',sub:'실행 관제·검수 근거·사용량',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'업무 영역 현황',sub:'노션 업무 영역별 보드',g:'blue'}]},
+  {title:'오늘 할 일',items:[{id:'daily',icon:'work',label:'일상 보고',sub:'오늘 업무·일일수확·아침 브리핑',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'서버 결재 미확인':'결재 '+appr+' · 검수 '+(qa===null?'미확인':qa),g:'orange',badge:appr?appr:0},{id:'aireport',icon:'daily',label:'AI 업무성과',sub:'실행 관제·검수 근거·사용량',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 TASK 업무 영역 보드',g:'blue'}]},
   {title:'함께',items:[{id:'personalChat',icon:'chat',label:'내 비서 채팅',sub:'일상 대화·업무 지시',g:'teal'},{id:'meeting',label:'회의실',sub:'회의 기록·협업 인수인계',g:'blue'}]},
   {title:'자료',items:[{id:'reports',label:'자료실',sub:unread===null?'출력물·노션·시스템 파일':'안 읽은 출력물 '+unread,g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
   {title:'개인 플랫폼',items:[{href:'https://daily-jh.github.io/travel-planner/',icon:'travel',label:'여행 플래너',sub:'여행 일정·경비·지도 · 새 창',g:'teal'},{href:'personal-platforms.html#finance',self:true,icon:'finance',label:'토스 주식 대시보드',sub:'개인 전용 · Tailscale 연결 필요',g:'blue'}]},
@@ -77,8 +77,9 @@ function start(){
  dlg.addEventListener('close',sync);
  root.HQWorkspace=wrap(base,{chat:focusChat,sync:sync});
  Array.prototype.forEach.call(shell.querySelectorAll('.v54-dock-links [data-dock-view]'),function(b){var ic=ICONS[b.dataset.dockView];if(ic&&!b.querySelector('.hq-tab-ic')){b.insertAdjacentHTML('afterbegin','<svg class="hq-tab-ic" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>');}});
- /* 할 일 원본 하나: '내 업무' 탭 자리를 노션 TASK 상황판이 쓴다 (버튼 글자만 바꾼다) */
- Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="daily"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='내 업무')n.textContent='상황판';});});
+ /* 할 일 원본 하나: '내 업무' 탭 자리가 일상 업무 보고를 연다 (버튼 글자만 바꾼다).
+    상황판은 노션 TASK 보드(board.html) 이름으로 남겨 둔다. */
+ Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="daily"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='내 업무')n.textContent='일상 보고';});});
  Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="aireport"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='AI 보고')n.textContent='AI 업무성과';});});
  function num(id){var e=d.getElementById(id);if(!e)return null;var raw=String(e.textContent).trim();if(!/^\d+$/.test(raw))return null;var v=Number(raw);return Number.isSafeInteger(v)?v:null;}
  function notionLinks(){var seen=new Set();return Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};}).filter(function(a){if(seen.has(a.href))return false;seen.add(a.href);return true;});}
