@@ -43,8 +43,11 @@ test('every life badge is labelled as staging',()=>{
  assert.equal(life.badge('out',false,0),null);
 });
 test('office loads the life module and runs life without a verified server',()=>{
- const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),js=fs.readFileSync(path.join(__dirname,'..','js','hq-single-office-v5.js'),'utf8');
- assert.ok(html.indexOf('js/hq-office-life-v57.js')>0&&html.indexOf('js/hq-office-life-v57.js')<html.indexOf('js/hq-single-office-v5.js'));
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),js=fs.readFileSync(path.join(__dirname,'..','js','hq-single-office-v5.js'),'utf8'),core=fs.readFileSync(path.join(__dirname,'..','js','hq-office-core-v6.js'),'utf8');
+ /* V6 단층 오피스: single-office-v5 는 js/hq-office-core-v6.js 번들로 배포된다. 라이프 모듈은 그 앞에 와야 한다. */
+ const lifeAt=html.indexOf('js/hq-office-life-v57.js'),coreAt=html.indexOf('js/hq-office-core-v6.js');
+ assert.ok(lifeAt>0&&coreAt>0&&lifeAt<coreAt,'life module must load before the office core bundle');
+ assert.ok(core.includes('/* Source: js/hq-single-office-v5.js */'),'오피스 번들에 단층 오피스 원본이 들어 있다');
  assert.match(js,/function lifeTick\(\)\{\n if\(!active\|\|!ready\|\|d\.hidden\)return;/);
  assert.ok(!/dataset\.liveStatus=['"]/.test(js.slice(js.indexOf('function lifeTick'),js.indexOf('function teamPoint'))),'life must not write liveStatus');
 });

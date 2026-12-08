@@ -62,9 +62,13 @@ test('server/v3 HTTP 디스패처의 기존 경로는 그대로 남아 있다', 
   assert.match(src, /\/api\/v3\/agents\/\(\?P<account_id>/);
 });
 
-test('V6 신규 경로(/api/v6/*)는 아직 서버·openapi 에 노출되지 않았다 (G5 전 비활성)', () => {
+test('V6 신규 경로는 opt-in 픽스처(/api/v6/handoff-fixture)만 서버에 있고 openapi 에는 없다', () => {
   assert.equal(Object.keys(openapi.paths).filter((p) => p.startsWith('/api/v6')).length, 0);
-  assert.doesNotMatch(read('server/v3/http_api.py'), /\/api\/v6/);
+  /* V6.46: 실제 계약은 그대로다. 유일한 예외는 테스트 전용 픽스처 경로뿐이다. */
+  const src = read('server/v3/http_api.py');
+  const v6 = [...src.matchAll(/["'](\/api\/v6[^"']*)["']/g)].map((m) => m[1]);
+  assert.ok(v6.length > 0, '픽스처 경로가 사라졌다면 이 예외도 함께 정리해야 한다');
+  for (const p of v6) assert.ok(p === '/api/v6/handoff-fixture' || p.startsWith('/api/v6/handoff-fixture/'), `픽스처 밖 V6 경로: ${p}`);
   assert.equal(contract.status, 'draft_not_active');
 });
 

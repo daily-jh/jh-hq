@@ -106,7 +106,9 @@ test('B2 키 재입력·재시도 경로가 설정창과 안내 버튼에 연결
 test('연결 안내는 독 아래에 붙고 지도 영역을 그만큼 내려 겹치지 않는다', () => {
   assert.match(officeCss, /\.hq-conn-notice\{[\s\S]*?position:fixed/);
   assert.match(read('js/hq-key-recovery-v623.js'), /viewport\.style\.top = \(top \+ Math\.round\(el\.getBoundingClientRect\(\)\.height\)\) \+ 'px';|viewport\.style\.top = \(height \|\| 0\) \+ 'px';/);
-  assert.match(officeCss, /html\.hq-workspace-open #hqSingleOffice \.v54-dock-links\{[\s\S]*?pointer-events:none/);
+  assert.match(officeCss, /@media\(min-width:601px\)\{\s*html\.hq-workspace-open #hqSingleOffice \.v54-dock-links\{[^}]*pointer-events:none/);
+  /* V6.46: 폰에서는 하단 탭바를 숨기지 않고, 투명 채팅 버튼을 뺀다(셸 규칙보다 특수도를 높인 선택자). */
+  assert.match(officeCss, /@media\(max-width:760px\)\{[\s\S]{0,160}?html\.hq-shell56\.hq-workspace-open #hqSingleOffice #v5Chat\{display:none/);
 });
 
 test('390px: 세로 폰은 지도가 화면 높이를 채우고, 전체 보기는 남는다', () => {

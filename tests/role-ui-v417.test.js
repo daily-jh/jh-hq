@@ -18,9 +18,13 @@ const css = read('css/hq-role-v417.css');
 test('편제 모듈이 team-roles 보다 먼저 로드된다', () => {
   const roster = html.indexOf('js/hq-roster-data-v417.js');
   const team = html.indexOf('js/hq-team-roles.js');
-  assert.ok(roster > 0 && team > roster, 'roster embed → team roles 순서');
-  assert.ok(html.indexOf('js/hq-worklog-v417.js') > 0, 'worklog 모듈 로드');
-  assert.match(html, /css\/hq-role-v417\.css\?v=1/);
+  assert.ok(html.indexOf('js/hq-roster-data-v417.js') > 0 && team > html.indexOf('js/hq-roster-data-v417.js'), 'roster embed → team roles 순서');
+  /* V6: worklog 는 워크스페이스 코어 번들로 배포된다. 원본이 번들에 들어 있어야 실제로 걸린다. */
+  const wsBundle = read('js/hq-workspace-core-v6.js');
+  assert.ok(html.indexOf('js/hq-workspace-core-v6.js') > 0, '워크스페이스 번들 로드');
+  assert.ok(wsBundle.includes('/* Source: js/hq-worklog-v417.js */'), 'worklog 모듈 로드');
+  assert.match(read('css/hq-workspace-core-v6.css'), /\/\* Source: css\/hq-role-v417\.css \*\//);
+  assert.ok(html.indexOf('css/hq-workspace-core-v6.css') > 0, '역할 CSS 는 워크스페이스 코어 번들로 배포된다');
 });
 
 test('업무 폼과 보드에 역할 선택·필터가 있다', () => {

@@ -1519,7 +1519,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
         var working = jobs.some(function (j) { return j.doing; });
         state.jobDemo = !!job.demo;
         state.jobVisual = state.briefing;
-        state.jobLabel = state.briefing ? '인수인계 연출' : working ? '진행 등록' : live === 'responding' ? '응답 상태' : '회신 대기';
+        state.jobLabel = state.briefing ? '보고 정리' : working ? '업무 진행' : live === 'responding' ? '응답 중' : '회신 대기';
         var destination = state.briefing || live === 'meeting' || (working && job.team);
         intents[id] = destination ? { zone: state.briefing || live === 'meeting' ? 'main_conf' : 'small_a', kind: 'meeting' } : workIntent(id, ctx);
         intents[id].label = state.jobLabel;

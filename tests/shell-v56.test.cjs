@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),S=require('../js/hq-shell-v56.js');
 function fakeBase(){const calls=[];let open=false,active='';return {calls,api:Object.freeze({open(n,s){calls.push(['open',n,s]);open=true;active=n;},close(){calls.push(['close']);open=false;},isOpen(){return open;},active(){return active;},scope(){return 'personal';},personalTargets:{gpt:{}}})};}
-test('four top tabs keep the V6 menu order (상황판 replaces 내 업무)',()=>{assert.deepEqual(Object.values(S.TABS),['내 비서','상황판','AI 업무성과','자료실']);});
+test('four top tabs keep the V6 menu order (일상 보고 sits beside AI 업무성과)',()=>{assert.deepEqual(Object.values(S.TABS),['내 비서','일상 보고','AI 업무성과','자료실']);});
 test('closed workspace means the office map tab (내 비서) is current',()=>{assert.equal(S.tabFor(false,'work'),'personalChat');assert.equal(S.tabFor(true,'work'),'work');assert.equal(S.tabFor(true,''),'personalChat');});
 test('personal chat focuses the fixed chat instead of opening a popup',()=>{const b=fakeBase(),h={chat:0,sync:0};const w=S.wrap(b.api,{chat(){h.chat++;},sync(){h.sync++;}});
  w.open('work','personal');assert.equal(w.isOpen(),true);assert.equal(w.active(),'work');
@@ -44,6 +44,15 @@ test('unconfirmed counts never become zero and menu destinations remain reachabl
  const items=g.flatMap(x=>x.items),keys=items.map(x=>x.id||x.href);
  assert.equal(new Set(keys).size,keys.length);
  for(const x of items.filter(x=>x.id))assert.equal(S.viewFromHash(S.hashFor(x.id,x.scope||'personal')),x.id);
+});
+
+// ── V6.46: 라우트 이름과 화면 이름이 어긋나지 않는다 ─────────────────
+test('상황판 이름은 노션 TASK 보드(board.html)에만 쓰고 daily 라우트는 일상 보고다',()=>{
+ assert.equal(S.TABS.daily,'일상 보고');
+ const items=S.toolGroups({},[]).flatMap(x=>x.items);
+ assert.equal(items.find(i=>i.id==='daily').label,'일상 보고');
+ assert.equal(items.find(i=>i.href==='board.html').label,'상황판');
+ assert.equal(items.filter(i=>i.label==='상황판').length,1,'상황판 타일은 하나');
 });
 
 // ── V6.45: 워크스페이스는 화면 안에서 닫을 수 있어야 한다(✕·ESC) ─────────
