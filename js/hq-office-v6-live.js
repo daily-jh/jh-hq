@@ -128,9 +128,11 @@
       var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
       details.className = 'v6-pick__jobs'; details.open = (assignments.jobs()[id] || []).length <= 3;
       details.append(summary, list); box.append(details);
+      var sessionNote=d.createElement('p');sessionNote.className='v6-session-picker';sessionNote.textContent='세션 미확인 · 실행권과 별개';box.append(sessionNote);
       var jobSig = '', previousCount = (assignments.jobs()[id] || []).length;
       function refreshJobs() {
         var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
+        var obs=root.HQSessionObservation&&root.HQSessionObservation.account(id,now);sessionNote.textContent=(obs?obs.label:'세션 미확인')+' · 업무 실행권·결재와 별개';
         if (!st || st.off) { closePicker(); return; }
         var status = st.jobLabel || (jobs.some(function (j) { return j.doing; }) ? '작업 진행 중' : jobs.length ? '회신 대기' : '담당 업무 없음');
         var rows = jobs.map(function (job) {
