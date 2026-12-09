@@ -195,7 +195,8 @@ function category(text){
 function include(text,scope){return scope==='all'||category(text)===scope;}
 // Message ids a reply points back to: the leading "[#651 · 피클2]" / "(#620 답변 · #433)" label, plus [회신 #x]/[메시지 #x] anywhere.
 function replyRefs(text){
- var s=String(text||'').trim(),refs=[],m,head=/^[\[(]([^\])\n]{0,160})[\])]/.exec(s);
+ /* 서버 자동응답기는 "[자동응답] (#1099 답변) …" 처럼 표식 뒤에 번호표를 단다. */
+ var s=String(text||'').trim().replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,''),refs=[],m,head=/^[\[(]([^\])\n]{0,160})[\])]/.exec(s);
  if(head){var re=/#([0-9A-Za-z._:-]{1,120})/g;while((m=re.exec(head[1])))refs.push(m[1]);}
  var tag=/\[(?:회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g;while((m=tag.exec(s)))refs.push(m[1]);
  return refs;
@@ -320,7 +321,7 @@ function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.sou
 // Question text without routing tags: "[개인 업무] [모델 요청: …] @피클1 @피클2 체험단" -> "체험단 …"
 function questionText(text){return String(text||'').replace(/^\s*\[개인 업무\]\s*/,'').replace(/^\[모델 요청: [^\]\n]+\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();}
 // Answer text without the AI's own reply label: "[#651 · pickle2.life · 피클2] 본문" -> "본문"
-function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);return s.trim();}
+function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);return s.trim();}
 // 3단계: the owner's follow-ups ("[회신 #651] …", "[종합 요청 #651] …") join the card they point at instead of opening a new one.
 // A summary is the reply whose own label says 종합 after a 종합 request on that card.
 var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
