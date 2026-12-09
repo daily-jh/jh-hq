@@ -57,3 +57,16 @@ test('self-scoped run records never become whole-office statistics',()=>{
  assert.equal(m.rows.find(r=>r.id==='2').run.id,'run_1');
  assert.equal(m.kpi.failed,null);assert.equal(m.kpi.runsToday,null);assert.equal(m.perf.runsOk,false);
 });
+
+test('usage tab shows responder daily cap from run checkpoint, never a guess', () => {
+  const R = require('../js/v6/ai-report.js');
+  const now = Date.parse('2026-12-09T03:00:00Z');
+  const runs = [
+    { id: 'run_1', agent: 'claude', started_at: '2026-12-09T01:00:00Z', checkpoint: 'daily_cap=150 used_today=3 day=2026-12-09' },
+    { id: 'run_2', agent: 'claude', started_at: '2026-12-09T02:00:00Z', checkpoint: 'daily_cap=150 used_today=4 day=2026-12-09' },
+    { id: 'run_3', agent: 'gemini', started_at: '2026-12-08T02:00:00Z', checkpoint: 'daily_cap=100 used_today=9 day=2026-12-08' },
+  ];
+  assert.deepStrictEqual(R.dailyCap(runs, 'claude', now).used, 4);
+  assert.strictEqual(R.dailyCap(runs, 'gemini', now), null);   // other day -> unknown
+  assert.strictEqual(R.dailyCap(runs, 'gpt', now), null);
+});
