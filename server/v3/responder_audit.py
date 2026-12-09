@@ -7,6 +7,7 @@ hints, not semantic proof. /proc environ reflects initial process environment.
 """
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -57,6 +58,26 @@ def inspect_policy(source, raw_env):
         "execution_allowed": False,
     }
 
+def process_runs_source(args, cwd, source_path):
+    """True if the process command line names source_path, absolutely or relative to its cwd.
+
+    systemd units here run `node responder.js` with WorkingDirectory, so the absolute
+    path never appears in argv; resolve each argument against the process cwd instead.
+    """
+    target = os.path.normpath(source_path)
+    for raw in args:
+        if not raw:
+            continue
+        try:
+            arg = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        if os.path.normpath(arg) == target:
+            return True
+        if cwd and not os.path.isabs(arg) and arg.endswith(".js") and os.path.normpath(os.path.join(cwd, arg)) == target:
+            return True
+    return False
+
 def properties(unit):
     p = subprocess.run(["systemctl","show",unit,*[f"--property={x}" for x in PROPS]],
                        capture_output=True,text=True,timeout=8,check=False)
@@ -92,7 +113,11 @@ def inspect_responder(account):
         env=None
         if pid>0 and result["running"]:
             args=read_small(f"/proc/{pid}/cmdline",128*1024).split(b"\0")
-            result["source_path_matches_process"]=source_path.encode() in args
+            try:
+                cwd=os.readlink(f"/proc/{pid}/cwd")
+            except OSError:
+                cwd=None
+            result["source_path_matches_process"]=process_runs_source(args,cwd,source_path)
             if result["source_path_matches_process"]:
                 # Never display the raw environment, command line or source.
                 env=read_small(f"/proc/{pid}/environ",512*1024)

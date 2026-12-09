@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"server"))
-from v3.responder_audit import inspect_policy
+from v3.responder_audit import inspect_policy, process_runs_source
 
 SRC="const allowed=(process.env.ALLOWED_SENDERS || 'jihun').split(','); if(msg.mentions){}; let last_id=0; const MAX_PER_DAY=3;"
 
@@ -37,4 +37,17 @@ class ResponderAuditTests(unittest.TestCase):
         self.assertTrue(r["daily_limit_reference"])
         self.assertFalse(r["minute_limit_reference"])
         self.assertFalse(r["semantic_verification"])
+class ProcessMatchTests(unittest.TestCase):
+    SRC="/home/ubuntu/claude-responder/responder.js"
+    def test_relative_script_resolved_against_cwd(self):
+        self.assertTrue(process_runs_source([b"/usr/bin/node",b"responder.js"],"/home/ubuntu/claude-responder",self.SRC))
+    def test_absolute_script(self):
+        self.assertTrue(process_runs_source([b"node",self.SRC.encode()],None,self.SRC))
+    def test_other_cwd_or_script_rejected(self):
+        self.assertFalse(process_runs_source([b"node",b"responder.js"],"/home/ubuntu/gemini-responder",self.SRC))
+        self.assertFalse(process_runs_source([b"node",b"other.js"],"/home/ubuntu/claude-responder",self.SRC))
+        self.assertFalse(process_runs_source([b"node",b"../claude-responder/../x/responder.js"],"/home/ubuntu/claude-responder",self.SRC))
+    def test_non_js_or_undecodable_args_ignored(self):
+        self.assertFalse(process_runs_source([b"\xff",b"responder.js.bak"],"/home/ubuntu/claude-responder",self.SRC))
+
 if __name__=="__main__": unittest.main()

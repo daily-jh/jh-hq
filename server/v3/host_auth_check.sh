@@ -67,6 +67,17 @@ fetch() { if [ -n "${JHQ_LOCAL_SRC:-}" ]; then cp "$JHQ_LOCAL_SRC/$1" "$T/$1"; e
 fetch responder_audit.py && sudo python3 -I "$T/responder_audit.py"
 fetch host_observation_audit.py && python3 -I "$T/host_observation_audit.py"
 
+say "--- [5b] responder credentials and cursor (values never printed)"
+kv() { sudo sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -1 | tr -d ' "'"'"'\r'; }
+for r in claude:CLAUDE gemini:GEMINI; do
+  n=${r%%:*}; U=${r##*:}; EF="/etc/$n-responder.env"
+  a=$(kv "$EF" API_KEY); b=$(kv /etc/jhq/upgrade.env "JHQ_KEY_$U"); c=$(kv "$HOME/office-api/.env" API_KEY)
+  if [ -z "$a" ]; then m="missing"; elif [ "$a" = "$b" ]; then m="role_key_ok"; elif [ "$a" = "$c" ]; then m="SHARED_KEY_would_be_403"; else m="other"; fi
+  allowed=$(kv "$EF" ALLOWED_SENDERS); [ -n "$allowed" ] && allowed="set(${#allowed} chars)" || allowed="not_set(source_default)"
+  st="$HOME/$n-responder/state.json"; last=$(sed -n 's/.*"last_id"[^0-9]*\([0-9]*\).*/\1/p' "$st" 2>/dev/null | head -1)
+  say "$n: api_key=$m allowed_senders=$allowed cursor_last_id=${last:-?} state_mtime=$( [ -f "$st" ] && date -u -d @"$(stat -c %Y "$st")" +%FT%TZ || echo none)"
+done
+
 say "--- [6] isolated sender-auth probe (copy of live server.js on 127.0.0.1:$PORT)"
 if ss -ltn 2>/dev/null | grep -q ":$PORT "; then say "SKIP port $PORT busy"; exit 0; fi
 [ -d "$APP/node_modules" ] || { say "SKIP no $APP/node_modules"; exit 0; }
