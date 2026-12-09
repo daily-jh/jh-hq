@@ -12,7 +12,8 @@ function category(text){
 function include(text,scope){return scope==='all'||category(text)===scope;}
 // Message ids a reply points back to: the leading "[#651 · 피클2]" / "(#620 답변 · #433)" label, plus [회신 #x]/[메시지 #x] anywhere.
 function replyRefs(text){
- var s=String(text||'').trim(),refs=[],m,head=/^[\[(]([^\])\n]{0,160})[\])]/.exec(s);
+ /* 서버 자동응답기는 "[자동응답] (#1099 답변) …" 처럼 표식 뒤에 번호표를 단다. */
+ var s=String(text||'').trim().replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,''),refs=[],m,head=/^[\[(]([^\])\n]{0,160})[\])]/.exec(s);
  if(head){var re=/#([0-9A-Za-z._:-]{1,120})/g;while((m=re.exec(head[1])))refs.push(m[1]);}
  var tag=/\[(?:회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g;while((m=tag.exec(s)))refs.push(m[1]);
  return refs;
