@@ -55,10 +55,16 @@ function usageModel(api,now,days){
  var rows=raw.filter(function(r){var at=t(r&&r.started_at);return r&&typeof r.id==='string'&&r.id&&seen[r.id]===1&&isFinite(at)&&at>=from&&at<=now&&AIS.includes(r.agent);});
  return {known:known,overall:usageSummary(rows),excluded:raw.length-rows.length,agents:AIS.map(function(id){return {id:id,name:NAMES[id],usage:usageSummary(rows.filter(function(r){return r.agent===id;}))};})};
 }
+/* 응답기(자동응답)가 실행기록 checkpoint 에 남긴 자체 일일 상한. 공급자 잔여 한도가 아님. */
+function dailyCap(runs,id,now){
+ var best=null;(runs||[]).forEach(function(r){var m=r&&r.agent===id&&typeof r.checkpoint==='string'&&/daily_cap=(\d+) used_today=(\d+) day=(\d{4}-\d{2}-\d{2})/.exec(r.checkpoint),at=t(r&&r.started_at);
+  if(m&&isFinite(at)&&at<=now&&(!best||at>best.at))best={at:at,cap:+m[1],used:+m[2],day:m[3]};});
+ return best&&best.day===kday(now)?best:null;}
 function usageCosts(s){
  var keys=Object.keys(s.currencies).sort();
  return keys.length?keys.map(function(c){var x=s.currencies[c];return x.overflow?'미확인':x.amount.toLocaleString('ko-KR',{maximumFractionDigits:6})+' '+c+' ('+x.n+'건)';}).join(' · '):'미확인';
 }
+function capText(list,id,now){var c=dailyCap(list,id,now);return c?c.used+' / '+c.cap+'건 · 응답기 자체 상한(공급자 잔여 아님)':'미확인';}
 function usageHTML(api,ui){
  var m=usageModel(api,ui.now,ui.days),s=m.overall;
  function val(v){return m.known?String(v):'미확인';}
@@ -67,7 +73,7 @@ function usageHTML(api,ui){
  '<p class="usage6-note" role="status">'+(m.known?'서버 실행기록 조회 · 최대 500건 · 기간 내 확인된 계정 기록만':'실행기록 미확인 · 0으로 추정하지 않음')+'</p>'+
  '<div class="usage6-grid">'+[['조회된 실행',val(s.runs),'선택 기간 내 기록'],['보고 토큰',tok(s),m.known?s.tokN+'/'+s.runs+'건 완전한 입력·출력 기록':'미확인'],['보고 비용',m.known?usageCosts(s):'미확인','통화별 별도 합산'],['사용량 예약','미확인','운영 예약 원장 미연결'],['미정산 사용량','미확인','정산 증거 원장 미연결'],['실행권·정산 조치','비활성화','재실행·예약 해제 불가']].map(function(k){return '<article><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></article>';}).join('')+'</div>'+
  '<p class="usage6-note">기간 외·중복·시간 또는 계정 미확인 '+esc(m.known?m.excluded:'미확인')+'건 제외. 누락 가능성이 있으며 예약량과 사용량의 차이를 추정하지 않습니다.</p>'+
- '<h3>AI별 보고 사용량</h3><div class="usage6-agents">'+m.agents.map(function(x){var u=x.usage;return '<article><h4>'+esc(x.name)+'</h4><dl><dt>실행 기록</dt><dd>'+esc(val(u.runs))+'</dd><dt>보고 토큰</dt><dd>'+esc(tok(u))+'</dd><dt>토큰 기록 범위</dt><dd>'+esc(m.known?u.tokN+'/'+u.runs+'건':'미확인')+'</dd><dt>보고 비용</dt><dd>'+esc(m.known?usageCosts(u):'미확인')+'</dd><dt>예약·미정산</dt><dd>미확인</dd></dl></article>';}).join('')+'</div>'+
+ '<h3>AI별 보고 사용량</h3><div class="usage6-agents">'+m.agents.map(function(x){var u=x.usage;return '<article><h4>'+esc(x.name)+'</h4><dl><dt>실행 기록</dt><dd>'+esc(val(u.runs))+'</dd><dt>보고 토큰</dt><dd>'+esc(tok(u))+'</dd><dt>토큰 기록 범위</dt><dd>'+esc(m.known?u.tokN+'/'+u.runs+'건':'미확인')+'</dd><dt>보고 비용</dt><dd>'+esc(m.known?usageCosts(u):'미확인')+'</dd><dt>오늘 응답 한도</dt><dd>'+esc(capText(m.known?api.list:null,x.id,ui.now))+'</dd><dt>예약·미정산</dt><dd>미확인</dd></dl></article>';}).join('')+'</div>'+
  '<button type="button" class="aip-btn" data-aip-quota>계정별 잔여 한도 보기</button><button type="button" class="aip-btn" data-aip-tab="dispatch">실행 관제</button></section>';
 }
 
@@ -298,5 +304,5 @@ function start(){var d=root.document,view=d&&d.getElementById('viewAireport');if
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
 function openExecution(){if(!root.HQDispatchPanel)return false;ui.tab='dispatch';save();paint();return true;}
 function openUsage(){ui.tab='usage';save();paint();return true;}
-return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState,openExecution:openExecution,openUsage:openUsage,usageSummary:usageSummary,usageModel:usageModel,usageHTML:usageHTML});
+return Object.freeze({model:model,render:render,refresh:paint,viewState:viewState,openExecution:openExecution,openUsage:openUsage,usageSummary:usageSummary,usageModel:usageModel,usageHTML:usageHTML,dailyCap:dailyCap});
 });
