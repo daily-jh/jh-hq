@@ -72,8 +72,12 @@ if ss -ltn 2>/dev/null | grep -q ":$PORT "; then say "SKIP port $PORT busy"; exi
 [ -d "$APP/node_modules" ] || { say "SKIP no $APP/node_modules"; exit 0; }
 fetch sender_auth_probe.py || { say "SKIP probe download failed"; exit 0; }
 mkdir -p "$T/app/data"
-cp "$APP/server.js" "$T/app/server.js"; [ -f "$APP/package.json" ] && cp "$APP/package.json" "$T/app/"
+# Copy the app's own code (local requires such as notion-board.js), never data, secrets, backups or node_modules.
+( cd "$APP" && find . -maxdepth 3 -type f \( -name '*.js' -o -name '*.json' -o -name '*.cjs' -o -name '*.mjs' \) \
+    -not -path './node_modules/*' -not -path './data/*' -not -name '*.bak*' -print0 | while IFS= read -r -d '' f; do
+      mkdir -p "$T/app/$(dirname "$f")"; cp "$f" "$T/app/$f"; done )
 ln -s "$APP/node_modules" "$T/app/node_modules"
+say "copied files: $(cd "$T/app" && find . -maxdepth 3 -type f -not -path './node_modules/*' | sort | tr '\n' ' ')"
 # Point every absolute config path at the temp dir so the copy never reads real secrets or data.
 sed -i -e "s#/etc/jhq/upgrade.env#$T/upgrade.env#g" -e "s#$APP#$T/app#g" -e "s#/home/ubuntu/office-api#$T/app#g" "$T/app/server.js"
 python3 -I - "$T" <<'PY'
@@ -98,7 +102,7 @@ PY
 NODEPID=$!
 for i in $(seq 1 30); do curl -fs "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 0.5; done
 if ! curl -fs "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then
-  say "SKIP isolated copy did not start; log tail:"; tail -5 "$T/node.log" | mask; exit 0
+  say "SKIP isolated copy did not start; log tail:"; tail -8 "$T/node.log" | cut -c1-200 | mask; exit 0
 fi
 python3 -I "$T/sender_auth_probe.py" --base "http://127.0.0.1:$PORT" --keys "$T/keys.json" > "$T/probe.json"
 python3 -I - "$T/probe.json" <<'PY'
