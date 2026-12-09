@@ -55,6 +55,35 @@ test('상황판 이름은 노션 TASK 보드(board.html)에만 쓰고 daily 라�
  assert.equal(items.filter(i=>i.label==='상황판').length,1,'상황판 타일은 하나');
 });
 
+// ── V6.47: 일상 보고 화면의 접근성 이름·제목도 탭 이름과 같다 ───────────────
+test('일상 보고 화면의 화면 이름과 제목이 탭 이름과 같고 상황판은 비서실 보드에만 남는다',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const start=html.indexOf('id="viewDaily"');assert.ok(start>=0,'#viewDaily 가 없다');
+ const view=html.slice(html.lastIndexOf('<section',start),html.indexOf('</section>',start));
+ assert.match(view,/<section[^>]*aria-label="일상 보고"/);
+ assert.match(view,/<h1>일상 보고<\/h1>/);
+ assert.doesNotMatch(view,/상황판/,'일상 보고 화면 안에 상황판 이름이 남아 있다');
+ const board=fs.readFileSync(path.join(__dirname,'..','board.html'),'utf8');
+ assert.match(board,/<h1>상황판<\/h1>/);
+});
+test('일상 보고 탭 배지의 접근성 이름은 일상 보고와 남은 일 건수로 읽힌다',()=>{
+ const attrs={},badge={textContent:'',hidden:false,className:''};
+ const button={querySelector(){return null;},append(n){this.badge=n;},setAttribute(k,v){attrs[k]=v;}};
+ const doc={createElement(){return badge;},querySelector(){return null;},querySelectorAll(sel){return sel.indexOf('[data-dock-view="daily"]')>=0?[button]:[];}};
+ const prev={document:global.document,addEventListener:global.addEventListener,HQStatusBoard:global.HQStatusBoard,setTimeout:global.setTimeout};
+ const listeners={},later=[];
+ global.document=doc;global.addEventListener=(type,fn)=>{listeners[type]=fn;};global.HQStatusBoard={totals(){return {doing:1,open:6};}};global.setTimeout=fn=>{later.push(fn);return 0;};
+ try{
+  delete require.cache[require.resolve('../js/v6/board-tab.js')];
+  require('../js/v6/board-tab.js');
+  assert.equal(typeof listeners['hq:board'],'function','hq:board 처리기가 연결되지 않았다');
+  listeners['hq:board']({detail:{areas:[]}});
+  assert.equal(attrs['aria-label'],'일상 보고, 남은 일 6건');
+  for(const fn of later)fn();
+  assert.equal(attrs['aria-label'],'일상 보고, 남은 일 6건','다시 칠해도 이름이 같아야 한다');
+ }finally{global.document=prev.document;global.addEventListener=prev.addEventListener;global.HQStatusBoard=prev.HQStatusBoard;global.setTimeout=prev.setTimeout;}
+});
+
 // ── V6.45: 워크스페이스는 화면 안에서 닫을 수 있어야 한다(✕·ESC) ─────────
 function fakeShell(){
   const listeners={};
