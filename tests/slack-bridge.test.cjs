@@ -1,0 +1,91 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'); const os = require('os'); const path = require('path');
+const S = require('../integrations/slack/slack-bridge.js');
+
+const cfg = { team: 'T1', owner: 'UOWNER', channel: 'C1' };
+const ev = (e, team = 'T1') => ({ team_id: team, event: { type: 'message', channel: 'C1', user: 'UOWNER', ts: '100.1', text: '@클로드 안녕', ...e } });
+
+test('accept only the owner, in the bridged channel, plain messages', () => {
+  assert.deepStrictEqual(S.accept(ev({}), cfg), { ch: 'C1', ts: '100.1', root: '100.1', text: '@클로드 안녕' });
+  assert.strictEqual(S.accept(ev({ thread_ts: '90.0' }), cfg).root, '90.0');
+  assert.strictEqual(S.accept(ev({ user: 'UOTHER' }), cfg), null);
+  assert.strictEqual(S.accept(ev({ channel: 'C2' }), cfg), null);
+  assert.strictEqual(S.accept(ev({}, 'T9'), cfg), null);
+  assert.strictEqual(S.accept(ev({ bot_id: 'B1' }), cfg), null);
+  for (const subtype of ['message_changed', 'message_deleted', 'bot_message', 'channel_join'])
+    assert.strictEqual(S.accept(ev({ subtype }), cfg), null, subtype);
+  assert.strictEqual(S.accept(ev({ text: '<@U123>' }), cfg), null);
+  assert.strictEqual(S.accept(null, cfg), null);
+});
+
+test('text helpers', () => {
+  assert.strictEqual(S.slackToPlain('<@U1> a &lt;b&gt; &amp; <https://x.io|x>'), 'a <b> & x (https://x.io)');
+  assert.deepStrictEqual(S.mentionsOf('@클로드 @제미나이 봐줘'), ['claude', 'gemini']);
+  assert.deepStrictEqual(S.debateCommand('토론 @제미나이 @클로드 점심 메뉴'), { opener: 'gemini', partner: 'claude', topic: '점심 메뉴' });
+  assert.strictEqual(S.debateCommand('토론 @클로드 메뉴'), null);
+  assert.strictEqual(S.debateCommand('@클로드 토론 @제미나이 x'), null);
+  assert.deepStrictEqual(S.refsOf('[자동응답] (#12 답변) hi'), [12]);
+  assert.deepStrictEqual(S.refsOf('[자동응답] [토론 #7] (#9 답변) x'), [9, 7]);
+  assert.deepStrictEqual(S.refsOf('[#33 · GPT] 답'), [33]);
+  assert.deepStrictEqual(S.refsOf('그냥 #5 얘기'), []);
+  assert.strictEqual(S.slackText({ id: 13, sender: 'gemini', text: '[자동응답] (#12 답변) 네' }), '*Gemini* · #13\n네');
+});
+
+function harness(opts = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-'));
+  const office = { posts: [], msgs: [], nextId: 50, fail: false };
+  const slack = { calls: [] };
+  const B = S.createBridge({
+    cfg, stateFile: path.join(dir, 'state.json'), killFile: path.join(dir, 'STOP'), log: () => {},
+    inPerMin: opts.inPerMin || 10, inPerDay: opts.inPerDay || 150,
+    office: async (method, p, body) => {
+      if (method === 'GET') { const since = Number((/since=(\d+)/.exec(p) || [])[1] || 0); return p.includes('since') ? office.msgs.filter((m) => m.id > since) : [{ id: 49 }]; }
+      if (office.fail) throw new Error('office down');
+      const m = { id: office.nextId++, ...body }; office.posts.push(m); return m;
+    },
+    slack: async (method, body) => { slack.calls.push([method, body]); return { ok: true }; },
+  });
+  return { B, office, slack, dir };
+}
+
+test('slack -> office -> slack thread round trip, including debates', async () => {
+  const { B, office, slack } = harness();
+  await B.init();
+  assert.strictEqual(B.state().last_id, 49);
+  assert.strictEqual(await B.onEvent(ev({})), 'sent');
+  assert.deepStrictEqual(office.posts[0], { id: 50, sender: 'jihun', room: 'lounge', text: '[슬랙] @클로드 안녕', mentions: ['claude'] });
+  assert.strictEqual(await B.onEvent(ev({})), 'dup');                         // Slack retry
+  assert.strictEqual(await B.onEvent(ev({ user: 'UX', ts: '101' })), 'ignored');
+  office.msgs.push({ id: 50, sender: 'jihun', text: 'x' }, { id: 51, sender: 'claude', text: '[자동응답] (#50 답변) 안녕하세요' },
+    { id: 52, sender: 'gemini', text: '[자동응답] (#40 답변) other' });
+  await B.tick();
+  const posts = slack.calls.filter((c) => c[0] === 'chat.postMessage');
+  assert.strictEqual(posts.length, 1);
+  assert.deepStrictEqual([posts[0][1].thread_ts, posts[0][1].text], ['100.1', '*Claude* · #51\n안녕하세요']);
+  assert.strictEqual(B.state().last_id, 52);
+
+  assert.strictEqual(await B.onEvent(ev({ ts: '200.1', text: '토론 @클로드 @제미나이 점심 뭐 먹지' })), 'sent');
+  assert.strictEqual(office.posts[1].text, '[슬랙] 점심 뭐 먹지');
+  assert.strictEqual(office.posts[2].text, '[슬랙] @Claude @Gemini [토론 #51 · Claude→Gemini] 위 주제로 토론해 주세요.');
+  office.msgs.push({ id: 53, sender: 'claude', text: '[자동응답] [토론 #51] (#52 답변) 김밥' }, { id: 54, sender: 'gemini', text: '[자동응답] [토론 #51] (#53 답변) 국밥' });
+  await B.tick();
+  const p2 = slack.calls.filter((c) => c[0] === 'chat.postMessage').slice(1);
+  assert.deepStrictEqual(p2.map((c) => c[1].thread_ts), ['200.1', '200.1']);
+});
+
+test('caps, pause and office failure tell the owner in the thread', async () => {
+  const h = harness({ inPerMin: 1 });
+  await h.B.init();
+  assert.strictEqual(await h.B.onEvent(ev({ ts: '1' })), 'sent');
+  assert.strictEqual(await h.B.onEvent(ev({ ts: '2' })), 'cap');
+  assert.match(h.slack.calls.at(-1)[1].text, /1분/);
+  fs.writeFileSync(path.join(h.dir, 'STOP'), '');
+  assert.strictEqual(await h.B.onEvent(ev({ ts: '3' })), 'paused');
+  fs.unlinkSync(path.join(h.dir, 'STOP'));
+  const f = harness(); await f.B.init(); f.office.fail = true;
+  assert.strictEqual(await f.B.onEvent(ev({ ts: '4' })), 'failed');
+  assert.match(f.slack.calls.at(-1)[1].text, /전달하지 못했어요/);
+  assert.strictEqual(f.B.state().fails, 1);
+  assert.strictEqual(S.classify(new Error('slack chat.postMessage invalid_auth')), 'auth');
+});

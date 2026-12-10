@@ -21,6 +21,7 @@ const RESPONDERS = [
   { name: 'claude', unit: 'claude-responder', dir: path.join(HOME, 'claude-responder'), cap: 150 },
   { name: 'gemini', unit: 'gemini-responder', dir: path.join(HOME, 'gemini-responder'), cap: 100 },
   { name: 'wake', unit: 'wake-relay', dir: path.join(HOME, 'wake-relay'), cap: 30, optional: true },
+  { name: 'slack', unit: 'slack-bridge', dir: path.join(HOME, 'slack-bridge'), cap: 150, optional: true },
 ];
 
 function readEnv(file) {
@@ -89,6 +90,21 @@ async function telegram(env, text) {
   return r.ok;
 }
 
+// V6.52: same alert also goes to the Slack channel when the bridge is installed (alert.env SLACK_*).
+async function slackAlert(env, text) {
+  if (!env.SLACK_BOT_TOKEN || !env.SLACK_ALERT_CHANNEL) return false;
+  const r = await fetch('https://slack.com/api/chat.postMessage', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + env.SLACK_BOT_TOKEN, 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ channel: env.SLACK_ALERT_CHANNEL, text, unfurl_links: false }),
+    signal: AbortSignal.timeout(10000),
+  });
+  return r.ok && (await r.json()).ok === true;
+}
+async function notify(env, text) {
+  const [t, s] = await Promise.all([telegram(env, text).catch(() => false), slackAlert(env, text).catch(() => false)]);
+  return { any: t || s, t, s };
+}
+
 async function officeUp() {
   try { const r = await fetch(OFFICE + '/api/health', { signal: AbortSignal.timeout(5000) }); return r.ok; }
   catch { return false; }
@@ -115,8 +131,9 @@ async function main() {
   fs.mkdirSync(DIR, { recursive: true });
   const env = readEnv(ALERT_ENV);
   if (arg === '--test') {
-    const ok = await telegram(env, '[비서실 점검] 테스트 알림입니다. 자동응답 상태 알림이 이 채팅으로 옵니다.').catch(() => false);
-    console.log(ok ? 'TELEGRAM_TEST_OK' : 'TELEGRAM_NOT_CONFIGURED_OR_FAILED');
+    const r = await notify(env, '[비서실 점검] 테스트 알림입니다. 자동응답 상태 알림이 이 채팅으로 옵니다.');
+    console.log(r.t ? 'TELEGRAM_TEST_OK' : 'TELEGRAM_NOT_CONFIGURED_OR_FAILED');
+    if (env.SLACK_BOT_TOKEN) console.log(r.s ? 'SLACK_TEST_OK' : 'SLACK_TEST_FAILED');
     return;
   }
   const { rows, issues } = await collect(now);
@@ -137,7 +154,7 @@ async function main() {
   if (send.length) {
     const text = '[비서실 자동응답 점검]\n' + send.map((i) => (i.level === 'OK' ? '✅ ' : i.level === 'CRIT' ? '🚨 ' : '⚠️ ') + i.text).join('\n');
     let ok = false;
-    try { ok = await telegram(env, text); } catch {}
+    try { ok = (await notify(env, text)).any; } catch {}
     console.log(new Date(now).toISOString(), ok ? 'alert sent' : 'alert NOT sent (telegram not configured or failed)', JSON.stringify(send.map((s) => s.key)));
     if (!ok) return; // keep old memory so it retries next run
   }
