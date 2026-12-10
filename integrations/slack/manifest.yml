@@ -1,0 +1,30 @@
+# Slack app manifest for the office bridge (V6.52). Paste at https://api.slack.com/apps -> Create New App -> From a manifest.
+# Socket Mode: no public URL, no Request URL. Minimal bot scopes:
+#   channels:history / groups:history  receive messages in the one channel the bot is invited to (public / private)
+#   chat:write                         post AI answers as thread replies
+#   reactions:write                    put 👀 on your message when it reached the office
+display_information:
+  name: JHQ Office
+  description: 비서실(AI 사무실) 라운지와 슬랙 채널을 잇는 연결기
+  background_color: "#1f2937"
+features:
+  bot_user:
+    display_name: jhq-office
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - channels:history
+      - groups:history
+      - chat:write
+      - reactions:write
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.channels
+      - message.groups
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

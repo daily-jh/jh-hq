@@ -1,0 +1,15 @@
+[Unit]
+Description=JHQ Slack bridge (Slack channel <-> office lounge)
+After=network-online.target office-api.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/slack-bridge
+EnvironmentFile=/etc/slack-bridge.env
+ExecStart=/usr/bin/env node /home/ubuntu/slack-bridge/slack-bridge.js
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
