@@ -42,7 +42,7 @@ class ReelTests(unittest.TestCase):
                 with self.assertRaises(HTTPError) as ctx:
                     urlopen(Request(base, headers={'x-api-key':'test-owner', 'x-reel-token':'c'*64}), timeout=3)
                 self.assertEqual(ctx.exception.code, 404)
-                h = {'x-api-key':'test-owner', 'x-reel-token':'b'*64'}
+                h = {'x-api-key':'test-owner', 'x-reel-token':'b'*64}
                 with urlopen(Request(base, headers=h), timeout=3) as res:
                     self.assertEqual(json.load(res)['state'], 'ready')
                 with urlopen(Request(base+'/download', headers=h), timeout=3) as res:
