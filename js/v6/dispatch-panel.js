@@ -7,7 +7,7 @@
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQDispatchPanel=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var AIS=['gpt','pickle1','pickle2','claude','notion','gemini'];
-var NAMES={gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion',gemini:'Gemini'};
+var NAMES={gpt:'이음',pickle1:'아리',pickle2:'피클',claude:'클로',notion:'노티',gemini:'제미'};
 var MODE={api:'API 호출',worker:'서버 워커',scheduled:'예약 실행',manual:'수동 확인'};
 var FRESH=15*60*1000;
 /* 연결 상태: [라벨, 색] */

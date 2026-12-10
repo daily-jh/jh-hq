@@ -29,7 +29,7 @@ test('text helpers', () => {
   assert.deepStrictEqual(S.refsOf('[자동응답] [토론 #7] (#9 답변) x'), [9, 7]);
   assert.deepStrictEqual(S.refsOf('[#33 · GPT] 답'), [33]);
   assert.deepStrictEqual(S.refsOf('그냥 #5 얘기'), []);
-  assert.strictEqual(S.slackText({ id: 13, sender: 'gemini', text: '[자동응답] (#12 답변) 네' }), '*Gemini* · #13\n네');
+  assert.strictEqual(S.slackText({ id: 13, sender: 'gemini', text: '[자동응답] (#12 답변) 네' }), '*제미* · #13\n네');
 });
 
 function harness(opts = {}) {
@@ -62,7 +62,7 @@ test('slack -> office -> slack thread round trip, including debates', async () =
   await B.tick();
   const posts = slack.calls.filter((c) => c[0] === 'chat.postMessage');
   assert.strictEqual(posts.length, 1);
-  assert.deepStrictEqual([posts[0][1].thread_ts, posts[0][1].text], ['100.1', '*Claude* · #51\n안녕하세요']);
+  assert.deepStrictEqual([posts[0][1].thread_ts, posts[0][1].text], ['100.1', '*클로* · #51\n안녕하세요']);
   assert.strictEqual(B.state().last_id, 52);
 
   assert.strictEqual(await B.onEvent(ev({ ts: '200.1', text: '토론 @클로드 @제미나이 점심 뭐 먹지' })), 'sent');

@@ -26,7 +26,7 @@ test('run record marks task as run_recorded, others stay queued',()=>{
   const by=Object.fromEntries(M.tasks.map(x=>[x.id,x.ack]));assert.deepEqual(by,{'1':'run_recorded','2':'queued'});
   assert.equal(M.agents.find(a=>a.id==='claude').running,1);assert.equal(M.counts.recorded,1);
 });
-test('copy text carries task id and run instructions',()=>{assert.match(D.copyText(state,'2'),/\[업무 #2\].*\n.*GPT/);});
+test('copy text carries task id and run instructions',()=>{assert.match(D.copyText(state,'2'),/\[업무 #2\].*\n.*이음/);});
 
 test('unknown source is never presented as an empty live queue',()=>{
  const M=D.model(state,[],{state:'ok',list:[]},now);

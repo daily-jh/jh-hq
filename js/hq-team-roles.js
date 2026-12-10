@@ -9,8 +9,8 @@ var ROSTER=(root&&root.HQROSTER)||(typeof require==='function'?require('./hq-ros
 if(!ROSTER)throw new Error('HQTeamRoles: roster data(js/hq-roster-data-v417.js)가 먼저 로드되어야 합니다.');
 
 var ACCOUNTS=['gpt','pickle1','pickle2','claude','notion','gemini'];
-var ACCOUNT_NAME={gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion AI',gemini:'Gemini'};
-var ACCOUNT_TAG={gpt:'@GPT',pickle1:'@피클1',pickle2:'@피클2',claude:'@클로드',notion:'@노션',gemini:'@제미나이'};
+var ACCOUNT_NAME={gpt:'이음',pickle1:'아리',pickle2:'피클',claude:'클로',notion:'노티',gemini:'제미'};
+var ACCOUNT_TAG={gpt:'@이음',pickle1:'@아리',pickle2:'@피클',claude:'@클로',notion:'@노티',gemini:'@제미'};
 
 /* ── 18직무 / 6캐릭터 ─────────────────────────────────────── */
 var jobs=[],jobMap={};
@@ -32,7 +32,7 @@ var roles=jobs.filter(function(j){return !!j.character;}).map(function(j){
 var roleMap={};roles.forEach(function(r){roleMap[r.id]=r;});
 
 var signs={'3f':[{text:'대표실',x:.18,y:.12},{text:'복지기획팀',x:.45,y:.12},{text:'운영지원팀',x:.675,y:.12}],'2f':[{text:'시스템구축팀',x:.20,y:.12},{text:'개발·검수팀',x:.52,y:.12},{text:'일상지원팀',x:.72,y:.12}],'1f':[{text:'문서·자료관리팀',x:.17,y:.12},{text:'전략·조사팀',x:.40,y:.12},{text:'휴식 라운지',x:.65,y:.12}]};
-var aliases={'피클1':'pickle1','pickle1':'pickle1','피클2':'pickle2','pickle2':'pickle2','gpt':'gpt','지피티':'gpt','claude':'claude','클로드':'claude','notion':'notion','노션':'notion','gemini':'gemini','제미나이':'gemini'};
+var aliases={'아리':'pickle1','피클1':'pickle1','pickle1':'pickle1','피클':'pickle2','피클2':'pickle2','pickle2':'pickle2','이음':'gpt','gpt':'gpt','지피티':'gpt','클로':'claude','claude':'claude','클로드':'claude','노티':'notion','notion':'notion','노션':'notion','제미':'gemini','제미니':'gemini','gemini':'gemini','제미나이':'gemini'};
 var mentionPattern=/@\s*(피클\s?[12]|pickle\s?[12]|gpt|지피티|claude|클로드|notion|노션|gemini|제미나이|전체|everyone|all)(?![A-Za-z0-9_])/gi;
 
 /* ── 역할 표기([역할id]) ──────────────────────────────────── */
