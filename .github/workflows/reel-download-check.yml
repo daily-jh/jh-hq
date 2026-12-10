@@ -6,6 +6,9 @@ on:
       - 'server/services/test_reel_extractor.py'
       - 'js/v6/reel-download.js'
       - 'js/db.js'
+      - 'js/app.js'
+      - 'index.html'
+      - 'server/services/test_reel_browser.cjs'
       - '.github/workflows/reel-download-check.yml'
 permissions:
   contents: read
@@ -15,4 +18,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -s server/services -p test_reel_extractor.py -v
-      - run: node --check js/v6/reel-download.js && node --check js/db.js
+      - run: node --check js/v6/reel-download.js && node --check js/db.js && node --check js/app.js
+      - run: node server/services/test_reel_browser.cjs
