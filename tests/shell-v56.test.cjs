@@ -117,3 +117,30 @@ test('셸 CSS 는 닫기 ✕ 를 숨기지 않는다',()=>{for(const file of ['c
 test('배포 번들에도 같은 ESC 처리기가 들어간다',()=>{const marker="if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||!dialog||!dialog.open)return;";
  const source=fs.readFileSync(path.join(__dirname,'..','js/hq-workspace-v32.js'),'utf8'),bundle=fs.readFileSync(path.join(__dirname,'..','js/hq-workspace-core-v6.js'),'utf8');
  assert.ok(source.includes(marker),'원본에 처리기가 없다');assert.ok(bundle.includes(marker),'번들이 원본과 어긋났다');});
+
+// ── V6.56: 탭 이름(일상 보고·AI 업무성과)을 사전에도 하나로 두고, 입력창에 접근성 이름을 둔다 ──
+test('하단 탭 사전과 워크스페이스 제목 사전도 일상 보고·AI 업무성과 이름을 쓴다',()=>{
+ for(const file of ['js/hq-single-office-v5.js','js/hq-office-core-v6.js','js/hq-workspace-v32.js','js/hq-workspace-core-v6.js']){
+  const src=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+  assert.ok(!src.includes("['daily','내 업무']"),file+' 하단 탭 사전에 옛 이름(내 업무)이 남아 있다');
+  assert.ok(!src.includes("['aireport','AI 보고']"),file+' 하단 탭 사전에 옛 이름(AI 보고)이 남아 있다');
+  assert.ok(!src.includes("daily:'내 업무'"),file+' 제목 사전에 옛 이름(내 업무)이 남아 있다');
+ }
+ const office=fs.readFileSync(path.join(__dirname,'..','js','hq-single-office-v5.js'),'utf8');
+ assert.ok(office.includes("['daily','일상 보고']"),'하단 탭 사전의 daily 이름이 일상 보고가 아니다');
+ assert.ok(office.includes("['aireport','AI 업무성과']"),'하단 탭 사전의 aireport 이름이 AI 업무성과가 아니다');
+ const ws=fs.readFileSync(path.join(__dirname,'..','js','hq-workspace-v32.js'),'utf8');
+ assert.ok(ws.includes("daily:'일상 보고'"),'제목 사전의 daily 이름이 일상 보고가 아니다');
+});
+test('사전을 바꾼 번들은 새 캐시 키로 한 번만 불러온다',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ for(const src of ['js/hq-workspace-core-v6.js?v=656-names','js/hq-office-core-v6.js?v=656-names']){
+  assert.equal(html.split('"'+src+'"').length-1,1,src+' 를 정확히 한 번 불러와야 한다');
+ }
+});
+test('채팅·메모 입력창은 화면 낭독기에서도 이름으로 읽힌다',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const tag=(id)=>{const i=html.indexOf('id="'+id+'"');assert.ok(i>=0,id+' 입력창이 없다');const s=html.lastIndexOf('<',i),e=html.indexOf('>',i);return html.slice(s,e);};
+ assert.match(tag('chatInput'),/aria-label="[^"]+"/,'채팅 입력창에 aria-label 이 없다');
+ assert.match(tag('memoInput'),/aria-label="[^"]+"/,'메모 입력창에 aria-label 이 없다');
+});

@@ -925,7 +925,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
       </div>
       <div class="memo">
         <form class="memo__form" id="memoForm" autocomplete="off">
-          <textarea id="memoInput" rows="3" maxlength="600" placeholder="비서실 공유 메모 — 지훈 님과 6계정이 함께 보는 짧은 메모 (Ctrl+Enter 저장)"></textarea>
+          <textarea id="memoInput" rows="3" maxlength="600" aria-label="비서실 공유 메모 입력" placeholder="비서실 공유 메모 — 지훈 님과 6계정이 함께 보는 짧은 메모 (Ctrl+Enter 저장)"></textarea>
           <div class="memo__row">
             <label class="sender">남기는 사람 <select id="memoSender"></select></label>
             <span class="spacer"></span>
@@ -970,7 +970,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
             <button type="button" class="btn btn--sm btn--ghost" id="notionWorkspaceSet">노션 작업실 설정</button>
           </div>
           <div class="composer__box">
-            <textarea id="chatInput" rows="2" placeholder="@피클1 처럼 멘션해 지시하세요. Enter 전송 · Shift+Enter 줄바꿈" maxlength="2000"></textarea>
+            <textarea id="chatInput" rows="2" aria-label="내 비서에게 보낼 말 입력" placeholder="@피클1 처럼 멘션해 지시하세요. Enter 전송 · Shift+Enter 줄바꿈" maxlength="2000"></textarea>
             <button class="send" id="sendBtn" type="submit" title="전송" aria-label="전송">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12l16-8-6 8 6 8-16-8z"/></svg>
             </button>
@@ -1186,7 +1186,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/ledger.js?v=645-chips"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=654-names"></script>
-<script src="js/hq-workspace-core-v6.js?v=654-names"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=654-names-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workspace-core-v6.js?v=656-names"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=654-names-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
@@ -1200,5 +1200,5 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/hq-office-life-v57.js?v=2"></script>
 <script src="js/hq-building-motion.js?v=2"></script>
 <script src="js/hq-office-art-v34.js?v=421-compact"></script>
-<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=654-names"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=654-names"></script><script src="js/hq-engine.js?v=54-legacy-walk-654"></script><script src="js/v6/session-observation.js?v=646-latch"></script><script src="js/hq-office-core-v6.js?v=646-chips"></script><script src="js/hq-chat-v65.js?v=6.21"></script><script src="js/hq-workspace-search-v66.js?v=1"></script><script src="js/hq-command-v67.js?v=1"></script><script src="js/hq-work-status-v68.js?v=6.28-session"></script><script src="js/hq-dock-v612.js?v=2"></script><script src="js/hq-server-v616.js?v=1"></script><script src="js/hq-audit-v617.js?v=2"></script><script src="js/hq-dbstatus-v6232.js?v=6.23.2"></script><script src="js/hq-lounge-search-v623.js?v=6.23.1"></script><script src="js/hq-key-recovery-v623.js?v=6.23.1"></script><script src="js/hq-final-ui-v6.js?v=6.23-nav"></script><script src="js/v6-chat-space.js?v=1"></script></body>
+<script src="js/hq-results.js?v=44-inventory"></script><script src="js/hq-roster-data-v417.js?v=1"></script><script src="js/hq-team-roles.js?v=654-names"></script><script src="js/hq-office-game-v40.js?v=46-journey"></script><script src="js/hq-office-events-v46.js?v=1"></script><script src="js/hq-office-nav-v47.js?v=49-recovery"></script><script src="js/hq-office-geometry-v410.js?v=1"></script><script src="js/hq-office-runtime-v415.js?v=1"></script><script src="js/hq-meeting-native-v412.js?v=654-names"></script><script src="js/hq-engine.js?v=54-legacy-walk-654"></script><script src="js/v6/session-observation.js?v=646-latch"></script><script src="js/hq-office-core-v6.js?v=656-names"></script><script src="js/hq-chat-v65.js?v=6.21"></script><script src="js/hq-workspace-search-v66.js?v=1"></script><script src="js/hq-command-v67.js?v=1"></script><script src="js/hq-work-status-v68.js?v=6.28-session"></script><script src="js/hq-dock-v612.js?v=2"></script><script src="js/hq-server-v616.js?v=1"></script><script src="js/hq-audit-v617.js?v=2"></script><script src="js/hq-dbstatus-v6232.js?v=6.23.2"></script><script src="js/hq-lounge-search-v623.js?v=6.23.1"></script><script src="js/hq-key-recovery-v623.js?v=6.23.1"></script><script src="js/hq-final-ui-v6.js?v=6.23-nav"></script><script src="js/v6-chat-space.js?v=1"></script></body>
 </html>
