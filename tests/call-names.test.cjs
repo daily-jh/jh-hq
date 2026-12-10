@@ -41,3 +41,16 @@ test('slack debate accepts new names but keeps English wire names for the respon
   const d = S.debateCommand('토론 @클로 @제미 점심 메뉴');
   assert.deepEqual([d.opener, d.partner, d.topic], ['claude', 'gemini', '점심 메뉴']);
 });
+
+// 2026-12-10: the web 질문창 sends with @mentions alone; no need to tick 담당 비서 first.
+const vm = require('vm');
+const g = { console }; g.globalThis = g; g.window = g;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/hq-workspace-core-v6.js'), 'utf8'), g);
+const W = g.HQWorkspace;
+
+test('web 질문창: @mention alone picks the AI', () => {
+  assert.equal(W.personalMultiPayload('@클로 하이', []), '[개인 업무] @클로 하이');
+  assert.equal(W.personalMultiPayload('@클로드 @제미 하이', ['claude']), '[개인 업무] @클로드 @제미 하이');
+  assert.deepEqual(Array.from(W.mentionedAccounts('@아리 @피클 @이음 @노티')), ['pickle1', 'pickle2', 'gpt', 'notion']);
+  assert.throws(() => W.personalMultiPayload('하이', []), /멘션하거나 담당 비서를 선택/);
+});
