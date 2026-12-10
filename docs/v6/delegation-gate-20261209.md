@@ -12,7 +12,7 @@
 6. 응답기 글에는 `[자동응답]`이 붙고 위임 답변은 `mentions=["pickle1"]`. 응답기끼리는 서로를 깨울 수 없다(NEVER 목록 유지).
 
 ## 적용
-`patch_responder.py`가 각 `responder.js`에 3곳만 수정(require 1줄, 루프 조건 1곳, 답글 mentions 1곳). 앵커가 1개가 아니면 중단, 백업 `responder.js.bak-deleg`, 재시작 실패 시 자동 원복.
+`integrations/responders/legacy/patch_responder.py`가 각 `responder.js`에 3곳만 수정(require 1줄, 루프 조건 1곳, 답글 mentions 1곳). 앵커가 1개가 아니면 중단, 백업 `responder.js.bak-deleg`, 재시작 실패 시 자동 원복.
 주의: `finish.sh`/`setup.sh`/`paste-ai-responders.txt`를 다시 실행하면 responder.js가 덮어써져 이 패치가 사라진다. 그때는 다시 적용.
 
 ## 시험 (로컬, 모의 비서실 + 가짜 모델)
