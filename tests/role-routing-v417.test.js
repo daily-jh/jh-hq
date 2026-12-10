@@ -36,9 +36,9 @@ test('제목에서 역할을 읽고, 표시용 제목에서는 역할 접두만 
 });
 
 test('이 역할로 지시 초안은 [역할id] @상위계정 이다', () => {
-  assert.equal(H.orderDraft('pickle1.deploy'), '[pickle1.deploy] @아리 ');
-  assert.equal(H.orderDraft('claude.fe'), '[claude.fe] @클로 ');
-  assert.equal(H.orderDraft('gpt.plan'), '[gpt.plan] @이음 ');
+  assert.equal(H.orderDraft('pickle1.deploy'), '[pickle1.deploy] @피클1 ');
+  assert.equal(H.orderDraft('claude.fe'), '[claude.fe] @클로드 ');
+  assert.equal(H.orderDraft('gpt.plan'), '[gpt.plan] @GPT ');
   assert.throws(() => H.orderDraft('없는.역할'), /알 수 없는 역할/);
 });
 

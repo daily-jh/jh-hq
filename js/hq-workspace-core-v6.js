@@ -215,8 +215,9 @@ function classifier(tasks,messages,opts){
  var byTask=new Map((tasks||[]).map(function(t){return [String(t.id),t];})),byMsg=new Map((messages||[]).map(function(m){return [String(m.id),m];})),mine=ownerThread(messages,opts&&opts.owner);
  return function classify(record){if(record&&record.authorId!=null&&byMsg.get(String(record.id))===record)return mine.has(String(record.id))?'personal':'system';var visited=new Set();function walk(x,depth){if(!x||depth>12||visited.has(x))return false;visited.add(x);var s=String(x.title||x.text||'');if(/^\[개인 업무\]/.test(s))return false;if(category(s)==='system')return true;var task=byTask.get(String(x.taskId||x.task_id||''));if(task&&walk(task,depth+1))return true;var re=/\[(업무|회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g,m;while((m=re.exec(s)))if(walk((m[1]==='업무'?byTask:byMsg).get(m[2]),depth+1))return true;return false;}return walk(record,0)?'system':'personal';};
 }
-var personalAccounts=Object.freeze({gpt:'이음',gemini:'@제미',pickle1:'@아리',pickle2:'@피클',notion:'@노티',claude:'@클로'});
-var accountLabels={gpt:'이음',gemini:'제미',pickle1:'아리',pickle2:'피클',notion:'노티',claude:'클로'};
+// Wire tags stay the old names: 피클1·피클2·GPT poll the office text for them. Display uses accountLabels.
+var personalAccounts=Object.freeze({gpt:'GPT',gemini:'@제미나이',pickle1:'@피클1',pickle2:'@피클2',notion:'@노션',claude:'@클로드'});
+var accountLabels={gpt:'GPT',gemini:'Gemini',pickle1:'피클1',pickle2:'피클2',notion:'Notion AI',claude:'Claude'}; // goes into '[모델 요청: ...]' text that other AIs parse
 var personalTargets={all:{account:'all',label:'전체 호출'}};
 Object.keys(accountLabels).forEach(function(k){personalTargets[k]={account:k,label:accountLabels[k]+' · 기본 담당'};});
 function add(account,key,label,group,model){personalTargets[key]={account:account,model:model||label,label:label,group:group};}
@@ -251,7 +252,8 @@ function personalMultiPayload(text,targets){
  var re=new RegExp(mentionRe.source,mentionRe.flags),m,explicit=new Set(),all=false;while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))all=true;else if(aliases[k])explicit.add(aliases[k]);}
  if(all){Object.keys(personalAccounts).forEach(function(k){if(!selected.has(k))selected.set(k,personalTargets[k]);});s=s.replace(/@\s*(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();}
  // @멘션한 비서는 자동으로 담당에 포함한다(2026-12-10 지훈 요청: 선택 안 해도 멘션만으로 보낼 수 있게).
- explicit.forEach(function(k){if(!selected.has(k)&&personalTargets[k])selected.set(k,personalTargets[k]);});
+ // 멘션이 있으면 멘션한 비서만 받는다(체크만 해 둔 다른 비서는 빠짐).
+ if(explicit.size&&!all){var keep=new Map();explicit.forEach(function(k){if(personalTargets[k])keep.set(k,selected.get(k)||personalTargets[k]);});selected=keep;}
  if(!selected.size)throw Error('@클로처럼 부를 비서를 멘션하거나 담당 비서를 선택해 주세요.');
  var missing=Array.from(selected.keys()).filter(function(k){return !explicit.has(k);}).map(tagFor);if(missing.length)s=missing.join(' ')+' '+s;
  var prefs=Array.from(selected.values()).filter(function(c){return c.model;}).map(function(c){return accountLabels[c.account]+'='+c.model;});if(prefs.length)s='[모델 요청: '+prefs.join(' · ')+'] '+s;

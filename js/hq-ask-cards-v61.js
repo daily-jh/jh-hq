@@ -4,8 +4,8 @@
    Pure grouping here; app.js renders. Relies on HQWorkspace.replyRefs/ownerThread. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQAskCards=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
-var mentionRe=/@\s*(GPT|지피티|제미나이|gemini|전체|all|피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
-var aliases={gpt:'gpt','지피티':'gpt','제미나이':'gemini',gemini:'gemini','피클1':'pickle1',pickle1:'pickle1','피클2':'pickle2',pickle2:'pickle2','클로드':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
+var mentionRe=/@\s*(GPT|지피티|이음|제미나이|제미니|제미|gemini|전체|all|아리|피클\s?1|피클\s?2|피클(?!\s?[12])|pickle\s?1|pickle\s?2|클로드|클로|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
+var aliases={gpt:'gpt','지피티':'gpt','이음':'gpt','제미나이':'gemini','제미니':'gemini','제미':'gemini',gemini:'gemini','아리':'pickle1','피클1':'pickle1',pickle1:'pickle1','피클':'pickle2','피클2':'pickle2',pickle2:'pickle2','클로드':'claude','클로':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
 var ALL=['gpt','pickle1','pickle2','gemini','claude','notion'];
 function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.source,mentionRe.flags);while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(k==='전체'||k==='all')return ALL.slice();var a=aliases[k];if(a&&out.indexOf(a)<0)out.push(a);}return out;}
 // Question text without routing tags: "[개인 업무] [모델 요청: …] @피클1 @피클2 체험단" -> "체험단 …"
