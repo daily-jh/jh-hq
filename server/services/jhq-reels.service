@@ -1,0 +1,28 @@
+[Unit]
+Description=JH-HQ private Instagram extraction sidecar
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jhq-reels
+Group=jhq-reels
+UMask=0077
+Environment=JHQ_REEL_PORT=8794
+EnvironmentFile=-/etc/jhq/reels.env
+ExecStart=/usr/bin/python3 /opt/jhq/services/reel_extractor.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/jhq/downloads/reels
+ReadOnlyPaths=/opt/jhq/secrets/instagram_cookies.txt
+LimitFSIZE=60M
+MemoryMax=512M
+TasksMax=64
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

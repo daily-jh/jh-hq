@@ -1718,7 +1718,7 @@
     if (!selected) return;
     officeSending = true;var sendingScope=currentAuditScope();
     if (button) {button.disabled = true;button.setAttribute('aria-busy','true');button.dataset.hqActionState='pending';}
-    HQDB.sendOfficeMessage(selected.id, text, room).then(function(msg){
+    HQDB.sendOfficeMessage(selected.id, text, room, room === 'lounge' ? original : undefined).then(function(msg){
       if(!msg||sendingScope!==currentAuditScope())return;
       if(button)button.dataset.hqActionState='success';
       if(options.onResult)options.onResult(true,'');

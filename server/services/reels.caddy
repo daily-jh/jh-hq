@@ -1,0 +1,7 @@
+# Import inside the existing site block only after reviewing the active routing.
+route {
+    @jhq_reels path /api/reels/jobs /api/reels/jobs/*
+    handle @jhq_reels {
+        reverse_proxy 127.0.0.1:8794
+    }
+}
