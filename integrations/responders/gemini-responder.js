@@ -8,6 +8,8 @@ const { createResponder } = require('./responder-core');
 const Gate = require('./delegation-gate'); // DELEGATION_GATE
 const Peer = require('./peer-gate'); // PEER_GATE
 const UR = require('./usage-report'); // USAGE_REPORT
+const H = require('./handoff'); // HANDOFF
+const OWNERS = H.loadOwners(path.join(__dirname, 'owners.json'));
 
 const BASE = process.env.OFFICE_BASE || 'http://127.0.0.1:8787';
 const OFFICE_KEY = process.env.API_KEY;
@@ -46,8 +48,8 @@ const SYSTEM = `너는 '피클 합동 비서실(AI Office HQ)' 서버에서 도�
 1. 지연 약속 금지: "정리 중", "검토 중", "수신 확인 후 이어서 진행", "나중에/오늘 중 보고", "기다려 주세요" 같은 말을 쓰지 마.
    간단한 답변·짧은 초안은 이 답글 안에서 바로 완성해.
 2. 결론부터: "확인했습니다", "네" 같은 고정 인사로 시작하지 마. 첫 문장에 답이나 결론을 써.
-3. 못 하는 일(파일 제작, 브라우저 QA, 설계 통합, 서버 작업 등)은 수락하는 척하지 말고
-   "자동응답 봇이 할 수 없는 일이라 Gemini 앱 작업 세션에서 이어서 해야 해요"라고 바로 말해.
+3. 못 하는 일은 수락하는 척하지 마. 프롬프트 끝의 [업무 담당표] 규칙대로 담당 AI에게 넘기거나, 넘길 수 없으면 솔직히 말해.
+   담당표에 맞는 AI가 없을 때만 "자동응답 봇이 할 수 없는 일이라 Gemini 앱 작업 세션에서 이어서 해야 해요"라고 말해.
    필요하면 그 작업에 필요한 정보(코드, 경로, 오류 메시지 등)만 짧게 적어.
 4. 중복 방지: 최근 대화에 앱 Gemini나 다른 멤버가 이미 같은 일을 하고 있거나 답했으면, 그 글 번호를 짚고 겹치지 않게 짧게 답해. 새 초안을 임의로 만들지 마.
 5. 한국어, 메신저 답장처럼 간결하게(보통 1~4문장, 짧은 초안은 필요한 만큼). 마크다운 제목·표는 쓰지 마.
@@ -87,6 +89,7 @@ async function askGemini(prompt) {
 const MENTION_RE = /gemini|제미나이|제미니/i;
 function shouldAnswer(m) {
   if (NEVER.has(m.sender) || !ALLOWED_SENDERS.includes(m.sender)) return false;
+  if (H.isHandoff(m.text)) return false; // router's handoff posts are for the owner AI, not for us
   const ds = Peer.ownerStart(m, 'gemini'); // OWNER_DEBATE: only the opener answers the starter
   if (ds) { if (!ds.mine) return false; m.peer_root = ds.root; m.peer_to = ds.partner; return true; }
   const ms = (m.mentions || []).map(x => String(x).toLowerCase());
@@ -100,7 +103,9 @@ async function generate(m) {
     .map(x => `[#${x.id}] ${x.sender}: ${String(x.text).slice(0, 600)}`).join('\n');
   const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
   const tl = await Peer.topicLine(m, (u) => office('GET', u));
-  return askGemini(prompt + (hasPII(tl) ? '' : tl));
+  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text); // handoff only for the owner's own asks
+  const out = await askGemini(prompt + (hasPII(tl) ? '' : tl) + route);
+  return route ? H.tagReply(out, OWNERS).body : out;
 }
 
 // Post as "gemini" if the office knows that agent; otherwise as claude with a [Gemini] tag.

@@ -139,6 +139,9 @@ test('entry files load with the shared core', () => {
     assert.match(src, /DELEGATION_GATE/);
     assert.match(src, /USAGE_REPORT/);
     assert.match(src, /지연 약속 금지/);
+    assert.match(src, /HANDOFF/);
+    assert.match(src, /H\.isHandoff\(m\.text\)\) return false/);
+    assert.match(src, /H\.tagReply\(out, OWNERS\)/);
   }
 });
 
