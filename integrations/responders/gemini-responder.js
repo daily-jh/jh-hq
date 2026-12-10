@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { createResponder } = require('./responder-core');
 const Gate = require('./delegation-gate'); // DELEGATION_GATE
+const Peer = require('./peer-gate'); // PEER_GATE
 const UR = require('./usage-report'); // USAGE_REPORT
 
 const BASE = process.env.OFFICE_BASE || 'http://127.0.0.1:8787';
@@ -108,7 +109,7 @@ const R = createResponder({
   fallbackWhere: 'Gemini 앱', sender: () => SENDER, prefix: () => PREFIX,
   shouldAnswer, generate,
   precheck: (m) => (hasPII(m.text) ? '개인정보로 보이는 내용이 있어 Gemini로 보내지 않았어요. 빼고 다시 불러 주세요.' : null),
-  admit: (m, st) => Gate.admit(m, 'gemini', st, (u) => office('GET', u)),
+  admit: async (m, st) => (await Gate.admit(m, 'gemini', st, (u) => office('GET', u))) || Peer.admit(m, 'gemini', st, (u) => office('GET', u)),
   onAnswered: (m, used, cap) => UR.report('gemini', m, used, cap),
 });
 

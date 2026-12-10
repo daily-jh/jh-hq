@@ -6,7 +6,7 @@ set -u
 SHA="${1:?commit sha}"
 RAW="https://raw.githubusercontent.com/daily-jh/jh-hq/$SHA/integrations/responders"
 T=/tmp/jhq-v648; rm -rf "$T"; mkdir -p "$T"; cd "$T" || exit 1
-FILES="responder-core.js claude-responder.js gemini-responder.js delegation-gate.js usage-report.js health-check.js"
+FILES="responder-core.js claude-responder.js gemini-responder.js delegation-gate.js peer-gate.js usage-report.js health-check.js"
 for f in $FILES; do
   curl -fsSL "$RAW/$f" -o "$f" || { echo "DOWNLOAD_FAILED $f"; exit 1; }
   node --check "$f" || { echo "SYNTAX_FAILED $f"; exit 1; }
@@ -17,11 +17,11 @@ for n in claude gemini; do
   D="$HOME/$n-responder"; U="$n-responder"; B="$D/bak-v648"
   if [ ! -f "$D/responder.js" ]; then echo "${n}_NOT_FOUND"; continue; fi
   mkdir -p "$B"
-  for f in responder.js responder-core.js delegation-gate.js usage-report.js; do
+  for f in responder.js responder-core.js delegation-gate.js peer-gate.js usage-report.js; do
     [ -f "$D/$f" ] && cp -p "$D/$f" "$B/$f"
   done
   [ -f "$B/responder.js" ] || { echo "${n}_BACKUP_FAILED"; continue; }
-  cp responder-core.js delegation-gate.js usage-report.js "$D/"
+  cp responder-core.js delegation-gate.js peer-gate.js usage-report.js "$D/"
   cp "$n-responder.js" "$D/responder.js"
   T0=$(date +%s)
   sudo systemctl restart "$U"; sleep 8
@@ -31,7 +31,7 @@ for n in claude gemini; do
   else
     sudo journalctl -u "$U" -n 8 --no-pager -o cat | tail -8
     cp -p "$B/responder.js" "$D/responder.js"
-    for f in delegation-gate.js usage-report.js; do [ -f "$B/$f" ] && cp -p "$B/$f" "$D/$f"; done
+    for f in delegation-gate.js peer-gate.js usage-report.js; do [ -f "$B/$f" ] && cp -p "$B/$f" "$D/$f"; done
     [ -f "$B/responder-core.js" ] || rm -f "$D/responder-core.js"
     sudo systemctl restart "$U"; sleep 4
     echo "${n}_ROLLED_BACK ($(systemctl is-active $U))"

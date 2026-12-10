@@ -67,15 +67,17 @@ function createResponder(o) {
   }
 
   function mentionsFor(m) {
+    if (m.peer_root) return [m.sender]; // peer chat: answer the AI that asked
     if (m.sender === 'jihun') return ['@지훈'];
     if (m.sender === 'pickle1') return ['pickle1'];
     return [];
   }
 
   async function post(m, body) {
+    const topic = m.peer_root ? `[토론 #${m.peer_root}] ` : '';
     return office('POST', '/api/messages', {
       sender: sender(), room: m.room,
-      text: (prefix() + `(#${m.id} 답변) ` + body).slice(0, 9900),
+      text: (prefix() + topic + `(#${m.id} 답변) ` + body).slice(0, 9900),
       mentions: mentionsFor(m),
     });
   }
