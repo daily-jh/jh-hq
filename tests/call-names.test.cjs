@@ -51,6 +51,8 @@ const W = g.HQWorkspace;
 test('web 질문창: @mention alone picks the AI', () => {
   assert.equal(W.personalMultiPayload('@클로 하이', []), '[개인 업무] @클로 하이');
   assert.equal(W.personalMultiPayload('@클로드 @제미 하이', ['claude']), '[개인 업무] @클로드 @제미 하이');
+  // a pre-ticked AI that is not mentioned is dropped: the mention wins
+  assert.equal(W.personalMultiPayload('@제미 하이', ['gpt']), '[개인 업무] @제미 하이');
   assert.deepEqual(Array.from(W.mentionedAccounts('@아리 @피클 @이음 @노티')), ['pickle1', 'pickle2', 'gpt', 'notion']);
   assert.throws(() => W.personalMultiPayload('하이', []), /멘션하거나 담당 비서를 선택/);
 });

@@ -1370,8 +1370,8 @@
     document.addEventListener('pointerdown',function(ev){var picker=$('#homeChatRecipients');if(picker.open&&!picker.contains(ev.target)&&!ev.target.closest('#homeChatAll'))picker.open=false;});
     $('#homeChatForm').addEventListener('submit',function(e){e.preventDefault();sendHomeChat();});
     renderHomeChatRoute();
-    // 입력한 @멘션을 담당 비서 체크에 바로 반영(선택을 따로 안 해도 됨). 체크를 지우지는 않는다.
-    $('#homeChatInput').addEventListener('input',function(){if(!HQWorkspace.mentionedAccounts)return;var add=HQWorkspace.mentionedAccounts(this.value),cur=homeAccounts();if(add.some(function(k){return cur.indexOf(k)<0;}))setHomeAccounts(cur.concat(add.filter(function(k){return cur.indexOf(k)<0;})));});
+    // 입력한 @멘션을 담당 비서 체크에 바로 반영: 멘션이 있으면 멘션한 비서만 체크된다.
+    $('#homeChatInput').addEventListener('input',function(){if(!HQWorkspace.mentionedAccounts)return;var want=HQWorkspace.mentionedAccounts(this.value),cur=homeAccounts();if(want.length&&(want.length!==cur.length||want.some(function(k){return cur.indexOf(k)<0;})))setHomeAccounts(want);});
     $('#homeChatInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendHomeChat();}});
     $('#homeChatLog').addEventListener('click',onAskAction);
     if($('#homeAskBulk'))$('#homeAskBulk').addEventListener('click',onAskBulk);

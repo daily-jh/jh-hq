@@ -10,7 +10,7 @@ if(!ROSTER)throw new Error('HQTeamRoles: roster data(js/hq-roster-data-v417.js)�
 
 var ACCOUNTS=['gpt','pickle1','pickle2','claude','notion','gemini'];
 var ACCOUNT_NAME={gpt:'이음',pickle1:'아리',pickle2:'피클',claude:'클로',notion:'노티',gemini:'제미'};
-var ACCOUNT_TAG={gpt:'@이음',pickle1:'@아리',pickle2:'@피클',claude:'@클로',notion:'@노티',gemini:'@제미'};
+var ACCOUNT_TAG={gpt:'@GPT',pickle1:'@피클1',pickle2:'@피클2',claude:'@클로드',notion:'@노션',gemini:'@제미나이'}; // wire tags: old names, other AIs parse them
 
 /* ── 18직무 / 6캐릭터 ─────────────────────────────────────── */
 var jobs=[],jobMap={};
