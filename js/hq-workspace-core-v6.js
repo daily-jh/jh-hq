@@ -244,13 +244,15 @@ function personalPayload(text,target){
  if(choice.model)s='[모델 요청: '+choice.model+'] '+s;
  s='[개인 업무] '+s;if(s.length>2000)throw Error('메시지는 2,000자 이내로 입력해 주세요.');return s;
 }
+function mentionedAccounts(text){var s=String(text||''),out=[],re=new RegExp(mentionRe.source,mentionRe.flags),m;while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))return Object.keys(personalAccounts);var a=aliases[k];if(a&&personalAccounts[a]&&out.indexOf(a)<0)out.push(a);}return out;}
 function personalMultiPayload(text,targets){
  var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/, '');if(!s)throw Error('메시지를 입력해 주세요.');
  var selected=new Map();(targets||[]).forEach(function(id){var choice=personalTargets[id];if(!choice||choice.account==='all')throw Error('담당 비서를 확인해 주세요.');if(selected.has(choice.account))throw Error('같은 비서를 두 번 선택할 수 없습니다.');selected.set(choice.account,choice);});
  var re=new RegExp(mentionRe.source,mentionRe.flags),m,explicit=new Set(),all=false;while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))all=true;else if(aliases[k])explicit.add(aliases[k]);}
  if(all){Object.keys(personalAccounts).forEach(function(k){if(!selected.has(k))selected.set(k,personalTargets[k]);});s=s.replace(/@\s*(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();}
- if(!selected.size)throw Error('담당 비서를 한 명 이상 선택해 주세요.');
- explicit.forEach(function(k){if(!selected.has(k))throw Error('입력한 멘션과 선택한 비서가 다릅니다. 해당 비서를 추가 선택해 주세요.');});
+ // @멘션한 비서는 자동으로 담당에 포함한다(2026-12-10 지훈 요청: 선택 안 해도 멘션만으로 보낼 수 있게).
+ explicit.forEach(function(k){if(!selected.has(k)&&personalTargets[k])selected.set(k,personalTargets[k]);});
+ if(!selected.size)throw Error('@클로처럼 부를 비서를 멘션하거나 담당 비서를 선택해 주세요.');
  var missing=Array.from(selected.keys()).filter(function(k){return !explicit.has(k);}).map(tagFor);if(missing.length)s=missing.join(' ')+' '+s;
  var prefs=Array.from(selected.values()).filter(function(c){return c.model;}).map(function(c){return accountLabels[c.account]+'='+c.model;});if(prefs.length)s='[모델 요청: '+prefs.join(' · ')+'] '+s;
  s='[개인 업무] '+s;if(s.length>2000)throw Error('2,000자 이내로 입력해 주세요.');return s;
@@ -303,7 +305,7 @@ function close(){if(dialog&&dialog.open){restore();dialog.close();}}
 function scope(){return mode;}
 function active(){return current;}
 function isOpen(){return !!(dialog&&dialog.open);}
-return Object.freeze({category:category,include:include,classifier:classifier,replyRefs:replyRefs,ownerThread:ownerThread,personalText:personalText,personalPayload:personalPayload,personalMultiPayload:personalMultiPayload,taskLinks:taskLinks,personalTargets:personalTargets,personalAccounts:personalAccounts,modelsFor:modelsFor,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
+return Object.freeze({category:category,include:include,classifier:classifier,replyRefs:replyRefs,ownerThread:ownerThread,personalText:personalText,personalPayload:personalPayload,personalMultiPayload:personalMultiPayload,mentionedAccounts:mentionedAccounts,taskLinks:taskLinks,personalTargets:personalTargets,personalAccounts:personalAccounts,modelsFor:modelsFor,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
 });
 ;
 
