@@ -1,5 +1,7 @@
 # PICKLE CORP. HQ — AI 비서실
 
+> 현재 구조와 운영 기준은 [`docs/SYSTEM-MAP.md`](docs/SYSTEM-MAP.md) 참고. V3~V5 문서는 `docs/archive/`.
+
 ![PICKLE CORP. HQ 데스크톱 미리보기](docs/preview-desktop.png)
 
 **3층 사옥(JH-HQ)**을 무대로 한 합동 AI 비서실 웹 프로토타입입니다.
