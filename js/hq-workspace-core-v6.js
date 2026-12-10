@@ -321,7 +321,7 @@ function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.sou
 // Question text without routing tags: "[개인 업무] [모델 요청: …] @피클1 @피클2 체험단" -> "체험단 …"
 function questionText(text){return String(text||'').replace(/^\s*\[개인 업무\]\s*/,'').replace(/^\[모델 요청: [^\]\n]+\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();}
 // Answer text without the AI's own reply label: "[#651 · pickle2.life · 피클2] 본문" -> "본문"
-function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);return s.trim();}
+function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();for(var i=0;i<2;i++){var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);else break;}return s.trim();}
 // 3단계: the owner's follow-ups ("[회신 #651] …", "[종합 요청 #651] …") join the card they point at instead of opening a new one.
 // A summary is the reply whose own label says 종합 after a 종합 request on that card.
 var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
@@ -329,24 +329,33 @@ var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
 var cancelRe=/\[질문 취소 #([0-9A-Za-z._:-]{1,120})\]/;
 // V6.4 P0-4: "[질문 완료|보류|다시진행 #651]" updates the thread status across devices.
 var statusRe=/\[질문 (완료|보류|다시진행) #([0-9A-Za-z._:-]{1,120})\]/;
+// V6.51 AI 토론: the owner's "[토론 #651 · Claude→Gemini] …" opens a bounded AI-to-AI debate on card 651;
+// AI replies carry "[토론 #651]" and file back under the same card (marked as debate turns).
+var debateRe=/^\[토론 #([0-9A-Za-z._:-]{1,120})(?:\s*[·:]?\s*[^\]\n]{0,80})?\]\s*/;
+var debateTagRe=/^(?:\[자동응답[^\]\n]{0,20}\]\s*)?\[토론 #/;
+var DEBATE_MAX=6;
+var debateNames={claude:'Claude',gemini:'Gemini',gpt:'GPT',pickle1:'피클1',pickle2:'피클2'};
+var DEBATE_LIVE=['claude','gemini'];
+function debateDraft(c,order){var a=debateNames[order[0]]||order[0],b=debateNames[order[1]]||order[1];return '[토론 #'+c.id+' · '+a+'→'+b+'] 이 질문을 두고 '+a+', '+b+' 두 분이 의견을 주고받아 주세요. 먼저 '+a+' 의견을 내고 '+b+'에게 물어보면 됩니다. 합의하면 "결론:"으로 정리해 주세요.';}
 function isSummaryLabel(text){var h=/^[\[(]([^\])\n]{0,160})[\])]/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[1]));}
 function group(messages,owner,ws){
  owner=owner||'jihun';ws=ws||root.HQWorkspace;if(!ws||!ws.ownerThread)return [];
  var mine=ws.ownerThread(messages,owner),rootOf=new Map(),cards=[],byRoot=new Map();
  var list=(messages||[]).filter(function(m){return m&&mine.has(String(m.id));});
  if(list.every(function(m){return /^\d+$/.test(String(m.id));}))list.sort(function(a,b){return Number(a.id)-Number(b.id);});
- function card(id,q,text,askedList){var c={id:id,question:q,text:text,asked:askedList,answers:[],entries:[],summaryRequest:null,summary:null,cancelled:null,status:'active'};cards.push(c);byRoot.set(id,c);return c;}
+ function card(id,q,text,askedList){var c={id:id,question:q,text:text,asked:askedList,answers:[],entries:[],summaryRequest:null,summary:null,cancelled:null,debate:null,status:'active'};cards.push(c);byRoot.set(id,c);return c;}
  list.forEach(function(m){var id=String(m.id);
   if(String(m.authorId)===owner){
    var body=questionText(m.text),sr=sumReqRe.exec(body),cx=cancelRe.exec(body),sx=statusRe.exec(body),refs=(cx?[cx[1]]:sx?[sx[2]]:sr?[sr[1]]:[]).concat(ws.replyRefs(body)).filter(function(r){return rootOf.has(r);});
-   if(refs.length){var c0=byRoot.get(rootOf.get(refs[0]));rootOf.set(id,c0.id);if(cx){c0.cancelled=m;return;}if(sx){c0.status=sx[1]==='완료'?'done':sx[1]==='보류'?'hold':'active';return;}var follow=body.replace(/^\[(?:회신|종합 요청) #[^\]]+\]\s*/,'');if(sr)c0.summaryRequest=m;c0.entries.push({kind:sr?'summary-request':'ask',message:m,text:follow});asked(m.text).forEach(function(a){if(c0.asked.indexOf(a)<0)c0.asked.push(a);});return;}
+   if(refs.length){var c0=byRoot.get(rootOf.get(refs[0]));rootOf.set(id,c0.id);if(cx){c0.cancelled=m;return;}if(sx){c0.status=sx[1]==='완료'?'done':sx[1]==='보류'?'hold':'active';return;}var dx=debateRe.test(body),follow=body.replace(/^\[(?:회신|종합 요청) #[^\]]+\]\s*/,'').replace(debateRe,'');if(sr)c0.summaryRequest=m;if(dx)c0.debate={message:m,turns:0};c0.entries.push({kind:sr?'summary-request':dx?'debate':'ask',message:m,text:follow});asked(m.text).forEach(function(a){if(c0.asked.indexOf(a)<0)c0.asked.push(a);});return;}
    rootOf.set(id,id);card(id,m,body,asked(m.text));return;}
-  var rs=ws.replyRefs(m.text).filter(function(r){return rootOf.has(r);}),r=rs.length?rootOf.get(rs[0]):null,a={kind:'answer',message:m,text:answerText(m.text)};
+  var rs=ws.replyRefs(m.text).filter(function(r){return rootOf.has(r);}),r=rs.length?rootOf.get(rs[0]):null,a={kind:'answer',message:m,text:answerText(m.text),debate:debateTagRe.test(String(m.text||'').trim())};
   /* 번호표(#id)를 못 다는 AI(웹 화면으로만 쓰는 Gemini 등)의 답: 그 AI를 불렀는데 아직 답이 없는 가장 최근 질문에 붙인다. */
   if(!r){var who=String(m.authorId);for(var k=cards.length-1;k>=0;k--){var ck=cards[k];if(!ck.question||ck.asked.indexOf(who)<0)continue;if(ck.answers.some(function(x){return String(x.message.authorId)===who;}))continue;r=ck.id;break;}}
   if(!r){var c2=card(id,null,'',[]);c2.answers.push(a);c2.entries.push(a);rootOf.set(id,id);return;}
   rootOf.set(id,r);var c=byRoot.get(r);
   if(c.summaryRequest&&!c.summary&&isSummaryLabel(m.text)){a.kind='summary';c.summary=a;return;}
+  if(a.debate&&c.debate)c.debate.turns++;
   c.answers.push(a);c.entries.push(a);});
  cards.forEach(function(c){var answered=new Set(c.answers.map(function(a){return String(a.message.authorId);}));if(c.summary)answered.add(String(c.summary.message.authorId));c.waiting=c.asked.filter(function(a){return !answered.has(a);});c.answeredBy=Array.from(new Set(c.answers.map(function(a){return String(a.message.authorId);})));});
  return cards;
@@ -358,7 +367,7 @@ function statusDraft(c,st){var lbl=st==='done'?'완료':st==='hold'?'보류':'�
 function summaryDraft(c,name){var refs=c.answers.map(function(a){return '#'+a.message.id+' '+name(a.message.authorId);}).join(', ');return '[종합 요청 #'+c.id+'] 이 질문에 온 답('+refs+')을 지훈 님이 바로 쓸 수 있게 한 답으로 종합해 주세요. 첫 줄은 [#'+c.id+' · 종합]으로 시작하고, 답끼리 다른 점이 있으면 마지막에 "다른 점:" 줄로 따로 적어 주세요.';}
 // Splits a summary into the combined answer and its "다른 점:" lines.
 function splitSummary(text){var s=String(text||''),i=s.search(/(^|\n)\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]/);if(i<0)return {body:s.trim(),diff:''};return {body:s.slice(0,i).trim(),diff:s.slice(i).replace(/^\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]\s*/,'').trim()};}
-return Object.freeze({group:group,asked:asked,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,statusDraft:statusDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
+return Object.freeze({group:group,asked:asked,debateDraft:debateDraft,debateNames:debateNames,DEBATE_LIVE:DEBATE_LIVE,DEBATE_MAX:DEBATE_MAX,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,statusDraft:statusDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
 });
 
 ;

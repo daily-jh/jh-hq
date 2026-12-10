@@ -154,3 +154,23 @@ test('peer reply carries the topic tag and mentions the asking AI', async () => 
   assert.match(out.text, /^\[자동응답\] \[토론 #2\] \(#3 답변\) 동의해요/);
   assert.deepStrictEqual(out.mentions, ['pickle1']);
 });
+
+test('owner-started debate: opener tags the topic and calls the picked partner', async () => {
+  const s = setup({ generate: async () => '제 생각은 A예요' });
+  await s.R.init();
+  s.office.msgs.push({ id: 2, sender: 'jihun', room: 'lounge', text: '토론 주제' });
+  const m = { id: 3, sender: 'jihun', room: 'lounge', text: '[토론 #2 · Claude→Gemini] 의견 나눠 주세요', peer_root: 2, peer_to: 'gemini' };
+  s.office.msgs.push(m);
+  await s.R.handle(m);
+  const out = mine(s.office)[0];
+  assert.match(out.text, /^\[자동응답\] \[토론 #2\] \(#3 답변\)/);
+  assert.deepStrictEqual(out.mentions, ['gemini']);
+});
+
+test('both responders route the owner debate starter through ownerStart', () => {
+  for (const n of ['claude', 'gemini']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'integrations', 'responders', n + '-responder.js'), 'utf8');
+    assert.match(src, new RegExp("Peer\\.ownerStart\\(m, '" + n + "'\\)"));
+    assert.match(src, /Peer\.topicLine\(m,/);
+  }
+});

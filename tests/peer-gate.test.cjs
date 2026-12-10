@@ -48,3 +48,30 @@ test('daily cap resets next day', async () => {
   assert.strictEqual(await P.admit(msg(), 'claude', st, get(), day1), false);
   assert.strictEqual(await P.admit(msg(), 'claude', st, get(), day2), true);
 });
+
+test('owner-started debate: first named AI opens, second is the partner', () => {
+  const s = { id: 30, sender: 'jihun', room: 'lounge', mentions: ['@클로드', '@제미나이'], text: '[개인 업무] @클로드 @제미나이 [토론 #10 · Claude→Gemini] 서로 의견 나눠 주세요' };
+  assert.deepStrictEqual(P.ownerStart(s, 'claude'), { root: 10, opener: 'claude', partner: 'gemini', mine: true });
+  assert.strictEqual(P.ownerStart(s, 'gemini').mine, false);
+  const g = { ...s, text: '[토론 #10 · 제미나이→클로드] x' };
+  assert.strictEqual(P.ownerStart(g, 'gemini').mine, true);
+  assert.strictEqual(P.ownerStart(g, 'gemini').partner, 'claude');
+});
+
+test('owner start fails closed on wrong shapes', () => {
+  const s = (o) => ({ id: 30, sender: 'jihun', room: 'lounge', text: '[토론 #10 · Claude→Gemini] x', ...o });
+  assert.strictEqual(P.ownerStart(s({ sender: 'gpt' }), 'claude'), null, 'not the owner');
+  assert.strictEqual(P.ownerStart(s({ room: 'ops' }), 'claude'), null, 'room');
+  assert.strictEqual(P.ownerStart(s({ text: '[토론 #10] x' }), 'claude'), null, 'plain AI tag');
+  assert.strictEqual(P.ownerStart(s({ text: '[토론 #10 · Claude] x' }), 'claude'), null, 'one AI only');
+  assert.strictEqual(P.ownerStart(s({ text: '[토론 #30 · Claude→Gemini] x' }), 'claude'), null, 'topic not earlier');
+  assert.strictEqual(P.parse({ ...s(), mentions: ['claude'] }, 'claude'), null, 'gate ignores the owner starter');
+});
+
+test('topic line quotes the topic post and names the partner', async () => {
+  const line = await P.topicLine({ peer_root: 10, peer_to: 'gemini' }, async () => [{ id: 10, sender: 'jihun', text: '[개인 업무] 점심 메뉴' }]);
+  assert.match(line, /토론 #10 \(주제: 점심 메뉴\)/);
+  assert.match(line, /상대는 gemini/);
+  assert.strictEqual(await P.topicLine({}, async () => []), '');
+  assert.match(await P.topicLine({ peer_root: 10, sender: 'claude' }, async () => { throw new Error('x'); }), /상대는 claude/);
+});

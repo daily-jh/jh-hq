@@ -26,7 +26,7 @@
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
 <link rel="stylesheet" href="css/styles.css?v=6.23.2">
 <link rel="stylesheet" href="css/hq-scene.css?v=16-plan">
-<link rel="stylesheet" href="css/hq-workspace-core-v6.css?v=645-close">
+<link rel="stylesheet" href="css/hq-workspace-core-v6.css?v=651-debate">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235fe3ae'/%3E%3Cpath d='M22 48V16h12a10 10 0 0 1 0 20h-5v12z' fill='%23081018'/%3E%3C/svg%3E">
 <style>
 .hq-presence-label{display:block;font-size:10px;font-weight:600;line-height:1.45;margin-top:4px;color:var(--muted,#64748b)}
@@ -664,7 +664,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
     <section class="stage hq-personal-chat" id="homePersonalChat" aria-label="개인 비서 채팅">
       <header class="hq-personal-head"><div><h2>개인 비서</h2><p>일상 대화와 업무 지시</p></div><button type="button" class="btn btn--sm" id="homeChatFull">대화 전체 보기 ↗</button></header>
       <div class="hq-personal-meta"><span id="homeChatAccountMeta">선택 1명 · GPT</span><span id="homeChatStatus">서버 연결 확인 중</span></div><button type="button" class="hq-room-link" id="homeChatRoom" hidden>AI 작업실 대화 보기</button>
-      <details class="hq-chat-options"><summary>대화 옵션</summary><label class="hq-ack-filter"><input type="checkbox" id="homeShowAcks"> 수신 확인 표시</label></details><div id="homeChatLog" class="hq-personal-log" role="log" aria-label="개인 업무 대화" aria-live="polite"></div>
+      <details class="hq-chat-options"><summary>대화 옵션</summary><label class="hq-ack-filter"><input type="checkbox" id="homeShowAcks"> 수신 확인 표시</label></details><div id="homeAskBulk" class="hq-ask-bulk" hidden></div><div id="homeChatLog" class="hq-personal-log" role="log" aria-label="개인 업무 대화" aria-live="polite"></div>
       <div id="homeChatFeedback" role="status" class="hq-personal-feedback"></div>
       <div id="homeWriteHelp" class="hq-write-help" hidden><span>읽기 전용 연결</span><button type="button" class="btn btn--sm" data-connect-write>연결 설정</button></div><form id="homeChatForm" class="hq-personal-form">
         <div class="hq-personal-routing"><details class="hq-recipient-picker" id="homeChatRecipients"><summary><span>담당 비서</span><b id="homeChatSelected">GPT · 1명</b><span aria-hidden="true">▾</span></summary><div class="hq-recipient-menu"><div class="hq-recipient-checks" id="homeChatChecks" role="group" aria-label="담당 비서 복수 선택"><label><input type="checkbox" data-home-account="gpt" checked><span>GPT</span></label><label><input type="checkbox" data-home-account="gemini"><span>Gemini</span></label><label><input type="checkbox" data-home-account="pickle1"><span>피클1</span></label><label><input type="checkbox" data-home-account="pickle2"><span>피클2</span></label><label><input type="checkbox" data-home-account="notion"><span>Notion AI</span></label><label><input type="checkbox" data-home-account="claude"><span>Claude</span></label></div><div id="homeChatModels" class="hq-recipient-models"></div><small>비서별 모델 지정은 선택 사항입니다.</small><button type="button" class="btn btn--sm" id="homeChatPickDone">선택 완료</button></div></details><button type="button" class="btn btn--sm" id="homeChatAll" title="등록된 비서 6개 계정을 모두 선택" aria-pressed="false">@전체</button></div><small id="homeChatRouteNote" class="hq-personal-route-note">선택한 담당 비서에게 한 건 공동 전달</small>
@@ -1186,7 +1186,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/ledger.js?v=645-chips"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=645-daily"></script>
-<script src="js/hq-workspace-core-v6.js?v=646-autoreply"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=6.36-v6232-harvest"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workspace-core-v6.js?v=651-debate"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=651-debate-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();

@@ -67,7 +67,7 @@ function createResponder(o) {
   }
 
   function mentionsFor(m) {
-    if (m.peer_root) return [m.sender]; // peer chat: answer the AI that asked
+    if (m.peer_root) return [m.peer_to || m.sender]; // peer chat: answer the AI that asked (or the owner-picked partner)
     if (m.sender === 'jihun') return ['@지훈'];
     if (m.sender === 'pickle1') return ['pickle1'];
     return [];

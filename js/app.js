@@ -994,7 +994,7 @@
     var log=$('#homeChatLog');if(!log||!state)return;var showAcks=$('#homeShowAcks')&&$('#homeShowAcks').checked;var allMessages=state.messages.filter(workspaceFilter('personal')),withoutAcks=allMessages.filter(function(m){return m.authorId===OWNER_ID||!/^\[ACK\b/i.test(String(m.text||'').trim());}),messages=(showAcks?allMessages:withoutAcks).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
     var jobCards=window.HQAskCards?HQAskCards.group(withoutAcks,OWNER_ID,HQWorkspace):null;
     var cards=window.HQAskCards?(showAcks?HQAskCards.group(allMessages,OWNER_ID,HQWorkspace):jobCards).slice(-100):null;
-    syncOfficeJobs(jobCards);
+    syncOfficeJobs(jobCards);renderAskBulk(jobCards);
     var html=cards?renderAskCards(cards):messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">'+(serverDataKnown()?'개인 업무 대화가 없습니다.':'대화 데이터 미확인 · 연결 설정을 확인하세요.')+'</p>';
     if(log._html!==html){log._html=html;log.innerHTML=html;if(near||!log._ready)log.scrollTop=log.scrollHeight;log._ready=true;}
     var room=$('#homeChatRoom');if(room){var others=state.messages.filter(workspaceFilter('system')).length;room.hidden=!others;room.textContent='AI끼리 나눈 대화 '+others+'건은 AI 작업실에 있어요 →';}
@@ -1024,9 +1024,10 @@
     return cards.map(function(c){
       var q=c.question,st=askCardStatus(c),closed=st==='hold'||st==='done',live=askWaiting(c);
       var rows=c.entries.map(function(e){var m=e.message;
+        if(e.kind==='debate'){var dt=c.debate?c.debate.turns:0,dm=HQAskCards.DEBATE_MAX;return '<section class="hq-ask-ans is-mine is-debate" data-personal-id="'+esc(m.id)+'"><header><b>AI 토론을 열었어요</b><span class="hq-ask-turns">'+(dt>=dm?'주고받기 끝 ('+dm+'/'+dm+')':dt+'/'+dm+'번 주고받음')+'</span><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';}
         if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
         var ok=!!mk['ok:'+m.id];
-        return '<section class="hq-ask-ans'+(ok?' is-ok':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-read" data-ask-read="'+esc(c.id+'|'+m.id)+'">크게 보기</button><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';}).join('')
+        return '<section class="hq-ask-ans'+(ok?' is-ok':'')+(e.debate?' is-turn':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+(e.debate?'<span class="hq-ask-turnlbl">토론</span>':'')+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-read" data-ask-read="'+esc(c.id+'|'+m.id)+'">크게 보기</button><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';}).join('')
         +c.waiting.map(function(id){var me=ui.actorId===id&&id!==OWNER_ID,off=!!mk['w:'+c.id+':'+id],key=esc(c.id+'|'+id);
           if(closed)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>'+(st==='done'?'완료됨 · 대기 해제':'보류 중 · 대기 해제')+'</span></header></section>';
           if(off)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>기다리지 않음</span><button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="0">되돌리기</button></header></section>';
@@ -1044,17 +1045,42 @@
       var base=c.summary?c.summary.message:(c.answers.length?c.answers[c.answers.length-1].message:null);
       if(base)acts.push('<button type="button" data-ask-task="'+esc(base.id)+'">업무로 만들기</button>','<button type="button" data-ask-notion="'+esc(base.id)+'">노션에 저장</button>');
       acts.push('<button type="button" data-ask-follow="'+esc(c.id)+'">이어서 묻기</button>');
+      acts.push('<button type="button" data-ask-debate="'+esc(c.id)+'" aria-expanded="'+(debatePick&&debatePick.id===c.id)+'">AI 토론</button>');
       var stateBtns=closed?'<button type="button" class="hq-ask-mini hq-ask-stbtn is-active" data-ask-state="'+esc(c.id)+'|active">다시 진행</button>':'<button type="button" class="hq-ask-mini hq-ask-stbtn is-done" data-ask-state="'+esc(c.id)+'|done">완료</button><button type="button" class="hq-ask-mini hq-ask-stbtn is-hold" data-ask-state="'+esc(c.id)+'|hold">보류</button>';
       var tidy=stateBtns+(live.length>=2?'<button type="button" class="hq-ask-mini" data-ask-waitall="'+esc(c.id)+'">모두 그만 기다리기</button>':'')+'<button type="button" class="hq-ask-mini" data-ask-cancel="'+esc(c.id)+'">질문 취소</button>';
       var n=c.answeredBy.length,meta=closed?((n?'답 '+n+'명 · ':'')+(st==='done'?'완료됨':'보류 중 · 대기 해제')):(n?'답 '+n+'명'+(live.length?' · '+live.length+'명 기다리는 중':''):(live.length?live.length+'명에게 물어봄 · 아직 답 없음':(c.waiting.length?'기다리기 끝냄':'아직 답 없음')));
       var stLabel=st==='done'?'완료':st==='hold'?'보류':'진행 중';
-      return '<article class="hq-ask-card'+(closed?' is-'+st:'')+'" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문 <span class="hq-ask-status is-'+st+'">'+stLabel+'</span></b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+esc(meta)+'</div>'+sum+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'<div class="hq-ask-acts">'+acts.join('')+'</div><div class="hq-ask-tidy">'+tidy+'</div></article>';
+      return '<article class="hq-ask-card'+(closed?' is-'+st:'')+'" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문 <span class="hq-ask-status is-'+st+'">'+stLabel+'</span></b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+esc(meta)+'</div>'+sum+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'<div class="hq-ask-acts">'+acts.join('')+'</div>'+debatePanel(c)+'<div class="hq-ask-tidy">'+tidy+'</div></article>';
     }).join('');
   }
+  /* V6.51 AI 토론 버튼: 고른 순서대로 두 AI가 [토론 #질문번호]로 주고받는다(서버 응답기가 최대 6번에서 끊음). 초안만 넣고 보내기는 지훈이 누른다. */
+  var debatePick=null;
+  function debatePanel(c){if(!debatePick||debatePick.id!==c.id)return '';var o=debatePick.order,live=HQAskCards.DEBATE_LIVE,names=HQAskCards.debateNames;
+    var chips=Object.keys(names).map(function(k){var i=o.indexOf(k);return '<button type="button" class="hq-debate-chip" data-ask-debate-pick="'+esc(c.id+'|'+k)+'" aria-pressed="'+(i>=0)+'">'+(i>=0?'<i>'+(i===0?'먼저':'상대')+'</i>':'')+esc(names[k])+'</button>';}).join('');
+    var warn=o.length===2&&live.indexOf(o[0])<0?'<p class="hq-debate-warn">먼저 말할 AI가 Claude나 Gemini여야 바로 시작돼요. '+esc(names[o[0]])+'(이)가 먼저면 직접 확인할 때 시작해요.</p>':'';
+    return '<div class="hq-debate" role="group" aria-label="AI 토론 설정"><p class="hq-debate-help">두 AI를 고르세요. 먼저 고른 AI가 의견을 내고 상대에게 묻습니다. 최대 6번 주고받으면 끝나요. Claude·Gemini는 바로 답해요.</p><div class="hq-debate-chips">'+chips+'</div>'+warn+'<div class="hq-debate-acts"><button type="button" class="hq-debate-go" data-ask-debate-go="'+esc(c.id)+'"'+(o.length===2?'':' disabled')+'>토론 글 넣기</button><button type="button" class="hq-ask-mini" data-ask-debate="'+esc(c.id)+'">닫기</button></div></div>';}
+  /* V6.51 밀린 답변 한번에 정리: 답을 기다리는 진행 중 질문을 모두 완료로 표시(이 기기, 되돌리기 가능). */
+  var askBulkUndo=null,askBulkConfirm=false;
+  function askPending(cards){var mk=askMarks();return (cards||[]).filter(function(c){return c.question&&!c.cancelled&&!mk['x:'+c.id]&&askCardStatus(c)==='active'&&askWaiting(c).length>0;});}
+  function renderAskBulk(cards){var bar=$('#homeAskBulk');if(!bar)return;var pend=askPending(cards),n=pend.length,html='';
+    if(askBulkUndo)html='<span>질문 '+askBulkUndo.length+'건을 완료로 정리했어요.</span><button type="button" class="hq-ask-mini" data-ask-bulk="undo">되돌리기</button><button type="button" class="hq-ask-mini" data-ask-bulk="dismiss" aria-label="알림 닫기">✕</button>';
+    else if(n&&askBulkConfirm)html='<div class="hq-bulk-confirm" role="alertdialog" aria-label="밀린 질문 정리 확인"><b>답을 기다리는 질문 '+n+'건을 완료로 정리할까요?</b><p>더 기다리지 않고 완료로 표시해요. 늦게 온 답은 그대로 붙고, 이 기기에만 적용돼요. 연결 업무는 그대로 둬요.</p><div><button type="button" class="hq-bulk-go" data-ask-bulk="go">'+n+'건 정리</button><button type="button" class="hq-ask-mini" data-ask-bulk="cancel">취소</button></div></div>';
+    else if(n)html='<span>답을 기다리는 질문 '+n+'건</span><button type="button" class="hq-ask-mini hq-bulk-open" data-ask-bulk="ask">한번에 정리</button>';
+    bar.hidden=!html;if(bar._html!==html){bar._html=html;bar.innerHTML=html;var go=bar.querySelector('[data-ask-bulk=go]');if(go)go.focus({preventScroll:true});}}
+  function onAskBulk(e){var b=e.target.closest('[data-ask-bulk]');if(!b||!state)return;var act=b.dataset.askBulk;
+    if(act==='ask'){askBulkConfirm=true;}
+    else if(act==='cancel'){askBulkConfirm=false;}
+    else if(act==='dismiss'){askBulkUndo=null;}
+    else if(act==='go'){var pend=askPending(HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace)),mk=askMarks();askBulkUndo=pend.map(function(c){return {id:c.id,prev:mk['st:'+c.id]||null};});pend.forEach(function(c){mk['st:'+c.id]='done';});askBulkConfirm=false;setAskMark('st:-',false);toast('밀린 질문 '+pend.length+'건을 완료로 정리했어요.');return;}
+    else if(act==='undo'){var mk2=askMarks();(askBulkUndo||[]).forEach(function(u){if(u.prev)mk2['st:'+u.id]=u.prev;else delete mk2['st:'+u.id];});var k=(askBulkUndo||[]).length;askBulkUndo=null;setAskMark('st:-',false);toast(k+'건을 다시 진행 중으로 되돌렸어요.');return;}
+    var bar=$('#homeAskBulk');if(bar)bar._html=null;renderHomeChat();}
   function askCard(id){var cards=HQAskCards.group(state.messages.filter(workspaceFilter('personal')),OWNER_ID,HQWorkspace);for(var i=0;i<cards.length;i++){var c=cards[i];if(c.id===id)return c;}return null;}
   function askDraft(accounts,draft){if(readOnlyBlocked()){focusHomeChat();return;}var input=$('#homeChatInput');if(input&&input.value.trim()){focusHomeChat();toast('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}setHomeAccounts(accounts);focusHomeChat(draft);toast('초안을 넣었습니다. 확인하고 보내기를 누르세요.');}
   function onAskAction(e){
-    var b=e.target.closest('[data-ask-read],[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply],[data-ask-wait],[data-ask-waitall],[data-ask-ok],[data-ask-cancel],[data-ask-uncancel],[data-ask-notify],[data-ask-state]');if(!b||!state)return;
+    var b=e.target.closest('[data-ask-debate],[data-ask-debate-pick],[data-ask-debate-go],[data-ask-read],[data-ask-sum],[data-ask-task],[data-ask-notion],[data-ask-follow],[data-ask-reply],[data-ask-wait],[data-ask-waitall],[data-ask-ok],[data-ask-cancel],[data-ask-uncancel],[data-ask-notify],[data-ask-state]');if(!b||!state)return;
+    if(b.dataset.askDebate!==undefined&&b.hasAttribute('data-ask-debate')){var did=b.dataset.askDebate;debatePick=debatePick&&debatePick.id===did?null:{id:did,order:['claude','gemini']};var lg=$('#homeChatLog');if(lg)lg._html=null;renderHomeChat();return;}
+    if(b.dataset.askDebatePick){var dp=b.dataset.askDebatePick.split('|');if(debatePick&&debatePick.id===dp[0]){var o=debatePick.order,i=o.indexOf(dp[1]);if(i>=0)o.splice(i,1);else{if(o.length>=2)o.shift();o.push(dp[1]);}var lg2=$('#homeChatLog');if(lg2)lg2._html=null;renderHomeChat();var again=document.querySelector('[data-ask-debate-pick="'+dp[0]+'|'+dp[1]+'"]');if(again)again.focus({preventScroll:true});}return;}
+    if(b.dataset.askDebateGo){var dc=askCard(b.dataset.askDebateGo);if(!dc||!debatePick||debatePick.order.length!==2)return;var ord=debatePick.order.slice();debatePick=null;var lg3=$('#homeChatLog');if(lg3)lg3._html=null;renderHomeChat();askDraft(ord.filter(function(k){return HQWorkspace.personalAccounts[k];}),HQAskCards.debateDraft(dc,ord));return;}
     if(b.dataset.askState){var sp=b.dataset.askState.split('|'),sid=sp[0],next=sp[1],sc=askCard(sid);setAskMark('st:'+sid,next);var linked=askLinkedTasks(sc),moved=0;linked.forEach(function(t){var lane=null;if(next==='done'&&t.status!=='done')lane='done';else if(next==='hold'&&t.status==='doing')lane='todo';else if(next==='active'&&t.status==='todo')lane='doing';if(lane){moveTask(t.id,lane);moved++;}});toast(next==='done'?'질문을 완료 처리했어요.'+(moved?' (연결 업무 '+moved+'건 완료)':''):next==='hold'?'질문을 보류했어요. 답 대기를 해제했습니다.'+(moved?' (진행 중 업무 '+moved+'건 대기 전환)':''):'질문을 다시 진행 상태로 되돌렸어요.');return;}
     if(b.dataset.askRead){var rp=b.dataset.askRead.split('|'),rc=askCard(rp[0]);if(!rc||!window.HQChatV65)return;var rm=null,rt='';
       if(rc.summary&&String(rc.summary.message.id)===rp[1]){var sp2=HQAskCards.splitSummary(rc.summary.text);rm=rc.summary.message;rt=sp2.body+(sp2.diff?'\n\n**다른 점**\n'+sp2.diff:'');}
@@ -1345,6 +1371,7 @@
     renderHomeChatRoute();
     $('#homeChatInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendHomeChat();}});
     $('#homeChatLog').addEventListener('click',onAskAction);
+    if($('#homeAskBulk'))$('#homeAskBulk').addEventListener('click',onAskBulk);
     $('#homeChatRoom').addEventListener('click',function(){HQWorkspace.open('chat','system');});
     $('#homeChatFull').addEventListener('click',function(){if(HQWorkspace.active()==='personalChat')HQWorkspace.close();else HQWorkspace.open('personalChat','personal');});
     document.addEventListener('hq:personal-draft',function(e){focusHomeChat(e.detail&&e.detail.text);});

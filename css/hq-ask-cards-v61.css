@@ -60,3 +60,31 @@ html[data-theme=dark] .hq-ask-diff{border-top-color:rgba(255,241,184,.25)}
 .hq-ask-stbtn.is-active{border-color:var(--g-pri,#1f7a55);color:var(--g-pri-ink,#17603f)}
 html[data-theme=dark] .hq-ask-status.is-hold{background:#4a3c00;color:#ffe58f}
 html[data-theme=dark] .hq-ask-status.is-done{background:rgba(255,255,255,.1);color:var(--g-label2,#a1a1aa)}
+/* V6.51 AI 토론: 카드 안에서 두 AI를 순서대로 고르고, 토론 차례는 답 옆에 '토론' 표시 */
+.hq-ask-acts button[data-ask-debate][aria-expanded=true]{border-color:var(--g-pri);color:var(--g-pri-ink);background:var(--g-pri-soft)}
+.hq-debate{display:flex;flex-direction:column;gap:8px;background:var(--g-fill);border-radius:var(--r-inner,12px);padding:10px 12px}
+.hq-debate-help,.hq-debate-warn{margin:0;font-size:12px;line-height:1.5;color:var(--g-label2)}
+.hq-debate-warn{color:var(--v618-error)}
+.hq-debate-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hq-debate-chip{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--g-sep2);background:var(--g-surface);color:var(--g-label);cursor:pointer}
+.hq-debate-chip[aria-pressed=true]{border-color:var(--g-pri);background:var(--g-pri-soft);color:var(--g-pri-ink);font-weight:600}
+.hq-debate-chip i{font-style:normal;font-size:11px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--g-pri);color:#fff}
+.hq-debate-acts{display:flex;gap:6px;align-items:center}
+.hq-debate-acts .hq-ask-mini{margin-left:0}
+.hq-debate-go,.hq-bulk-go{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--g-pri);background:var(--g-pri);color:#fff;cursor:pointer}
+.hq-debate-go:disabled{opacity:.45;cursor:not-allowed}
+.hq-ask-turnlbl{margin-left:6px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--g-pri-soft);color:var(--g-pri-ink);vertical-align:1px}
+.hq-ask-ans.is-turn{border-left:3px solid var(--g-pri-soft)}
+.hq-ask-ans.is-debate header .hq-ask-turns{margin-left:auto;font-size:12px;color:var(--g-pri-ink);white-space:nowrap}
+.hq-ask-ans.is-debate header .hq-ask-turns+time{margin-left:8px}
+/* V6.51 밀린 답변 한번에 정리 */
+.hq-ask-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:var(--r-inner,12px);background:var(--g-fill);font-size:13px;color:var(--g-label)}
+.hq-ask-bulk[hidden]{display:none}
+.hq-ask-bulk>span{flex:1;min-width:0}
+.hq-ask-bulk .hq-ask-mini{margin-left:0;min-height:32px}
+.hq-bulk-open{border-color:var(--g-pri);color:var(--g-pri-ink)}
+.hq-bulk-confirm{display:flex;flex-direction:column;gap:6px;width:100%}
+.hq-bulk-confirm p{margin:0;font-size:12px;line-height:1.5;color:var(--g-label2)}
+.hq-bulk-confirm>div{display:flex;gap:6px;align-items:center}
+.hq-debate-chip:focus-visible,.hq-debate-go:focus-visible,.hq-bulk-go:focus-visible{outline:2px solid var(--v618-focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hq-debate-chip,.hq-debate-go,.hq-bulk-go{transition:none}}
