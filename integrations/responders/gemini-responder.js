@@ -87,6 +87,8 @@ async function askGemini(prompt) {
 const MENTION_RE = /gemini|제미나이|제미니/i;
 function shouldAnswer(m) {
   if (NEVER.has(m.sender) || !ALLOWED_SENDERS.includes(m.sender)) return false;
+  const ds = Peer.ownerStart(m, 'gemini'); // OWNER_DEBATE: only the opener answers the starter
+  if (ds) { if (!ds.mine) return false; m.peer_root = ds.root; m.peer_to = ds.partner; return true; }
   const ms = (m.mentions || []).map(x => String(x).toLowerCase());
   if (ms.some(x => MENTION_RE.test(x)) || MENTION_RE.test(m.text || '')) return true;
   return /@전체|@all\b|@모두/i.test(m.text || '');
@@ -97,7 +99,8 @@ async function generate(m) {
   const lines = recent.filter(x => x.id <= m.id && !hasPII(x.text))
     .map(x => `[#${x.id}] ${x.sender}: ${String(x.text).slice(0, 600)}`).join('\n');
   const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
-  return askGemini(prompt);
+  const tl = await Peer.topicLine(m, (u) => office('GET', u));
+  return askGemini(prompt + (hasPII(tl) ? '' : tl));
 }
 
 // Post as "gemini" if the office knows that agent; otherwise as claude with a [Gemini] tag.

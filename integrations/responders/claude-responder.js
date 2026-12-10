@@ -78,6 +78,8 @@ async function office(method, p, body) {
 const MENTION_RE = /claude|클로드/i;
 function shouldAnswer(m) {
   if (NEVER.has(m.sender) || !ALLOWED_SENDERS.includes(m.sender)) return false;
+  const ds = Peer.ownerStart(m, 'claude'); // OWNER_DEBATE: only the opener answers the starter
+  if (ds) { if (!ds.mine) return false; m.peer_root = ds.root; m.peer_to = ds.partner; return true; }
   const ms = (m.mentions || []).map(x => String(x).toLowerCase());
   if (ms.some(x => MENTION_RE.test(x)) || MENTION_RE.test(m.text || '')) return true;
   // CEO addressing everyone
@@ -87,7 +89,7 @@ function shouldAnswer(m) {
 async function generate(m) {
   const recent = await office('GET', `/api/messages?room=${encodeURIComponent(m.room)}&limit=10`);
   const lines = recent.filter(x => x.id <= m.id).map(x => `[#${x.id}] ${x.sender}: ${x.text}`).join('\n');
-  const prompt = `'${m.room}' 방의 최근 대화 10개(작업 세션 글 포함):\n${lines}\n\n위 대화에서 #${m.id} (${m.sender})의 메시지에 Claude로서 답장을 써줘. 답장 본문만 출력해.`;
+  const prompt = `'${m.room}' 방의 최근 대화 10개(작업 세션 글 포함):\n${lines}\n\n위 대화에서 #${m.id} (${m.sender})의 메시지에 Claude로서 답장을 써줘. 답장 본문만 출력해.` + await Peer.topicLine(m, (u) => office('GET', u));
   return askClaude(SYSTEM, prompt);
 }
 

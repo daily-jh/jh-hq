@@ -29,6 +29,41 @@ function parse(m, me) {
 
 function tag(root) { return '[토론 #' + root + ']'; }
 
+// V6.51 owner-started debate (office "AI 토론" button). jihun posts
+//   "[개인 업무] @클로드 @제미나이 [토론 #<topic id> · Claude→Gemini] ..."
+// The first AI named inside the bracket opens; it replies with the normal "[토론 #id]" tag and mentions
+// the second AI, so the existing admit() path carries the rest with the same caps. Other responders skip
+// the starter (they are called by the opener), so the topic never forks into two chains.
+const OWNER_START = /\[토론 #([1-9][0-9]{0,9})([^\]\n]{1,80})\]/;
+const NAMES = [[/claude|클로드/gi, 'claude'], [/gemini|제미나이|제미니/gi, 'gemini'], [/gpt|지피티/gi, 'gpt'],
+  [/pickle\s?1|피클\s?1/gi, 'pickle1'], [/pickle\s?2|피클\s?2/gi, 'pickle2']];
+function ownerStart(m, me) {
+  if (!m || m.sender !== 'jihun' || m.room !== 'lounge' || typeof m.text !== 'string') return null;
+  const h = OWNER_START.exec(m.text.slice(0, 600));
+  if (!h) return null;
+  const root = Number(h[1]);
+  if (!Number.isSafeInteger(root) || !(root < Number(m.id))) return null;
+  const hits = [];
+  for (const [re, id] of NAMES) { re.lastIndex = 0; const x = re.exec(h[2]); if (x) hits.push([x.index, id]); }
+  hits.sort((a, b) => a[0] - b[0]);
+  if (hits.length < 2) return null;
+  return { root, opener: hits[0][1], partner: hits[1][1], mine: hits[0][1] === me };
+}
+
+// One-line topic reminder for the model: the topic post may be older than the recent window.
+async function topicLine(m, getMessages) {
+  if (!m || !m.peer_root) return '';
+  let text = '';
+  try {
+    const r = await getMessages('/api/messages?since=' + (m.peer_root - 1) + '&limit=1');
+    const t = Array.isArray(r) ? r.find((x) => x && x.id === m.peer_root) : null;
+    if (t) text = String(t.text || '').replace(/^\s*\[개인 업무\]\s*/, '').slice(0, 500);
+  } catch { text = ''; }
+  const other = m.peer_to || m.sender;
+  return '\n\n[토론 안내] 지훈이 연 토론 #' + m.peer_root + (text ? ' (주제: ' + text + ')' : '') +
+    '. 상대는 ' + other + '. 상대 의견에 동의/반박을 분명히 하고 새 근거나 대안을 하나 보태. 2~4문장. 합의가 됐으면 첫 줄을 "결론:"으로 시작해.';
+}
+
 // st is the responder's persisted state; mutated, caller saves. On success sets m.peer_root.
 async function admit(m, me, st, getMessages, now = () => new Date()) {
   const d = parse(m, me);
@@ -52,4 +87,4 @@ async function admit(m, me, st, getMessages, now = () => new Date()) {
   return true;
 }
 
-module.exports = { parse, admit, tag, MAX_HOPS, MAX_PER_TOPIC, MAX_PER_DAY };
+module.exports = { parse, admit, tag, ownerStart, topicLine, MAX_HOPS, MAX_PER_TOPIC, MAX_PER_DAY };
