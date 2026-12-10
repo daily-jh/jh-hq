@@ -294,7 +294,7 @@ function open(name,scope){
  if(scope==='system'||scope==='personal'||scope==='all')mode=scope;dialog.dataset.wsMode=mode;
  if(!dialog.open){origin=root.document.activeElement;scrollSnapshot={x:root.scrollX||0,y:root.scrollY||0};}
  if(current!==name){restore();current=name;}
- var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={personalChat:'개인 비서 대화',work:'AI 작업 보드',chat:'AI 작업실 채팅',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'자료실',meeting:'회의실',daily:'내 업무',aireport:'AI 업무성과',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
+ var d=root.document,title=d.getElementById('hqWorkspaceTitle'),labels={personalChat:'개인 비서 대화',work:'AI 작업 보드',chat:'AI 작업실 채팅',org:'조직도',crew:'비서현황',quota:'AI 사용 한도',approval:'결재함',reports:'자료실',meeting:'회의실',daily:'일상 보고',aireport:'AI 업무성과',memo:'메모',system:'시스템 개편 작업실',personal:'일상 및 내 업무 지원'};
  title.textContent=(mode==='system'?'시스템 개편 · ':mode==='all'?'전체 업무 · ':'내 업무 · ')+(labels[name]||'워크스페이스');
  Array.from(menu.querySelectorAll('[data-ws-open]')).forEach(function(b){b.hidden=mode==='all'?false:mode==='system'?b.dataset.group==='personal':b.dataset.group==='system';b.setAttribute('aria-pressed',String(b.dataset.wsOpen===name));});
  var settings=d.getElementById('hqWorkspaceSettings');if(settings)settings.hidden=mode==='personal';
