@@ -64,9 +64,9 @@ def extract(jid, url):
         cookie_copy.chmod(0o600)
         with LOCK:
             JOBS[jid]['state'] = 'running'
-        cmd = [YTDLP, '--ignore-config', '--no-playlist', '--cookies', str(cookie_copy),
+        cmd = [YTDLP, '--ignore-config', '--no-cache-dir', '--no-playlist', '--cookies', str(cookie_copy),
                '--socket-timeout', '15', '--retries', '1', '--fragment-retries', '1',
-               '--max-filesize', '50M', '--match-filter', 'duration <= 600',
+               '--max-filesize', '50M', '--match-filters', 'duration <= 600',
                '--format', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]',
                '--merge-output-format', 'mp4', '--restrict-filenames',
                '--write-description', '--write-info-json', '--no-progress',
