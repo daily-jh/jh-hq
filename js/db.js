@@ -1170,12 +1170,12 @@
       var active=adapter,generation=connectionGeneration;
       return active._resolveIdentity().then(function(identity){if(adapter!==active||generation!==connectionGeneration){var err=new Error('서버 연결이 변경되었습니다.');err.code='connection_changed';throw err;}return identity;});
     },
-    sendOfficeMessage: function (sender, text, room) {
+    sendOfficeMessage: function (sender, text, room, reelText) {
       if (!adapter || adapter.mode !== 'office_api') return Promise.reject(new Error('AWS 서버 미연결'));
       var active = adapter;
       return active.sendMessage(sender, text, room).then(function (msg) {
         if (adapter !== active) return null;
-        if (global.HQReelDownload && msg) Promise.resolve(global.HQReelDownload.start(active, text, msg.id, function(){return adapter===active;})).catch(function(){});
+        if (room === 'lounge' && typeof reelText === 'string' && global.HQReelDownload && msg) Promise.resolve(global.HQReelDownload.start(active, reelText, msg.id, function(){return adapter===active;})).catch(function(){});
         return msg;
       });
     },
