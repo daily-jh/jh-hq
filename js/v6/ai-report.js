@@ -7,7 +7,7 @@
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQAIReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var AIS=['gpt','pickle1','pickle2','claude','notion','gemini'];
-var NAMES={gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion',gemini:'Gemini'};
+var NAMES={gpt:'이음',pickle1:'아리',pickle2:'피클',claude:'클로',notion:'노티',gemini:'제미'};
 var MST={online:'온라인',busy:'업무 중',approval:'결재 대기',meeting:'회의 중',idle:'대기',waiting:'합류 대기',away:'자리 비움',offline:'오프라인'};
 /* 화면 상태: 색 + 글자 함께 */
 var ST={ok:['검수 회신 · 승인 미확인','warn'],review:['완료 보고 · 검수 미확인','warn'],bare:['완료 표시 · 근거 없음','mute'],run:['담당 회신 · 실행 미확인','mute'],idle:['진행 표시 · 기록 없음','mute'],wait:['대기 표시','mute']};

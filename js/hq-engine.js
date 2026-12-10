@@ -91,7 +91,7 @@
   }
   function pct(v) { return (v * 100).toFixed(3) + '%'; }
   /** 좌석이 촘촘한 곳(대회의실)에서는 이름을 줄여 이름표 폭을 줄인다 */
-  var SHORT_NAME = { jihun: '지훈', gpt: 'GPT', pickle1: '피클1', pickle2: '피클2', claude: '클로드', notion: '노션', gemini: '제미니' };
+  var SHORT_NAME = { jihun: '지훈', gpt: '이음', pickle1: '아리', pickle2: '피클', claude: '클로', notion: '노티', gemini: '제미' };
   function shortName(m) {
     var id = m && m.id ? String(m.id) : '';
     if (SHORT_NAME[id]) return SHORT_NAME[id];
@@ -2352,7 +2352,7 @@
 
   // Visual roster is independent of connectivity. Placeholders never enter app state or imply live work.
   function sceneMembers(members){
-    var known={jihun:'대표',gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion AI',gemini:'Gemini'};
+    var known={jihun:'대표',gpt:'이음',pickle1:'아리',pickle2:'피클',claude:'클로',notion:'노티',gemini:'제미'};
     var list=HQBuildingMotion.uniqueMembers(Array.isArray(members)?members:[]),ids=new Set(list.map(function(m){return m.id;}));
     Object.keys(known).forEach(function(id){if(!ids.has(id))list.push({id:id,name:known[id],status:'offline',task:'서버 상태 미확인',scenePlaceholder:true});});
     return list;

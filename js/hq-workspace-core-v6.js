@@ -215,8 +215,8 @@ function classifier(tasks,messages,opts){
  var byTask=new Map((tasks||[]).map(function(t){return [String(t.id),t];})),byMsg=new Map((messages||[]).map(function(m){return [String(m.id),m];})),mine=ownerThread(messages,opts&&opts.owner);
  return function classify(record){if(record&&record.authorId!=null&&byMsg.get(String(record.id))===record)return mine.has(String(record.id))?'personal':'system';var visited=new Set();function walk(x,depth){if(!x||depth>12||visited.has(x))return false;visited.add(x);var s=String(x.title||x.text||'');if(/^\[개인 업무\]/.test(s))return false;if(category(s)==='system')return true;var task=byTask.get(String(x.taskId||x.task_id||''));if(task&&walk(task,depth+1))return true;var re=/\[(업무|회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g,m;while((m=re.exec(s)))if(walk((m[1]==='업무'?byTask:byMsg).get(m[2]),depth+1))return true;return false;}return walk(record,0)?'system':'personal';};
 }
-var personalAccounts=Object.freeze({gpt:'GPT',gemini:'@제미나이',pickle1:'@피클1',pickle2:'@피클2',notion:'@노션',claude:'@클로드'});
-var accountLabels={gpt:'GPT',gemini:'Gemini',pickle1:'피클1',pickle2:'피클2',notion:'Notion AI',claude:'Claude'};
+var personalAccounts=Object.freeze({gpt:'이음',gemini:'@제미',pickle1:'@아리',pickle2:'@피클',notion:'@노티',claude:'@클로'});
+var accountLabels={gpt:'이음',gemini:'제미',pickle1:'아리',pickle2:'피클',notion:'노티',claude:'클로'};
 var personalTargets={all:{account:'all',label:'전체 호출'}};
 Object.keys(accountLabels).forEach(function(k){personalTargets[k]={account:k,label:accountLabels[k]+' · 기본 담당'};});
 function add(account,key,label,group,model){personalTargets[key]={account:account,model:model||label,label:label,group:group};}
@@ -230,8 +230,8 @@ function addGroup(account,group){menuGroups[group].forEach(function(label,index)
 addGroup('gpt','ChatGPT');addGroup('claude','Claude');addGroup('gemini','Gemini');
 Object.freeze(personalTargets);
 function modelsFor(account){return Object.entries(personalTargets).filter(function(pair){return pair[1].account===account&&pair[1].model;}).map(function(pair){return {id:pair[0],label:pair[1].label,group:pair[1].group};});}
-var mentionRe=/@\s*(GPT|지피티|제미나이|gemini|전체|all|everyone|피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
-var aliases={gpt:'gpt','지피티':'gpt','제미나이':'gemini',gemini:'gemini','피클1':'pickle1',pickle1:'pickle1','피클2':'pickle2',pickle2:'pickle2','클로드':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
+var mentionRe=/@\s*(GPT|지피티|이음|제미나이|제미니|제미|gemini|전체|all|everyone|아리|피클\s?1|피클\s?2|피클(?!\s?[12])|pickle\s?1|pickle\s?2|클로드|클로|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
+var aliases={gpt:'gpt','지피티':'gpt','이음':'gpt','제미나이':'gemini','제미니':'gemini','제미':'gemini',gemini:'gemini','아리':'pickle1','피클1':'pickle1',pickle1:'pickle1','피클':'pickle2','피클2':'pickle2',pickle2:'pickle2','클로드':'claude','클로':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
 function tagFor(account){return account==='gpt'?'@GPT':personalAccounts[account];}
 function personalText(text){return String(text||'').replace(/^\[개인 업무\]\s*/, '').replace(/^\[모델 요청: ([^\]\n]+)\]\s*/, '모델 지정 요청 · $1\n');}
 function personalPayload(text,target){
@@ -314,8 +314,8 @@ return Object.freeze({category:category,include:include,classifier:classifier,re
    Pure grouping here; app.js renders. Relies on HQWorkspace.replyRefs/ownerThread. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQAskCards=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
-var mentionRe=/@\s*(GPT|지피티|제미나이|gemini|전체|all|피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
-var aliases={gpt:'gpt','지피티':'gpt','제미나이':'gemini',gemini:'gemini','피클1':'pickle1',pickle1:'pickle1','피클2':'pickle2',pickle2:'pickle2','클로드':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
+var mentionRe=/@\s*(GPT|지피티|이음|제미나이|제미니|제미|gemini|전체|all|아리|피클\s?1|피클\s?2|피클(?!\s?[12])|pickle\s?1|pickle\s?2|클로드|클로|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
+var aliases={gpt:'gpt','지피티':'gpt','이음':'gpt','제미나이':'gemini','제미니':'gemini','제미':'gemini',gemini:'gemini','아리':'pickle1','피클1':'pickle1',pickle1:'pickle1','피클':'pickle2','피클2':'pickle2',pickle2:'pickle2','클로드':'claude','클로':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
 var ALL=['gpt','pickle1','pickle2','gemini','claude','notion'];
 function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.source,mentionRe.flags);while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(k==='전체'||k==='all')return ALL.slice();var a=aliases[k];if(a&&out.indexOf(a)<0)out.push(a);}return out;}
 // Question text without routing tags: "[개인 업무] [모델 요청: …] @피클1 @피클2 체험단" -> "체험단 …"

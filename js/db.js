@@ -243,10 +243,10 @@
 
   var OFFICE_MEMBER_ALIAS = aliasIndex([
     ['jihun',   ['jihun', '지훈', '김지훈', '대표', '대표이사', 'ceo']],
-    ['pickle1', ['pickle1', 'pickle 1', '피클1', '피클 1']],
-    ['pickle2', ['pickle2', 'pickle 2', '피클2', '피클 2']],
-    ['claude',  ['claude', '클로드', 'claude.ai']],
-    ['gpt',     ['gpt', '지피티', 'chatgpt', 'openai']]
+    ['pickle1', ['pickle1', 'pickle 1', '피클1', '피클 1', '아리']],
+    ['pickle2', ['pickle2', 'pickle 2', '피클2', '피클 2', '피클']],
+    ['claude',  ['claude', '클로드', '클로', 'claude.ai']],
+    ['gpt',     ['gpt', '지피티', '이음', 'chatgpt', 'openai']]
   ]);
 
   /* 서버가 한국어 어휘를 쓰는 경우, 아직 보지 못한 값도 같은 어휘로 돌려보낸다. */
@@ -519,13 +519,13 @@
   OfficeApiAdapter.prototype._mentionIds = function (text) {
     var t = String(text || '');
     var out = [];
-    if (/@\s*(피클\s?1|pickle\s?1)(?![A-Za-z0-9_])/i.test(t)) out.push('pickle1');
-    if (/@\s*(피클\s?2|pickle\s?2)(?![A-Za-z0-9_])/i.test(t)) out.push('pickle2');
-    if (/@\s*(클로드|claude)(?![A-Za-z0-9_])/i.test(t)) out.push('claude');
-    if (/@\s*(gpt|지피티)(?![A-Za-z0-9_])/i.test(t)) out.push('gpt');
+    if (/@\s*(아리|피클\s?1|pickle\s?1)(?![A-Za-z0-9_])/i.test(t)) out.push('pickle1');
+    if (/@\s*(피클\s?2|피클(?!\s?[12])|pickle\s?2)(?![A-Za-z0-9_])/i.test(t)) out.push('pickle2');
+    if (/@\s*(클로드|클로|claude)(?![A-Za-z0-9_])/i.test(t)) out.push('claude');
+    if (/@\s*(gpt|지피티|이음)(?![A-Za-z0-9_])/i.test(t)) out.push('gpt');
     if (/@\s*(김지훈|지훈|대표|jihun)(?![A-Za-z0-9_])/i.test(t)) out.push('jihun');
     if (/@\s*(노션|노티|notion)(?![A-Za-z0-9_])/i.test(t)) out.push('notion');
-    if (/@\s*(제미나이|gemini)(?![A-Za-z0-9_])/i.test(t)) out.push('gemini');
+    if (/@\s*(제미나이|제미니|제미|gemini)(?![A-Za-z0-9_])/i.test(t)) out.push('gemini');
     if (/@\s*(전체|all|everyone)(?![A-Za-z0-9_])/i.test(t)) {if(/^\[개인 업무\]/.test(t)){out.push('gpt','gemini','pickle1','pickle2','notion','claude');}else out.push('all');}
     return Array.from(new Set(/^\[개인 업무\]/.test(t)?out.filter(function(x){return ['gpt','gemini','pickle1','pickle2','notion','claude'].includes(x);}):out));
   };

@@ -49,11 +49,12 @@
   ];
 
   var MENTIONS = [
-    { key: '@피클1', cls: 'mention--p1', desc: '기술혁신 과장', member: 'pickle1', aliases:['pickle1'] },
-    { key: '@피클2', cls: 'mention--p2', desc: '품질검수 과장', member: 'pickle2', aliases:['pickle2'] },
-    { key: '@GPT', cls: 'mention--gpt', desc: '운영총괄 부장', member: 'gpt', aliases:['지피티'] },
-    { key: '@노션', cls: 'mention--notion', desc: '노티 · 문서·자료관리·요청 전달 (호출형)', member: 'notion', aliases:['notion','노티'] },
-    { key: '@제미나이', cls: 'mention--gemini', desc: '전략연구 팀장', member: 'gemini', aliases:['gemini'] },
+    { key: '@아리', cls: 'mention--p1', desc: '피클1 · 기술혁신 과장', member: 'pickle1', aliases:['피클1','pickle1'] },
+    { key: '@피클', cls: 'mention--p2', desc: '피클2 · 품질검수 과장', member: 'pickle2', aliases:['피클2','pickle2'] },
+    { key: '@이음', cls: 'mention--gpt', desc: 'GPT · 운영총괄 부장', member: 'gpt', aliases:['gpt','지피티'] },
+    { key: '@클로', cls: 'mention--cc', desc: 'Claude · 개발·깊은 답', member: 'claude', aliases:['클로드','claude'] },
+    { key: '@노티', cls: 'mention--notion', desc: '노션 · 문서·자료관리·요청 전달 (호출형)', member: 'notion', aliases:['notion','노션'] },
+    { key: '@제미', cls: 'mention--gemini', desc: '제미나이 · 전략연구 팀장', member: 'gemini', aliases:['제미나이','gemini'] },
     { key: '@전체',  cls: 'mention--all', desc: '전원 호출(개발 채팅)', member: null, aliases:['all'] }
   ];
 
@@ -799,7 +800,7 @@
     var host=$('#homeMobileStatus');if(!host||!window.HQMobileStatus)return;
     var data=HQMobileStatus.snapshot(summary,Date.now()),status=$('#homeMobileStatusNote'),grid=$('#homeMobileStatusGrid'),strip=$('#hqMapDailyNote');
     if(!data){status.textContent=meta&&meta.loading?'서버 보고 확인 중':'서버 보고 미확인';grid.textContent='';grid._sig=null;if(strip)strip.textContent=status.textContent;return;}
-    var owners={pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',notion:'Notion',gemini:'Gemini',claude:'Claude'};
+    var owners={pickle1:'아리',pickle2:'피클',jihun:'대표',gpt:'이음',notion:'노티',gemini:'제미',claude:'클로'};
     function time(t){return t===null?'미확인':new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(t);}
     status.textContent='보고 '+data.counts.reported+'개 · 점검 필요 '+data.counts.attention+'개 · 실행 미확인 '+data.counts.unknown+'개'+(data.revision===null?'':' · 개정 '+data.revision);
     if(strip)strip.textContent='보고 '+data.counts.reported+' · 점검 '+data.counts.attention+' · 실행 미확인 '+data.counts.unknown;

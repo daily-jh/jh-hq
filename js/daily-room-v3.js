@@ -61,7 +61,7 @@
     system: '시스템'
   };
   var ACTION_LABELS = { deadline: '마감 임박', decision: '결정 필요', handoff: '협업 인계' };
-  var OWNER_LABELS = { pickle1:'피클1',pickle2:'피클2',jihun:'대표',gpt:'GPT',gemini:'Gemini',notion:'노션',claude:'Claude' };
+  var OWNER_LABELS = { pickle1:'아리',pickle2:'피클',jihun:'대표',gpt:'이음',gemini:'제미',notion:'노티',claude:'클로' };
 
   // 서버 카탈로그(/contract)를 못 받았을 때 안내용으로만 쓰는 목록. 수치·현황은 넣지 않는다.
   var FALLBACK_CATEGORIES = [

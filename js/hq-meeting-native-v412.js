@@ -1,7 +1,7 @@
 /* Independent server meeting panel: explicit declarations, never inferred AI attendance. */
 (function(){
 'use strict';
-var path='/api/rooms/meeting/sessions',accounts={jihun:'대표',gpt:'GPT',pickle1:'피클1',pickle2:'피클2',claude:'Claude',notion:'Notion AI',gemini:'Gemini'};
+var path='/api/rooms/meeting/sessions',accounts={jihun:'대표',gpt:'이음',pickle1:'아리',pickle2:'피클',claude:'클로',notion:'노티',gemini:'제미'};
 var host,scope='',rows=[],selected='',identity=null,busy=false,supported=false,last=0,createToken='',createSignature='',lastData='',offset=0,nextOffset=null,total=0;
 function current(){return HQDB.getMode()==='office_api'?String(HQDB.getConnectionGeneration()):'';}
 function el(tag,parent,text){var n=document.createElement(tag);if(text)n.textContent=text;parent.appendChild(n);return n;}
