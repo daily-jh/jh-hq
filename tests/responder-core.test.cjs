@@ -141,3 +141,16 @@ test('entry files load with the shared core', () => {
     assert.match(src, /지연 약속 금지/);
   }
 });
+
+test('peer reply carries the topic tag and mentions the asking AI', async () => {
+  const s = setup({ generate: async () => '동의해요' });
+  await s.R.init();
+  s.office.msgs.push({ id: 2, sender: 'jihun', room: 'lounge', text: '토론 주제' });
+  const m = { id: 3, sender: 'pickle1', room: 'lounge', mentions: ['claude'], text: '[토론 #2] 의견?' };
+  s.office.msgs.push(m);
+  m.peer_root = 2;
+  await s.R.handle(m);
+  const out = mine(s.office)[0];
+  assert.match(out.text, /^\[자동응답\] \[토론 #2\] \(#3 답변\) 동의해요/);
+  assert.deepStrictEqual(out.mentions, ['pickle1']);
+});
