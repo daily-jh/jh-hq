@@ -20,6 +20,7 @@ const STALE_MS = 15 * 60 * 1000;
 const RESPONDERS = [
   { name: 'claude', unit: 'claude-responder', dir: path.join(HOME, 'claude-responder'), cap: 150 },
   { name: 'gemini', unit: 'gemini-responder', dir: path.join(HOME, 'gemini-responder'), cap: 100 },
+  { name: 'wake', unit: 'wake-relay', dir: path.join(HOME, 'wake-relay'), cap: 30, optional: true },
 ];
 
 function readEnv(file) {
@@ -97,6 +98,7 @@ async function collect(now) {
   const rows = [], issues = [];
   if (!(await officeUp())) issues.push({ key: 'office:down', level: 'CRIT', text: 'office-api 응답 없음 (비서실 서버)' });
   for (const r of RESPONDERS) {
+    if (r.optional && unitActive(r.unit) === 'inactive' && !fs.existsSync(path.join(r.dir, 'state.json'))) continue; // not installed
     const env = readEnv('/etc/' + r.unit + '.env');
     const cap = parseInt(env.MAX_PER_DAY || '', 10) || r.cap;
     const row = { name: r.name, active: unitActive(r.unit), state: readJson(path.join(r.dir, 'state.json')), cap,

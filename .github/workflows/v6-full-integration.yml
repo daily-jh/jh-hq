@@ -58,6 +58,7 @@ jobs:
           python3 tests/test_mention_pilot_openapi.py
           python3 tests/test_intake_policy.py
           python3 tests/test_responder_audit.py
+          python3 tests/test_wake_relay.py
           python3 tests/test_notebook_preview.py
           python3 tests/test_runtime_routes.py
           python3 tests/test_host_observation_audit.py
