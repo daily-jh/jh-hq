@@ -1175,6 +1175,7 @@
       var active = adapter;
       return active.sendMessage(sender, text, room).then(function (msg) {
         if (adapter !== active) return null;
+        if (global.HQReelDownload && msg) Promise.resolve(global.HQReelDownload.start(active, text, msg.id, function(){return adapter===active;})).catch(function(){});
         return msg;
       });
     },
