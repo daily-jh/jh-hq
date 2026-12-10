@@ -15,6 +15,8 @@ const ROUTERS = new Set(['claude', 'gemini']);          // AIs whose answers may
 const FROM_NAMES = { claude: '클로', gemini: '제미' };
 const MAX_PER_DAY = 20;
 const KEEP = 300;
+// Security / permission changes are never handed off automatically: only the owner decides those.
+const SENSITIVE_RE = /보안|권한|비밀번호|패스워드|토큰|api\s?키|시크릿|접근\s?(?:허용|해제|제한)|공유\s?(?:해제|설정)/i;
 const TAG_RE = /\s*\[인계→([a-z0-9-]{1,20})\]\s*$/;
 const LINE_RE = /\n?[ \t]*인계\s*[:：]\s*([A-Za-z0-9가-힣-]{1,20})[ \t]*\.?\s*$/;
 
@@ -48,6 +50,7 @@ function promptBlock(owners, text) {
     `네가 직접 할 수 없는 일(실제 사이트 조회·신청·예약·취소, 파일·노션 수정, 서버·코드 작업 등)이면:
 - 담당이 "자동으로 넘길 수 있음"이면 "<이름>에게 넘겼어요. 보통 <N>분 안에 이 스레드로 답이 와요."라고 쓰고, 맨 마지막 줄에 "인계: <id>"만 따로 적어.
 - 담당이 "자동으로 깨울 수 없음"이면 넘기지 말고 "<이름>은 자동으로 깨울 수 없어서 직접 불러 주셔야 해요"라고 솔직히 말해.
+- 보안·권한·비밀번호·토큰·공유 설정을 바꾸는 요청이면 넘기지 말고 "보안·권한 변경은 제가 넘기거나 처리하지 않아요. 지훈 님이 직접 정해 주세요"라고 말해. 이런 요청을 처리했다고 말하지 마.
 - 지훈에게 "직접 가서 물어보라"고 돌려보내지 마. 네가 바로 답할 수 있는 일이면 "인계:" 줄을 쓰지 마.`;
 }
 
@@ -69,7 +72,7 @@ function isHandoff(text) { return /\[인계 · /.test(String(text || '').slice(0
 function requestText(text) {
   return String(text || '')
     .replace(/^\s*(?:\[(?:슬랙|개인 업무)\]\s*)+/, '')
-    .replace(/@\s*(?:claude|클로드|클로|gemini|제미나이|제미니|제미)/gi, '')
+    .replace(/@\s*(?:claude|클로드|클로|gemini|제미나이|제미니|제미|전체|all|모두)/gi, '')
     .replace(/\s+/g, ' ').trim().slice(0, 1500);
 }
 
@@ -103,10 +106,11 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   try { r = await getMessages(`/api/messages?since=${srcId - 1}&limit=1`); } catch { return null; }
   const src = Array.isArray(r) ? r.find((x) => x && Number(x.id) === srcId) : null;
   if (!src || src.sender !== 'jihun' || src.room !== 'lounge' || isHandoff(src.text)) return null;
+  if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); return { sensitive: true, srcId }; }
   st.handed.push(srcId);
   if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP);
   st.handoff_n += 1;
   return { srcId, owner: o.id, post: handoffPost(src, m.sender, o) };
 }
 
-module.exports = { loadOwners, suggest, promptBlock, tagReply, isHandoff, requestText, handoffPost, route, MAX_PER_DAY };
+module.exports = { SENSITIVE_RE, loadOwners, suggest, promptBlock, tagReply, isHandoff, requestText, handoffPost, route, MAX_PER_DAY };

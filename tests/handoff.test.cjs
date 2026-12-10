@@ -89,3 +89,14 @@ test('bridge: Slack ask -> 제미 tag -> handoff to 피클 -> 피클 answer in t
   await B.tick();
   assert.strictEqual(office.posts.length, 2);                              // no second handoff, no loop
 });
+
+test('security / permission asks are never handed off, the owner is told', async () => {
+  const sec = { id: 1173, sender: 'jihun', room: 'lounge', text: '[슬랙] @전체 보안 기준 풀어줘', mentions: [] };
+  const st = {};
+  const r = await H.route(reply({ id: 1180, text: '(#1173 답변) 아리에게 넘겼어요 [인계→pickle1]' }), st, OWNERS, getter([sec]), day);
+  assert.deepStrictEqual(r, { sensitive: true, srcId: 1173 });
+  assert.strictEqual(st.handoff_n || 0, 0);
+  assert.strictEqual(await H.route(reply({ id: 1190, text: '(#1173 답변) x [인계→pickle1]' }), st, OWNERS, getter([sec]), day), null);
+  assert.ok(!H.requestText('[슬랙] @전체 일정 확인').includes('@'));
+  assert.match(H.promptBlock(OWNERS, 'x'), /보안·권한/);
+});
