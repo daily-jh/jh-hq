@@ -245,6 +245,11 @@ function createBridge(o) {
     try { r = await H.route(m, st, owners, (u) => office('GET', u), now); } catch (e) { log(`#${m.id} route error`, e.message); return; }
     if (!r) return;
     const where = st.map[r.srcId];
+    if (r.sensitive) {
+      log(`#${r.srcId} handoff blocked: sensitive`);
+      if (where) await sayInThread(where[0], where[1], '보안·권한 변경 요청은 AI끼리 자동으로 넘기지 않아요. 앞선 "넘겼어요" 안내는 무시해 주세요. 지훈 님이 직접 정해 주세요.').catch(() => {});
+      return;
+    }
     if (r.capped) {
       log(`#${r.srcId} handoff capped`);
       if (where) await sayInThread(where[0], where[1], `오늘 자동 인계 한도(${H.MAX_PER_DAY}건)를 다 써서 넘기지 못했어요. 담당 AI를 직접 불러 주세요.`).catch(() => {});
