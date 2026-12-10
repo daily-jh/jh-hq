@@ -44,7 +44,7 @@ function harness(opts = {}) {
       if (office.fail) throw new Error('office down');
       const m = { id: office.nextId++, ...body }; office.posts.push(m); return m;
     },
-    slack: async (method, body) => { slack.calls.push([method, body]); return { ok: true }; },
+    slack: async (method, body) => { slack.calls.push([method, body]); return { ok: true, ts: '900.' + slack.calls.length }; },
   });
   return { B, office, slack, dir };
 }
@@ -88,4 +88,25 @@ test('caps, pause and office failure tell the owner in the thread', async () => 
   assert.match(f.slack.calls.at(-1)[1].text, /전달하지 못했어요/);
   assert.strictEqual(f.B.state().fails, 1);
   assert.strictEqual(S.classify(new Error('slack chat.postMessage invalid_auth')), 'auth');
+});
+
+test('web questions are mirrored once, replies join the thread, no loops', async () => {
+  const { B, office, slack } = harness();
+  await B.init();
+  office.msgs.push(
+    { id: 60, sender: 'jihun', text: '@클로드 웹에서 질문', mentions: ['claude'] },
+    { id: 61, sender: 'jihun', text: '[슬랙] 슬랙 글', mentions: ['claude'] },        // Slack origin: never mirrored
+    { id: 62, sender: 'jihun', text: '멘션 없는 혼잣말', mentions: [] },
+    { id: 63, sender: 'jihun', text: '[질문 취소 #60] 취소', mentions: ['claude'] },
+    { id: 64, sender: 'claude', text: '[자동응답] (#60 답변) 답이에요' });
+  await B.tick();
+  const posts = slack.calls.filter((c) => c[0] === 'chat.postMessage');
+  assert.strictEqual(posts.length, 2);
+  assert.strictEqual(posts[0][1].text, '*웹에서 · #60*\n@클로드 웹에서 질문');
+  assert.strictEqual(posts[0][1].thread_ts, undefined);
+  assert.strictEqual(posts[1][1].thread_ts, '900.1');
+  assert.strictEqual(office.posts.length, 0);                                       // the mirror never writes to the office
+  await B.tick();
+  assert.strictEqual(slack.calls.filter((c) => c[0] === 'chat.postMessage').length, 2);   // idempotent
+  assert.strictEqual(S.mirrorable({ sender: 'gpt', text: 'x', mentions: ['claude'] }), false);
 });
