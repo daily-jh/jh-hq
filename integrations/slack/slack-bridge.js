@@ -3,6 +3,7 @@
    Flow: owner writes in one Slack channel -> this bridge posts it to the office lounge as jihun
    -> the existing Claude/Gemini responders answer -> answers that point at that message
    ("(#id 답변)", "[#id ...", "[토론 #id]") are posted back as replies in the same Slack thread.
+   V6.53: web questions that mention an AI are mirrored into the channel as a root message (loop-guarded), and replies join that thread.
    The office stays the source of truth. The bridge only copies text: no jobs, no approvals.
    Security: only events from OWNER (Slack user id) in CHANNEL of TEAM are accepted; bots, edits,
    deletes and every other user are ignored. Socket Mode (outbound websocket), so no public URL.
@@ -72,6 +73,20 @@ function refsOf(text) {
   const r2 = /\[토론 #(\d{1,10})/g; while ((x = r2.exec(t))) push(x[1]);
   const r3 = /^\s*(?:\[자동응답\]\s*)?\[#(\d{1,10})\b/; if ((x = r3.exec(t))) push(x[1]);
   return ids;
+}
+
+// Web -> Slack mirror (V6.53): a question the owner wrote in the web 질문창 that calls an AI.
+// Never mirrors: Slack-origin posts ("[슬랙]" prefix, already in the map), cancels, anything without a mention.
+// Loop guard: the mirror only writes to Slack; it never posts to the office, so no responder is woken by it.
+function mirrorable(m) {
+  if (!m || m.sender !== 'jihun') return false;
+  const text = String(m.text || '');
+  if (/^\s*\[슬랙\]/.test(text) || /^\s*\[질문 취소/.test(text)) return false;
+  return Array.isArray(m.mentions) && m.mentions.length > 0;
+}
+
+function mirrorText(m) {
+  return (`*웹에서 · #${m.id}*\n` + String(m.text || '').trim()).slice(0, 3900);
 }
 
 function slackText(m) {
@@ -184,7 +199,21 @@ function createBridge(o) {
     const msgs = await office('GET', `/api/messages?since=${st.last_id}&limit=50`);
     for (const m of msgs) {
       st.last_id = m.id;
-      if (!m || m.sender === 'jihun' || st.map[m.id]) continue;
+      if (m && st.map[m.id]) continue;                       // already bridged (Slack-origin or mirrored once)
+      if (mirrorable(m)) {
+        if (paused() || cfg.mirror === false) continue;
+        try {
+          rollDay();
+          if ((st.out_count || 0) >= outPerDay) continue;
+          st.out_count = (st.out_count || 0) + 1;
+          const r = await slack('chat.postMessage', { channel: cfg.channel, text: mirrorText(m), unfurl_links: false, unfurl_media: false });
+          if (!r || !r.ok || !r.ts) throw new Error('slack chat.postMessage ' + (r && r.error));
+          remember(m.id, cfg.channel, r.ts);                 // AI replies to #id now land in this Slack thread
+          st.last_ok = now().toISOString(); st.fails = 0;
+        } catch (e) { log(`#${m.id} mirror failed`, e.message); fail(classify(e), e.message); }
+        continue;
+      }
+      if (!m || m.sender === 'jihun') continue;
       const ref = refsOf(m.text).find((id) => st.map[id]);
       if (!ref) continue;
       const [ch, root] = st.map[ref];
@@ -287,4 +316,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { accept, slackToPlain, mentionsOf, debateCommand, refsOf, slackText, createBridge, classify };
+module.exports = { mirrorable, mirrorText, accept, slackToPlain, mentionsOf, debateCommand, refsOf, slackText, createBridge, classify };
