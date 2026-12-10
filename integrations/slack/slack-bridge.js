@@ -4,6 +4,8 @@
    -> the existing Claude/Gemini responders answer -> answers that point at that message
    ("(#id 답변)", "[#id ...", "[토론 #id]") are posted back as replies in the same Slack thread.
    V6.53: web questions that mention an AI are mirrored into the channel as a root message (loop-guarded), and replies join that thread.
+   V6.55: work routing. When 클로/제미 tag an answer "[인계→<id>]", this bridge (owner key) posts the
+   owner's request to that AI as "[회신 #src] [인계 · ...]" and maps it to the same Slack thread (handoff.js).
    The office stays the source of truth. The bridge only copies text: no jobs, no approvals.
    Security: only events from OWNER (Slack user id) in CHANNEL of TEAM are accepted; bots, edits,
    deletes and every other user are ignored. Socket Mode (outbound websocket), so no public URL.
@@ -11,6 +13,9 @@
    Health fields in state.json (hb, last_ok, last_err, fails, day, day_count) for health-check.js. */
 const fs = require('fs');
 const path = require('path');
+// HANDOFF (V6.55): deployed next to this file; in the repo it lives in integrations/responders.
+const H = (() => { try { return require('./handoff'); } catch { return require('../responders/handoff'); } })();
+const OWNERS_FILE = [path.join(__dirname, 'owners.json'), path.join(__dirname, '..', '..', 'config', 'owners.json')].find((f) => fs.existsSync(f));
 
 const AI_NAMES = { claude: '클로', gemini: '제미', gpt: '이음', pickle1: '아리', pickle2: '피클', notion: '노티' };
 const WIRE_NAMES = { claude: 'Claude', gemini: 'Gemini', gpt: 'GPT' };
@@ -84,7 +89,7 @@ function refsOf(text) {
 function mirrorable(m) {
   if (!m || m.sender !== 'jihun') return false;
   const text = String(m.text || '');
-  if (/^\s*\[슬랙\]/.test(text) || /^\s*\[질문 취소/.test(text)) return false;
+  if (/^\s*\[슬랙\]/.test(text) || /^\s*\[질문 취소/.test(text) || H.isHandoff(text)) return false;
   return Array.isArray(m.mentions) && m.mentions.length > 0;
 }
 
@@ -94,7 +99,7 @@ function mirrorText(m) {
 
 function slackText(m) {
   const who = AI_NAMES[m.sender] || m.sender;
-  const body = String(m.text || '').replace(/^\s*\[자동응답\]\s*/, '').replace(/\(#\d+ 답변\)\s*/, '').trim();
+  const body = String(m.text || '').replace(/^\s*\[자동응답\]\s*/, '').replace(/\(#\d+ 답변\)\s*/, '').replace(/\s*\[인계→[a-z0-9-]+\]\s*$/, '').trim();
   return (`*${who}* · #${m.id}\n` + body).slice(0, 3900);
 }
 
@@ -107,6 +112,7 @@ function createBridge(o) {
   const now = o.now || (() => new Date());
   const log = o.log || ((...a) => console.log(new Date().toISOString(), ...a));
   const stateFile = o.stateFile, killFile = o.killFile;
+  const owners = o.owners || [];
   const inPerMin = o.inPerMin || 10, inPerDay = o.inPerDay || 150, outPerDay = o.outPerDay || 400;
   let st = null, minuteHits = [], lastSave = 0;
 
@@ -219,15 +225,42 @@ function createBridge(o) {
       }
       if (!m || m.sender === 'jihun') continue;
       const ref = refsOf(m.text).find((id) => st.map[id]);
-      if (!ref) continue;
-      const [ch, root] = st.map[ref];
-      remember(m.id, ch, root);            // debate replies to this one land in the same thread
-      if (paused()) continue;
-      try { await sayInThread(ch, root, slackText(m)); st.last_ok = now().toISOString(); st.fails = 0; }
-      catch (e) { log(`#${m.id} to slack failed`, e.message); fail(classify(e), e.message); }
+      if (ref) {
+        const [ch, root] = st.map[ref];
+        remember(m.id, ch, root);            // debate replies to this one land in the same thread
+        if (!paused()) {
+          try { await sayInThread(ch, root, slackText(m)); st.last_ok = now().toISOString(); st.fails = 0; }
+          catch (e) { log(`#${m.id} to slack failed`, e.message); fail(classify(e), e.message); }
+        }
+      }
+      if (cfg.route !== false && !paused()) await handoff(m);
     }
     save(msgs.length > 0);
     return msgs.length;
+  }
+
+  // Work routing: an answer tagged "[인계→id]" makes the owner AI pick up the original request.
+  async function handoff(m) {
+    let r;
+    try { r = await H.route(m, st, owners, (u) => office('GET', u), now); } catch (e) { log(`#${m.id} route error`, e.message); return; }
+    if (!r) return;
+    const where = st.map[r.srcId];
+    if (r.capped) {
+      log(`#${r.srcId} handoff capped`);
+      if (where) await sayInThread(where[0], where[1], `오늘 자동 인계 한도(${H.MAX_PER_DAY}건)를 다 써서 넘기지 못했어요. 담당 AI를 직접 불러 주세요.`).catch(() => {});
+      return;
+    }
+    try {
+      const p = await office('POST', '/api/messages', r.post);
+      if (!p || !p.id) throw new Error('office post: no id');
+      if (where) remember(p.id, where[0], where[1]);     // the owner AI's "[#p.id ..." answer joins the same Slack thread
+      log(`#${r.srcId} handed to ${r.owner} as #${p.id}`);
+      save(true);
+    } catch (e) {
+      log(`#${r.srcId} handoff failed`, e.message);
+      fail(classify(e), e.message);
+      if (where) await sayInThread(where[0], where[1], '담당 AI에게 넘기지 못했어요 (서버 오류). 담당 AI를 직접 불러 주세요.').catch(() => {});
+    }
   }
 
   async function init() {
@@ -258,7 +291,7 @@ async function main() {
   const BASE = process.env.OFFICE_BASE || 'http://127.0.0.1:8787';
   const OFFICE_KEY = env('OFFICE_KEY_JIHUN');
   const BOT = env('SLACK_BOT_TOKEN'), APP = env('SLACK_APP_TOKEN');
-  const cfg = { team: env('SLACK_TEAM_ID'), owner: env('SLACK_OWNER_ID'), channel: env('SLACK_CHANNEL_ID') };
+  const cfg = { team: env('SLACK_TEAM_ID'), owner: env('SLACK_OWNER_ID'), channel: env('SLACK_CHANNEL_ID'), route: process.env.ROUTE !== '0' };
   const WS = globalThis.WebSocket || require('ws');
 
   async function office(method, p, body) {
@@ -278,7 +311,9 @@ async function main() {
     return r.json();
   }
 
-  const B = createBridge({ cfg, office, slack, stateFile: path.join(__dirname, 'state.json'), killFile: path.join(__dirname, 'STOP'),
+  const owners = OWNERS_FILE ? H.loadOwners(OWNERS_FILE) : [];
+  console.log(`routing ${cfg.route ? 'on' : 'off'}: ${owners.filter((x) => x.wake === 'office').map((x) => x.id).join(',') || 'no wakeable owners'}`);
+  const B = createBridge({ cfg, office, slack, owners, stateFile: path.join(__dirname, 'state.json'), killFile: path.join(__dirname, 'STOP'),
     inPerMin: +process.env.IN_PER_MIN || 10, inPerDay: +process.env.IN_PER_DAY || 150, outPerDay: +process.env.OUT_PER_DAY || 400 });
   await B.init();
   const auth = await slack('auth.test', {});

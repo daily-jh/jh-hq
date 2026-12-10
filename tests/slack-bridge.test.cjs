@@ -39,6 +39,7 @@ function harness(opts = {}) {
   const B = S.createBridge({
     cfg, stateFile: path.join(dir, 'state.json'), killFile: path.join(dir, 'STOP'), log: () => {},
     inPerMin: opts.inPerMin || 10, inPerDay: opts.inPerDay || 150,
+    owners: opts.owners || [],
     office: async (method, p, body) => {
       if (method === 'GET') { const since = Number((/since=(\d+)/.exec(p) || [])[1] || 0); return p.includes('since') ? office.msgs.filter((m) => m.id > since) : [{ id: 49 }]; }
       if (office.fail) throw new Error('office down');
