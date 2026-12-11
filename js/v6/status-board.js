@@ -1,35 +1,58 @@
 /* 상황판: reads GET /api/notion/board from the office server (same x-api-key as the rest of the site).
-   Pure helpers are exported for tests; the page wiring runs only in a browser with #sbRoot. */
+   Pure helpers are exported for tests; the page wiring runs only in a browser with #sbRoot.
+   V6.57 '앞으로 7일 마감' 띠: 날짜가 있는 남은 일을 업무 폴더와 상관없이 한 줄로 모아 오늘·내일·D-N으로 보여 준다.
+   V6.57 날짜 표기: 오늘과 연도가 다르면 2027.02.27처럼 연도를 붙이고, 남은 일·완료 목록은 날짜순으로 정렬한다. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQStatusBoard=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var COLORS={done:'var(--sb-done)',doing:'var(--sb-doing)',wait:'var(--sb-wait)',todo:'var(--sb-todo)'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function safeUrl(u){return /^https:\/\/([a-z0-9-]+\.)?notion\.(so|com|site)\//i.test(String(u||''))?String(u):'';}
-function md(d){if(!d)return '';var p=String(d).split('-');return p.length===3?p[1]+'/'+p[2]:'';}
+function md(d,today){if(!d)return '';var p=String(d).split('-');if(p.length!==3)return '';return today&&String(today).slice(0,4)!==p[0]?p[0]+'.'+p[1]+'.'+p[2]:p[1]+'/'+p[2];}
+function parseISO(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null;}
+function addDays(d,n){var t=parseISO(d);return t===null?'':new Date(t+n*86400000).toISOString().slice(0,10);}
+function dayDiff(date,today){var a=parseISO(date),b=parseISO(today);return a===null||b===null?null:Math.round((a-b)/86400000);}
+function dayLabel(date,today){var n=dayDiff(date,today);if(n===null)return '';return n<0?'지남 '+(-n)+'일':n===0?'오늘':n===1?'내일':n===2?'모레':'D-'+n;}
 function stClass(s){return s==='진행중'?'s-doing':s==='회신 대기'?'s-wait':s==='완료'?'s-done':'';}
 function totals(areas){var t={open:0,doing:0,waiting:0,overdue:0};(areas||[]).forEach(function(a){t.open+=a.total-a.done;t.doing+=a.doing;t.waiting+=a.waiting;t.overdue+=a.overdue;});return t;}
 function isLate(t,today){return !t.done&&!!t.date&&t.date<today;}
-function openTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&!t.done;});}
-function doneTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&t.done;});}
+function byDate(a,b){var x=a.date||'9999-12-31',y=b.date||'9999-12-31';return x<y?-1:x>y?1:0;}
+function byDone(a,b){var x=a.doneDate||a.date||'',y=b.doneDate||b.date||'';return x<y?1:x>y?-1:0;}
+function openTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&!t.done;}).sort(byDate);}
+function doneTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&t.done;}).sort(byDone);}
+function weekTasks(data){var today=data&&data.today;if(!today||parseISO(today)===null)return null;var end=addDays(today,7);
+ return (data.tasks||[]).filter(function(t){return !t.done&&!!t.date&&t.date<=end;}).sort(byDate);}
 function areaCard(a,data){
  var pct=a.total?Math.round(a.done/a.total*100):0,seg=[[a.done,COLORS.done],[a.doing,COLORS.doing],[a.waiting,COLORS.wait],[a.todo,COLORS.todo]];
  var next=openTasks(data,a.name).slice(0,2);
  return '<button type="button" class="sb-area" data-area="'+esc(a.name)+'" aria-label="'+esc(a.name)+' 남은 일 '+(a.total-a.done)+'건 보기"><h2>'+esc(a.name)+' <small>'+a.total+'건</small></h2>'+
   '<div class="sb-pct">'+pct+'%<span>완료</span></div><div class="sb-bar" aria-hidden="true">'+seg.map(function(s){return s[0]?'<i style="width:'+(s[0]/a.total*100).toFixed(2)+'%;background:'+s[1]+'"></i>':'';}).join('')+'</div>'+
   '<div class="sb-counts"><span>진행 <b>'+a.doing+'</b></span><span>대기 <b>'+a.waiting+'</b></span><span>미진행 <b>'+a.todo+'</b></span>'+(a.overdue?'<span class="sb-chip">기한 지남 '+a.overdue+'</span>':'<span class="sb-chip is-ok">지연 없음</span>')+'</div>'+
-  (next.length?'<div class="sb-next">'+next.map(function(t){return '<p><span class="sb-dot" style="background:'+(t.status==='진행중'?COLORS.doing:t.status==='회신 대기'?COLORS.wait:COLORS.todo)+'"></span><span>'+esc(t.title)+'</span><em'+(isLate(t,data.today)?' style="color:var(--sb-late)"':'')+'>'+(t.date?md(t.date):'날짜 미정')+'</em></p>';}).join('')+'</div>':'')+
+  (next.length?'<div class="sb-next">'+next.map(function(t){return '<p><span class="sb-dot" style="background:'+(t.status==='진행중'?COLORS.doing:t.status==='회신 대기'?COLORS.wait:COLORS.todo)+'"></span><span>'+esc(t.title)+'</span><em'+(isLate(t,data.today)?' style="color:var(--sb-late)"':'')+'>'+(t.date?md(t.date,data.today):'날짜 미정')+'</em></p>';}).join('')+'</div>':'')+
   '</button>';
 }
 function boardHTML(data){
  var t=totals(data.areas);
  return '<section class="sb-kpis"><div class="sb-kpi"><b>'+t.open+'</b><span>남은 일</span></div><div class="sb-kpi"><b>'+t.doing+'</b><span>진행중</span></div><div class="sb-kpi"><b>'+t.waiting+'</b><span>회신 대기</span></div><div class="sb-kpi'+(t.overdue?' is-late':'')+'"><b>'+t.overdue+'</b><span>기한 지남</span></div></section>'+
   '<div class="sb-legend" aria-hidden="true"><span><i style="background:var(--sb-done)"></i>완료</span><span><i style="background:var(--sb-doing)"></i>진행중</span><span><i style="background:var(--sb-wait)"></i>회신 대기</span><span><i style="background:var(--sb-todo)"></i>미진행</span></div>'+
-  '<section class="sb-grid">'+(data.areas||[]).map(function(a){return areaCard(a,data);}).join('')+'</section>';
+  weekHTML(data)+'<section class="sb-grid">'+(data.areas||[]).map(function(a){return areaCard(a,data);}).join('')+'</section>';
+}
+function weekHTML(data){
+ var list=weekTasks(data);if(!list)return '';
+ var today=data.today,lateAny=list.some(function(t){return isLate(t,today);}),shown=list.slice(0,8),body;
+ var head='<header><h2>앞으로 7일 마감 <small>'+list.length+'건</small></h2><span class="sb-week-note">오늘 '+esc(md(today,today))+' 기준'+(lateAny?' · 기한 지난 일 먼저':'')+'</span></header>';
+ if(!list.length)body='<p class="sb-empty">앞으로 7일 안에 마감인 일이 없어요.</p>';
+ else body='<ul>'+shown.map(function(t){var u=safeUrl(t.url),n=dayDiff(t.date,today),late=isLate(t,today),tag=u?'a':'div';
+  return '<li><'+tag+' class="sb-week-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'>'+
+   '<span class="sb-week-d'+(late?' is-late':n===0?' is-today':'')+'">'+esc(dayLabel(t.date,today))+'</span>'+
+   '<span class="sb-week-t">'+esc(t.title)+'</span><span class="sb-week-a">'+esc(t.area)+'</span>'+
+   '<span class="sb-week-date'+(late?' is-late':'')+'">'+esc(md(t.date,today))+'</span></'+tag+'></li>';}).join('')+'</ul>'+
+  (list.length>shown.length?'<p class="sb-week-more">외 '+(list.length-shown.length)+'건은 아래 업무 폴더에서 볼 수 있어요.</p>':'');
+ return '<section class="sb-week" aria-label="앞으로 7일 마감">'+head+body+'</section>';
 }
 function rowsHTML(list,today){
  if(!list.length)return '<p class="sb-empty">해당하는 일이 없어요.</p>';
  return list.map(function(t){var u=safeUrl(t.url),late=isLate(t,today),tag=u?'a':'div';
-  return '<'+tag+' class="sb-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'><span class="t">'+esc(t.title)+(t.priority?'<small>'+esc(t.priority)+'</small>':'')+'</span><span class="sb-st '+stClass(t.status)+'">'+esc(t.status)+'</span><span class="sb-d'+(late?' is-late':'')+'">'+(t.done?md(t.doneDate||t.date):(late?'지남 ':'')+(t.date?md(t.date):'미정'))+'</span></'+tag+'>';}).join('');
+  return '<'+tag+' class="sb-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'><span class="t">'+esc(t.title)+(t.priority?'<small>'+esc(t.priority)+'</small>':'')+'</span><span class="sb-st '+stClass(t.status)+'">'+esc(t.status)+'</span><span class="sb-d'+(late?' is-late':'')+'">'+(t.done?md(t.doneDate||t.date,today):(late?'지남 ':'')+(t.date?md(t.date,today):'미정'))+'</span></'+tag+'>';}).join('');
 }
 function config(){try{var c=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}');var o=c.office||{};return o.baseUrl&&o.key?{base:String(o.baseUrl).replace(/\/+$/,''),key:String(o.key)}:null;}catch(e){return null;}}
 var ERR={notion_not_configured:'서버에 노션 연결 토큰이 아직 없어요. 서버 설정이 끝나면 바로 보여요.',notion_no_access:'노션 통합이 TASK 페이지에 연결되지 않았어요. 노션에서 TASK 페이지의 연결 메뉴에 통합을 추가해 주세요.',notion_unavailable:'노션 응답이 없어요. 잠시 뒤 다시 불러와 주세요.'};
@@ -61,5 +84,5 @@ function start(){
  load(false);
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
-return Object.freeze({totals:totals,boardHTML:boardHTML,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,openTasks:openTasks,doneTasks:doneTasks});
+return Object.freeze({totals:totals,boardHTML:boardHTML,weekHTML:weekHTML,weekTasks:weekTasks,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,dayLabel:dayLabel,addDays:addDays,openTasks:openTasks,doneTasks:doneTasks});
 });

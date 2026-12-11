@@ -29,7 +29,9 @@ function setup(opts) {
     shouldAnswer: (m) => m.sender === 'jihun' && /claude/.test(m.text), generate: opts.generate,
     now: () => new Date(t), sleep: async (ms) => { t += ms; }, log() {}, backoff: [1, 1],
   });
-  return { R, office, dir, adv: (ms) => { t += ms; } };
+  /* V6.57 QA: 재시작 인스턴스도 같은 가짜 시계를 쓴다. 실제 시계를 쓰면 실행 날짜가 2026-12-10이 아닌 날에는
+     하루 카운트가 새 날짜로 초기화되어 이 테스트가 무관하게 실패했다(제품 동작은 정상). */
+  return { R, office, dir, now: () => new Date(t), adv: (ms) => { t += ms; } };
 }
 const mine = (office) => office.msgs.filter((m) => m.sender === 'claude');
 
@@ -53,7 +55,7 @@ test('answers once and never twice after a restart', async () => {
   st.last_id = 1; fs.writeFileSync(path.join(s.dir, 'state.json'), JSON.stringify(st));
   const again = createResponder({ me: 'claude', office: s.office, maxPerMin: 5, maxPerDay: 3,
     stateFile: path.join(s.dir, 'state.json'), shouldAnswer: (m) => m.sender === 'jihun' && /claude/.test(m.text),
-    generate: async () => 'dup', log() {}, fallbackWhere: 'x' });
+    generate: async () => 'dup', log() {}, fallbackWhere: 'x', now: s.now });
   await again.init(); await again.tick();
   assert.strictEqual(mine(s.office).length, 1);
   assert.strictEqual(again.state().day_count, 1, 'daily count persisted across restart');
