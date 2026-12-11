@@ -17,6 +17,25 @@ body.sb-page{margin:0;background:var(--sb-bg);color:var(--sb-text);font:15px/1.4
 .sb-kpi b{display:block;font-size:26px}.sb-kpi span{font-size:13px;color:var(--sb-muted)}.sb-kpi.is-late b{color:var(--sb-late)}
 .sb-legend{display:flex;gap:14px;font-size:12px;color:var(--sb-muted);margin:0 0 10px;flex-wrap:wrap}
 .sb-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* V6.57 앞으로 7일 마감: 업무 폴더와 상관없이 날짜가 가까운 남은 일을 한 줄로 모아 보여 준다(script js/v6/status-board.js weekHTML). */
+.sb-week{background:var(--sb-card);border-radius:20px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 3px #0000000f}
+.sb-week header{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.sb-week h2{font-size:16px;margin:0}
+.sb-week h2 small{font-size:12px;color:var(--sb-muted);font-weight:500;margin-left:6px}
+.sb-week-note{font-size:12px;color:var(--sb-muted)}
+.sb-week ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.sb-week li{min-width:0}
+.sb-week-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--sb-line);color:inherit;text-decoration:none;min-width:0}
+a.sb-week-row:hover .sb-week-t{text-decoration:underline}
+.sb-week-d{flex:0 0 auto;min-width:34px;text-align:center;font-size:12px;font-weight:600;border-radius:8px;padding:2px 7px;background:var(--sb-chip);color:var(--sb-muted);white-space:nowrap}
+.sb-week-d.is-today{background:#0a84ff1f;color:var(--sb-doing)}
+.sb-week-d.is-late{background:#ff3b301a;color:var(--sb-late)}
+.sb-week-t{flex:1 1 auto;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-week-a{flex:0 0 auto;max-width:5.5em;font-size:11px;color:var(--sb-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-week-date{flex:0 0 auto;font-size:12px;color:var(--sb-muted);white-space:nowrap}
+.sb-week-date.is-late{color:var(--sb-late);font-weight:600}
+.sb-week-more{margin:8px 0 0;font-size:12px;color:var(--sb-muted)}
+.sb-week .sb-empty{margin:0;padding:10px 0 2px}
 .sb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .sb-area{display:block;box-sizing:border-box;min-width:0;width:100%;text-align:left;border:0;font:inherit;color:inherit;background:var(--sb-card);border-radius:20px;padding:16px;box-shadow:0 1px 3px #0000000f;cursor:pointer}
 .sb-area:focus-visible,.sb-btn:focus-visible,.sb-tab:focus-visible{outline:2px solid var(--sb-doing);outline-offset:2px}
@@ -43,7 +62,8 @@ body.sb-page{margin:0;background:var(--sb-bg);color:var(--sb-text);font:15px/1.4
 .sb-d{font-size:13px;color:var(--sb-muted);white-space:nowrap}.sb-d.is-late{color:var(--sb-late);font-weight:600}
 .sb-empty{color:var(--sb-muted);padding:16px 0;font-size:14px}
 @media(min-width:761px){.sb-sheet[open]{align-items:center}.sb-panel{border-radius:20px}}
-@media(max-width:760px){.sb-kpis{grid-template-columns:repeat(2,1fr)}.sb-grid{grid-template-columns:1fr}.sb-pct{font-size:26px}}
+@media(max-width:760px){.sb-kpis{grid-template-columns:repeat(2,1fr)}.sb-grid{grid-template-columns:1fr}.sb-pct{font-size:26px}.sb-week ul{grid-template-columns:1fr}}
+@media(max-width:420px){.sb-week-a{display:none}}
 .sb-sync{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .hq-fresh__src{font-weight:600}
 .hq-fresh__old{padding:2px 8px;border-radius:999px;background:#fff1e6;color:#a64600;font-weight:700}

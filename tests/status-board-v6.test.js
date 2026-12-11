@@ -11,3 +11,80 @@ test('sheet rows: only notion links, late marked, done tab',()=>{const h=SB.rows
 test('menu has 상황판 tile opening in same tab',()=>{const h=S.toolsHTML(S.toolGroups({},[{href:'https://app.notion.com/p/x',label:'작업실'}]));assert.match(h,/href="board.html">/);assert.match(h,/상황판/);assert.match(h,/app.notion.com\/p\/x" target="_blank"/);
  /* V6.46: 상황판 이름은 board.html 타일 하나에만 붙는다(일상 보고 탭과 섞이지 않게) */
  const tile=h.slice(h.indexOf('href="board.html">'));assert.match(tile.slice(0,400),/<b>상황판<\/b>/);});
+
+/* ── V6.57: 앞으로 7일 마감 띠 · 날짜 정렬 · 연도 표기 ── */
+const fs=require('node:fs'),path=require('node:path');
+const css=fs.readFileSync(path.join(__dirname,'..','css','v6-status-board.css'),'utf8');
+const week={today:'2026-12-12',areas:[
+ {name:'일상',total:3,done:0,doing:1,waiting:0,todo:2,overdue:1},
+ {name:'대외활동',total:1,done:0,doing:0,waiting:0,todo:1,overdue:0}],tasks:[
+ {id:'a',title:'우린탕 방문',area:'일상',status:'진행중',done:false,date:'2026-12-12',url:'https://app.notion.com/p/w'},
+ {id:'b',title:'반지공방',area:'일상',status:'미진행',done:false,date:'2026-12-13'},
+ {id:'c',title:'자료집 배포',area:'대외활동',status:'미진행',done:false,date:'2026-12-15'},
+ {id:'d',title:'후쿠오카 여행',area:'일상',status:'진행중',done:false,date:'2027-02-27'},
+ {id:'e',title:'기한 지난 일',area:'일상',status:'미진행',done:false,date:'2026-12-10'},
+ {id:'f',title:'날짜 미정',area:'일상',status:'미진행',done:false,date:null},
+ {id:'g',title:'지난 완료',area:'일상',status:'완료',done:true,date:'2026-12-09',doneDate:'2026-12-11'}]};
+
+test('V6.57 앞으로 7일: 날짜 있는 남은 일만, 가까운 순(기한 지난 일이 먼저)',()=>{
+ assert.deepEqual(SB.weekTasks(week).map(t=>t.id),['e','a','b','c']);
+ assert.equal(SB.weekTasks(week).some(t=>t.done),false,'완료·날짜 미정은 띠에 넣지 않는다');
+ assert.equal(SB.weekTasks({today:'2026-12-12',tasks:[]}).length,0);
+ assert.equal(SB.weekTasks({tasks:[]}),null,'오늘 날짜가 없으면 띠를 그리지 않는다');
+ assert.equal(SB.weekHTML({tasks:[]}),'');
+});
+test('V6.57 요일 표기: 오늘·내일·모레·D-N·지남 N일',()=>{
+ assert.equal(SB.dayLabel('2026-12-12','2026-12-12'),'오늘');
+ assert.equal(SB.dayLabel('2026-12-13','2026-12-12'),'내일');
+ assert.equal(SB.dayLabel('2026-12-14','2026-12-12'),'모레');
+ assert.equal(SB.dayLabel('2026-12-19','2026-12-12'),'D-7');
+ assert.equal(SB.dayLabel('2026-12-10','2026-12-12'),'지남 2일');
+ assert.equal(SB.dayLabel('',  '2026-12-12'),'');
+ assert.equal(SB.addDays('2026-12-12',7),'2026-12-19');
+ assert.equal(SB.addDays('2026-12-29',3),'2027-01-01','연말 넘김');
+});
+test('V6.57 띠는 제목·분야·날짜를 보여주고 노션 링크만 링크로 만든다',()=>{
+ const h=SB.weekHTML(week);
+ assert.match(h,/앞으로 7일 마감 <small>4건<\/small>/);
+ assert.match(h,/오늘 12\/12 기준/);
+ assert.match(h,/is-late">지남 2일</);
+ assert.match(h,/is-today">오늘</);
+ assert.match(h,/href="https:\/\/app\.notion\.com\/p\/w"/);
+ assert.match(h,/<div class="sb-week-row">/,'노션 링크가 없으면 링크로 만들지 않는다');
+ assert.match(h,/<span class="sb-week-a">대외활동<\/span>/);
+ assert.doesNotMatch(h,/javascript:|<b>/);
+ assert.match(SB.weekHTML({today:'2026-12-12',areas:[],tasks:[{title:'x',area:'일상',done:false,date:null}]}),/앞으로 7일 안에 마감인 일이 없어요/);
+});
+test('V6.57 띠는 8건까지만 그리고 나머지는 폴더로 안내한다',()=>{
+ const many={today:'2026-12-12',tasks:Array.from({length:11},(_,i)=>({id:String(i),title:'일 '+i,area:'일상',status:'미진행',done:false,date:'2026-12-1'+(i%3)}))};
+ const h=SB.weekHTML(many);
+ assert.equal((h.match(/class="sb-week-row"/g)||[]).length,8);
+ assert.match(h,/외 3건은 아래 업무 폴더에서 볼 수 있어요/);
+});
+test('V6.57 연도가 다르면 날짜에 연도를 붙인다',()=>{
+ assert.equal(SB.md('2027-02-27','2026-12-12'),'2027.02.27');
+ assert.equal(SB.md('2026-12-13','2026-12-12'),'12/13');
+ assert.equal(SB.md('2026-12-13'),'12/13','오늘을 모르면 예전처럼 월/일');
+ assert.equal(SB.md('',  '2026-12-12'),'');
+ const h=SB.rowsHTML(SB.openTasks({today:'2026-12-12',tasks:[week.tasks[3]]},'일상'),'2026-12-12');
+ assert.match(h,/2027\.02\.27/);
+});
+test('V6.57 목록은 날짜순, 완료는 최근 것부터',()=>{
+ const d={today:'2026-12-12',tasks:[
+  {title:'늦은 일',area:'일상',done:false,date:'2026-12-20'},
+  {title:'빠른 일',area:'일상',done:false,date:'2026-12-13'},
+  {title:'미정 일',area:'일상',done:false,date:null},
+  {title:'완료 A',area:'일상',done:true,date:'2026-12-01',doneDate:'2026-12-05'},
+  {title:'완료 B',area:'일상',done:true,date:'2026-12-02',doneDate:'2026-12-09'}]};
+ assert.deepEqual(SB.openTasks(d,'일상').map(t=>t.title),['빠른 일','늦은 일','미정 일']);
+ assert.deepEqual(SB.doneTasks(d,'일상').map(t=>t.title),['완료 B','완료 A']);
+});
+test('V6.57 띠가 쓰는 클래스는 모두 CSS에 있다',()=>{
+ for(const c of ['sb-week','sb-week-note','sb-week-row','sb-week-d','sb-week-t','sb-week-a','sb-week-date','sb-week-more'])
+  assert.match(css,new RegExp('\\.'+c+'[\\s,{:]'),c);
+ assert.match(css,/\.sb-week-d\.is-late/);
+ assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?\.sb-week ul\{grid-template-columns:1fr\}/,'폰에서는 한 줄로');
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8')+fs.readFileSync(path.join(__dirname,'..','board.html'),'utf8');
+ assert.equal(html.split('js/v6/status-board.js?v=657-week').length-1,2,'두 화면 모두 새 캐시버스트로 부른다');
+ assert.equal(html.split('css/v6-status-board.css?v=657-week').length-1,2);
+});
