@@ -1,7 +1,9 @@
 /* 상황판: reads GET /api/notion/board from the office server (same x-api-key as the rest of the site).
    Pure helpers are exported for tests; the page wiring runs only in a browser with #sbRoot.
    V6.57 '앞으로 7일 마감' 띠: 날짜가 있는 남은 일을 업무 폴더와 상관없이 한 줄로 모아 오늘·내일·D-N으로 보여 준다.
-   V6.57 날짜 표기: 오늘과 연도가 다르면 2027.02.27처럼 연도를 붙이고, 남은 일·완료 목록은 날짜순으로 정렬한다. */
+   V6.57 날짜 표기: 오늘과 연도가 다르면 2027.02.27처럼 연도를 붙이고, 남은 일·완료 목록은 날짜순으로 정렬한다.
+   V6.58 목록 한 곳에서 보기: 위 숫자(남은 일·진행중·회신 대기·기한 지남)와 「외 N건 모두 보기」를 누르면 폴더를 넘나드는 목록이 같은 시트에 열린다.
+   V6.58 목록 찾기: 시트 안 검색창이 제목·폴더 이름으로 줄을 걸러 내고(낱말 여러 개는 모두 포함), 폴더를 넘나드는 목록에는 폴더 이름을 함께 보여 준다. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQStatusBoard=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var COLORS={done:'var(--sb-done)',doing:'var(--sb-doing)',wait:'var(--sb-wait)',todo:'var(--sb-todo)'};
@@ -21,6 +23,34 @@ function openTasks(data,area){return (data.tasks||[]).filter(function(t){return 
 function doneTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&t.done;}).sort(byDone);}
 function weekTasks(data){var today=data&&data.today;if(!today||parseISO(today)===null)return null;var end=addDays(today,7);
  return (data.tasks||[]).filter(function(t){return !t.done&&!!t.date&&t.date<=end;}).sort(byDate);}
+function allOpen(data){return (data.tasks||[]).filter(function(t){return !t.done;}).sort(byDate);}
+function allDone(data){return (data.tasks||[]).filter(function(t){return t.done;}).sort(byDone);}
+function lateTasks(data){var today=data&&data.today;if(!today||parseISO(today)===null)return [];return (data.tasks||[]).filter(function(t){return isLate(t,today);}).sort(byDate);}
+function statusTasks(data,status){return (data.tasks||[]).filter(function(t){return !t.done&&t.status===status;}).sort(byDate);}
+/* 낱말 여러 개는 모두 들어 있어야 한다(제목·폴더 이름 대상). 빈 검색은 목록을 그대로 돌려준다. */
+function filterTasks(list,q){var base=list||[],words=String(q==null?'':q).toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return base;
+ return base.filter(function(t){var hay=(String(t.title==null?'':t.title)+' '+String(t.area==null?'':t.area)).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});}
+/* 시트가 보여 줄 목록: 폴더 하나(area) · 모든 폴더(all) · 앞으로 7일(week) · 기한 지남(late) · 상태 하나(status). */
+function sheetList(data,scope,tab){var t=scope&&scope.type;if(!data||!t)return [];
+ if(t==='area')return tab==='done'?doneTasks(data,scope.name):openTasks(data,scope.name);
+ if(t==='all')return tab==='done'?allDone(data):allOpen(data);
+ if(t==='week')return weekTasks(data)||[];
+ if(t==='late')return lateTasks(data);
+ if(t==='status')return statusTasks(data,scope.status);
+ return [];}
+function sheetTasks(data,scope,tab,q){return filterTasks(sheetList(data,scope,tab),q);}
+function sheetTabbed(scope){return !!(scope&&(scope.type==='area'||scope.type==='all'));}
+function sheetTitle(scope,tab,count){var t=scope&&scope.type;
+ if(t==='area')return scope.name+' · '+(tab==='done'?'완료 ':'남은 일 ')+count+'건';
+ if(t==='all')return '모든 폴더 · '+(tab==='done'?'완료 ':'남은 일 ')+count+'건';
+ if(t==='week')return '앞으로 7일 마감 '+count+'건';
+ if(t==='late')return '기한 지남 '+count+'건 · 모든 폴더';
+ if(t==='status')return scope.status+' '+count+'건 · 모든 폴더';
+ return '';}
+function parseScope(v){v=String(v==null?'':v);if(v==='all')return{type:'all'};if(v==='late')return{type:'late'};if(v==='week')return{type:'week'};var m=/^status:(.+)$/.exec(v);return m?{type:'status',status:m[1]}:null;}
+/* 숫자 카드: 셀 일이 있으면 눌러서 그 목록을 여는 버튼, 없으면 그냥 숫자. */
+function kpiHtml(label,value,scope,cls){var inner='<b>'+value+'</b><span>'+esc(label)+'</span>',c='sb-kpi'+(cls||'');
+ return value?'<button type="button" class="'+c+' is-btn" data-scope="'+esc(scope)+'" aria-label="'+esc(label)+' '+value+'건 보기">'+inner+'</button>':'<div class="'+c+'">'+inner+'</div>';}
 function areaCard(a,data){
  var pct=a.total?Math.round(a.done/a.total*100):0,seg=[[a.done,COLORS.done],[a.doing,COLORS.doing],[a.waiting,COLORS.wait],[a.todo,COLORS.todo]];
  var next=openTasks(data,a.name).slice(0,2);
@@ -32,7 +62,7 @@ function areaCard(a,data){
 }
 function boardHTML(data){
  var t=totals(data.areas);
- return '<section class="sb-kpis"><div class="sb-kpi"><b>'+t.open+'</b><span>남은 일</span></div><div class="sb-kpi"><b>'+t.doing+'</b><span>진행중</span></div><div class="sb-kpi"><b>'+t.waiting+'</b><span>회신 대기</span></div><div class="sb-kpi'+(t.overdue?' is-late':'')+'"><b>'+t.overdue+'</b><span>기한 지남</span></div></section>'+
+ return '<section class="sb-kpis">'+kpiHtml('남은 일',t.open,'all')+kpiHtml('진행중',t.doing,'status:진행중')+kpiHtml('회신 대기',t.waiting,'status:회신 대기')+kpiHtml('기한 지남',t.overdue,'late',t.overdue?' is-late':'')+'</section>'+
   '<div class="sb-legend" aria-hidden="true"><span><i style="background:var(--sb-done)"></i>완료</span><span><i style="background:var(--sb-doing)"></i>진행중</span><span><i style="background:var(--sb-wait)"></i>회신 대기</span><span><i style="background:var(--sb-todo)"></i>미진행</span></div>'+
   weekHTML(data)+'<section class="sb-grid">'+(data.areas||[]).map(function(a){return areaCard(a,data);}).join('')+'</section>';
 }
@@ -46,23 +76,28 @@ function weekHTML(data){
    '<span class="sb-week-d'+(late?' is-late':n===0?' is-today':'')+'">'+esc(dayLabel(t.date,today))+'</span>'+
    '<span class="sb-week-t">'+esc(t.title)+'</span><span class="sb-week-a">'+esc(t.area)+'</span>'+
    '<span class="sb-week-date'+(late?' is-late':'')+'">'+esc(md(t.date,today))+'</span></'+tag+'></li>';}).join('')+'</ul>'+
-  (list.length>shown.length?'<p class="sb-week-more">외 '+(list.length-shown.length)+'건은 아래 업무 폴더에서 볼 수 있어요.</p>':'');
+  (list.length>shown.length?'<button type="button" class="sb-week-more" data-scope="week" aria-label="앞으로 7일 마감 '+list.length+'건 모두 보기">외 '+(list.length-shown.length)+'건 모두 보기 ›</button>':'');
  return '<section class="sb-week" aria-label="앞으로 7일 마감">'+head+body+'</section>';
 }
-function rowsHTML(list,today){
- if(!list.length)return '<p class="sb-empty">해당하는 일이 없어요.</p>';
+function rowsHTML(list,today,opts){opts=opts||{};
+ if(!list.length)return '<p class="sb-empty">'+esc(opts.empty||'해당하는 일이 없어요.')+'</p>';
  return list.map(function(t){var u=safeUrl(t.url),late=isLate(t,today),tag=u?'a':'div';
-  return '<'+tag+' class="sb-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'><span class="t">'+esc(t.title)+(t.priority?'<small>'+esc(t.priority)+'</small>':'')+'</span><span class="sb-st '+stClass(t.status)+'">'+esc(t.status)+'</span><span class="sb-d'+(late?' is-late':'')+'">'+(t.done?md(t.doneDate||t.date,today):(late?'지남 ':'')+(t.date?md(t.date,today):'미정'))+'</span></'+tag+'>';}).join('');
+  return '<'+tag+' class="sb-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'><span class="t">'+esc(t.title)+(t.priority?'<small>'+esc(t.priority)+'</small>':'')+'</span>'+(opts.area?'<span class="sb-a">'+esc(t.area)+'</span>':'')+'<span class="sb-st '+stClass(t.status)+'">'+esc(t.status)+'</span><span class="sb-d'+(late?' is-late':'')+'">'+(t.done?md(t.doneDate||t.date,today):(late?'지남 ':'')+(t.date?md(t.date,today):'미정'))+'</span></'+tag+'>';}).join('');
 }
 function config(){try{var c=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}');var o=c.office||{};return o.baseUrl&&o.key?{base:String(o.baseUrl).replace(/\/+$/,''),key:String(o.key)}:null;}catch(e){return null;}}
 var ERR={notion_not_configured:'서버에 노션 연결 토큰이 아직 없어요. 서버 설정이 끝나면 바로 보여요.',notion_no_access:'노션 통합이 TASK 페이지에 연결되지 않았어요. 노션에서 TASK 페이지의 연결 메뉴에 통합을 추가해 주세요.',notion_unavailable:'노션 응답이 없어요. 잠시 뒤 다시 불러와 주세요.'};
 function start(){
  var d=root.document,box=d&&d.getElementById('sbRoot');if(!box)return;
  try{d.documentElement.dataset.theme=root.localStorage.getItem('hq-theme')||'light';}catch(e){}
- var sync=d.getElementById('sbSync'),btn=d.getElementById('sbReload'),sheet=d.getElementById('sbSheet'),data=null,area=null,tab='open';
+ var sync=d.getElementById('sbSync'),btn=d.getElementById('sbReload'),sheet=d.getElementById('sbSheet'),data=null,scope=null,tab='open',find=d.getElementById('sbFind'),cnt=d.getElementById('sbFindCount');
  function msg(h){box.innerHTML='<div class="sb-msg">'+h+'</div>';}
- function paintSheet(){var list=tab==='open'?openTasks(data,area):doneTasks(data,area);d.getElementById('sbSheetTitle').textContent=area+' · '+(tab==='open'?'남은 일 ':'완료 ')+list.length+'건';
-  Array.prototype.forEach.call(sheet.querySelectorAll('.sb-tab'),function(b){b.setAttribute('aria-selected',String(b.dataset.tab===tab));});d.getElementById('sbList').innerHTML=rowsHTML(list,data.today);}
+ function paintSheet(){if(!sheet||!data)return;var q=find?find.value:'',list=sheetList(data,scope,tab),shown=filterTasks(list,q),showArea=!!(scope&&scope.type!=='area');
+  d.getElementById('sbSheetTitle').textContent=sheetTitle(scope,tab,shown.length);
+  if(cnt)cnt.textContent=q?'전체 '+list.length+'건 중 '+shown.length+'건 찾음':list.length+'건';
+  var tabs=sheet.querySelector('.sb-tabs');if(tabs)tabs.hidden=!sheetTabbed(scope);
+  Array.prototype.forEach.call(sheet.querySelectorAll('.sb-tab'),function(b){b.setAttribute('aria-selected',String(b.dataset.tab===tab));});
+  d.getElementById('sbList').innerHTML=rowsHTML(shown,data.today,{area:showArea,empty:q?'찾는 일이 없어요. 다른 낱말로 찾아보세요.':''});}
+ function openSheet(s){scope=s;tab='open';if(find)find.value='';paintSheet();if(sheet&&!sheet.open)sheet.showModal();}
  function keyForm(head,c){msg(head+'<form id="sbCfg" style="display:grid;gap:8px;margin-top:12px"><input id="sbBase" type="url" value="'+esc((c&&c.base)||'https://15-165-23-228.sslip.io')+'" aria-label="서버 주소" style="min-height:44px;padding:0 12px;border:1px solid var(--sb-line);border-radius:12px;background:var(--sb-bg);color:var(--sb-text);font:inherit"><input id="sbKey" type="password" placeholder="x-api-key (공용키)" aria-label="x-api-key" autocomplete="off" style="min-height:44px;padding:0 12px;border:1px solid var(--sb-line);border-radius:12px;background:var(--sb-bg);color:var(--sb-text);font:inherit"><button class="sb-btn" type="submit">저장하고 불러오기</button><small id="sbCfgErr" role="alert" style="color:var(--sb-late)"></small></form>');
   d.getElementById('sbCfg').addEventListener('submit',function(e){e.preventDefault();var b=d.getElementById('sbBase').value.trim().replace(/\/+$/,''),k=d.getElementById('sbKey').value.trim(),er=d.getElementById('sbCfgErr');
    if(!/^https:\/\//.test(b)){er.textContent='서버 주소는 https:// 로 시작해야 해요.';return;}if(!k){er.textContent='키를 입력해 주세요.';return;}
@@ -75,14 +110,16 @@ function start(){
     if(code===403){keyForm('<b>이 키에는 상황판 권한이 없어요 (403).</b><br>AI 역할키는 상황판을 읽을 수 없어요. 사무실 공용키를 넣어 주세요.',c);return;}
     msg('<b>상황판을 불러오지 못했어요'+(code?' ('+code+')':'')+'.</b><br>'+esc(ERR[x.j&&x.j.error]||'서버 응답을 확인해 주세요.'));return;}
    data=x.j;box.innerHTML=boardHTML(data);try{root.dispatchEvent(new root.CustomEvent('hq:board',{detail:data}));}catch(e){}sync.innerHTML=root.HQFresh?root.HQFresh.html('노션 TASK',data.updatedAt,Date.now(),data.stale?'노션 응답 없음 · 이전 값':''):'노션 TASK';
-   if(area&&sheet.open)paintSheet();
+   if(scope&&sheet.open)paintSheet();
   }).catch(function(){msg('<b>서버에 연결하지 못했어요.</b><br>네트워크나 서버 상태를 확인해 주세요.');sync.textContent='';}).then(function(){btn.disabled=false;});}
- box.addEventListener('click',function(e){var b=e.target.closest('[data-area]');if(!b||!data)return;area=b.dataset.area;tab='open';paintSheet();sheet.showModal();});
- sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('[data-sb-close]'))sheet.close();var t=e.target.closest('.sb-tab');if(t){tab=t.dataset.tab;paintSheet();}});
+ box.addEventListener('click',function(e){if(!data)return;var k=e.target.closest('[data-scope]');if(k){var s=parseScope(k.dataset.scope);if(s){openSheet(s);return;}}
+  var b=e.target.closest('[data-area]');if(!b)return;openSheet({type:'area',name:b.dataset.area});});
+ sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('[data-sb-close]'))sheet.close();var t=e.target.closest('.sb-tab');if(t&&data){tab=t.dataset.tab;paintSheet();}});
+ if(find)find.addEventListener('input',function(){if(sheet&&sheet.open)paintSheet();});
  btn.addEventListener('click',function(){load(true);});
  var ke=d.getElementById('sbKeyEdit');if(ke)ke.addEventListener('click',function(){keyForm('<b>연결 키 변경</b><br>새 키를 넣으면 이 브라우저의 사무실 화면도 같은 키를 써요.',config());});
  load(false);
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
-return Object.freeze({totals:totals,boardHTML:boardHTML,weekHTML:weekHTML,weekTasks:weekTasks,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,dayLabel:dayLabel,addDays:addDays,openTasks:openTasks,doneTasks:doneTasks});
+return Object.freeze({totals:totals,boardHTML:boardHTML,weekHTML:weekHTML,weekTasks:weekTasks,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,dayLabel:dayLabel,addDays:addDays,openTasks:openTasks,doneTasks:doneTasks,allOpen:allOpen,allDone:allDone,lateTasks:lateTasks,statusTasks:statusTasks,filterTasks:filterTasks,sheetList:sheetList,sheetTasks:sheetTasks,sheetTabbed:sheetTabbed,sheetTitle:sheetTitle,parseScope:parseScope,kpiHtml:kpiHtml});
 });
