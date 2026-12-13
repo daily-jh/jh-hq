@@ -452,7 +452,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <link rel="stylesheet" href="css/hq-command-v67.css?v=1"><link rel="stylesheet" href="css/hq-work-status-v68.css?v=6.28-session">
 <link rel="stylesheet" href="css/hq-ux-v612.css?v=2">
 <link rel="stylesheet" href="css/hq-queue-v613.css?v=1">
-<link rel="stylesheet" href="css/hq-report-v615.css?v=1"><link rel="stylesheet" href="css/v6-ledger-review.css?v=1"><link rel="stylesheet" href="css/v6-usage-collab.css?v=1">
+<link rel="stylesheet" href="css/hq-report-v615.css?v=1"><link rel="stylesheet" href="css/v6-ledger-review.css?v=1"><link rel="stylesheet" href="css/v6-reports-first.css?v=659"><link rel="stylesheet" href="css/v6-usage-collab.css?v=1">
 <link rel="stylesheet" href="css/hq-server-v616.css?v=1">
 <link rel="stylesheet" href="css/hq-audit-v617.css?v=1">
 <link rel="stylesheet" href="css/hq-common-v618.css?v=1">
@@ -753,16 +753,20 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
           <p>AI에게 요청한 결과물(보고서·md·이미지)이 모여요.</p>
         </div>
         <div class="stats">
-          <div class="stat"><span class="stat__k">안 읽음</span><span class="stat__v" id="reportUnread">0</span></div>
+          <button type="button" class="stat stat--toggle" id="reportUnreadToggle" aria-pressed="false" aria-controls="reportList" aria-label="안 읽은 보고만 보기" title="안 읽은 보고만 보기"><span class="stat__k">안 읽음</span><span class="stat__v" id="reportUnread">0</span></button>
           <div class="stat"><span class="stat__k">전체</span><span class="stat__v" id="reportTotal">0</span></div>
         </div>
       </div>
       <div class="ldg-cols">
         <div class="ldg-main">
-          <div class="ldg-filters" id="reportFilters" role="group" aria-label="보고 분류 필터"></div>
-          <div class="ldg-filters ldg-senders" id="reportSenders" role="group" aria-label="보고 작성자 필터"><span class="ldg-senders__k">작성자</span></div>
-          <div class="ldg-review-filters"><label>출처<select id="reportFilterSource"><option value="">전체 기록</option><option value="server">서버 보고</option><option value="workspace">파일 카탈로그</option><option value="state">화면 집계</option></select></label><label>등록 버전<select id="reportFilterVersion"><option value="">전체 버전</option><option value="recorded">등록 버전 있음</option><option value="missing">버전 미등록</option></select></label><p id="reportSourceNote" role="status"></p></div><details class="ldg-recovery-note"><summary>폐기·복구 및 버전 관리</summary><p>등록된 보고의 버전 비교는 상세 화면에서 확인할 수 있습니다. 실제 폐기·복구 원장은 아직 연결되지 않았습니다. 삭제·복구 작업을 이 화면에서 실행하지 않습니다.</p></details>
           <div class="ldg-search"><label class="ldg-search__field" for="reportSearch"><span>검색</span><input type="search" id="reportSearch" placeholder="제목 · 업무 ID · 작성자 · 본문" aria-label="보고 검색" aria-controls="reportList"></label><output class="ldg-search__count" id="reportMatch" role="status" aria-live="polite">전체 0건</output><button type="button" class="btn btn--sm ldg-search__jump" id="reportLatest" aria-label="검색과 필터를 지우고 가장 최근 보고를 연다">최신 글</button></div>
+          <p class="ldg-source-note" id="reportSourceNote" role="status"></p>
+          <details class="ldg-filterbox" id="reportFilterBox"><summary><span class="ldg-filterbox__k">필터</span><span class="ldg-filterbox__v" id="reportFilterSummary">전체 보고</span><span class="ldg-filterbox__n" id="reportFilterCount" hidden>0</span></summary><div class="ldg-filterbox__body">
+            <div class="ldg-filters" id="reportFilters" role="group" aria-label="보고 분류 필터"></div>
+            <div class="ldg-filters ldg-senders" id="reportSenders" role="group" aria-label="보고 작성자 필터"><span class="ldg-senders__k">작성자</span></div>
+            <div class="ldg-review-filters"><label>출처<select id="reportFilterSource"><option value="">전체 기록</option><option value="server">서버 보고</option><option value="workspace">파일 카탈로그</option><option value="state">화면 집계</option></select></label><label>등록 버전<select id="reportFilterVersion"><option value="">전체 버전</option><option value="recorded">등록 버전 있음</option><option value="missing">버전 미등록</option></select></label></div>
+            <details class="ldg-recovery-note"><summary>폐기·복구 및 버전 관리</summary><p>등록된 보고의 버전 비교는 상세 화면에서 확인할 수 있습니다. 실제 폐기·복구 원장은 아직 연결되지 않았습니다. 삭제·복구 작업을 이 화면에서 실행하지 않습니다.</p></details>
+          </div></details>
           <div id="reportList" class="rep-list" aria-live="polite"></div>
         </div>
         <aside class="ldg-side ldg-side--detail" id="reportDetail" aria-label="보고 본문"></aside>
@@ -1184,7 +1188,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/v6/message-readback.js?v=1"></script><script src="js/db.js?v=654-names"></script>
 <script src="js/readonly-guard.js?v=43-identity"></script>
 <script src="js/org.js?v=2-connection"></script>
-<script src="js/ledger.js?v=645-chips"></script>
+<script src="js/ledger.js?v=659-reports-first"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=654-names"></script>
 <script src="js/hq-workspace-core-v6.js?v=656-names"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=654-names-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>

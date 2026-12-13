@@ -1,0 +1,47 @@
+/* V6.59 자료실(보고함) — 목록 먼저.
+   ① 검색·필터를 목록 위 한 줄로 모으고, 분류/작성자/출처·버전/폐기 안내는 접이식 「필터」 상자에 담는다.
+      (예전에는 260px 목록 칸 안에 필터가 5덩이로 쌓여 목록 첫 장이 화면 밖으로 밀렸다.)
+   ② 왼쪽 목록 칸은 그대로 두고, 상단 「안 읽음」 숫자를 눌러 안 읽은 보고만 볼 수 있게 한다.
+   토큰만 쓴다(DESIGN.md 2절). 결재함 화면의 같은 부품은 건드리지 않는다. */
+
+/* ── 상단 숫자: 안 읽음 = 누를 수 있는 카드 ── */
+#viewReports .stat--toggle{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;padding-right:22px}
+#viewReports .stat--toggle:hover{border-color:var(--g-sep2,#c4ccd5)}
+#viewReports .stat--toggle[aria-pressed="true"]{background:var(--g-pri-soft,#e3f2ea);border-color:var(--g-pri,#17694c);color:var(--g-pri-ink,#145c43)}
+#viewReports .stat--toggle[aria-pressed="true"] .stat__k{color:var(--g-pri-ink,#145c43)}
+#viewReports .stat--toggle:disabled{opacity:.55;cursor:default}
+#viewReports .stat--toggle:focus-visible{outline:2px solid var(--v618-focus,#17694c);outline-offset:2px}
+#viewReports .stat--toggle .stat__k{white-space:nowrap}
+#viewReports .stat--toggle::after{content:"›";position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;line-height:1;color:var(--g-label2,#4d5968);opacity:.7}
+#viewReports .stat--toggle[aria-pressed="true"]::after{content:"✓";color:var(--g-pri-ink,#145c43);opacity:1}
+
+/* ── 출처 안내 한 줄 ── */
+#viewReports .ldg-source-note{margin:0 0 8px;font-size:11px;line-height:1.5;color:var(--g-label2,#4d5968);overflow-wrap:anywhere}
+#viewReports .ldg-source-note:empty{display:none}
+
+/* ── 접이식 필터 상자 ── */
+#viewReports .ldg-filterbox{margin:0 0 8px;border:1px solid var(--g-sep,#dfe4e9);border-radius:var(--r-inner,12px);background:var(--g-surface,#fff)}
+#viewReports .ldg-filterbox.has-filter{border-color:var(--g-pri,#17694c)}
+#viewReports .ldg-filterbox>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;cursor:pointer;list-style:none;font-size:12px;font-weight:700;color:var(--g-label2,#4d5968);border-radius:var(--r-inner,12px)}
+#viewReports .ldg-filterbox>summary::-webkit-details-marker{display:none}
+#viewReports .ldg-filterbox>summary:hover{color:var(--g-label,#1b2431)}
+#viewReports .ldg-filterbox>summary:focus-visible{outline:2px solid var(--v618-focus,#17694c);outline-offset:-2px}
+#viewReports .ldg-filterbox__k{flex:0 0 auto;font-weight:800}
+#viewReports .ldg-filterbox__v{flex:1 1 auto;min-width:0;font-weight:600;color:var(--g-label2,#4d5968);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viewReports .ldg-filterbox.has-filter .ldg-filterbox__v{color:var(--g-pri-ink,#145c43);font-weight:700}
+#viewReports .ldg-filterbox__n{flex:0 0 auto;min-width:20px;padding:0 6px;border-radius:999px;background:var(--g-pri-soft,#e3f2ea);color:var(--g-pri-ink,#145c43);font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;line-height:18px}
+#viewReports .ldg-filterbox__n[hidden]{display:none}
+#viewReports .ldg-filterbox>summary::after{content:"▾";flex:0 0 auto;margin-left:auto;font-size:11px;color:var(--g-label2,#4d5968);transition:transform .15s var(--ux-ease,ease)}
+#viewReports .ldg-filterbox[open]>summary::after{transform:rotate(180deg)}
+#viewReports .ldg-filterbox__body{padding:2px 12px 12px;border-top:1px solid var(--g-sep,#dfe4e9)}
+#viewReports .ldg-filterbox__body .ldg-filters{margin:10px 0 0}
+#viewReports .ldg-filterbox__body .ldg-review-filters{margin:8px 0 0}
+#viewReports .ldg-filterbox__body .ldg-recovery-note{margin:8px 0 0}
+
+/* 목록이 첫 화면에 바로 보이도록 검색줄 간격을 줄인다 */
+#viewReports .ldg-search{margin-bottom:6px}
+
+/* 다크 테마도 토큰만 쓰므로 별도 hex 없음. */
+@media (prefers-reduced-motion: reduce){
+  #viewReports .ldg-filterbox>summary::after{transition:none}
+}

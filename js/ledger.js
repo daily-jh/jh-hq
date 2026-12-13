@@ -36,6 +36,7 @@
     approvalPhase: '', approvalSource: '', reportSource: '', reportVersion: '',
     q: '',
     author: '',
+    unreadOnly: false,
     selReport: null,
     actor: 'jihun',
     pendingDecision: null
@@ -341,6 +342,13 @@
     setTxt('apprDone', uncertain?'미확인':c.done);
     setTxt('reportUnread', un);
     setTxt('reportTotal',workspaceItems(allReports()).length);
+    var ut = document.getElementById('reportUnreadToggle');
+    if (ut) {
+      ut.setAttribute('aria-pressed', S.unreadOnly ? 'true' : 'false');
+      ut.disabled = !S.unreadOnly && un === 0;
+      ut.setAttribute('aria-label', '안 읽은 보고만 보기 · ' + un + '건');
+      ut.title = un ? '안 읽은 보고만 보기 (' + un + '건)' : '안 읽은 보고가 없습니다';
+    }
     var jn = document.getElementById('approvalJumpN'); if (jn) jn.textContent = uncertain?'미확인':String(c.total);
     var jb = document.getElementById('approvalJump');
     if (jb) {
@@ -368,6 +376,18 @@
   }
   function reportVisible(r,source,version){
     return (!source||r.source===source)&&(!version||(version==='recorded'?!!r.version&&r.versionRecorded!==false:r.versionRecorded===false||!r.version));
+  }
+  /* V6.59: 접힌 「필터」 상자의 요약 — 지금 걸린 조건만 짧게 늘어놓는다(없으면 “전체 보고”). */
+  var REPORT_SOURCE_LABEL={server:'서버 보고',workspace:'파일 카탈로그',state:'화면 집계'};
+  var REPORT_VERSION_LABEL={recorded:'등록 버전 있음',missing:'버전 미등록'};
+  function reportFilterLabels(st,authorLabel){
+    st=st||{};var out=[];
+    if(st.unreadOnly)out.push('안 읽음만');
+    if(st.cat&&st.cat!=='전체')out.push(String(st.cat));
+    if(st.author)out.push(st.author==='__owner'?'대표 지시':String(authorLabel||st.author));
+    if(st.reportSource)out.push(REPORT_SOURCE_LABEL[st.reportSource]||String(st.reportSource));
+    if(st.reportVersion)out.push(REPORT_VERSION_LABEL[st.reportVersion]||String(st.reportVersion));
+    return out;
   }
   function renderApprovals() {
     if (!D.apprList) return;
@@ -499,14 +519,14 @@
     batchUndo=null;saveLocal();renderReports();
   }
   function clearReportFilters(focus) {
-    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null; S.reportSource=''; S.reportVersion='';
+    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null; S.reportSource=''; S.reportVersion=''; S.unreadOnly=false;
     if (D.repSearch) D.repSearch.value = '';
     renderReports();
     if (focus && D.repSearch) D.repSearch.focus();
   }
   /* V6.23: [최신 글] — 필터를 지우고 가장 최근 보고를 바로 연다. */
   function openLatestReport() {
-    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null; S.reportSource=''; S.reportVersion='';
+    S.q = ''; S.cat = '전체'; S.author = ''; S.linkTask = null; S.reportSource=''; S.reportVersion=''; S.unreadOnly=false;
     if (D.repSearch) D.repSearch.value = '';
     var latest = S.reports.slice().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); })[0];
     renderReports();
@@ -516,6 +536,17 @@
     if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
     var btn = card && card.querySelector('[data-open-report]');
     if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
+  }
+  /* V6.59: 「필터」 상자 요약 — 걸린 조건이 없으면 “전체 보고”, 있으면 조건 이름과 개수를 보인다. */
+  function paintReportFilterBox() {
+    var box = D.repFilterBox;
+    if (!box) return;
+    var sum = document.getElementById('reportFilterSummary');
+    var cnt = document.getElementById('reportFilterCount');
+    var labels = reportFilterLabels(S, S.author && S.author !== '__owner' ? ((memberOf(S.author) || {}).name || String(S.author)) : '');
+    if (sum) sum.textContent = labels.length ? labels.join(' · ') : '전체 보고';
+    if (cnt) { cnt.textContent = String(labels.length); cnt.hidden = !labels.length; }
+    box.classList.toggle('has-filter', labels.length > 0);
   }
   function renderReports() {
     if (!D.repList) return;
@@ -552,8 +583,10 @@
     }
     var q = String(S.q || '').trim().toLowerCase();
     var owner = ownerId();
+    paintReportFilterBox();
     var list = S.reports.filter(function (r) {
       if(!reportVisible(r,S.reportSource,S.reportVersion))return false;
+      if(S.unreadOnly&&S.local.read[r.id])return false;
       if(S.linkTask!=null&&String(r.taskId)!==S.linkTask)return false;
       if (S.cat !== '전체' && r.category !== S.cat) return false;
       if (S.author === '__owner' && String(r.authorId) !== owner) return false;
@@ -562,11 +595,11 @@
       return [r.title, r.taskId, r.category, r.body.join(' '), (memberOf(r.authorId) || {}).name].join(' ').toLowerCase().indexOf(q) >= 0;
     });
     if (D.repMatch) {
-      var filtering = !!q || (S.cat && S.cat !== '전체') || !!S.author || !!S.reportSource || !!S.reportVersion;
+      var filtering = !!q || (S.cat && S.cat !== '전체') || !!S.author || !!S.reportSource || !!S.reportVersion || !!S.unreadOnly;
       D.repMatch.textContent = filtering ? '검색 ' + list.length + '건 / 전체 ' + S.reports.length + '건' : '전체 ' + S.reports.length + '건';
     }
     if (!list.length) {
-      D.repList.innerHTML = '<p class="ldg-empty">조건에 맞는 보고가 없습니다.' + (q ? ' 검색어: “' + esc(S.q) + '”' : '') + (S.author ? ' · 작성자 필터: “' + esc(S.author === '__owner' ? '대표 지시' : (memberOf(S.author) || {}).name || S.author) + '”' : '') +
+      D.repList.innerHTML = '<p class="ldg-empty">' + (S.unreadOnly && !q && S.cat === '전체' && !S.author && !S.reportSource && !S.reportVersion ? '안 읽은 보고가 없습니다. 필터를 지우면 전체 ' + S.reports.length + '건을 볼 수 있어요.' : '조건에 맞는 보고가 없습니다.' + (q ? ' 검색어: “' + esc(S.q) + '”' : '') + (S.author ? ' · 작성자 필터: “' + esc(S.author === '__owner' ? '대표 지시' : (memberOf(S.author) || {}).name || S.author) + '”' : '')) +
         '<br><button type="button" class="btn btn--sm ldg-search__empty-clear" data-clear-report-filter>검색·필터 지우기</button></p>';
     } else {
       D.repList.innerHTML = list.map(reportCard).join('');
@@ -975,6 +1008,7 @@
       });
     }
     if (D.repLatest) D.repLatest.addEventListener('click', openLatestReport);
+    if (D.repUnreadToggle) D.repUnreadToggle.addEventListener('click', function () { S.unreadOnly = !S.unreadOnly; renderReports(); });
     if (!document.__hqReportsShortcutV623 && document.addEventListener) {
       document.__hqReportsShortcutV623 = true;
       document.addEventListener('keydown', function (e) {
@@ -1099,7 +1133,7 @@
     if(D.opts.onTask)D.opts.onTask(b.dataset.ledgerTask);return true;
   }
   function showTaskReports(id){
-    S.linkTask=String(id);S.cat='전체';S.q='';S.author='';S.selReport=null;S.reportSource='';S.reportVersion='';
+    S.linkTask=String(id);S.cat='전체';S.q='';S.author='';S.selReport=null;S.reportSource='';S.reportVersion='';S.unreadOnly=false;
     if(D.repSearch)D.repSearch.value='';
     if(D.opts.onNavigate)D.opts.onNavigate('reports','all');
     renderReports();
@@ -1125,7 +1159,7 @@
     resetScope();
     var id=String(rawId||'');if(!id)return;
     var known=(S.serverReports||[]).find(function(r){return r.rawId===id;});
-    function show(r){S.linkTask=null;S.cat='전체';S.q='';S.author='';S.reportSource='';S.reportVersion='';if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports','all');openReport(r.id);}
+    function show(r){S.linkTask=null;S.cat='전체';S.q='';S.author='';S.reportSource='';S.reportVersion='';S.unreadOnly=false;if(D.repSearch)D.repSearch.value='';if(D.opts.onNavigate)D.opts.onNavigate('reports','all');openReport(r.id);}
     if(known){show(known);return;}
     var scope=ledgerScope(),generation=S.generation;if(!scope){toast('서버 연결이 필요합니다.');return;}
     HQDB.officeRequest('GET','/api/reports/'+encodeURIComponent(id)).then(function(res){
@@ -1167,6 +1201,15 @@
     D.repMatch = $('#reportMatch');
     D.repLatest = $('#reportLatest');
     D.repSearch = $('#reportSearch');
+    D.repFilterBox = $('#reportFilterBox');
+    D.repUnreadToggle = $('#reportUnreadToggle');
+    if (D.repFilterBox) {
+      /* 필터 상자는 기본으로 접혀 목록이 먼저 보인다. 펼친 채로 쓰는 사람은 그 선택을 기억한다. */
+      try { if (localStorage.getItem('pickle-hq:ledger:filter-open') === '1') D.repFilterBox.open = true; } catch (e) {}
+      if (D.repFilterBox.addEventListener) D.repFilterBox.addEventListener('toggle', function () {
+        try { localStorage.setItem('pickle-hq:ledger:filter-open', D.repFilterBox.open ? '1' : '0'); } catch (e) {}
+      });
+    }
     D.repDetail = $('#reportDetail');
     D.artList = $('#artifactList');
     D.actor = $('#ledgerActor');
