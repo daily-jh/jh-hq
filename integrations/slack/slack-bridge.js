@@ -117,6 +117,7 @@ function createBridge(o) {
   const inPerMin = o.inPerMin || 10, inPerDay = o.inPerDay || 150, outPerDay = o.outPerDay || 400;
   let st = null, minuteHits = [], lastSave = 0, lastRecovery = null;
   const MAX_PENDING_HANDOFFS = 100;
+  const MAX_DEFERRED_REPLIES = 50;
 
   const paused = () => !!(killFile && fs.existsSync(killFile));
   function load() {
@@ -229,7 +230,10 @@ function createBridge(o) {
     if (!Array.isArray(st.handed)) st.handed = [];
     if (!st.handed.includes(Number(key))) st.handed.push(Number(key));
     st.handed = st.handed.slice(-300);
-    delete st.handoff_pending[key];
+    // Keep deferred replies until they are relayed or explicitly reviewed.
+    if ((pending.deferred || []).length || pending.overflow) {
+      st.handoff_pending[key] = {...pending, status:'confirmed', confirmed_id:Number(p.id)};
+    } else delete st.handoff_pending[key];
     st.last_ok = now().toISOString(); st.fails = 0;
     try { save(true); } catch (e) { st.handoff_pending[key] = pending; throw e; }
     return true;
@@ -237,7 +241,7 @@ function createBridge(o) {
   // A failed search is not proof of no write. Never resend from this path.
   async function recoverHandoff(key) {
     const pending = st.handoff_pending[key];
-    if (!pending || pending.status === 'rejected') return false;
+    if (!pending || pending.status !== 'unknown') return false;
     let since = pending.after_id, matches = [];
     for (let page = 0; page < 2; page++) {
       const rows = await office('GET', '/api/messages?since=' + since + '&room=lounge&limit=500');
@@ -251,13 +255,88 @@ function createBridge(o) {
     }
     return false; // incomplete scan: do not infer uniqueness or absence
   }
+  // During an unresolved write, remember exact server message IDs only.
+  // Do not route a deferred reply as a new AI instruction.
+  function observePendingMessage(m) {
+    if (!m || m.sender !== 'jihun' || !H.isHandoff(m.text) || !validMessageId(m.id)) return false;
+    const fp = fingerprint(m);
+    let matched = false;
+    for (const p of Object.values(st.handoff_pending)) {
+      if (p.status !== 'unknown' || Number(m.id) <= p.after_id || fp !== p.fingerprint) continue;
+      matched = true;
+      p.observed_ids = p.observed_ids || [];
+      if (!p.observed_ids.includes(Number(m.id))) {
+        if (p.observed_ids.length < 2) p.observed_ids.push(Number(m.id));
+        else p.overflow = true;
+        save(true);
+      }
+    }
+    return matched;
+  }
+  function deferPendingReply(m) {
+    if (!m || m.sender === 'jihun' || m.room !== 'lounge' || !validMessageId(m.id)) return false;
+    const refs = refsOf(m.text);
+    const targets = Object.values(st.handoff_pending).filter(p =>
+      p.where && p.status === 'unknown' && (p.observed_ids || []).some(id => refs.includes(id)));
+    if (!targets.length) return false;
+    for (const p of targets) {
+      p.deferred = p.deferred || [];
+      if (!p.deferred.some(r => r.id === Number(m.id))) {
+        if (p.deferred.length < MAX_DEFERRED_REPLIES) {
+          const matchingRefs = refs.filter(id => (p.observed_ids || []).includes(id));
+          p.deferred.push({id:Number(m.id), ref:matchingRefs[0], sender:m.sender,
+            status:targets.length === 1 && matchingRefs.length === 1 && refs.length === 1 ? 'queued':'review'});
+        } else p.overflow = true;
+        save(true);
+      }
+    }
+    return true;
+  }
+  async function flushDeferredReplies(key, budget) {
+    const p = st.handoff_pending[key];
+    if (!p || p.status !== 'confirmed' || !p.where || p.overflow || (p.observed_ids || []).length > 1) return 0;
+    let used = 0;
+    for (const item of p.deferred || []) {
+      if (used >= budget || paused()) break;
+      if (item.status !== 'queued') continue;
+      if (item.ref !== p.confirmed_id || st.map[item.id]) {
+        item.status = 'review'; save(true); continue;
+      }
+      const rows = await office('GET','/api/messages?since='+(item.id-1)+'&room=lounge&limit=1');
+      const row = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+      if (!row || Number(row.id) !== item.id || row.sender !== item.sender || row.room !== 'lounge' ||
+          refsOf(row.text).length !== 1 || refsOf(row.text)[0] !== p.confirmed_id) {
+        item.status = 'review'; save(true); continue;
+      }
+      rollDay();
+      if ((st.out_count || 0) >= outPerDay || paused()) break;
+      // An external Slack write has no proven idempotency here. Reserve the
+      // attempt durably and never automatically replay an ambiguous result.
+      item.status = 'unknown'; save(true);
+      used++;
+      try {
+        if (await sayInThread(p.where[0],p.where[1],slackText(row))) {
+          remember(item.id,p.where[0],p.where[1]);
+          item.status = 'delivered'; save(true);
+        }
+      } catch (e) { fail(classify(e),'deferred Slack reply outcome unknown #' + item.id); }
+    }
+    if ((p.deferred || []).every(r => r.status === 'delivered')) {
+      delete st.handoff_pending[key]; save(true);
+    }
+    return used;
+  }
   async function recoverPendingHandoffs() {
     if (paused() || cfg.route === false || (lastRecovery !== null && now().getTime() - lastRecovery < 60000)) return;
     lastRecovery = now().getTime();
-    const keys = Object.keys(st.handoff_pending).filter(key => st.handoff_pending[key].status !== 'rejected');
+    const keys = Object.keys(st.handoff_pending).filter(key => st.handoff_pending[key].status === 'unknown' || st.handoff_pending[key].status === 'confirmed' && (st.handoff_pending[key].deferred || []).some(r => r.status === 'queued'));
     const start = keys.length ? (st.handoff_recovery_cursor || 0) % keys.length : 0;
+    let budget = 3;
     for (const key of keys.slice(start).concat(keys.slice(0, start)).slice(0, 3)) {
-      try { await recoverHandoff(key); } catch (e) { log('handoff recovery read failed', key); }
+      try {
+        await recoverHandoff(key);
+        if (budget > 0) budget -= await flushDeferredReplies(key,budget);
+      } catch (e) { log('handoff recovery read failed', key); }
     }
     st.handoff_recovery_cursor = start + 3;
   }
@@ -269,6 +348,7 @@ function createBridge(o) {
     for (const m of msgs) {
       st.last_id = m.id;
       if (m && st.map[m.id]) continue;                       // already bridged (Slack-origin or mirrored once)
+      if (observePendingMessage(m) || deferPendingReply(m)) continue;
       if (mirrorable(m)) {
         if (paused() || cfg.mirror === false) continue;
         try {
@@ -350,7 +430,10 @@ function createBridge(o) {
     if (st.handoff_pending === undefined) st.handoff_pending = {};
     if (!st.handoff_pending || typeof st.handoff_pending !== 'object' || Array.isArray(st.handoff_pending)) throw new Error('invalid pending handoff state');
     for (const [key,p] of Object.entries(st.handoff_pending)) {
-      if (!validMessageId(key) || !p || !validMessageId(p.after_id) || p.after_id <= Number(key) || !/^[a-f0-9]{64}$/.test(p.fingerprint) || !['unknown','rejected'].includes(p.status) || (p.where !== null && (!Array.isArray(p.where) || p.where.length !== 2 || !p.where.every(x => typeof x === 'string')))) throw new Error('invalid pending handoff entry');
+      if (!validMessageId(key) || !p || !validMessageId(p.after_id) || p.after_id <= Number(key) || !/^[a-f0-9]{64}$/.test(p.fingerprint) || !['unknown','rejected','confirmed'].includes(p.status) || (p.where !== null && (!Array.isArray(p.where) || p.where.length !== 2 || !p.where.every(x => typeof x === 'string')))) throw new Error('invalid pending handoff entry');
+      if (p.observed_ids !== undefined && (!Array.isArray(p.observed_ids) || p.observed_ids.length > 2 || !p.observed_ids.every(id => Number.isSafeInteger(id) && id > p.after_id))) throw new Error('invalid pending observed IDs');
+      if (p.status === 'confirmed' && (!Number.isSafeInteger(p.confirmed_id) || p.confirmed_id <= p.after_id)) throw new Error('invalid confirmed handoff ID');
+      if (p.deferred !== undefined && (!Array.isArray(p.deferred) || p.deferred.length > MAX_DEFERRED_REPLIES || !p.deferred.every(r => r && Number.isSafeInteger(r.id) && Number.isSafeInteger(r.ref) && r.id > r.ref && r.ref > p.after_id && typeof r.sender === 'string' && ['queued','review','unknown','delivered'].includes(r.status)))) throw new Error('invalid deferred reply state');
     }
     rollDay(); save(true);
     return st;
