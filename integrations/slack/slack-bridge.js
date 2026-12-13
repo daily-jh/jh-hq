@@ -13,6 +13,7 @@
    Health fields in state.json (hb, last_ok, last_err, fails, day, day_count) for health-check.js. */
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('crypto');
 // HANDOFF (V6.55): deployed next to this file; in the repo it lives in integrations/responders.
 const H = (() => { try { return require('./handoff'); } catch { return require('../responders/handoff'); } })();
 const OWNERS_FILE = [path.join(__dirname, 'owners.json'), path.join(__dirname, '..', '..', 'config', 'owners.json')].find((f) => fs.existsSync(f));
@@ -114,7 +115,8 @@ function createBridge(o) {
   const stateFile = o.stateFile, killFile = o.killFile;
   const owners = o.owners || [];
   const inPerMin = o.inPerMin || 10, inPerDay = o.inPerDay || 150, outPerDay = o.outPerDay || 400;
-  let st = null, minuteHits = [], lastSave = 0;
+  let st = null, minuteHits = [], lastSave = 0, lastRecovery = null;
+  const MAX_PENDING_HANDOFFS = 100;
 
   const paused = () => !!(killFile && fs.existsSync(killFile));
   function load() { try { st = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { st = null; } return st; }
@@ -199,13 +201,62 @@ function createBridge(o) {
     } catch (e) {
       log('to office failed', e.message);
       fail(classify(e), e.message);
-      await sayInThread(msg.ch, msg.root, '비서실로 전달하지 못했어요 (서버 오류). 잠시 뒤 다시 보내 주세요.').catch(() => {});
+      await sayInThread(msg.ch, msg.root, '비서실 전달 결과 미확인 · 서버 기록을 확인하기 전 같은 요청을 다시 보내지 마세요.').catch(() => {});
       return 'failed';
     }
   }
 
+
+  // Persist only a fingerprint and identifiers, never duplicate the request body.
+  function fingerprint(m) {
+    if (!m || typeof m.text !== 'string' || !Array.isArray(m.mentions)) return null;
+    return createHash('sha256').update(JSON.stringify([m.sender, m.room, m.text, m.mentions])).digest('hex');
+  }
+  function validMessageId(x) {
+    return (typeof x === 'number' || typeof x === 'string' && /^\d+$/.test(x)) &&
+      Number.isSafeInteger(Number(x)) && Number(x) > 0;
+  }
+  function finishHandoff(key, p) {
+    const pending = st.handoff_pending[key];
+    if (!pending || !validMessageId(p && p.id) || Number(p.id) <= pending.after_id ||
+        fingerprint(p) !== pending.fingerprint) return false;
+    if (pending.where) remember(p.id, pending.where[0], pending.where[1]);
+    delete st.handoff_pending[key];
+    st.last_ok = now().toISOString(); st.fails = 0;
+    try { save(true); } catch (e) { st.handoff_pending[key] = pending; throw e; }
+    return true;
+  }
+  // A failed search is not proof of no write. Never resend from this path.
+  async function recoverHandoff(key) {
+    const pending = st.handoff_pending[key];
+    if (!pending || pending.status === 'rejected') return false;
+    let since = pending.after_id, matches = [];
+    for (let page = 0; page < 2; page++) {
+      const rows = await office('GET', '/api/messages?since=' + since + '&room=lounge&limit=500');
+      if (!Array.isArray(rows)) return false;
+      for (const row of rows) {
+        if (!validMessageId(row && row.id) || Number(row.id) <= since) return false;
+        since = Number(row.id);
+        if (fingerprint(row) === pending.fingerprint) matches.push(row);
+      }
+      if (rows.length < 500) return matches.length === 1 && finishHandoff(key, matches[0]);
+    }
+    return false; // incomplete scan: do not infer uniqueness or absence
+  }
+  async function recoverPendingHandoffs() {
+    if (paused() || cfg.route === false || (lastRecovery !== null && now().getTime() - lastRecovery < 60000)) return;
+    lastRecovery = now().getTime();
+    const keys = Object.keys(st.handoff_pending).filter(key => st.handoff_pending[key].status !== 'rejected');
+    const start = keys.length ? (st.handoff_recovery_cursor || 0) % keys.length : 0;
+    for (const key of keys.slice(start).concat(keys.slice(0, start)).slice(0, 3)) {
+      try { await recoverHandoff(key); } catch (e) { log('handoff recovery read failed', key); }
+    }
+    st.handoff_recovery_cursor = start + 3;
+  }
+
   // office -> Slack: relay AI replies to messages that came from Slack.
   async function tick() {
+    await recoverPendingHandoffs();
     const msgs = await office('GET', `/api/messages?since=${st.last_id}&limit=50`);
     for (const m of msgs) {
       st.last_id = m.id;
@@ -241,6 +292,9 @@ function createBridge(o) {
 
   // Work routing: an answer tagged "[인계→id]" makes the owner AI pick up the original request.
   async function handoff(m) {
+    if (Object.keys(st.handoff_pending).length >= MAX_PENDING_HANDOFFS) {
+      log('handoff recovery queue full; automatic routing paused'); return;
+    }
     let r;
     try { r = await H.route(m, st, owners, (u) => office('GET', u), now); } catch (e) { log(`#${m.id} route error`, e.message); return; }
     if (!r) return;
@@ -255,16 +309,27 @@ function createBridge(o) {
       if (where) await sayInThread(where[0], where[1], `오늘 자동 인계 한도(${H.MAX_PER_DAY}건)를 다 써서 넘기지 못했어요. 담당 AI를 직접 불러 주세요.`).catch(() => {});
       return;
     }
+    const key = String(r.srcId);
+    const pending = { after_id: Number(m.id), owner: r.owner, fingerprint: fingerprint(r.post),
+      where: where || null, status: 'unknown', requested_at: now().toISOString() };
+    st.handoff_pending[key] = pending;
+    // Persist before POST. If disk write fails, no POST is attempted.
+    save(true);
     try {
       const p = await office('POST', '/api/messages', r.post);
-      if (!p || !p.id) throw new Error('office post: no id');
-      if (where) remember(p.id, where[0], where[1]);     // the owner AI's "[#p.id ..." answer joins the same Slack thread
-      log(`#${r.srcId} handed to ${r.owner} as #${p.id}`);
-      save(true);
+      if (!finishHandoff(key, p) && !await recoverHandoff(key)) throw new Error('office handoff: unverified response');
+      log('#' + r.srcId + ' handoff server record confirmed');
     } catch (e) {
-      log(`#${r.srcId} handoff failed`, e.message);
-      fail(classify(e), e.message);
-      if (where) await sayInThread(where[0], where[1], '담당 AI에게 넘기지 못했어요 (서버 오류). 담당 AI를 직접 불러 주세요.').catch(() => {});
+      if (!st.handoff_pending[key]) return;
+      // Only documented application-level pre-insert rejections are definitive.
+      if ([400,401,403].includes(e.status) && e.office_rejected === true) pending.status = 'rejected';
+      else {
+        try { if (await recoverHandoff(key)) return; } catch (_) { /* remain unknown */ }
+      }
+      fail(classify(e), 'handoff ' + pending.status + ' #' + key);
+      if (where) await sayInThread(where[0], where[1], pending.status === 'rejected'
+        ? '인계 요청이 서버에서 거절되었습니다. 원글 #' + key + ' 확인이 필요합니다.'
+        : '인계 결과 미확인 · 원글 #' + key + ' · 서버 기록 확인 전 자동 재전송하지 않습니다.').catch(() => {});
     }
   }
 
@@ -274,6 +339,11 @@ function createBridge(o) {
       st = { last_id: latest.length ? latest[latest.length - 1].id : 0 };
     }
     st.map = st.map || {}; st.seen = st.seen || [];
+    if (st.handoff_pending === undefined) st.handoff_pending = {};
+    if (!st.handoff_pending || typeof st.handoff_pending !== 'object' || Array.isArray(st.handoff_pending)) throw new Error('invalid pending handoff state');
+    for (const [key,p] of Object.entries(st.handoff_pending)) {
+      if (!validMessageId(key) || !p || !validMessageId(p.after_id) || p.after_id <= Number(key) || !/^[a-f0-9]{64}$/.test(p.fingerprint) || !['unknown','rejected'].includes(p.status) || (p.where !== null && (!Array.isArray(p.where) || p.where.length !== 2 || !p.where.every(x => typeof x === 'string')))) throw new Error('invalid pending handoff entry');
+    }
     rollDay(); save(true);
     return st;
   }
@@ -302,7 +372,17 @@ async function main() {
   async function office(method, p, body) {
     const r = await fetch(BASE + p, { method, headers: { 'x-api-key': OFFICE_KEY, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
-    if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) {
+      const raw = (await r.text()).slice(0, 200);
+      const err = new Error(method + ' ' + p + ' -> ' + r.status);
+      err.status = r.status;
+      let body; try { body = JSON.parse(raw); } catch (_) {}
+      err.office_rejected = method === 'POST' && p === '/api/messages' && !!body &&
+        (r.status === 401 && body.error === 'unauthorized' ||
+         r.status === 403 && ['role scope denied','message_write_forbidden','sender_mismatch'].includes(body.error) ||
+         r.status === 400 && typeof body.error === 'string' && /^(text required|room must be one of|mentions must be an array)/.test(body.error));
+      throw err;
+    }
     return r.json();
   }
   let lastSlack = 0;
