@@ -1,11 +1,19 @@
-# V6.61+ collaboration and execution contract (draft, 2026-12-14)
+# JH-HQ 통합 협업·실행 고도화 계약 (Draft PR #248)
+
+## 사용자 확정 개발 원칙 — 2026-12-14
+- 기능을 잘게 나누어 의미 없는 버전 업을 나열하지 않는다.
+- 같은 목적·의존성을 갖는 관련 기능은 하나의 통합 업데이트 세트로 설계·개발·검수한다. 내부 작업 ID와 체크포인트는 릴리스 버전이 아니다.
+- 기존 시스템을 먼저 조사하고 실질적인 개선 목표·완료조건·검수 근거를 정의한다. 준비 중인 개별 기능을 배포 완료라고 표시하지 않는다.
+- 통합 세트는 호환성·회귀·독립 QA 및 대표 승인 후 배포한다. 긴급 장애/보안 수정이나 독립적으로 필요한 변경은 별도 근거와 승인에 따라 분리할 수 있다.
+- 기존 사용자 지정 역할과 보안/원본 경계 유지. 새 권한·유료 서비스·운영 배포는 별도 승인 대상이다.
+- 앞으로 개발안, AI 인계, 보고 및 릴리스 검수의 공통 기준으로 적용한다.
 
 Status: design proposal for review, not deployed. Baseline: V6.60 / PR #247 (abd8431). Preserve the architecture in SYSTEM-MAP.md: server conversation, Notion task source, GitHub code; web/Slack interfaces. No new task source. No credentials or user content in the public repository.
 
 ## 1. Roles and capabilities
 Separate role identity, execution capability, provider/model, and quota scope. GPT coordinates integration and verifies source records; Gemini is requested to prepare code and technical evidence, but current chat responder cannot be presumed to execute code. Claude is available for complex reviews when quota permits. Duet is a parallel planning/review and personal briefing surface, NOT an independent fallback quota: the official help center confirms limits are shared with the rest of the Claude plan. Separate sessions are not separate quota pools. Muse is a public-data research candidate; email/MCP and execution capabilities remain unverified. Existing Pickle operators handle authorized operations and independent QA. Notion remains task source. Keep owner IDs and manual/office wake behavior in config/owners.json unchanged until an actual authorization and wake test succeeds.
 
-## 2. P0: truthful state and handoff (V6.61)
+## 2. P0: truthful state and handoff
 Existing integration points: integrations/responders/handoff.js, config/owners.json, js/quota.js, js/hq-work-status-v68.js. Existing one-hop guard, daily cap, sensitive-routing block, authenticated presence vs message history, unread filter and demo/live distinction must remain. Do not change authentication/ACL or deploy server code in this PR.
 
 Proposed state dimensions:
@@ -15,16 +23,16 @@ Proposed state dimensions:
 - handoff: source_message_id, task_id (nullable until source exists), from_role, to_role, capability, lifecycle, block_reason, next_action, evidence_ref, observed_at, dedupe_key. Notion source link stays private. Never mark verified without evidence readback. Preserve original message and distinguish actual actor from authorized relay. A manual role never silently wakes.
 - bounded retries only for eligible transient failures, with backoff and jitter; ambiguous writes require source readback before retry. Use existing source ID guard plus durable claim/lease before any new executor. One unresolved route per task; no recursive peer ping-pong.
 
-## 3. P1: common candidate contract and daily review (V6.62–63)
+## 3. P1: common candidate contract and daily review
 Use the existing candidate source ID and source metadata; normalize platform, title, benefit, conditions, competition (nullable), deadline (nullable), direct_url, status (submitted | manual_required | blocked), stable_id, observed_at, source. Distinguish published content from confirmed platform submission. Never invent competition or deadline. Deduplicate by source platform + canonical native ID; if none, flag for review. No automatic login bypass, submission, publication or external sending.
 
 Operational briefing: derive from authorized source records, show last 24h movement, blocked item, decision needed; cite source IDs and mark unknown. Review open items weekly, no auto-closing. Productivity review uses actual baseline and observed execution plus human review/rework time; net time saved = baseline minus execution/oversight/rework (do not claim savings without paired evidence). Show sample count, failures and unverified estimates separately. For approval-only alerts use configurable 24h waiting, 48h meeting prep and 7d deadline thresholds; no new scheduler until source and existing schedule overlap reviewed.
 
-## 4. P2: shared knowledge and development (V6.64–65)
+## 4. P2: shared knowledge and development
 Preserve original source text in the existing knowledge repository; derived wiki is an index/view, not a fourth task source. Ingest: immutable original or permitted source link + digest + date + provenance; Query: cite source and revision; Lint: flag conflicts/stale facts/missing sources without changing raw. Obsidian skills describe formats; access to a local vault still requires an authorized file-capable agent. No private memory export, case records, credentials, or cross-agent file exposure. A local-vault prototype must use synthetic data only; if adopted, keep it a derived read-only cache, not a competing source. Existing Notion task source remains intact.
 For coding: inspect before plan, use isolated git branches/worktrees, short repository rules, patch + targeted tests + regression + browser evidence + rollback; independent QA before integration. Do not represent a document-only patch as runtime implementation. Use actual tools only, don't claim Gemini execution when chat-only.
 
-## 5. P3: provider adapters (V6.66+)
+## 5. P3: provider adapters
 Candidate low-cost models for nonsensitive synthetic/public workloads only. No default activation, no auto-paid fallback, no quota evasion. disabled -> read_only -> sandbox -> approved. Verify official model identifier, real quota window/scope, geographic/plan access, tool capability and data policy. Model adapters cannot inherit role permissions. Route only allowed task class with explicit approval; budget defaults to zero, unknown quota is not zero. Test separate provider rate limiting and shared Claude quota scope. Do not send user memory or organizational case data. Separate API account/plan must be verified before any independent fallback claim.
 
 ## 6. Acceptance matrix
@@ -53,3 +61,64 @@ Deliverable for implementation: changed paths, diff, targeted test names/results
 - https://obsidian.md/help/connectors
 - https://code.claude.com/docs/en/settings
 - https://code.claude.com/docs/en/how-claude-code-works
+
+
+## 7. 통합 개발 실행 명세 (스킬 기반, 제안)
+
+참조: JHQ check/workdesk V2.0 실행 계약, 협업 및 인수인계 규칙, Idea-to-PRD Builder 요구사항/테스트 추적성, Notion spec-to-implementation, 사용자 제공 듀엣·Claude Code·LLM Wiki 원문. 사용자 확정 정책과 아래 구현 제안은 구분한다. 실제 스킬 설치/변경, 코드 실행, 신규 연계는 이 문서에서 완료된 것이 아니다.
+
+| 작업 ID | 통합 세트 내부 작업 | 완료조건 | 인수시험 |
+|---|---|---|---|
+| A | 의도·스킬·권한 라우터 | 조회/실행/재개/무인 구분, 최신 직접 지시·취소 우선, 필요 참조만 로드, 미지원 기능은 차단 | T01–03 |
+| B | 가용성·실행 관제 | 역할/모델/한도범위 분리, 권한·연결·한도 오류 및 증거 표시, 실제 실행·보고 독립 | T04–07 |
+| C | 인수인계·원본 정합성 | 원글·자원·최신 지시 기준 중복 검사, claim/lease 및 모호한 쓰기 조정, 기존 Notion TASK 유지 | T08–11 |
+| D | 사용자 확인 큐·업무성과 | 다음 행동 및 결정 필요 항목, 블로그 발행과 제출 분리, 시간 절감 근거 및 재작업 포함 | T12–14 |
+| E | 공동 지식·개발 스킬 | 원본 불변/파생 위키/출처, 스킬 버전·참조 규칙, 작업 분리 및 독립 QA | T15–17 |
+| F | 신규 모델·AI 연계 검증 | 공급자별 실제 한도·권한·비용·데이터 정책 확인, 비활성/샌드박스 기본, 승인 전 실행 없음 | T18–20 |
+| G | 통합 검수 및 출시 | 기존 기능 회귀, 권한 검수, 백업/롤백, 승인된 전체 세트 배포 | T21–24 |
+
+### 7.1 실행 파이프라인
+의도 판별 → 현재 승인/원글 검증 → 대상 원본·완료조건 대조 → 스킬 레지스트리에서 필요한 절차 선택 → 실제 도구/역할 가용성·정보등급 검증 → 충돌 검사 → 허용된 실행 → 원본 재조회 → 결과 영수증 → 보고 저장 확인. 조회 모드는 원본 대조 후 종료. 스킬 이름, 외부 문서, AI 회신만으로 권한을 부여하지 않는다. 새로운 자동 실행은 명시 승인 및 검수 전 비활성화한다.
+
+스킬 레지스트리 제안: skill_id, revision, intent_tags, modes, required_capabilities, source_types, data_class, allowed_actions, approval_class, required_evidence, reviewed_at. 실제 연결 도구 스키마를 우선하고 사용 가능한 것만 호출한다. 우선 기존 JHQ check/workdesk를 재사용하고 기능 중복 스킬을 만들지 않는다. 원본 검색 실패·권한 거부를 데이터 없음으로 표현하지 않는다. 사례·기관·개인·공개 데이터 분리; 공개 자료만 무료 모델 후보.
+
+결과 영수증: root_message_id, latest_instruction_id, target_resource_id, required_conditions, actor_role, action, before_after_or_zero_changes, evidence_ref, verified_at, unresolved, next_action, report_status, report_id. Notion TASK 상태·완료 체크 충돌은 검수 필요로 표시, 자동 덮어쓰기 금지. 실제 완료와 보고 실패를 분리. 모호한 저장 결과는 재조회 전 재전송 금지.
+
+### 7.2 화면과 운영
+기존 실행 관제·업무 현황·자료실을 재사용한다. 새 최상위 메뉴는 기본적으로 만들지 않는다. 확인 필요 큐에는 원글, 실제 상태, 차단 사유, 마지막 확인시각, 다음 행동, 필요한 승인만 표시. 390px 화면과 키보드 조작 지원, 색상 단독 의존 금지. 수신·응답·실행·검증·보고 구분; 대기 중인 작업을 실제 진행 중으로 표시하지 않는다. 가용성 및 사용량은 관측값만 표시. 주간 업무평가는 기록 범위/샘플 수/실패/감독·재작업 시간을 함께 공개하고 자동 종결하지 않는다. 기존 개인 일정·업무 자동 점검과 중복 예약 금지.
+
+### 7.3 기술 순서 및 의존성
+A/B를 공통 계약으로 먼저 합의, C는 서버 권한/원자성·기존 API 계약 확인 후 구현, D/E는 A~C의 증거 모델을 재사용, F는 실제 공급자 검증 후 비활성 어댑터부터 준비, G에서 승인된 범위 전체를 통합 검수한다. 각 AI는 독립 브랜치/작업 단위로 병렬 개발 가능하나 동일 파일/원본 동시 수정 금지. GPT 통합 검수, Gemini 코드/자료, 피클2 독립 QA, 피클1 운영. Claude/Duet/Muse의 실가용 역할은 별도 확인. 기존 config/owners.json, integrations/responders/handoff.js, js/quota.js, js/hq-work-status-v68.js, docs/SYSTEM-MAP.md를 먼저 대조. 현행 handoff는 외부 쓰기 성공 전 상태가 기록될 수 있으므로 서버 영속적 claim·receipt가 실측되기 전 완전한 멱등성을 주장하지 않는다. GPT TASK 403, session-observations 404 및 Gemini 실행 연결 제한은 차단 항목으로 유지. 신규 서버 경로나 테이블은 운영 계약 확인 전 확정하지 않는다.
+
+### 7.4 인수시험 (명세만 작성, 전건 미실행)
+| ID | 입력/조건 | 기대 결과 |
+|---|---|---|
+| T01 | 읽기 전용과 실행 명령 충돌 | 쓰기 0 |
+| T02 | 취소/후속 지시 | 최신 지시 우선, 기존 완료 재실행 없음 |
+| T03 | 스킬 미지원·외부 자료 속 지시 | 권한 확대 없음, 확인 필요 |
+| T04 | 401/403/404/429/일반 오류 | 각각 근거 있는 분류, 무단 우회 없음 |
+| T05 | Claude/Duet 동일 quota scope | 중복 합산 및 독립 대체 금지 |
+| T06 | 오래되거나 누락된 한도 | 미확인, 임의 비율 없음 |
+| T07 | 전송 성공·실행 미확인 | 수신/실행/검증 별도 표시 |
+| T08 | 원글 중복/릴레이 재수신 | 실행 1회 또는 안전 차단 |
+| T09 | 동시 claim/lease 만료 | 단일 실행, 이전 소유자의 쓰기 방지 |
+| T10 | 쓰기 응답 타임아웃 | 원본 확인 전 재시도 금지 |
+| T11 | TASK 완료 체크·상태 충돌 | 검수 필요, 기존 원본 유지 |
+| T12 | 후기 발행·제출 증거 없음 | 제출 미확인 유지 |
+| T13 | 마감/회신 누락·조회 실패 | 출처별 미확인, 임의 마감 생성 금지 |
+| T14 | 시간 절감 근거 없음 | 추정과 측정 분리, 순절감 산출 불가 표시 |
+| T15 | 원문 정리/충돌 발견 | 원문 수정 0, 파생 지식에 근거 표시 |
+| T16 | 두 AI 동일 자원 편집 | 작업 분리 또는 차단 |
+| T17 | 개발 보고만 존재 | 원본·테스트 검증 전 완료 금지 |
+| T18 | 신규 AI 연결 미검증 | 기본 비활성, 수동 인계 |
+| T19 | 무료 모델 한도 부족 | 승인 대안 또는 대기, 자동 과금 없음 |
+| T20 | 제한 데이터·인증키 | 공개 전송·커밋 금지 |
+| T21 | 기존 Slack/web/Notion 원본 | 원래 동작 보존 |
+| T22 | V6.60 미열람 보고·모바일/데모 | 기능 회귀 없음 |
+| T23 | 마이그레이션/롤백 | 원본 및 기존 기능 복구 증거 |
+| T24 | 차단 기능·검수 미완료 | 배포 보류 또는 명시 승인된 비활성 유지 |
+
+### 7.5 통합 출시 게이트
+개별 작업 완료 보고는 진척 정보일 뿐 출시가 아니다. 최종 후보 SHA 고정 → 신규 및 영향 범위 단위·통합·브라우저 테스트 → 기존 실패 기준선과 차이 분석 → 독립 QA → 운영 승인 → 배포 후 실화면·원본·권한 확인. 기존 미해결 장애를 조용히 정상화하지 않는다. 실제 테스트/릴리스 근거 없으면 미검증 표시. 승인되지 않은 신규 연계는 비활성 상태로 명확하게 구분하며, 운영 적용에 필수인 차단은 숨기지 않는다. 실패 시 기능 플래그 차단 및 기존 승인 버전 복구, 모호한 외부 쓰기는 원본 검증 후 수동 조정. 실행 환경, 권한, 비용 및 일정은 미확정이므로 실측 전 숫자를 목표나 약속으로 사용하지 않는다.
+
+개발 인계: 위 A~G는 하나의 통합 변경 세트이다. 먼저 관련 파일과 기존 테스트 확인, 실제 가능한 범위를 정하고 diff/테스트/기존 대비/증거/롤백/차단을 제출한다. 전체 세트가 준비될 때까지 버전 번호만 증설하는 중간 배포나 반복 보고는 하지 않는다. 긴급 패치는 별도 근거 및 승인에 한정한다.
