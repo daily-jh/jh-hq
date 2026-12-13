@@ -117,6 +117,9 @@ function createBridge(o) {
   const inPerMin = o.inPerMin || 10, inPerDay = o.inPerDay || 150, outPerDay = o.outPerDay || 400;
   let st = null, minuteHits = [], lastSave = 0, lastRecovery = null;
   const MAX_PENDING_HANDOFFS = 100;
+  const MAX_LEDGER_HANDOFFS = 500;
+  const REVIEW_AFTER_MS = 24 * 60 * 60 * 1000;
+  const ALERT_INTERVAL_MS = 6 * 60 * 60 * 1000;
   const MAX_DEFERRED_REPLIES = 50;
 
   const paused = () => !!(killFile && fs.existsSync(killFile));
@@ -126,10 +129,29 @@ function createBridge(o) {
     if (!st || typeof st !== 'object' || Array.isArray(st) || !Number.isSafeInteger(st.last_id) || st.last_id < 0) throw new Error('invalid bridge state; manual recovery required');
     return st;
   }
+  function queueSummary() {
+    const base = {schema:1, observed_at:now().toISOString(), active_limit:MAX_PENDING_HANDOFFS, ledger_limit:MAX_LEDGER_HANDOFFS, route_enabled:cfg.route!==false, paused:paused()};
+    if (st.handoff_fault) return {...base,status:'degraded',reason:'invalid_ledger',active:null,total:null,items:[]};
+    const rows = Object.entries(st.handoff_pending || {});
+    const active = rows.filter(([,p])=>p.status==='unknown'||p.status==='confirmed').length;
+    const counts = {unknown:0,confirmed:0,rejected:0,review:0};
+    const items = rows.map(([key,p])=>{
+      counts[p.status]++;
+      const requested = Date.parse(p.requested_at);
+      return {source_id:Number(key), owner:/^[a-z0-9-]{1,20}$/.test(p.owner||'')?p.owner:null,status:p.status,
+        requested_at:Number.isFinite(requested)?new Date(requested).toISOString():null,
+        age_minutes:Number.isFinite(requested)&&requested<=now().getTime()?Math.floor((now().getTime()-requested)/60000):null,
+        reason:p.status==='review'?'manual_review_required':p.status==='rejected'?'server_rejected':p.overflow?'reply_overflow':p.status==='unknown'?'write_unconfirmed':'reply_recovery_pending',
+        deferred_count:(p.deferred||[]).length};
+    }).sort((a,b)=>(b.age_minutes??-1)-(a.age_minutes??-1)||a.source_id-b.source_id);
+    return {...base,status:active>=MAX_PENDING_HANDOFFS||rows.length>=MAX_LEDGER_HANDOFFS?'blocked':rows.length?'attention':'clear',
+      active,total:rows.length,counts,items:items.slice(0,20),truncated:items.length>20};
+  }
   function save(force) {
     const t = now().getTime();
     if (!force && t - lastSave < 30000) return;
     lastSave = t; st.hb = now().toISOString();
+    st.handoff_queue_summary = queueSummary();
     fs.writeFileSync(stateFile + '.tmp', JSON.stringify(st));
     fs.renameSync(stateFile + '.tmp', stateFile);
   }
@@ -326,9 +348,36 @@ function createBridge(o) {
     }
     return used;
   }
+  function agePendingHandoffs() {
+    let changed = false;
+    for (const p of Object.values(st.handoff_pending)) {
+      const at = Date.parse(p.requested_at);
+      if (['unknown','confirmed'].includes(p.status) && Number.isFinite(at) && now().getTime()-at>=REVIEW_AFTER_MS) {
+        // Review is not proof of absence. Preserve record and dedupe; no retry or deletion.
+        p.previous_status=p.status; p.status='review'; changed=true;
+      }
+    }
+    if(changed) save(true);
+  }
+  async function notifyQueueBlocked(reason) {
+    if (paused()) return;
+    const t=now().getTime(), previous=st.handoff_alert_at;
+    if(Number.isFinite(previous)&&t-previous<ALERT_INTERVAL_MS)return;
+    rollDay();
+    if((st.out_count||0)>=outPerDay)return;
+    st.handoff_alert_at=t; save(true);
+    try {
+      await sayInThread(cfg.channel,undefined,reason==='invalid_ledger'
+        ? '자동 인계 중지 · 인계 기록 형식 오류. 기존 기록을 보존했습니다. 운영 담당 확인이 필요합니다.'
+        : '자동 인계 확인 필요 · 미확인 업무 기록 한도에 도달했습니다. 자동 재전송 없이 운영 담당 확인이 필요합니다.');
+    } catch(e) {log('handoff queue notice outcome unknown');}
+  }
   async function recoverPendingHandoffs() {
+    if (st.handoff_fault) {if(cfg.route!==false)await notifyQueueBlocked('invalid_ledger');return;}
     if (paused() || cfg.route === false || (lastRecovery !== null && now().getTime() - lastRecovery < 60000)) return;
     lastRecovery = now().getTime();
+    agePendingHandoffs();
+    if(queueSummary().status==='blocked')await notifyQueueBlocked('capacity');
     const keys = Object.keys(st.handoff_pending).filter(key => st.handoff_pending[key].status === 'unknown' || st.handoff_pending[key].status === 'confirmed' && (st.handoff_pending[key].deferred || []).some(r => r.status === 'queued'));
     const start = keys.length ? (st.handoff_recovery_cursor || 0) % keys.length : 0;
     let budget = 3;
@@ -348,7 +397,7 @@ function createBridge(o) {
     for (const m of msgs) {
       st.last_id = m.id;
       if (m && st.map[m.id]) continue;                       // already bridged (Slack-origin or mirrored once)
-      if (observePendingMessage(m) || deferPendingReply(m)) continue;
+      if (!st.handoff_fault && (observePendingMessage(m) || deferPendingReply(m))) continue;
       if (mirrorable(m)) {
         if (paused() || cfg.mirror === false) continue;
         try {
@@ -380,8 +429,10 @@ function createBridge(o) {
 
   // Work routing: an answer tagged "[인계→id]" makes the owner AI pick up the original request.
   async function handoff(m) {
-    if (Object.keys(st.handoff_pending).length >= MAX_PENDING_HANDOFFS) {
-      log('handoff recovery queue full; automatic routing paused'); return;
+    if(st.handoff_fault)return;
+    if (queueSummary().status==='blocked') {
+      log('handoff recovery queue full; automatic routing paused');
+      await notifyQueueBlocked('capacity'); return;
     }
     let r;
     try { r = await H.route(m, st, owners, (u) => office('GET', u), now); } catch (e) { log(`#${m.id} route error`, e.message); return; }
@@ -428,23 +479,29 @@ function createBridge(o) {
     }
     st.map = st.map || {}; st.seen = st.seen || [];
     if (st.handoff_pending === undefined) st.handoff_pending = {};
+    // Preserve a malformed ledger in place. Do not reset claims or start new routing.
+    // A corrupt top-level state still fails closed in load().
+    try {
     if (!st.handoff_pending || typeof st.handoff_pending !== 'object' || Array.isArray(st.handoff_pending)) throw new Error('invalid pending handoff state');
     for (const [key,p] of Object.entries(st.handoff_pending)) {
-      if (!validMessageId(key) || !p || !validMessageId(p.after_id) || p.after_id <= Number(key) || !/^[a-f0-9]{64}$/.test(p.fingerprint) || !['unknown','rejected','confirmed'].includes(p.status) || (p.where !== null && (!Array.isArray(p.where) || p.where.length !== 2 || !p.where.every(x => typeof x === 'string')))) throw new Error('invalid pending handoff entry');
+      if (!validMessageId(key) || !p || !validMessageId(p.after_id) || p.after_id <= Number(key) || !/^[a-f0-9]{64}$/.test(p.fingerprint) || !['unknown','rejected','confirmed','review'].includes(p.status) || (p.where !== null && (!Array.isArray(p.where) || p.where.length !== 2 || !p.where.every(x => typeof x === 'string')))) throw new Error('invalid pending handoff entry');
       if (p.observed_ids !== undefined && (!Array.isArray(p.observed_ids) || p.observed_ids.length > 2 || !p.observed_ids.every(id => Number.isSafeInteger(id) && id > p.after_id))) throw new Error('invalid pending observed IDs');
       if (p.status === 'confirmed' && (!Number.isSafeInteger(p.confirmed_id) || p.confirmed_id <= p.after_id)) throw new Error('invalid confirmed handoff ID');
       if (p.deferred !== undefined && (!Array.isArray(p.deferred) || p.deferred.length > MAX_DEFERRED_REPLIES || !p.deferred.every(r => r && Number.isSafeInteger(r.id) && Number.isSafeInteger(r.ref) && r.id > r.ref && r.ref > p.after_id && typeof r.sender === 'string' && ['queued','review','unknown','delivered'].includes(r.status)))) throw new Error('invalid deferred reply state');
     }
+    delete st.handoff_fault;
+    } catch(e) {st.handoff_fault='invalid_ledger';log('handoff ledger degraded; automatic routing disabled');}
     rollDay(); save(true);
     return st;
   }
 
-  return { init, tick, onEvent, state: () => st, fail, save };
+  return { init, tick, onEvent, state: () => st, queueSummary, fail, save };
 }
 
 function classify(err) {
   const s = String((err && err.message) || err || '').toLowerCase();
-  if (/invalid_auth|not_authed|token_revoked|account_inactive|\b401\b|\b403\b|not_allowed_token_type/.test(s)) return 'auth';
+  if ((err && err.status===403)||/\b403\b|role scope denied|message_write_forbidden|sender_mismatch/.test(s)) return 'forbidden';
+  if (/invalid_auth|not_authed|token_revoked|account_inactive|\b401\b|not_allowed_token_type/.test(s)) return 'auth';
   if (/ratelimited|\b429\b/.test(s)) return 'quota';
   return 'transient';
 }
