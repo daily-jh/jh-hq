@@ -505,7 +505,13 @@
   }
   function batchToolbar(list){
     var n=list.filter(function(r){return !S.local.read[r.id];}).length;
-    return '<div class="v615-batch"><span>현재 검색 결과 '+list.length+'건 · 미열람 '+n+'건</span><button type="button" class="btn btn--sm" data-read-visible'+(n?'':' disabled')+'>현재 결과 모두 확인</button>'+(batchUndo&&batchUndo.epoch===S.scopeEpoch?'<button type="button" class="btn btn--sm" data-undo-read>실행 취소</button>':'')+'<small>이 브라우저의 읽음 표시만 변경합니다.</small></div>';
+    /* V6.60: 390px 묶음 바가 세 줄로 부풀지 않도록 문구를 두 벌로 나눈다.
+       좁은 화면에서는 목록 위 「검색 N건 / 전체 M건」과 겹치는 앞부분과 긴 안내를 짧은 말로 바꾼다. */
+    return '<div class="v615-batch">'+
+      '<span class="v615-batch__count"><span class="v615-batch__scope">현재 검색 결과 '+list.length+'건 · </span>미열람 '+n+'건</span>'+
+      '<button type="button" class="btn btn--sm" data-read-visible'+(n?'':' disabled')+'>현재 결과 모두 확인</button>'+
+      (batchUndo&&batchUndo.epoch===S.scopeEpoch?'<button type="button" class="btn btn--sm" data-undo-read>실행 취소</button>':'')+
+      '<small class="v615-batch__note"><span class="v615-batch__note-full">이 브라우저의 읽음 표시만 변경합니다.</span><span class="v615-batch__note-short">이 브라우저에만 적용</span></small></div>';
   }
   function batchRead(){
     if(S.scope!==ledgerScope())return;
@@ -536,6 +542,26 @@
     if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
     var btn = card && card.querySelector('[data-open-report]');
     if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
+  }
+  /* V6.60: 독·전체 메뉴의 「미열람 보고 N」 — 자료실을 열면서 안 읽음 필터까지 켠다.
+     · 일반 자료실 열기(모드바·해시·업무 연결)는 app.js 가 setUnreadOnly(false, true)로 먼저 풀어
+       늘 전체 목록에서 시작한다. 이 함수들은 그 위에서 다시 켜는 쪽만 맡는다.
+     · 안 읽은 보고가 0건이면 켜지 않는다 — 켜 봐야 빈 목록이라 죽은 필터가 된다. */
+  function unreadOnlyTarget(on, unread) { return on !== false && (Number(unread) || 0) > 0; }
+  function setUnreadOnly(on, quiet) {
+    var next = unreadOnlyTarget(on, unreadCount());
+    S.unreadOnly = next;
+    if (next) S.linkTask = null;
+    if (!quiet && D.repList) renderReports();
+    return next;
+  }
+  /* 화면을 먼저 옮기고(그때 일반 열기 초기화가 끝난다) 그 다음 안 읽음만 켠다.
+     범위(scope)는 넘기지 않는다 — 모드바로 자료실을 열 때와 같은 기본 범위를 그대로 쓴다. */
+  function openReportsUnread() {
+    if (D.opts && D.opts.onNavigate) D.opts.onNavigate('reports');
+    var on = setUnreadOnly(true, true);
+    if (on && D.repList) renderReports();
+    return on;
   }
   /* V6.59: 「필터」 상자 요약 — 걸린 조건이 없으면 “전체 보고”, 있으면 조건 이름과 개수를 보인다. */
   function paintReportFilterBox() {
@@ -1267,6 +1293,8 @@
     apiState: function () { return S.api; },
     reports: function () { return (S.serverReports || []).slice(); },
     openReport: openReport,
+    setUnreadOnly: setUnreadOnly,
+    openReportsUnread: openReportsUnread,
     openLinkedReport: openLinkedReport,
     showTaskReports: showTaskReports,
     draftForTask: draftForTask

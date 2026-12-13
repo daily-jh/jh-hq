@@ -42,3 +42,32 @@ test('보고 목록 필터는 이 칩 목록을 그대로 쓴다',()=>{
   assert.match(l,/var chips = reportCategoryChips\(cats\);/);
   assert.ok(!l.includes("var chips = ['전체'].concat(CATS);"),'고정 목록만 쓰는 예전 코드가 남아 있다');
 });
+
+// ── V6.60: 독·전체 메뉴의 「미열람 보고 N」 → 자료실 + 안 읽음 필터, 390px 묶음 바 압축 ──
+/* `.github/workflows/` 는 이번 패치에서 건드리지 않으므로, CI 가 이미 돌리는 이 파일에
+   V6.60 의 핵심 계약을 함께 둔다(전체 계약은 tests/v660-unread-jump.test.cjs). */
+const v660 = {
+  app: fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8'),
+  dock: fs.readFileSync(path.join(__dirname, '../js/hq-work-status-v68.js'), 'utf8'),
+  shell: fs.readFileSync(path.join(__dirname, '../js/hq-shell-v56.js'), 'utf8'),
+  css: fs.readFileSync(path.join(__dirname, '../css/v6-reports-first.css'), 'utf8')
+};
+test('V6.60 미열람 보고는 자료실을 열며 안 읽음 필터를 켜고, 일반 열기는 끈 채로 시작한다', () => {
+  assert.match(l, /openReportsUnread: openReportsUnread,/);
+  assert.match(v660.dock, /item\[0\]==='reports'&&ledger&&ledger\.openReportsUnread/);
+  assert.match(v660.shell, /b\.dataset\.tool==='reports'&&root\.HQLedger&&root\.HQLedger\.openReportsUnread/);
+  assert.match(v660.app, /if\(name==='reports'&&window\.HQLedger&&HQLedger\.setUnreadOnly\)HQLedger\.setUnreadOnly\(false,true\);/);
+});
+test('V6.60 390px 묶음 바는 짧은 문구로 한 줄에 접고 터치 높이는 44px 그대로다', () => {
+  assert.match(l, /class="v615-batch__note-short">이 브라우저에만 적용/);
+  const m = v660.css.slice(v660.css.indexOf('@media (max-width:430px)'));
+  assert.match(m, /#viewReports \.v615-batch__note-full\{display:none\}/);
+  assert.match(m, /#viewReports \.v615-batch__scope\{[^}]*clip-path:inset\(50%\)/);
+  assert.doesNotMatch(m, /min-height:\s*4[0-3]px/);
+});
+test('V6.60 바꾼 파일의 캐시 키를 올렸다', () => {
+  for (const key of ['css/v6-reports-first.css?v=660', 'js/ledger.js?v=660-unread-jump', 'js/app.js?v=660-unread-jump-v6232',
+    'js/hq-shell-v56.js?v=660-menu-unread', 'js/hq-work-status-v68.js?v=660-dock-unread']) {
+    assert.ok(h.includes(key), '캐시 키가 올라가지 않았다: ' + key);
+  }
+});

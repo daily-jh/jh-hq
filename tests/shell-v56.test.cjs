@@ -144,3 +144,12 @@ test('채팅·메모 입력창은 화면 낭독기에서도 이름으로 읽힌�
  assert.match(tag('chatInput'),/aria-label="[^"]+"/,'채팅 입력창에 aria-label 이 없다');
  assert.match(tag('memoInput'),/aria-label="[^"]+"/,'메모 입력창에 aria-label 이 없다');
 });
+
+// ── V6.60: 자료실 타일은 안 읽은 보고 수를 보여 주고, 누르면 안 읽은 것만 연다고 알린다 ──
+test('V6.60 자료실 타일 문구가 안 읽은 보고 수와 누르면 안 읽은 것만 보인다는 말을 함께 담는다',()=>{
+ const tile=(c)=>S.toolGroups(c,[]).flatMap(x=>x.items).find(i=>i.id==='reports');
+ assert.equal(tile({unread:3}).sub,'안 읽은 출력물 3 · 누르면 안 읽은 것만');
+ assert.equal(tile({unread:0}).sub,'출력물·노션·시스템 파일','0건이면 누르면 안 읽은 것만 이라고 하지 않는다');
+ assert.equal(tile({unread:null}).sub,'출력물·노션·시스템 파일');
+ assert.equal(tile({unread:3}).badge,3);
+});
