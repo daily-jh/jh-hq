@@ -119,7 +119,12 @@ function createBridge(o) {
   const MAX_PENDING_HANDOFFS = 100;
 
   const paused = () => !!(killFile && fs.existsSync(killFile));
-  function load() { try { st = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { st = null; } return st; }
+  function load() {
+    if (!fs.existsSync(stateFile)) { st = null; return st; }
+    st = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    if (!st || typeof st !== 'object' || Array.isArray(st) || !Number.isSafeInteger(st.last_id) || st.last_id < 0) throw new Error('invalid bridge state; manual recovery required');
+    return st;
+  }
   function save(force) {
     const t = now().getTime();
     if (!force && t - lastSave < 30000) return;
@@ -221,6 +226,9 @@ function createBridge(o) {
     if (!pending || !validMessageId(p && p.id) || Number(p.id) <= pending.after_id ||
         fingerprint(p) !== pending.fingerprint) return false;
     if (pending.where) remember(p.id, pending.where[0], pending.where[1]);
+    if (!Array.isArray(st.handed)) st.handed = [];
+    if (!st.handed.includes(Number(key))) st.handed.push(Number(key));
+    st.handed = st.handed.slice(-300);
     delete st.handoff_pending[key];
     st.last_ok = now().toISOString(); st.fails = 0;
     try { save(true); } catch (e) { st.handoff_pending[key] = pending; throw e; }
