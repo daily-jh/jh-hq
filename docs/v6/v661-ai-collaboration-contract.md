@@ -122,3 +122,12 @@ A/B를 공통 계약으로 먼저 합의, C는 서버 권한/원자성·기존 A
 개별 작업 완료 보고는 진척 정보일 뿐 출시가 아니다. 최종 후보 SHA 고정 → 신규 및 영향 범위 단위·통합·브라우저 테스트 → 기존 실패 기준선과 차이 분석 → 독립 QA → 운영 승인 → 배포 후 실화면·원본·권한 확인. 기존 미해결 장애를 조용히 정상화하지 않는다. 실제 테스트/릴리스 근거 없으면 미검증 표시. 승인되지 않은 신규 연계는 비활성 상태로 명확하게 구분하며, 운영 적용에 필수인 차단은 숨기지 않는다. 실패 시 기능 플래그 차단 및 기존 승인 버전 복구, 모호한 외부 쓰기는 원본 검증 후 수동 조정. 실행 환경, 권한, 비용 및 일정은 미확정이므로 실측 전 숫자를 목표나 약속으로 사용하지 않는다.
 
 개발 인계: 위 A~G는 하나의 통합 변경 세트이다. 먼저 관련 파일과 기존 테스트 확인, 실제 가능한 범위를 정하고 diff/테스트/기존 대비/증거/롤백/차단을 제출한다. 전체 세트가 준비될 때까지 버전 번호만 증설하는 중간 배포나 반복 보고는 하지 않는다. 긴급 패치는 별도 근거 및 승인에 한정한다.
+
+
+## 8. Implemented change-set checkpoint — 2026-12-14
+
+- Added `integrations/responders/execution-contract.js`: eight pure, side-effect-free policy helpers for fresh observations, execution/receipt state, explicit authorization conditions, independent quota scope, retry, platform submission, and measured net time. Helpers are not connected to the runtime UI/provider router yet; they cannot grant authorization.
+- Added `tests/execution-contract.test.cjs`: 32 synthetic unit tests. Executed in Node.js v22.16.0 using exact Git blob-matching copies (module 2a20ac7d32a8df98deb4ddc63ef9c689827959ee, tests 413e34fc8490ff823892aaf6e9684c12ef81f9b7): 32 passed, 0 failed.
+- Updated `integrations/responders/handoff.js`: honest handoff request wording, no promised ETA/false execution claim, recheck same-source dedupe and daily cap after async source read. Node syntax check and six targeted synthetic checks on blob b7699b33902eb187a2c65c84558ab4feab469d54 passed (prompt, post, concurrent dedupe, concurrent cap, manual role, sensitive guard). Added two regression cases to existing `tests/handoff.test.cjs`; full bridge test file and repository CI not run here.
+- Same-process duplicate guard is not persistent atomic claim/lease. No change to source-of-truth, credentials, permissions, paid services, deployment, or existing workflow. No automatic model routing or scheduler activated. Original runtime server baseline remains untouched until approved release.
+- Remaining: integrate trusted observations into existing UI/receipts and router, verify server-side write/reconciliation contracts, complete source-preserving knowledge/skill registry and approval queue, check provider capabilities; run all affected regression and bundle checks plus independent QA. GitHub direct clone unavailable in local environment; only exact copied modules and targeted tests verified. Existing Draft PR #248 remains the single integrated update set.
