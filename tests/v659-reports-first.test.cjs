@@ -74,6 +74,6 @@ test('새 CSS는 토큰만 쓰고 캐시 키를 올렸다',()=>{
   assert.match(css,/:focus-visible\{outline:2px solid var\(--v618-focus/,'필터 요약에 포커스 링이 없습니다');
   assert.doesNotMatch(css,/(?:color|background|border-color)\s*:\s*#/,'토큰 대신 hex 색을 직접 썼습니다');
   assert.doesNotMatch(css,/#viewApproval/,'결재함 화면을 건드리면 안 됩니다');
-  assert.match(html,/css\/v6-reports-first\.css\?v=659/);
-  assert.match(html,/js\/ledger\.js\?v=659-reports-first/);
+  assert.match(html,/css\/v6-reports-first\.css\?v=66\d/);
+  assert.match(html,/js\/ledger\.js\?v=66\d-[a-z-]+/);
 });

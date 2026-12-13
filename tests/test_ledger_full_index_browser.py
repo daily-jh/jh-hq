@@ -120,6 +120,30 @@ async def main():
                 for theme in ["light","dark"]:
                     await page.evaluate("(v)=>document.documentElement.dataset.theme=v",theme)
                     assert await page.locator("#viewReports .ldg-review-filters").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                # V6.60: 묶음 바 — 좁은 화면은 짧은 문구로 한 줄, 넓은 화면은 기존 두 줄 그대로.
+                bar=page.locator("#viewReports .v615-batch")
+                assert await bar.locator(".v615-batch__note-full").is_visible() is (width>430)
+                assert await bar.locator(".v615-batch__note-short").is_visible() is (width<=430)
+                bar_h=await bar.evaluate("e=>Math.round(e.getBoundingClientRect().height)")
+                if width<=430:
+                    assert bar_h<=58,f"390 묶음 바 높이가 {bar_h}px"
+                    assert await bar.evaluate("e=>getComputedStyle(e).padding")=="6px 8px","좁은 화면 묶음 바 여백 규칙이 적용되지 않았다"
+                else:
+                    assert await bar.evaluate("e=>getComputedStyle(e).padding")=="10px","좁은 화면 규칙이 넓은 화면에 샜다"
+                assert await bar.locator("button").first.evaluate("e=>e.getBoundingClientRect().height>=44"),"묶음 바 버튼 터치 높이 44px 미만"
+                assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth"),"묶음 바에서 가로 넘침"
+                # V6.60: 「미열람 보고」 전용 열기는 안 읽음 필터를 켜고, 일반 자료실 열기는 끈 채로 시작한다.
+                await page.evaluate("HQWorkspace.close()")
+                await page.evaluate("HQLedger.openReportsUnread()")
+                await page.locator("#viewReports").wait_for(state="visible")
+                assert await page.locator("#reportUnreadToggle").get_attribute("aria-pressed")=="true","미열람 보고 전용 열기에서 필터가 켜지지 않았다"
+                assert "안 읽음만" in await page.locator("#reportFilterSummary").inner_text()
+                await page.evaluate("HQWorkspace.close()")
+                await page.evaluate("HQWorkspace.open('reports','all')")
+                await page.locator("#viewReports").wait_for(state="visible")
+                assert await page.locator("#reportUnreadToggle").get_attribute("aria-pressed")=="false","일반 자료실 열기에 안 읽음 필터가 남았다"
+                assert "안 읽음만" not in await page.locator("#reportFilterSummary").inner_text()
+                print(f"PASS V6.60 unread jump and compact batch bar {width}x{height}: {bar_h}px",flush=True)
                 await page.locator(".ldg-recovery-note summary").click()
                 assert "아직 연결되지 않았습니다" in await page.locator(".ldg-recovery-note").inner_text()
                 for error in ["error","malformed"]:

@@ -21,7 +21,12 @@ summary.append(el('span','hq-island-chevron','⌄'));panel.dataset.source=source
 body.replaceChildren();body.append(el('p','hq-work-status-note',source==='unknown'?'서버 데이터 미확인':source==='demo'?'예시 데이터 · 실제 실행 아님':'업무 보드 상태 · 실제 V6 실행권과 실행 여부 미확인'));
 var links=el('div','hq-island-inbox');
 [['approval','결재·검수',pending],['reports','미열람 보고',unread]].forEach(function(item){
-var b=el('button','hq-island-link');b.type='button';b.append(el('span','',item[1]),el('b','',item[2]));b.addEventListener('click',function(){var target=d.querySelector('.modebar__btn[data-view="'+item[0]+'"]');if(target){panel.open=false;target.click();}});links.append(b);
+var b=el('button','hq-island-link');b.type='button';b.append(el('span','',item[1]),el('b','',item[2]));
+if(item[0]==='reports')b.setAttribute('aria-label','미열람 보고 '+item[2]+' · 자료실에서 안 읽은 보고만 보기');
+b.addEventListener('click',function(){panel.open=false;
+ /* V6.60: 「미열람 보고 N」은 자료실을 열고 그대로 안 읽음 필터를 켠다(다른 항목은 기존 동작 그대로 그 화면으로 이동). */
+ if(item[0]==='reports'&&ledger&&ledger.openReportsUnread){ledger.openReportsUnread();return;}
+ var target=d.querySelector('.modebar__btn[data-view="'+item[0]+'"]');if(target)target.click();});links.append(b);
 });var ops=el('button','hq-island-link hq-island-ops');ops.type='button';ops.append(el('b','','실행 관제 열기'),el('span','','연결·실행기록·확인 필요 업무'));ops.disabled=!(window.HQWorkspace&&window.HQAIReport&&window.HQAIReport.openExecution);ops.addEventListener('click',function(){if(ops.disabled)return;panel.open=false;window.HQWorkspace.open('aireport','personal');window.HQAIReport.openExecution();});body.append(links,ops,el('p','hq-work-status-note','보고 읽음은 이 브라우저 기준 · 결재·보고함의 원본 기록을 확인하세요.'));
 var section=el('section','hq-session-observation');section.append(el('b','','실제 세션 관측'),el('p','hq-work-status-note',session.status==='observed'?'도구 승인·작업 상태 관측 · 업무 완료나 결재 증거 아님':'연결 미확인 · 실제 작업 상태로 집계하지 않음'));if(session.status==='observed'){session.accounts.forEach(function(r){var line=el('div','hq-work-status-row');var actor=scene.actors.find(function(a){return a.id===r.account;});line.append(el('b','',actor?actor.name:r.account),el('span','',window.HQSessionObservation.describe(r).label));section.append(line);});}body.append(section);
 if(source==='unknown')return;
