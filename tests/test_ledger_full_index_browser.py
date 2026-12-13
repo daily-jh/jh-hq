@@ -104,6 +104,13 @@ async def main():
                     assert await page.locator("#viewApproval .ldg-review-filters").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
                 await page.evaluate("HQWorkspace.open('reports','all')")
                 await page.locator("#viewReports").wait_for(state="visible")
+                # V6.59: 분류·작성자·출처/버전·폐기 안내는 접이식 「필터」 상자 안에 있고 기본은 접힘이다.
+                box=page.locator("#reportFilterBox")
+                assert await box.evaluate("e=>e instanceof HTMLDetailsElement && e.open===false")
+                assert await page.locator("#reportFilterSource").is_visible() is False
+                await box.locator("summary").first.click()
+                assert await box.evaluate("e=>e.open===true")
+                await page.locator("#reportFilterSource").wait_for(state="visible")
                 await page.locator("#reportFilterSource").select_option("server")
                 await page.locator("#reportFilterVersion").select_option("missing")
                 assert await page.locator("#reportList .rep").count()==1
