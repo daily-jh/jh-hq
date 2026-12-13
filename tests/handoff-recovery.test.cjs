@@ -14,7 +14,7 @@ function fixture(mode) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'handoff-recovery-'));
   const stateFile = path.join(dir,'state.json');
   const msgs=[], notices=[];
-  let posts=0, clock=Date.parse('2026-12-14T00:00:00Z'), failRead=false;
+  let posts=0, clock=Date.parse('2026-12-14T00:00:00Z'), failRead=false, failSlack=false;
   const opts = {cfg,owners,stateFile,killFile:path.join(dir,'STOP'),now:()=>new Date(clock),log:()=>{},
     office:async(method,p,body)=>{
       if (method==='GET') {
@@ -37,8 +37,8 @@ function fixture(mode) {
       }
       const row={id:1,...body};msgs.push(row);return row;
     },
-    slack:async(method,body)=>{if(method==='chat.postMessage')notices.push(body);return {ok:true,ts:'900.1'};}};
-  return {create:()=>S.createBridge(opts),msgs,notices,stateFile,dir,posts:()=>posts,advance:()=>{clock+=61000;},allowRead:()=>{failRead=false;}};
+    slack:async(method,body)=>{if(method==='chat.postMessage'){notices.push(body);if(failSlack && body.text.includes('지연 답변'))throw new Error('Slack response lost');}return {ok:true,ts:'900.1'};}};
+  return {create:()=>S.createBridge(opts),msgs,notices,stateFile,dir,posts:()=>posts,advance:()=>{clock+=61000;},allowRead:()=>{failRead=false;},loseSlackResponse:()=>{failSlack=true;}};
 }
 async function start(f) {const b=f.create();await b.init();assert.equal(await b.onEvent(ownerEvent),'sent');f.msgs.push(tag());return b;}
 test('successful handoff persists intent and maps reply',async()=>{const f=fixture('ok');try{const b=await start(f);await b.tick();assert.equal(f.posts(),1);assert.deepEqual(b.state().handoff_pending,{});assert.deepEqual(b.state().map[3],['C1','100.1']);}finally{fs.rmSync(f.dir,{recursive:true,force:true});}});
@@ -48,3 +48,8 @@ test('readback unavailable then restart recovers stored message',async()=>{const
 test('documented denial stays rejected, never resends',async()=>{const f=fixture('reject');try{const b=await start(f);await b.tick();assert.equal(b.state().handoff_pending['1'].status,'rejected');f.msgs.push(tag(3));f.advance();await b.tick();assert.equal(f.posts(),1);assert.ok(f.notices.some(x=>x.text.includes('거절되었습니다')));}finally{fs.rmSync(f.dir,{recursive:true,force:true});}});
 test('missing reply id and sensitive request at cap are blocked',async()=>{const read=async()=>[{id:1,sender:'jihun',room:'lounge',text:'OTP 해제'}];const day=()=>new Date('2026-12-14T00:00:00Z');assert.equal(await H.route({...tag(),id:undefined},{},owners,read,day),null);const state={handoff_day:'2026-12-14',handoff_n:H.MAX_PER_DAY};assert.deepEqual(await H.route(tag(),state,owners,read,day),{sensitive:true,srcId:1});});
 test('corrupt state fails closed instead of resetting cursor',async()=>{const f=fixture('ok');try{fs.writeFileSync(f.stateFile,'broken');await assert.rejects(f.create().init());assert.equal(f.posts(),0);}finally{fs.rmSync(f.dir,{recursive:true,force:true});}});
+
+const lateReply = (id=4,ref=3) => ({id,sender:'pickle2',room:'lounge',text:'[#'+ref+' · 피클2] 지연 답변',mentions:[]});
+test('reply arrives before handoff recovery: persist ID, then restore same Slack thread once',async()=>{const f=fixture('late');try{let b=await start(f);await b.tick();f.msgs.push(lateReply());await b.tick();assert.equal(b.state().handoff_pending['1'].deferred[0].status,'queued');assert.equal(f.notices.filter(x=>x.text.includes('지연 답변')).length,0);b=f.create();await b.init();f.allowRead();f.advance();await b.tick();assert.equal(f.posts(),1);assert.equal(f.notices.filter(x=>x.text.includes('지연 답변')&&x.thread_ts==='100.1').length,1);assert.deepEqual(b.state().handoff_pending,{});await b.tick();assert.equal(f.notices.filter(x=>x.text.includes('지연 답변')).length,1);}finally{fs.rmSync(f.dir,{recursive:true,force:true});}});
+test('duplicate matching handoffs do not trigger automatic deferred Slack reply',async()=>{const f=fixture('late');try{const b=await start(f);await b.tick();f.msgs.push({...f.msgs.find(m=>m.id===3),id:4},lateReply(5,3));await b.tick();f.allowRead();f.advance();await b.tick();assert.equal(b.state().handoff_pending['1'].status,'unknown');assert.equal(b.state().handoff_pending['1'].observed_ids.length,2);assert.equal(f.notices.filter(x=>x.text.includes('지연 답변')).length,0);assert.equal(f.posts(),1);}finally{fs.rmSync(f.dir,{recursive:true,force:true});}});
+test('lost Slack reply response is not replayed after restart',async()=>{const f=fixture('late');try{let b=await start(f);await b.tick();f.msgs.push(lateReply());await b.tick();f.allowRead();f.loseSlackResponse();f.advance();await b.tick();assert.equal(b.state().handoff_pending['1'].status,'confirmed');assert.equal(b.state().handoff_pending['1'].deferred[0].status,'unknown');b=f.create();await b.init();f.advance();await b.tick();assert.equal(f.notices.filter(x=>x.text.includes('지연 답변')).length,1);assert.equal(b.state().handoff_pending['1'].deferred[0].status,'unknown');}finally{fs.rmSync(f.dir,{recursive:true,force:true});}});
