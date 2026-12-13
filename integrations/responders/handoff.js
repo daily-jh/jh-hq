@@ -16,7 +16,7 @@ const FROM_NAMES = { claude: '클로', gemini: '제미' };
 const MAX_PER_DAY = 20;
 const KEEP = 300;
 // Security / permission changes are never handed off automatically: only the owner decides those.
-const SENSITIVE_RE = /보안|권한|비밀번호|패스워드|토큰|api\s?키|시크릿|접근\s?(?:허용|해제|제한)|공유\s?(?:해제|설정)/i;
+const SENSITIVE_RE = /보안|권한|비밀번호|비번|패스워드|토큰|api\s?키|시크릿|ssh\s*(?:키|key)|otp|2\s*단계\s*인증|이중\s*인증|2fa|mfa|접근\s?(?:허용|해제|제한)|공유\s?(?:해제|설정)/i;
 const TAG_RE = /\s*\[인계→([a-z0-9-]{1,20})\]\s*$/;
 const LINE_RE = /\n?[ \t]*인계\s*[:：]\s*([A-Za-z0-9가-힣-]{1,20})[ \t]*\.?\s*$/;
 
@@ -96,20 +96,24 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   const o = byId(owners, tag[1]);
   if (!wakeable(o)) return null;
   const srcId = Number(ref[1]);
-  if (!Number.isSafeInteger(srcId) || srcId >= Number(m.id)) return null;
+  const replyId = Number(m.id);
+  if (!Number.isSafeInteger(srcId) || srcId <= 0 || !Number.isSafeInteger(replyId) || replyId <= srcId) return null;
   if (!Array.isArray(st.handed)) st.handed = [];
-  if (st.handed.includes(srcId)) return null;
+  if (st.handed.includes(srcId) || (st.handoff_pending && st.handoff_pending[String(srcId)])) return null;
   const day = now().toISOString().slice(0, 10);
   if (st.handoff_day !== day) { st.handoff_day = day; st.handoff_n = 0; }
-  if (st.handoff_n >= MAX_PER_DAY) return { capped: true, srcId };
   let r;
   try { r = await getMessages(`/api/messages?since=${srcId - 1}&limit=1`); } catch { return null; }
   const src = Array.isArray(r) ? r.find((x) => x && Number(x.id) === srcId) : null;
   if (!src || src.sender !== 'jihun' || src.room !== 'lounge' || isHandoff(src.text)) return null;
   // Another route may have claimed this source while GET was pending (same process only).
-  if (st.handed.includes(srcId)) return null;
+  if (st.handed.includes(srcId) || (st.handoff_pending && st.handoff_pending[String(srcId)])) return null;
+  if (typeof src.text !== 'string' || !src.text.trim()) return null;
+  if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP); return { sensitive: true, srcId }; }
+  // Recheck the day after the async GET. Keep the existing UTC cap policy.
+  const currentDay = now().toISOString().slice(0, 10);
+  if (st.handoff_day !== currentDay) { st.handoff_day = currentDay; st.handoff_n = 0; }
   if (st.handoff_n >= MAX_PER_DAY) return { capped: true, srcId };
-  if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); return { sensitive: true, srcId }; }
   st.handed.push(srcId);
   if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP);
   st.handoff_n += 1;
