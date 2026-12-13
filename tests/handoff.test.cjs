@@ -110,3 +110,13 @@ test('handoff request never claims recipient started or promises an ETA', () => 
   assert.doesNotMatch(post.text, /상태 진행중/);
   assert.deepStrictEqual(post.mentions, ['pickle2']);
 });
+
+test('concurrent in-process routes for one source produce only one handoff', async () => {
+  const st = {};
+  const a = await Promise.all([
+    H.route(reply(), st, OWNERS, getter([src]), day),
+    H.route(reply({ id: 1152 }), st, OWNERS, getter([src]), day)
+  ]);
+  assert.strictEqual(a.filter(Boolean).length, 1);
+  assert.strictEqual(st.handoff_n, 1);
+});
