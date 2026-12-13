@@ -106,6 +106,9 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   try { r = await getMessages(`/api/messages?since=${srcId - 1}&limit=1`); } catch { return null; }
   const src = Array.isArray(r) ? r.find((x) => x && Number(x.id) === srcId) : null;
   if (!src || src.sender !== 'jihun' || src.room !== 'lounge' || isHandoff(src.text)) return null;
+  // Another route may have claimed this source while GET was pending (same process only).
+  if (st.handed.includes(srcId)) return null;
+  if (st.handoff_n >= MAX_PER_DAY) return { capped: true, srcId };
   if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); return { sensitive: true, srcId }; }
   st.handed.push(srcId);
   if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP);
