@@ -86,9 +86,11 @@ test('caps, pause and office failure tell the owner in the thread', async () => 
   fs.unlinkSync(path.join(h.dir, 'STOP'));
   const f = harness(); await f.B.init(); f.office.fail = true;
   assert.strictEqual(await f.B.onEvent(ev({ ts: '4' })), 'failed');
-  assert.match(f.slack.calls.at(-1)[1].text, /전달하지 못했어요/);
+  assert.match(f.slack.calls.at(-1)[1].text, /전달 결과 미확인/);
+  assert.match(f.slack.calls.at(-1)[1].text, /같은 요청을 다시 보내지 마세요/);
   assert.strictEqual(f.B.state().fails, 1);
   assert.strictEqual(S.classify(new Error('slack chat.postMessage invalid_auth')), 'auth');
+  assert.strictEqual(S.classify(new Error('POST /api/messages -> 403')), 'forbidden');
 });
 
 test('web questions are mirrored once, replies join the thread, no loops', async () => {
