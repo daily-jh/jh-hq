@@ -96,6 +96,7 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   const o = byId(owners, tag[1]);
   if (!wakeable(o)) return null;
   const srcId = Number(ref[1]);
+  if (!(typeof m.id === 'number' || typeof m.id === 'string' && /^\d+$/.test(m.id))) return null;
   const replyId = Number(m.id);
   if (!Number.isSafeInteger(srcId) || srcId <= 0 || !Number.isSafeInteger(replyId) || replyId <= srcId) return null;
   if (!Array.isArray(st.handed)) st.handed = [];
