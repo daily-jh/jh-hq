@@ -1077,18 +1077,24 @@ html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.wait{color:#3f4f4
 .quota__note{margin:0;padding:8px 14px 10px;border-top:1px solid var(--line);font-size:9.5px;line-height:1.6;color:var(--dim)}
 
 /* ── 메모 ── */
+/* V6.61: 폰(390px)에서 작성 칸·목록이 칸 폭을 밀어내 오른쪽 30px이 잘리고 '메모 추가'·삭제 ✕ 가 화면 밖으로
+   나가던 문제. 칸이 줄어들 수 있게 min-width:0 을 두고, 작성 줄은 사람 선택을 한 줄로 쓰고 저장 버튼을 다음 줄로 내린다. */
 .memo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:11px}
-.memo__form{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(10,17,27,.55);align-self:start}
+.memo__form{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(10,17,27,.55);align-self:start;min-width:0}
 .memo__form textarea{
-  width:100%;min-height:96px;max-height:220px;resize:vertical;
+  width:100%;min-width:0;min-height:96px;max-height:220px;resize:vertical;
   padding:10px 11px;border-radius:10px;border:1px solid var(--line-2);
   background:rgba(8,14,23,.85);font-size:12.5px;line-height:1.6;color:var(--text);outline:none;
 }
 .memo__form textarea:focus{border-color:rgba(95,227,174,.45);box-shadow:0 0 0 3px rgba(95,227,174,.08)}
-.memo__row{display:flex;align-items:center;gap:8px}
+.memo__row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* V6.61: 사람 선택은 자기 줄을 다 쓰고, 저장 버튼은 아래 줄 오른쪽에 선다(좁은 칸에서 글자가 두 줄로 쪼개지지 않게). */
+.memo__row .sender{flex:1 1 100%;min-width:0}
+.memo__row .sender select{flex:1;min-width:0;max-width:100%}
 .memo__row .spacer{flex:1}
+.memo__row>.btn{flex:none;white-space:nowrap}
 .memo__hint{font-size:9.5px;line-height:1.6;color:var(--dim)}
-.memo__list{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.memo__list{min-height:0;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
 .memo__list::-webkit-scrollbar{width:8px}
 .memo__list::-webkit-scrollbar-thumb{background:rgba(141,171,209,.18);border-radius:99px}
 .mcard2{
@@ -1097,7 +1103,7 @@ html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.wait{color:#3f4f4
   transition:border-color .2s;
 }
 .mcard2:hover{border-color:rgba(141,171,209,.3)}
-.mcard2__meta{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.mcard2__meta{display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-right:26px}
 .mcard2__ava{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;overflow:hidden;
   background:rgba(9,15,24,.7);border:1px solid color-mix(in srgb,var(--c,#9db0c9) 30%, transparent)}
 .mcard2__ava svg{width:16px;height:auto;display:block}
@@ -1105,11 +1111,14 @@ html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.wait{color:#3f4f4
 .mcard2__meta time{font-family:var(--mono);font-size:9px;color:var(--dim);margin-left:auto}
 .mcard2__tx{font-size:12px;line-height:1.62;color:#dde7f4;white-space:pre-wrap;word-break:break-word}
 .mcard2__del{
-  position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:6px;
+  position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:7px;
   border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer;
-  font-size:10px;opacity:0;transition:.16s;
+  font-size:11px;line-height:1;padding:0;display:grid;place-items:center;opacity:0;transition:.16s;
 }
-.mcard2:hover .mcard2__del{opacity:1}
+.mcard2:hover .mcard2__del,.mcard2:focus-within .mcard2__del{opacity:1}
+.mcard2__del:focus-visible{opacity:1;outline:2px solid var(--mint,#5fe3ae);outline-offset:1px}
+/* V6.61: 손가락으로 쓰는 기기(hover 없음)에서는 ✕ 가 영영 숨은 채 남지 않게 늘 보이게 한다. */
+@media (hover:none){.mcard2__del{opacity:.72}}
 .mcard2__del:hover{color:#ffb3b3;background:rgba(58,26,26,.6);border-color:rgba(255,125,125,.4)}
 .memo__empty{padding:28px 12px;text-align:center;font-size:11px;line-height:1.7;color:#5c6e86}
 
@@ -1148,7 +1157,7 @@ html:not([data-theme="dark"]) .dlg__body>#dbStatus.dlg__status.wait{color:#3f4f4
   .floor--3d{flex:none;min-height:260px;aspect-ratio:1327 / 1185}
   .meeting{grid-template-columns:1fr;grid-template-rows:auto auto minmax(240px,1fr)}
   .meeting__hero{min-height:210px}
-  .memo{grid-template-columns:1fr;grid-template-rows:auto minmax(220px,1fr)}
+  .memo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(220px,1fr)}
   .board--wide{grid-template-columns:1fr;overflow-y:auto}
   .board--wide .lane{min-height:0}
   .quota__head{display:none}
@@ -1225,7 +1234,8 @@ html:not([data-theme="dark"]){
  --mint:#217c59;--blue:#386ba8;--gold:#98651e;--coral:#ad5940;--lilac:#7661a9;--slate:#627788;--danger:#b83e3e;--shadow:0 12px 36px -22px #52675b;
 }
 html:not([data-theme="dark"]) body{background:linear-gradient(145deg,#fafbf8,#e8eee8)}
-html:not([data-theme="dark"]) :is(.topbar,.rail,.panel,.feed,.composer,.mcomposer,.dlg,.dlg__foot,.lane,.mcard,.tcard,.stat,.mentionpop){background:#fff;color:var(--text);box-shadow:none}
+/* V6.61: 라이트 테마에서 메모 작성 칸만 짙은 회색으로 남아 안내 문구가 읽히지 않던 것을 다른 칸과 같게 둔다. */
+html:not([data-theme="dark"]) :is(.topbar,.rail,.panel,.feed,.composer,.mcomposer,.dlg,.dlg__foot,.lane,.mcard,.tcard,.stat,.mentionpop,.memo__form){background:#fff;color:var(--text);box-shadow:none}
 html:not([data-theme="dark"]) :is(.btn,.iconbtn,.conn,.sender select,.taskadd select,.quick button){background:#f3f6f2;color:var(--text);border-color:var(--line-2)}
 html:not([data-theme="dark"]) .btn--primary{background:#247a59;color:#fff}
 html:not([data-theme="dark"]) :is(input,textarea,select){background:#f8faf7;color:var(--text);border-color:var(--line-2)}
