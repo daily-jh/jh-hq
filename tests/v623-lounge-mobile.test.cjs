@@ -178,6 +178,7 @@ test('P2-1 #dbStatus는 상태가 뜨면 스크롤과 무관하게 설정창 안
   assert.match(styles, /html:not\(\[data-theme="dark"\]\) \.dlg__body>#dbStatus\.dlg__status\.err\{color:#9c2929/, '밝은 테마에서도 오류 잉크가 읽힌다');
   assert.match(app, /V6\.23\.2 P2-1[\s\S]{0,120}?HQDBStatus\.reveal\(el\.dbStatus\);/);
   assert.match(html, /js\/hq-dbstatus-v6232\.js\?v=6\.23\.2/);
-  assert.match(html, /css\/styles\.css\?v=6\.23\.2/, '스타일 캐시 갱신');
+  /* V6.61: 메모 화면 CSS 를 고쳐 styles.css 캐시 키를 661-memo 로 올렸다(예전 키 6.23.2 도 받아 둔다). */
+  assert.match(html, /css\/styles\.css\?v=(?:661-memo|6\.23\.2)/, '스타일 캐시 갱신');
   assert.match(html, /js\/app\.js\?v=[^"]*v6232/, '앱 스크립트 캐시 갱신');
 });

@@ -30,3 +30,19 @@ test('design-v63 loads after the office core bundle so its tokens win', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('css/hq-design-v63.css') > html.indexOf('css/hq-office-core-v6.css'));
 });
+
+/* V6.61: 폰(390px) 메모 화면이 가로로 잘리지 않게 하는 최소 계약 — CI(static-ui 밖 full-integration)에서도 지킨다. */
+test('V6.61 메모 작성 칸·목록은 칸 폭 밑으로 줄어들 수 있다', () => {
+  const css = read('css/styles.css');
+  assert.match(css, /\.memo\{grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto minmax\(220px,1fr\)\}/, '좁은 화면 메모는 1fr 이 아니라 minmax(0,1fr) 이어야 한다');
+  assert.match(css, /\.memo__form\{[^}]*min-width:0[;}]/);
+  assert.match(css, /\.memo__list\{[^}]*min-width:0[;}]/);
+  assert.match(css, /\.memo__row \.sender\{flex:1 1 100%;min-width:0\}/);
+  assert.match(css, /\.memo__row>\.btn\{flex:none;white-space:nowrap\}/);
+});
+
+test('V6.61 메모 삭제 ✕ 는 손가락 기기에서도 보인다', () => {
+  const css = read('css/styles.css');
+  assert.match(css, /@media \(hover:none\)\{\.mcard2__del\{opacity:\.72\}\}/);
+  assert.match(css, /\.mcard2__del\{[^}]*width:24px;height:24px/);
+});
