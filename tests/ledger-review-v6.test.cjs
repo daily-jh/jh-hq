@@ -66,8 +66,11 @@ test('V6.60 390px 묶음 바는 짧은 문구로 한 줄에 접고 터치 높이
   assert.doesNotMatch(m, /min-height:\s*4[0-3]px/);
 });
 test('V6.60 바꾼 파일의 캐시 키를 올렸다', () => {
-  for (const key of ['css/v6-reports-first.css?v=660', 'js/ledger.js?v=660-unread-jump', 'js/app.js?v=660-unread-jump-v6232',
+  for (const key of ['css/v6-reports-first.css?v=660',
     'js/hq-shell-v56.js?v=660-menu-unread', 'js/hq-work-status-v68.js?v=660-dock-unread']) {
     assert.ok(h.includes(key), '캐시 키가 올라가지 않았다: ' + key);
   }
+  /* V6.62 가 ledger.js·app.js 를 다시 고쳐 키를 올렸다 — v6 계열 키면 된다. */
+  assert.match(h, /js\/ledger\.js\?v=66\d-[a-z-]+/);
+  assert.match(h, /js\/app\.js\?v=66\d-[a-z-]+/);
 });

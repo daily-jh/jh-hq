@@ -1,0 +1,32 @@
+/* V6.62 — 읽을 때 헷갈리던 두 곳만 손본다(새 기능·서버 동작 없음).
+ *
+ *  (1) 자료실: 본문이 목록 아래로 쌓이는 폭(≤1250px)에서는 보고를 눌러도 본문이 목록 끝에 있어
+ *      화면에서는 아무 일도 일어나지 않은 것처럼 보였다. 본문으로 바로 옮겨 가고(js/ledger.js),
+ *      본문 맨 위에 「목록으로」를 둔다. 넓은 화면은 목록이 늘 옆에 있어 버튼이 필요 없다.
+ *  (2) AI 작업 보드: 검색·담당·역할이 걸린 상태에서 빈 줄이 “비어 있음”으로만 보이던 것을,
+ *      “조건에 맞는 업무 N건 · 전체 M건”과 「조건 지우기」로 바꾼다(js/app.js).
+ */
+
+/* (1) 자료실 — 좁은 화면 전용 「목록으로」 */
+#reportDetail{scroll-margin-top:8px}
+.repd__back{display:none}
+@media (max-width:1250px){
+  .repd__back{display:inline-flex;align-items:center;gap:4px;min-height:34px;margin:0 0 8px;padding:5px 11px;
+    border:1px solid var(--line);border-radius:9px;background:var(--bg-2);color:var(--text);
+    font:inherit;font-size:12px;font-weight:700;line-height:1.2;cursor:pointer}
+  .repd__back:hover{filter:brightness(.97)}
+  .repd__back:focus-visible{outline:2px solid var(--g-pri,#285f9d);outline-offset:2px}
+}
+
+/* (2) AI 작업 보드 — 조건이 걸렸을 때만 나오는 첫 줄 안내(보드 그리드 전체 폭) */
+.board__filter-note{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;
+  margin:0 0 8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg-2);color:var(--text);font-size:12px;line-height:1.45}
+.board__filter-note b{font-weight:800;font-variant-numeric:tabular-nums}
+.board__filter-note span{color:var(--muted)}
+.board__filter-note .board__filter-what{color:var(--muted);font-weight:600;overflow-wrap:anywhere}
+.board__filter-note .btn{margin-left:auto;white-space:nowrap}
+@media (max-width:600px){
+  .board__filter-note{padding:7px 9px;font-size:12px}
+  .board__filter-note .btn{margin-left:0}
+}

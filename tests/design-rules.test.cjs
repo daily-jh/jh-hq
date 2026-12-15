@@ -46,3 +46,21 @@ test('V6.61 메모 삭제 ✕ 는 손가락 기기에서도 보인다', () => {
   assert.match(css, /@media \(hover:none\)\{\.mcard2__del\{opacity:\.72\}\}/);
   assert.match(css, /\.mcard2__del\{[^}]*width:24px;height:24px/);
 });
+
+/* V6.62: 자료실 본문 이동·작업 보드 빈 안내의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.62 좁은 화면 자료실은 고른 보고의 본문으로 옮겨 가고 「목록으로」가 보인다', () => {
+  const ledger = read('js/ledger.js');
+  const css = read('css/v6-662-clarity.css');
+  assert.match(read('index.html'), /id="reportDetail" tabindex="-1"/);
+  assert.match(ledger, /revealReportDetail\(\);/);
+  assert.match(ledger, /data-report-back/);
+  assert.match(css, /\.repd__back\{display:none\}/, '넓은 화면에서는 숨긴다');
+  assert.match(css, /@media \(max-width:1250px\)\{[\s\S]{0,200}\.repd__back\{display:inline-flex/, '좁은 화면에서는 보인다');
+});
+
+test('V6.62 검색으로 빈 작업 보드는 이유와 「조건 지우기」를 보여 준다', () => {
+  const app = read('js/app.js');
+  assert.match(app, /data-board-clear>조건 지우기/);
+  assert.match(app, /조건에 맞는 업무 없음/);
+  assert.match(read('css/v6-662-clarity.css'), /\.board__filter-note\{grid-column:1\/-1/);
+});

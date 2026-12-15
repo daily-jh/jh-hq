@@ -1196,14 +1196,32 @@
   }
 
   var questQuery='',questAssignee='',questRole='';
+  /* V6.62: 지금 걸린 검색·담당·역할을 사람이 읽는 말로 돌려준다(보드 첫 줄 안내에 쓴다). */
+  function boardFilterLabels(){
+    var labels=[],q=String(questQuery||'').trim();
+    if(q)labels.push('검색 “'+q+'”');
+    if(questAssignee){var m=findMember(questAssignee);labels.push('담당 '+(m?m.name:questAssignee));}
+    if(questRole){
+      /* 역할 칸의 값은 id(gpt.ux)다. 화면에는 고른 칸의 한글 이름(UX)을 쓴다. */
+      var sel=$('#hqQuestRole'),picked='';
+      if(sel&&sel.selectedOptions&&sel.selectedOptions[0])picked=String(sel.selectedOptions[0].textContent||'').trim();
+      labels.push('역할 '+(picked||questRole));
+    }
+    return labels;
+  }
+  /* V6.62: 검색·필터로 빈 줄이 생겼는데 “비어 있음”만 보이면 업무가 사라진 것처럼 보였다.
+     몇 건이 걸렸는지 말하고, 한 번에 풀 수 있는 「조건 지우기」를 보드 첫 줄에 둔다. */
   function boardMarkup() {
     if(!serverDataKnown())return '<p class="board__hint">업무 목록 미확인 · 서버 연결과 데이터 수신을 확인하세요.</p>';
     var ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());
     var lock=ro?' disabled aria-disabled="true"':'';
     var visible=workspaceFilter(HQWorkspace.scope());
-    return LANES.map(function (lane) {
+    var filters=boardFilterLabels(),filtering=filters.length>0,shown=0;
+    var scopeTotal=state.tasks.filter(visible).length;
+    var lanes=LANES.map(function (lane) {
       var pool=state.tasks.filter(function(t){return t.status===lane.id&&visible(t)&&(!questRole||(window.HQTeamRoles&&HQTeamRoles.roleOfTitle(t.title)===questRole));});
       var tasks=HQWorkflow44.taskFilter(pool,questQuery,questAssignee);
+      shown+=tasks.length;
       var cards = tasks.map(function (t) {
         var m = findMember(t.assigneeId);
         var roleId=window.HQTeamRoles?HQTeamRoles.roleOfTitle(t.title):'';
@@ -1229,9 +1247,23 @@
       }).join('');
       return '<section class="lane lane--' + lane.id + '" data-lane="' + lane.id + '">' +
         '<header class="lane__head"><span class="lane__dot"></span><h3>' + lane.label + '</h3><span class="lane__n">' + tasks.length + '</span></header>' +
-        '<div class="lane__body">' + (cards || '<p class="lane__empty">비어 있음</p>') + '</div>' +
+        '<div class="lane__body">' + (cards || '<p class="lane__empty">' + (filtering ? '조건에 맞는 업무 없음' : '비어 있음') + '</p>') + '</div>' +
       '</section>';
-    }).join('') + '<p class="board__hint">업무 제목을 누르면 상세와 관련 링크가 열립니다. 카드를 끌어 옮기거나 › 버튼으로 단계를 바꿀 수 있습니다.</p>';
+    }).join('');
+    var note = filtering ? '<p class="board__filter-note" role="status">' +
+      '<b>조건에 맞는 업무 ' + shown + '건</b><span>· 전체 ' + scopeTotal + '건</span>' +
+      '<span class="board__filter-what">' + esc(filters.join(' · ')) + '</span>' +
+      (shown ? '' : '<span class="board__filter-what">업무 번호·제목·담당을 확인해 보세요.</span>') +
+      '<button type="button" class="btn btn--sm" data-board-clear>조건 지우기</button></p>' : '';
+    return note + lanes + '<p class="board__hint">업무 제목을 누르면 상세와 관련 링크가 열립니다. 카드를 끌어 옮기거나 › 버튼으로 단계를 바꿀 수 있습니다.</p>';
+  }
+  /* V6.62: 필터 줄의 「초기화」와 보드 첫 줄의 「조건 지우기」가 같은 일을 한다. */
+  function resetBoardFilters(){
+    questQuery='';questAssignee='';questRole='';
+    var q=$('#hqQuestSearch'),f=$('#hqQuestAssignee'),r=$('#hqQuestRole');
+    if(q)q.value='';if(f)f.value='';if(r)r.value='';
+    renderBoard();
+    if(q){try{q.focus();}catch(e){}}
   }
 
   var selectedWorkspaceTask=null;
@@ -1386,7 +1418,8 @@
     $('#homeShowAcks').addEventListener('change',renderHomeChat);
     $('#homeDailyActions').addEventListener('click',function(e){var b=e.target.closest('[data-home-action]');if(!b)return;setView('daily','personal');var id=b.dataset.homeAction;requestAnimationFrame(function(){var target=Array.from(document.querySelectorAll('[data-hqd-detail]')).find(function(x){return x.getAttribute('data-hqd-detail')===id;});if(target)target.click();});});
     $('#homeFocusList').addEventListener('click',function(e){var b=e.target.closest('[data-focus-task]');if(b)showWorkspaceTask(b.dataset.focusTask);});
-    $('#hqQuestSearch').addEventListener('input',function(){questQuery=this.value;renderBoard();});$('#hqQuestAssignee').addEventListener('change',function(){questAssignee=this.value;renderBoard();});$('#hqQuestRole')&&$('#hqQuestRole').addEventListener('change',function(){questRole=this.value;renderBoard();});$('#hqQuestReset').addEventListener('click',function(){questQuery='';questAssignee='';questRole='';$('#hqQuestSearch').value='';$('#hqQuestAssignee').value='';if($('#hqQuestRole'))$('#hqQuestRole').value='';renderBoard();});
+    $('#hqQuestSearch').addEventListener('input',function(){questQuery=this.value;renderBoard();});$('#hqQuestAssignee').addEventListener('change',function(){questAssignee=this.value;renderBoard();});$('#hqQuestRole')&&$('#hqQuestRole').addEventListener('change',function(){questRole=this.value;renderBoard();});$('#hqQuestReset').addEventListener('click',function(){resetBoardFilters();});
+    Array.prototype.forEach.call([el.board,el.boardWide],function(host){if(!host||host._clearWired)return;host._clearWired=true;host.addEventListener('click',function(e){if(!e.target.closest('[data-board-clear]'))return;resetBoardFilters();});});
     var workRanksReload=$('#hqWorkRanksReload');if(workRanksReload)workRanksReload.addEventListener('click',function(){renderWorkRanks(true);});
     $('#workspaceTaskFiles').addEventListener('click',function(){if(selectedWorkspaceTask&&window.HQResults){$('#workspaceTaskDetail').close();HQResults.openTask(selectedWorkspaceTask);}});
     $('#workspaceTaskClose').addEventListener('click',function(){$('#workspaceTaskDetail').close();});

@@ -144,6 +144,44 @@ async def main():
                 assert await page.locator("#reportUnreadToggle").get_attribute("aria-pressed")=="false","일반 자료실 열기에 안 읽음 필터가 남았다"
                 assert "안 읽음만" not in await page.locator("#reportFilterSummary").inner_text()
                 print(f"PASS V6.60 unread jump and compact batch bar {width}x{height}: {bar_h}px",flush=True)
+                # V6.62: 본문이 목록 아래로 쌓이는 폭에서는 보고를 누르면 본문으로 옮겨 가고, 「목록으로」로 돌아온다.
+                # 쌓임 여부는 폭 상수가 아니라 실제 배치로 판단한다(넓은 화면에서도 채팅 칸 때문에 좁아질 수 있다).
+                stacked = await page.evaluate("() => { const l=document.getElementById('reportList'), d=document.getElementById('reportDetail'); const lr=l.getBoundingClientRect(), dr=d.getBoundingClientRect(); return dr.top>=lr.bottom-4; }")
+                st_before = await page.evaluate("document.getElementById('hqWorkspaceBody').scrollTop")
+                back_btn = page.locator("#reportDetail .repd__back")
+                await page.evaluate("() => document.querySelector('#reportList .rep__btn').click()")
+                await page.wait_for_function("() => !!document.querySelector('#reportDetail .repd__title')",timeout=15000)
+                if stacked:
+                    await page.wait_for_function("() => { const b=document.getElementById('hqWorkspaceBody'); const d=document.getElementById('reportDetail'); const br=b.getBoundingClientRect(), dr=d.getBoundingClientRect(); return dr.top>=br.top-2 && dr.top<br.bottom; }",timeout=15000)
+                    assert await back_btn.is_visible(),"좁은 화면에서 「목록으로」가 보이지 않는다"
+                    assert await back_btn.evaluate("e=>e.getBoundingClientRect().height>=32"),"「목록으로」 터치 높이 부족"
+                    assert await page.evaluate("document.activeElement && document.activeElement.id==='reportDetail'"),"본문으로 초점이 옮겨 가지 않았다"
+                    assert await page.evaluate("document.getElementById('hqWorkspaceBody').scrollTop")>=st_before,"본문으로 스크롤하지 않았다"
+                    await back_btn.click()
+                    await page.wait_for_function("() => { const c=document.querySelector('#reportList .rep.is-open'); if(!c) return false; const r=c.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight; }",timeout=15000)
+                    assert await page.evaluate("!!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.openReport)"),"「목록으로」가 고른 보고 카드로 초점을 돌려주지 않았다"
+                else:
+                    assert await back_btn.is_visible() is False,"넓은 화면은 목록이 옆에 있어 「목록으로」가 필요 없다"
+                    assert await page.evaluate("document.getElementById('hqWorkspaceBody').scrollTop")==st_before,"넓은 화면에서 본문으로 스크롤했다"
+                assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth"),"자료실 본문에서 가로 넘침"
+                print(f"PASS V6.62 report detail reveal {width}x{height}: stacked={stacked}",flush=True)
+                # V6.62: 검색으로 빈 작업 보드는 이유와 「조건 지우기」를 함께 보여 준다.
+                await page.evaluate("HQWorkspace.open('work','personal')")
+                await page.locator("#viewWork").wait_for(state="visible")
+                await page.locator("#hqQuestSearch").fill("없는업무zzz")
+                await page.locator("#boardWide .board__filter-note").wait_for(state="visible")
+                note_tx=await page.locator("#boardWide .board__filter-note").inner_text()
+                assert "조건에 맞는 업무 0건" in note_tx,"빈 결과에 0건 안내가 없다: "+note_tx
+                assert "조건 지우기" in note_tx,"빈 결과에 「조건 지우기」가 없다"
+                assert await page.locator("#boardWide .board__filter-note").evaluate("e=>e.scrollWidth<=e.clientWidth+1"),"보드 안내 줄 가로 넘침"
+                assert await page.evaluate("Array.from(document.querySelectorAll('#boardWide .lane__empty')).map(e=>e.textContent)")==["조건에 맞는 업무 없음"]*3,"빈 줄이 이유를 말하지 않는다"
+                await page.locator("#boardWide [data-board-clear]").click()
+                assert await page.locator("#hqQuestSearch").input_value()=="","「조건 지우기」가 검색어를 비우지 않았다"
+                assert await page.locator("#boardWide .board__filter-note").count()==0,"조건이 풀렸는데 안내 줄이 남았다"
+                assert "비어 있음" in (await page.evaluate("Array.from(document.querySelectorAll('#boardWide .lane__empty')).map(e=>e.textContent)")),"조건이 풀리면 원래 문구로 돌아와야 한다"
+                print(f"PASS V6.62 board filter note {width}x{height}",flush=True)
+                await page.evaluate("HQWorkspace.open('reports','all')")
+                await page.locator("#viewReports").wait_for(state="visible")
                 await page.locator(".ldg-recovery-note summary").click()
                 assert "아직 연결되지 않았습니다" in await page.locator(".ldg-recovery-note").inner_text()
                 for error in ["error","malformed"]:

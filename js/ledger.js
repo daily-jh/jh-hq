@@ -538,6 +538,8 @@
     renderReports();
     if (!latest) return;
     openReport(latest.id);
+    /* V6.62: 좁은 화면은 openReport 가 본문으로 옮겨 간다. 목록 카드로 되돌리면 다시 안 보이게 된다. */
+    if (reportDetailStacked()) return;
     var card = D.repList && D.repList.querySelector('[data-report="' + String(latest.id).replace(/"/g, '\\"') + '"]');
     if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
     var btn = card && card.querySelector('[data-open-report]');
@@ -661,6 +663,8 @@
     }
     var a = memberOf(r.authorId);
     D.repDetail.innerHTML =
+      /* V6.62: 좁은 화면에서만 보이는 「목록으로」 — 넓은 화면은 목록이 늘 옆에 있어 필요 없다(CSS 가 숨긴다). */
+      '<button type="button" class="repd__back" data-report-back aria-label="자료실 목록으로 돌아가기">‹ 목록으로</button>' +
       '<div class="repd__top"><span class="lchip lchip--cat" data-cat="' + esc(r.category) + '">' + esc(r.category) + '</span>' + statusChip(r) + '</div>' +
       '<h3 class="repd__title">' + esc(r.title) + '</h3>' +
       '<div class="repd__meta"><span>작성 ' + esc(a ? a.name : (r.source === 'state' ? '화면 자동 집계' : '시스템')) + '</span>' +
@@ -1065,6 +1069,7 @@
     if (D.repDetail) {
       D.repDetail.addEventListener('change',function(e){if(!e.target.matches('[data-version-choice]'))return;var a=S.reports.find(function(r){return r.id===S.selReport;}),b=comparableReports(a,S.reports).find(function(r){return r.id===e.target.value;}),out=D.repDetail.querySelector('[data-version-result]');if(out)out.innerHTML=b?compareRecords(a,b):'';});
       D.repDetail.addEventListener('click', function (e) {
+        if(e.target.closest('[data-report-back]')){backToReportList();return;}
         if(handleTaskLink(e))return;
         var qa=e.target.closest('[data-qa]');if(qa){if(qa.dataset.qa==='pass')qaPass(qa.dataset.id);else openDecision('qa_fail',qa.dataset.id);return;}
         var open = e.target.closest('[data-open-file]');
@@ -1199,6 +1204,37 @@
     if(batchUndo&&batchUndo.epoch===S.scopeEpoch){batchUndo.ids=batchUndo.ids.filter(function(x){return x!==id;});if(!batchUndo.ids.length)batchUndo=null;}
     if (!S.local.read[id]) { S.local.read[id] = nowIso(); saveLocal(); }
     renderReports();
+    revealReportDetail();
+  }
+
+  /* V6.62: 본문이 목록 아래로 쌓이는 폭(≤1250px)에서는 보고를 눌러도 본문이 목록 끝에 있어
+     화면에서는 아무 일도 일어나지 않은 것처럼 보였다. 본문으로 바로 옮겨 가고 본문 위에 「목록으로」를 둔다.
+     바꾸는 것은 읽는 동작뿐이며 서버·기록에는 손대지 않는다. */
+  function reportDetailStacked() {
+    var list = D.repList, detail = D.repDetail;
+    if (!list || !detail) return false;
+    var l = list.getBoundingClientRect(), d = detail.getBoundingClientRect();
+    if (!d.height && !d.width) return false;
+    return d.top >= l.bottom - 4;
+  }
+  function prefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); } catch (e) { return false; }
+  }
+  function revealReportDetail() {
+    if (!D.repDetail || !reportDetailStacked()) return;
+    try { D.repDetail.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); }
+    catch (e) { try { D.repDetail.scrollIntoView(true); } catch (e2) { return; } }
+    try { D.repDetail.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function backToReportList() {
+    var card = null;
+    if (D.repList && S.selReport) card = D.repList.querySelector('[data-report="' + String(S.selReport).replace(/"/g, '\\"') + '"]');
+    if (!card && D.repList) card = D.repList.querySelector('.rep.is-open');
+    if (!card) { if (D.repSearch) D.repSearch.focus(); return; }
+    try { card.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); }
+    catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+    var btn = card.querySelector('[data-open-report]');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
   }
 
   function openFile(path) {
