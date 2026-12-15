@@ -452,7 +452,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <link rel="stylesheet" href="css/hq-command-v67.css?v=1"><link rel="stylesheet" href="css/hq-work-status-v68.css?v=6.28-session">
 <link rel="stylesheet" href="css/hq-ux-v612.css?v=2">
 <link rel="stylesheet" href="css/hq-queue-v613.css?v=1">
-<link rel="stylesheet" href="css/hq-report-v615.css?v=1"><link rel="stylesheet" href="css/v6-ledger-review.css?v=1"><link rel="stylesheet" href="css/v6-reports-first.css?v=660"><link rel="stylesheet" href="css/v6-usage-collab.css?v=1">
+<link rel="stylesheet" href="css/hq-report-v615.css?v=1"><link rel="stylesheet" href="css/v6-ledger-review.css?v=1"><link rel="stylesheet" href="css/v6-reports-first.css?v=660"><link rel="stylesheet" href="css/v6-662-clarity.css?v=662"><link rel="stylesheet" href="css/v6-usage-collab.css?v=1">
 <link rel="stylesheet" href="css/hq-server-v616.css?v=1">
 <link rel="stylesheet" href="css/hq-audit-v617.css?v=1">
 <link rel="stylesheet" href="css/hq-common-v618.css?v=1">
@@ -769,7 +769,7 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
           </div></details>
           <div id="reportList" class="rep-list" aria-live="polite"></div>
         </div>
-        <aside class="ldg-side ldg-side--detail" id="reportDetail" aria-label="보고 본문"></aside>
+        <aside class="ldg-side ldg-side--detail" id="reportDetail" tabindex="-1" aria-label="보고 본문"></aside>
       </div>
     </section>
 
@@ -1188,10 +1188,10 @@ html.hq-readonly #homeChatForm,html.hq-readonly #taskForm2,html.hq-readonly #tas
 <script src="js/v6/message-readback.js?v=1"></script><script src="js/db.js?v=654-names"></script>
 <script src="js/readonly-guard.js?v=43-identity"></script>
 <script src="js/org.js?v=2-connection"></script>
-<script src="js/ledger.js?v=660-unread-jump"></script>
+<script src="js/ledger.js?v=662-report-detail"></script>
 <script src="js/notion-handoff.js?v=3-v36-links"></script>
 <script src="js/daily-room-v3.js?v=654-names"></script>
-<script src="js/hq-workspace-core-v6.js?v=656-names"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=660-unread-jump-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
+<script src="js/hq-workspace-core-v6.js?v=656-names"></script><script src="js/hq-mobile-status-v419.js?v=636-harvest"></script><script src="js/v6/task-evidence.js?v=6.23-evidence2"></script><script src="js/app.js?v=662-board-filter-v6232"></script><script src="js/v6/work-lanes.js?v=1"></script><script src="js/hq-install-v419.js?v=1"></script>
 <script src="js/brief.js?v=5-custom-links"></script>
 <script>
 (function(){var root=document.documentElement,b=document.getElementById('themeSwitch');function apply(t){root.dataset.theme=t;if(b){b.textContent=t==='dark'?'☀':'◐';b.setAttribute('aria-pressed',String(t==='dark'));}try{localStorage.setItem('hq-theme',t);}catch(e){}}var t='light';try{t=localStorage.getItem('hq-theme')||t;}catch(e){}apply(t);if(b)b.addEventListener('click',function(){apply(root.dataset.theme==='dark'?'light':'dark');});})();
