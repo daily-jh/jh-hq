@@ -15,6 +15,11 @@ REPORTS=[
  dict(id="fixture-b",kind="approval",task_id="7",title="가상 결재 대기",author_id="gpt",reviewer_id="pickle2",status="approval_pending",version="v3",created_at=DATE,updated_at=DATE,body=["가상 시험"],qa={"state":"passed"}),
  dict(id="fixture-c",kind="approval",task_id="7",title="가상 보완 요청",author_id="gpt",reviewer_id="pickle2",status="supplement",created_at=DATE,updated_at=DATE,body=["가상 시험"]),
 ]
+BOARD={"today":"2026-12-17","updatedAt":DATE,"areas":[{"name":"일상","total":4,"done":1,"doing":1,"waiting":0,"todo":2,"overdue":2}],
+ "tasks":[{"id":"b1","title":"지난 일 하나","area":"일상","status":"미진행","done":False,"date":"2026-12-14"},
+          {"id":"b2","title":"지난 일 둘","area":"일상","status":"진행중","done":False,"date":"2026-12-16"},
+          {"id":"b3","title":"오늘 마감","area":"일상","status":"진행중","done":False,"date":"2026-12-17"},
+          {"id":"b4","title":"7일 뒤 마감","area":"일상","status":"미진행","done":False,"date":"2026-12-24"}]}
 STATE={"agents":[{"id":"jihun","name":"대표","role":"대표","room":"ceo","status":"online"},{"id":"gpt","name":"GPT","role":"개발","room":"ops","status":"idle"},{"id":"pickle2","name":"피클2","role":"QA","room":"ops","status":"idle"}],"messages":[],"tasks":[{"id":7,"title":"가상 업무","status":"todo","assignee":"gpt"}]}
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -57,6 +62,7 @@ async def main():
                         elif path=="/api/tasks":data={"tasks":STATE["tasks"]}
                         elif path=="/api/messages":data={"messages":[]}
                         elif path=="/api/runs":data={"runs":[{"id":"run_usage_fixture","task_id":"7","agent":"gpt","status":"succeeded","started_at":datetime.now(timezone.utc).isoformat(),"evidence":[],"usage":{"input_tokens":20,"output_tokens":10,"cost":0.01,"currency":"USD"}}]}
+                        elif path=="/api/notion/board":data=BOARD
                         elif path=="/api/rooms/meeting/sessions":
                             data={"contract":1,"total":1,"sessions":[{"id":"mtg_1","version":2,"title":"가상 협업 회의","invited":["gpt","pickle2"],"people":{"gpt":{"joined":True},"pickle2":{"joined":False}},"events":[{"actor":"gpt","action":"join","text":"","at":DATE}],"event_count":1,"closed_at":None}]}
                         else:status,data=404,{"error":"fixture_not_found"}
@@ -179,6 +185,36 @@ async def main():
                 assert await page.locator("#hqQuestSearch").input_value()=="","「조건 지우기」가 검색어를 비우지 않았다"
                 assert await page.locator("#boardWide .board__filter-note").count()==0,"조건이 풀렸는데 안내 줄이 남았다"
                 assert "비어 있음" in (await page.evaluate("Array.from(document.querySelectorAll('#boardWide .lane__empty')).map(e=>e.textContent)")),"조건이 풀리면 원래 문구로 돌아와야 한다"
+                # V6.63: 키보드로 카드에 들어오면 단계 버튼이 보인다(마우스를 올린 것과 같다).
+                await page.evaluate("HQWorkspace.open('work','personal')")
+                await page.locator("#viewWork").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('#hqWorkspaceBody .tcard .tcard__actions button')",timeout=15000)
+                kb=await page.evaluate("""() => { const c=document.querySelector('#hqWorkspaceBody .tcard'), b=c.querySelector('.tcard__actions button');
+                  b.focus(); const a=c.querySelector('.tcard__actions'), r=b.getBoundingClientRect();
+                  return {focused:document.activeElement===b, opacity:getComputedStyle(a).opacity, w:r.width, h:r.height}; }""")
+                assert kb["focused"],("카드 버튼에 초점이 가지 않았다",width)
+                assert float(kb["opacity"])>=0.99,("키보드 초점에서 카드 버튼이 숨겨져 있다",width,kb)
+                assert kb["w"]>=18 and kb["h"]>=18,(width,kb)
+                print(f"PASS V6.63 card actions on keyboard focus {width}x{height}: opacity={kb['opacity']}",flush=True)
+                # V6.63: 일상 보고 띠는 '앞으로 7일 마감'에 기한 지난 일을 섞지 않고, 「기한 지남 N건 먼저 보기」로 따로 연다.
+                await page.evaluate("HQWorkspace.open('daily','personal')")
+                await page.locator("#viewDaily").wait_for(state="visible")
+                await page.locator("#sbRoot .sb-week").wait_for(state="visible",timeout=20000)
+                band=await page.locator("#sbRoot .sb-week").inner_text()
+                assert "앞으로 7일 마감 2건" in band,("7일 띠 숫자에 기한 지난 일이 섞였다",band)
+                assert "기한 지남 2건 먼저 보기" in band,band
+                rows=await page.locator("#sbRoot .sb-week ul").inner_text()
+                assert "지남 " not in rows,("7일 띠 목록에 기한 지난 줄이 남아 있다",rows)
+                late_btn=page.locator("#sbRoot .sb-week [data-scope='late']")
+                assert await late_btn.evaluate("e=>e.getBoundingClientRect().height")>=34,("「먼저 보기」 터치 높이 부족",width)
+                await late_btn.click()
+                await page.locator("#sbSheet").wait_for(state="visible")
+                title=await page.locator("#sbSheetTitle").inner_text()
+                assert "기한 지남 2건" in title,title
+                assert await page.locator("#sbSheet .sb-row").count()==2
+                await page.locator("#sbSheet [data-sb-close]").click()
+                await page.locator("#sbSheet").wait_for(state="hidden")
+                print(f"PASS V6.63 week band separates late items {width}x{height}: {title}",flush=True)
                 print(f"PASS V6.62 board filter note {width}x{height}",flush=True)
                 await page.evaluate("HQWorkspace.open('reports','all')")
                 await page.locator("#viewReports").wait_for(state="visible")

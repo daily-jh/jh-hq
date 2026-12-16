@@ -42,6 +42,9 @@ a.sb-week-row:hover .sb-week-t{text-decoration:underline}
 .sb-week-date.is-late{color:var(--sb-late);font-weight:600}
 .sb-week-more{margin:8px 0 0;padding:8px 0 0;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--sb-doing);cursor:pointer;text-align:left;min-height:36px}
 .sb-week-more:focus-visible{outline:2px solid var(--sb-doing);outline-offset:2px;border-radius:8px}
+/* V6.63: 띠에서 뺀 기한 지난 일 — 숫자에 섞지 않고 이 버튼으로 따로 연다. */
+.sb-week-late{color:var(--sb-late);margin:6px 0 0;padding:0;min-height:34px}
+.sb-week-late:focus-visible{outline:2px solid var(--sb-late);outline-offset:2px;border-radius:8px}
 .sb-week .sb-empty{margin:0;padding:10px 0 2px}
 .sb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .sb-area{display:block;box-sizing:border-box;min-width:0;width:100%;text-align:left;border:0;font:inherit;color:inherit;background:var(--sb-card);border-radius:20px;padding:16px;box-shadow:0 1px 3px #0000000f;cursor:pointer}

@@ -64,3 +64,17 @@ test('V6.62 검색으로 빈 작업 보드는 이유와 「조건 지우기」�
   assert.match(app, /조건에 맞는 업무 없음/);
   assert.match(read('css/v6-662-clarity.css'), /\.board__filter-note\{grid-column:1\/-1/);
 });
+
+/* V6.63: 일상 보고 띠 숫자와 카드 버튼 키보드 초점의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.63 앞으로 7일 띠는 기한 지난 일을 숫자에 섞지 않고 따로 안내한다', () => {
+  const sb = read('js/v6/status-board.js');
+  assert.match(sb, /t\.date>=today&&t\.date<=end/, '7일 띠는 오늘~7일 뒤만 센다');
+  assert.match(sb, /data-scope="late"/, '기한 지난 일로 가는 버튼');
+  assert.match(read('css/v6-status-board.css'), /\.sb-week-late\{[^}]*min-height:3[4-9]px/);
+});
+
+test('V6.63 카드에 키보드 초점이 오면 단계 버튼이 보인다', () => {
+  const css = read('css/v6-663-focus.css');
+  assert.match(css, /\.tcard:focus-within \.tcard__actions\{opacity:1\}/);
+  assert.match(read('index.html'), /css\/v6-663-focus\.css\?v=663/);
+});
