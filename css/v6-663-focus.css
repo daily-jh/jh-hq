@@ -1,0 +1,8 @@
+/*! JH-HQ V6.63 — 접근성: 업무 카드 버튼이 키보드 초점에서도 보이게
+ *  (.tcard__actions 은 마우스를 올렸을 때만 보이는 .18s 페이드였고, 초점이 들어와도 투명한 채로 남았다.
+ *   Tab 으로 들어온 사람은 단계 버튼이 있는지도, 지금 어디에 초점이 있는지도 볼 수 없었다.)
+ *  카드 안 어디든 초점이 오면 마우스를 올린 것과 같은 상태로 보여 준다. 레이아웃·동작은 바꾸지 않는다. */
+.tcard:focus-within .tcard__actions{opacity:1}
+.tcard:focus-within{border-color:rgba(141,171,209,.34)}
+/* 보이는 상태에서 키보드 초점은 한 단계 더 분명하게(마우스 클릭에는 나타나지 않는다) */
+.tcard__actions button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}

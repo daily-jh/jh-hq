@@ -3,7 +3,8 @@
    V6.57 '앞으로 7일 마감' 띠: 날짜가 있는 남은 일을 업무 폴더와 상관없이 한 줄로 모아 오늘·내일·D-N으로 보여 준다.
    V6.57 날짜 표기: 오늘과 연도가 다르면 2027.02.27처럼 연도를 붙이고, 남은 일·완료 목록은 날짜순으로 정렬한다.
    V6.58 목록 한 곳에서 보기: 위 숫자(남은 일·진행중·회신 대기·기한 지남)와 「외 N건 모두 보기」를 누르면 폴더를 넘나드는 목록이 같은 시트에 열린다.
-   V6.58 목록 찾기: 시트 안 검색창이 제목·폴더 이름으로 줄을 걸러 내고(낱말 여러 개는 모두 포함), 폴더를 넘나드는 목록에는 폴더 이름을 함께 보여 준다. */
+   V6.58 목록 찾기: 시트 안 검색창이 제목·폴더 이름으로 줄을 걸러 내고(낱말 여러 개는 모두 포함), 폴더를 넘나드는 목록에는 폴더 이름을 함께 보여 준다.
+   V6.63 띠의 숫자: 띠는 '오늘~7일 뒤' 마감만 세고, 기한이 지난 일은 숫자에 섞지 않고 「기한 지남 N건 먼저 보기」 버튼으로 따로 안내한다(2026-12-17 실제 값: 23건 중 10건이 지난 일이었다). */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQStatusBoard=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var COLORS={done:'var(--sb-done)',doing:'var(--sb-doing)',wait:'var(--sb-wait)',todo:'var(--sb-todo)'};
@@ -22,10 +23,13 @@ function byDone(a,b){var x=a.doneDate||a.date||'',y=b.doneDate||b.date||'';retur
 function openTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&!t.done;}).sort(byDate);}
 function doneTasks(data,area){return (data.tasks||[]).filter(function(t){return t.area===area&&t.done;}).sort(byDone);}
 function weekTasks(data){var today=data&&data.today;if(!today||parseISO(today)===null)return null;var end=addDays(today,7);
- return (data.tasks||[]).filter(function(t){return !t.done&&!!t.date&&t.date<=end;}).sort(byDate);}
+ /* V6.63: 아래 끝만 있으면 몇 달 전 마감까지 '앞으로 7일'로 세어 버린다. 오늘 아래로는 세지 않는다. */
+ return (data.tasks||[]).filter(function(t){return !t.done&&!!t.date&&t.date>=today&&t.date<=end;}).sort(byDate);}
 function allOpen(data){return (data.tasks||[]).filter(function(t){return !t.done;}).sort(byDate);}
 function allDone(data){return (data.tasks||[]).filter(function(t){return t.done;}).sort(byDone);}
 function lateTasks(data){var today=data&&data.today;if(!today||parseISO(today)===null)return [];return (data.tasks||[]).filter(function(t){return isLate(t,today);}).sort(byDate);}
+/* V6.63: 띠에서 뺀 기한 지난 일의 수 — 띠 머리에 「기한 지남 N건 먼저 보기」로 알려 준다. */
+function lateCount(data){var list=lateTasks(data);return list?list.length:0;}
 function statusTasks(data,status){return (data.tasks||[]).filter(function(t){return !t.done&&t.status===status;}).sort(byDate);}
 /* 낱말 여러 개는 모두 들어 있어야 한다(제목·폴더 이름 대상). 빈 검색은 목록을 그대로 돌려준다. */
 function filterTasks(list,q){var base=list||[],words=String(q==null?'':q).toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return base;
@@ -68,8 +72,9 @@ function boardHTML(data){
 }
 function weekHTML(data){
  var list=weekTasks(data);if(!list)return '';
- var today=data.today,lateAny=list.some(function(t){return isLate(t,today);}),shown=list.slice(0,8),body;
- var head='<header><h2>앞으로 7일 마감 <small>'+list.length+'건</small></h2><span class="sb-week-note">오늘 '+esc(md(today,today))+' 기준'+(lateAny?' · 기한 지난 일 먼저':'')+'</span></header>';
+ var today=data.today,lateN=lateCount(data),shown=list.slice(0,8),body;
+ var head='<header><h2>앞으로 7일 마감 <small>'+list.length+'건</small></h2><span class="sb-week-note">오늘 '+esc(md(today,today))+' 기준</span></header>'+
+  (lateN?'<button type="button" class="sb-week-more sb-week-late" data-scope="late" aria-label="기한 지남 '+lateN+'건 먼저 보기">기한 지남 '+lateN+'건 먼저 보기 ›</button>':'');
  if(!list.length)body='<p class="sb-empty">앞으로 7일 안에 마감인 일이 없어요.</p>';
  else body='<ul>'+shown.map(function(t){var u=safeUrl(t.url),n=dayDiff(t.date,today),late=isLate(t,today),tag=u?'a':'div';
   return '<li><'+tag+' class="sb-week-row"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'>'+
@@ -121,5 +126,5 @@ function start(){
  load(false);
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
-return Object.freeze({totals:totals,boardHTML:boardHTML,weekHTML:weekHTML,weekTasks:weekTasks,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,dayLabel:dayLabel,addDays:addDays,openTasks:openTasks,doneTasks:doneTasks,allOpen:allOpen,allDone:allDone,lateTasks:lateTasks,statusTasks:statusTasks,filterTasks:filterTasks,sheetList:sheetList,sheetTasks:sheetTasks,sheetTabbed:sheetTabbed,sheetTitle:sheetTitle,parseScope:parseScope,kpiHtml:kpiHtml});
+return Object.freeze({totals:totals,boardHTML:boardHTML,weekHTML:weekHTML,weekTasks:weekTasks,rowsHTML:rowsHTML,areaCard:areaCard,safeUrl:safeUrl,isLate:isLate,md:md,dayLabel:dayLabel,addDays:addDays,openTasks:openTasks,doneTasks:doneTasks,allOpen:allOpen,allDone:allDone,lateTasks:lateTasks,statusTasks:statusTasks,filterTasks:filterTasks,sheetList:sheetList,sheetTasks:sheetTasks,sheetTabbed:sheetTabbed,sheetTitle:sheetTitle,parseScope:parseScope,kpiHtml:kpiHtml,lateCount:lateCount});
 });
