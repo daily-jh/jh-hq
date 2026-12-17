@@ -78,3 +78,20 @@ test('V6.63 카드에 키보드 초점이 오면 단계 버튼이 보인다', ()
   assert.match(css, /\.tcard:focus-within \.tcard__actions\{opacity:1\}/);
   assert.match(read('index.html'), /css\/v6-663-focus\.css\?v=663/);
 });
+
+/* V6.64: 초점 테두리·24px 단계 버튼·320px 연결 정보 폼의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.64 카드 초점 테두리는 셸 선택자를 이기고, 단계 버튼은 24px 이상이다', () => {
+  const css = read('css/v6-664-fit.css');
+  assert.match(css, /html\.hq-shell56 #hqWorkspaceBody \.tcard:focus-within,[\s\S]{0,120}border-color:rgba\(141,171,209,\.34\)/,
+    '셸의 (1,2,1) 규칙을 이기는 (1,3,1) 선택자여야 초점 테두리가 바뀐다');
+  assert.match(css, /@media \(min-width:761px\)\{[\s\S]*\.tcard__actions button\{[^}]*width:24px;height:24px/,
+    '넓은 화면 단계 버튼은 WCAG 2.5.8 최소 24px');
+  assert.match(read('index.html'), /css\/v6-664-fit\.css\?v=664/);
+});
+
+test('V6.64 연결 정보 폼은 320px 에서도 칸 폭 안에 들어온다', () => {
+  const css = read('css/v6-664-fit.css');
+  assert.match(css, /#sbCfg\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /#sbCfg>input,#sbCfg>\.sb-btn\{[^}]*min-width:0[^}]*width:100%/);
+  assert.match(read('board.html'), /css\/v6-664-fit\.css\?v=664/);
+});

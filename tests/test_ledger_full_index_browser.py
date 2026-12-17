@@ -194,8 +194,16 @@ async def main():
                   return {focused:document.activeElement===b, opacity:getComputedStyle(a).opacity, w:r.width, h:r.height}; }""")
                 assert kb["focused"],("카드 버튼에 초점이 가지 않았다",width)
                 assert float(kb["opacity"])>=0.99,("키보드 초점에서 카드 버튼이 숨겨져 있다",width,kb)
-                assert kb["w"]>=18 and kb["h"]>=18,(width,kb)
+                assert kb["w"]>=24 and kb["h"]>=24,("V6.64: 카드 단계 버튼 터치 크기 24px 미만",width,kb)
                 print(f"PASS V6.63 card actions on keyboard focus {width}x{height}: opacity={kb['opacity']}",flush=True)
+                # V6.64: V6.63 초점 테두리가 셸의 카드 테두리 규칙에 밀리지 않고 실제로 바뀐다.
+                focus_line=await page.evaluate("""() => { const c=document.querySelector('#hqWorkspaceBody .tcard');
+                  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+                  const before=getComputedStyle(c).borderTopColor; const b=c.querySelector('.tcard__actions button'); b.focus();
+                  return {before, after:getComputedStyle(c).borderTopColor, focused:document.activeElement===b}; }""")
+                assert focus_line["focused"],("초점이 카드 버튼에 있지 않다",width)
+                assert focus_line["before"]!=focus_line["after"],("V6.64: 초점이 와도 카드 테두리 색이 그대로다",width,focus_line)
+                print(f"PASS V6.64 card focus border {width}x{height}: {focus_line['before']} -> {focus_line['after']}",flush=True)
                 # V6.63: 일상 보고 띠는 '앞으로 7일 마감'에 기한 지난 일을 섞지 않고, 「기한 지남 N건 먼저 보기」로 따로 연다.
                 await page.evaluate("HQWorkspace.open('daily','personal')")
                 await page.locator("#viewDaily").wait_for(state="visible")
@@ -372,6 +380,35 @@ async def main():
                 assert not writes,writes
                 print(f"PASS full index {width}x{height}: approval/source/version/unknown states; quota/usage/meeting navigation; light/dark; no writes",flush=True)
                 await page.close()
+            # V6.64: 320px 폰에서 일상 보고 연결 정보 폼(#sbBase·#sbKey·sb-btn)이 화면 폭을 넘지 않는다.
+            page320=await browser.new_page(viewport={"width":320,"height":568},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            async def handle320(route):
+                req=route.request; path=urlsplit(req.url).path
+                if not req.url.startswith(base+"/"):
+                    await route.abort();return
+                if path.startswith("/api/"):
+                    await route.fulfill(status=200,json={});return
+                await route.continue_()
+            await page320.route("**/*",handle320)
+            await page320.goto(base+"/index.html",wait_until="domcontentloaded")
+            await page320.wait_for_function("window.HQWorkspace && typeof HQWorkspace.open==='function'",timeout=30000)
+            await page320.evaluate("HQWorkspace.open('daily','personal')")
+            await page320.locator("#viewDaily").wait_for(state="visible")
+            await page320.locator("#sbCfg").wait_for(state="visible",timeout=20000)
+            form=await page320.evaluate("""() => { const f=document.getElementById('sbCfg'),msg=document.querySelector('#sbRoot .sb-msg');
+              const r=(e)=>{const q=e.getBoundingClientRect(); return {left:Math.round(q.left),right:Math.round(q.right),w:Math.round(q.width)};};
+              return {vw:innerWidth,docSW:document.documentElement.scrollWidth,form:{sw:f.scrollWidth,cw:f.clientWidth,client:r(f)},
+                      base:r(document.getElementById('sbBase')),key:r(document.getElementById('sbKey')),btn:r(document.querySelector('#sbCfg .sb-btn')),
+                      msg:{sw:msg.scrollWidth,cw:msg.clientWidth}}; }""")
+            assert form["docSW"]<=form["vw"],("320 폰에서 문서 가로 넘침",form)
+            assert form["form"]["sw"]<=form["form"]["cw"]+1,("V6.64: 연결 정보 폼이 폼 폭을 넘었다",form)
+            assert form["msg"]["sw"]<=form["msg"]["cw"]+1,("V6.64: 연결 정보 안내 상자가 넘쳤다",form)
+            for k in ("base","key","btn"):
+                assert form[k]["right"]<=form["vw"]+1,("V6.64: 연결 정보 칸이 화면 폭을 넘었다",k,form)
+                assert form[k]["left"]>=0,(k,form)
+                assert form[k]["w"]>=200,("연결 정보 칸이 지나치게 좁다",k,form)
+            print(f"PASS V6.64 320px connection form fits: {form['base']} (vw={form['vw']})",flush=True)
+            await page320.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()
 
