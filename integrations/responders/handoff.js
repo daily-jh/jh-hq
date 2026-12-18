@@ -16,7 +16,7 @@ const FROM_NAMES = { claude: '클로', gemini: '제미' };
 const MAX_PER_DAY = 20;
 const KEEP = 300;
 // Security / permission changes are never handed off automatically: only the owner decides those.
-const SENSITIVE_RE = /보안|권한|비밀번호|패스워드|토큰|api\s?키|시크릿|접근\s?(?:허용|해제|제한)|공유\s?(?:해제|설정)/i;
+const SENSITIVE_RE = /보안|권한|비밀번호|비번|패스워드|토큰|api\s?키|시크릿|ssh\s*(?:키|key)|otp|2\s*단계\s*인증|이중\s*인증|2fa|mfa|접근\s?(?:허용|해제|제한)|공유\s?(?:해제|설정)/i;
 const TAG_RE = /\s*\[인계→([a-z0-9-]{1,20})\]\s*$/;
 const LINE_RE = /\n?[ \t]*인계\s*[:：]\s*([A-Za-z0-9가-힣-]{1,20})[ \t]*\.?\s*$/;
 
@@ -44,11 +44,11 @@ function suggest(text, owners) {
 // Lines added to the responder's prompt: the map plus the keyword guess for this message.
 function promptBlock(owners, text) {
   if (!owners.length) return '';
-  const list = owners.map((o) => `- ${o.id} (${o.name}): ${o.does || ''} [${wakeable(o) ? `자동으로 넘길 수 있음, 보통 ${o.eta_min || 10}분` : '자동으로 깨울 수 없음, 지훈이 직접 불러야 함'}]`).join('\n');
+  const list = owners.map((o) => `- ${o.id} (${o.name}): ${o.does || ''} [${wakeable(o) ? `자동 인계 요청 가능 · 수신/실행 미확인` : '자동으로 깨울 수 없음, 지훈이 직접 불러야 함'}]`).join('\n');
   const g = suggest(text, owners);
   return `\n\n[업무 담당표]\n${list}\n` + (g ? `키워드로 보면 이 글의 담당 후보: ${g.id} (${g.name})\n` : '') +
     `네가 직접 할 수 없는 일(실제 사이트 조회·신청·예약·취소, 파일·노션 수정, 서버·코드 작업 등)이면:
-- 담당이 "자동으로 넘길 수 있음"이면 "<이름>에게 넘겼어요. 보통 <N>분 안에 이 스레드로 답이 와요."라고 쓰고, 맨 마지막 줄에 "인계: <id>"만 따로 적어.
+- 담당이 "자동 인계 요청 가능"이면 "<이름>에게 인계를 요청합니다. 실제 수신·실행은 아직 미확인입니다."라고 쓰고, 맨 마지막 줄에 "인계: <id>"만 따로 적어. 전달 성공이나 회신 시간을 보장하지 마.
 - 담당이 "자동으로 깨울 수 없음"이면 넘기지 말고 "<이름>은 자동으로 깨울 수 없어서 직접 불러 주셔야 해요"라고 솔직히 말해.
 - 보안·권한·비밀번호·토큰·공유 설정을 바꾸는 요청이면 넘기지 말고 "보안·권한 변경은 제가 넘기거나 처리하지 않아요. 지훈 님이 직접 정해 주세요"라고 말해. 이런 요청을 처리했다고 말하지 마.
 - 지훈에게 "직접 가서 물어보라"고 돌려보내지 마. 네가 바로 답할 수 있는 일이면 "인계:" 줄을 쓰지 마.`;
@@ -81,7 +81,7 @@ function handoffPost(src, from, o) {
   return {
     sender: 'jihun', room: 'lounge', mentions: [o.id],
     text: `[회신 #${src.id}] [인계 · ${f}→${o.name}] @${o.name} 지훈 님 요청을 ${f}가 넘겨요: "${requestText(src.text)}"\n` +
-      `(지시자 지훈 · 담당 ${o.name} · 상태 진행중 · 원글 #${src.id}) 처리 결과는 이 글 번호로 회신해 주세요. 자동 인계 글입니다.`,
+      `(지시자 지훈 · 담당 ${o.name} · 상태 인계 요청 · 수신/실행 미확인 · 원글 #${src.id}) 처리 결과는 이 글 번호로 회신해 주세요. 자동 인계 글입니다.`,
   };
 }
 
@@ -96,17 +96,25 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   const o = byId(owners, tag[1]);
   if (!wakeable(o)) return null;
   const srcId = Number(ref[1]);
-  if (!Number.isSafeInteger(srcId) || srcId >= Number(m.id)) return null;
+  if (!(typeof m.id === 'number' || typeof m.id === 'string' && /^\d+$/.test(m.id))) return null;
+  const replyId = Number(m.id);
+  if (!Number.isSafeInteger(srcId) || srcId <= 0 || !Number.isSafeInteger(replyId) || replyId <= srcId) return null;
   if (!Array.isArray(st.handed)) st.handed = [];
-  if (st.handed.includes(srcId)) return null;
+  if (st.handed.includes(srcId) || (st.handoff_pending && st.handoff_pending[String(srcId)])) return null;
   const day = now().toISOString().slice(0, 10);
   if (st.handoff_day !== day) { st.handoff_day = day; st.handoff_n = 0; }
-  if (st.handoff_n >= MAX_PER_DAY) return { capped: true, srcId };
   let r;
   try { r = await getMessages(`/api/messages?since=${srcId - 1}&limit=1`); } catch { return null; }
   const src = Array.isArray(r) ? r.find((x) => x && Number(x.id) === srcId) : null;
   if (!src || src.sender !== 'jihun' || src.room !== 'lounge' || isHandoff(src.text)) return null;
-  if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); return { sensitive: true, srcId }; }
+  // Another route may have claimed this source while GET was pending (same process only).
+  if (st.handed.includes(srcId) || (st.handoff_pending && st.handoff_pending[String(srcId)])) return null;
+  if (typeof src.text !== 'string' || !src.text.trim()) return null;
+  if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP); return { sensitive: true, srcId }; }
+  // Recheck the day after the async GET. Keep the existing UTC cap policy.
+  const currentDay = now().toISOString().slice(0, 10);
+  if (st.handoff_day !== currentDay) { st.handoff_day = currentDay; st.handoff_n = 0; }
+  if (st.handoff_n >= MAX_PER_DAY) return { capped: true, srcId };
   st.handed.push(srcId);
   if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP);
   st.handoff_n += 1;
