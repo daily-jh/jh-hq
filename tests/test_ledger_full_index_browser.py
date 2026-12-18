@@ -20,7 +20,7 @@ BOARD={"today":"2026-12-17","updatedAt":DATE,"areas":[{"name":"일상","total":4
           {"id":"b2","title":"지난 일 둘","area":"일상","status":"진행중","done":False,"date":"2026-12-16"},
           {"id":"b3","title":"오늘 마감","area":"일상","status":"진행중","done":False,"date":"2026-12-17"},
           {"id":"b4","title":"7일 뒤 마감","area":"일상","status":"미진행","done":False,"date":"2026-12-24"}]}
-STATE={"agents":[{"id":"jihun","name":"대표","role":"대표","room":"ceo","status":"online"},{"id":"gpt","name":"GPT","role":"개발","room":"ops","status":"idle"},{"id":"pickle2","name":"피클2","role":"QA","room":"ops","status":"idle"}],"messages":[],"tasks":[{"id":7,"title":"가상 업무","status":"todo","assignee":"gpt"}]}
+STATE={"agents":[{"id":"jihun","name":"대표","role":"대표","room":"ceo","status":"online"},{"id":"gpt","name":"GPT","role":"개발","room":"ops","status":"idle"},{"id":"pickle2","name":"피클2","role":"QA","room":"ops","status":"idle"}],"messages":[],"tasks":[{"id":7,"title":"가상 업무","status":"todo","assignee":"gpt"},{"id":8,"title":"가상 진행 업무 - 긴 제목으로 줄바꿈을 확인한다","status":"doing","assignee":"gpt"}]}
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
     def copyfile(self,source,outputfile):
@@ -189,7 +189,7 @@ async def main():
                 await page.evaluate("HQWorkspace.open('work','personal')")
                 await page.locator("#viewWork").wait_for(state="visible")
                 await page.wait_for_function("document.querySelector('#hqWorkspaceBody .tcard .tcard__actions button')",timeout=15000)
-                kb=await page.evaluate("""() => { const c=document.querySelector('#hqWorkspaceBody .tcard'), b=c.querySelector('.tcard__actions button');
+                kb=await page.evaluate("""() => { const c=Array.from(document.querySelectorAll('#hqWorkspaceBody .tcard')).filter(x=>x.getBoundingClientRect().width>10)[0]||document.querySelector('#hqWorkspaceBody .tcard'), b=c.querySelector('.tcard__actions button');
                   b.focus(); const a=c.querySelector('.tcard__actions'), r=b.getBoundingClientRect();
                   return {focused:document.activeElement===b, opacity:getComputedStyle(a).opacity, w:r.width, h:r.height}; }""")
                 assert kb["focused"],("카드 버튼에 초점이 가지 않았다",width)
@@ -197,13 +197,56 @@ async def main():
                 assert kb["w"]>=24 and kb["h"]>=24,("V6.64: 카드 단계 버튼 터치 크기 24px 미만",width,kb)
                 print(f"PASS V6.63 card actions on keyboard focus {width}x{height}: opacity={kb['opacity']}",flush=True)
                 # V6.64: V6.63 초점 테두리가 셸의 카드 테두리 규칙에 밀리지 않고 실제로 바뀐다.
-                focus_line=await page.evaluate("""() => { const c=document.querySelector('#hqWorkspaceBody .tcard');
+                await page.mouse.move(0,0)  # V6.65: hover 테두리와 겹치지 않게 마우스를 카드 밖으로 치운다
+                await page.wait_for_timeout(80)
+                focus_line=await page.evaluate("""() => { const c=Array.from(document.querySelectorAll('#hqWorkspaceBody .tcard')).filter(x=>x.getBoundingClientRect().width>10)[0]||document.querySelector('#hqWorkspaceBody .tcard');
                   if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
                   const before=getComputedStyle(c).borderTopColor; const b=c.querySelector('.tcard__actions button'); b.focus();
                   return {before, after:getComputedStyle(c).borderTopColor, focused:document.activeElement===b}; }""")
                 assert focus_line["focused"],("초점이 카드 버튼에 있지 않다",width)
                 assert focus_line["before"]!=focus_line["after"],("V6.64: 초점이 와도 카드 테두리 색이 그대로다",width,focus_line)
                 print(f"PASS V6.64 card focus border {width}x{height}: {focus_line['before']} -> {focus_line['after']}",flush=True)
+                # V6.65: hover 해도 카드 테두리가 바뀐다(셸 규칙 1,2,1 을 이기는 1,3,1).
+                await page.evaluate("HQWorkspace.open('work','personal')")
+                await page.locator("#viewWork").wait_for(state="visible")
+                await page.wait_for_function("document.querySelector('#hqWorkspaceBody .tcard .tcard__v6 .v6-ev')",timeout=15000)
+                await page.mouse.move(0,0)
+                await page.wait_for_timeout(80)
+                vis_card=await page.evaluate("""() => { if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); const cs=Array.from(document.querySelectorAll('#hqWorkspaceBody .tcard'));
+                  const c=cs.filter(x=>{const r=x.getBoundingClientRect(); return r.width>10&&r.height>10&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;})[0];
+                  if(!c) return null; const r=c.getBoundingClientRect(); return {x:r.left+Math.min(30,r.width/2), y:r.top+Math.min(10,r.height/2), rest:getComputedStyle(c).borderTopColor}; }""")
+                assert vis_card,("V6.65: 화면에 보이는 업무 카드가 없다",width)
+                assert vis_card["rest"]!="rgba(141, 171, 209, 0.34)",("V6.65: 마우스를 치웠는데 hover 색이다",width,vis_card)
+                await page.mouse.move(vis_card["x"],vis_card["y"])
+                await page.wait_for_timeout(260)
+                hovered=await page.evaluate("""() => { const c=Array.from(document.querySelectorAll('#hqWorkspaceBody .tcard')).filter(x=>x.matches(':hover'))[0]; return c?{border:getComputedStyle(c).borderTopColor}:null; }""")
+                assert hovered and hovered["border"]=="rgba(141, 171, 209, 0.34)",("V6.65: hover 해도 카드 테두리가 바뀌지 않는다",width,hovered)
+                print(f"PASS V6.65 card hover border {width}x{height}: {vis_card['rest']} -> {hovered['border']}",flush=True)
+                if width>=761:
+                    # V6.65: 호버/초점 때 상태 칩이 단계 버튼 줄(24px)에 겹치지 않는다 — 칩이 자리를 비우고 말줄임으로 줄어든다.
+                    doing_card=page.locator("#hqWorkspaceBody .lane--doing .tcard").first
+                    await page.mouse.move(0,0)
+                    await page.wait_for_timeout(80)
+                    rest_do=await doing_card.evaluate("""c => { const t=c.querySelector('.tcard__title'); const lh=parseFloat(getComputedStyle(t).lineHeight)||1; return {h:Math.round(c.getBoundingClientRect().height), lines:Math.round(t.getBoundingClientRect().height/lh), chip:Math.round(c.querySelector('.v6-ev').getBoundingClientRect().width)}; }""")
+                    await doing_card.hover()
+                    await page.wait_for_timeout(260)
+                    ov=await doing_card.evaluate("""c => { const ev=c.querySelector('.v6-ev'), a=c.querySelector('.tcard__actions'), t=c.querySelector('.tcard__title');
+                      const er=ev.getBoundingClientRect(), ar=a.getBoundingClientRect(); const lh=parseFloat(getComputedStyle(t).lineHeight)||1;
+                      return {overlap:Math.round(Math.max(0,er.right-ar.left)), gap:Math.round(ar.left-er.right), cardH:Math.round(c.getBoundingClientRect().height),
+                              lines:Math.round(t.getBoundingClientRect().height/lh), opacity:getComputedStyle(a).opacity, chip:Math.round(er.width), display:getComputedStyle(ev).display}; }""")
+                    assert float(ov["opacity"])>=0.99,("V6.65: 호버 때 단계 버튼 줄이 보이지 않는다",width,ov)
+                    assert ov["overlap"]==0,("V6.65: 호버 때 상태 칩이 단계 버튼 줄에 겹친다",width,ov)
+                    assert ov["gap"]>=4,("V6.65: 상태 칩과 단계 버튼 줄 사이 간격이 없다",width,ov)
+                    # 높이는 ±1px 허용: .tcard:hover 의 translateY(-1px) 가 서브픽셀 높이(예: 120.5px)를 가진 카드를 픽셀 스냅해 121↔120 으로 보일 수 있다(CI Chrome). 레이아웃 변경은 줄 수로 본다.
+                    assert abs(ov["cardH"]-rest_do["h"])<=1 and ov["lines"]==rest_do["lines"],("V6.65: 호버 때 카드 높이나 제목 줄 수가 바뀐다",width,rest_do,ov)
+                    kov=await page.evaluate("""() => { const c=document.querySelector('#hqWorkspaceBody .lane--doing .tcard'); const b=c.querySelector('.tcard__actions button');
+                      if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); b.focus();
+                      const ev=c.querySelector('.v6-ev'), a=c.querySelector('.tcard__actions'); const er=ev.getBoundingClientRect(), ar=a.getBoundingClientRect();
+                      return {overlap:Math.round(Math.max(0,er.right-ar.left)), focused:document.activeElement===b, opacity:getComputedStyle(a).opacity}; }""")
+                    assert kov["focused"] and float(kov["opacity"])>=0.99,("V6.65: 키보드 초점에서 단계 버튼 줄이 보이지 않는다",width,kov)
+                    assert kov["overlap"]==0,("V6.65: 초점 때 상태 칩이 단계 버튼 줄에 겹친다",width,kov)
+                    await page.mouse.move(0,0)
+                    print(f"PASS V6.65 chip yields to card actions {width}x{height}: gap={ov['gap']}px chip={rest_do['chip']}->{ov['chip']}px cardH={ov['cardH']} lines={ov['lines']}",flush=True)
                 # V6.63: 일상 보고 띠는 '앞으로 7일 마감'에 기한 지난 일을 섞지 않고, 「기한 지남 N건 먼저 보기」로 따로 연다.
                 await page.evaluate("HQWorkspace.open('daily','personal')")
                 await page.locator("#viewDaily").wait_for(state="visible")
@@ -350,6 +393,20 @@ async def main():
                 team=await page.locator("#chatScroll").evaluate("e=>e.getBoundingClientRect().height")
                 assert team>=300,team
                 print(f"PASS shared chat {width}x{height}: log={team:.0f}px",flush=True)
+                if width==390:
+                    # V6.65: 좁은 화면 공유 채팅의 멘션 칩 7개가 보낸사람 칸 옆에 눌리지 않고 화면 안에 모두 보인다(높이 24px).
+                    mq=await page.evaluate("""() => { const q=document.getElementById('mentionBtns'), top=document.querySelector('#composer .composer__top');
+                      const qr=q.getBoundingClientRect(), tr=top.getBoundingClientRect();
+                      const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent, l:r.left, r:r.right, h:r.height, sw:b.scrollWidth, cw:b.clientWidth};});
+                      return {vw:innerWidth, docSW:document.documentElement.scrollWidth, quick:{l:qr.left,r:qr.right,w:qr.width,h:qr.height}, top:{l:tr.left,r:tr.right,w:tr.width}, btns}; }""")
+                    assert mq["docSW"]<=mq["vw"],("V6.65: 공유 채팅에서 가로 넘침",mq)
+                    assert len(mq["btns"])==7 and "@피클" in mq["btns"][1]["t"],mq["btns"]
+                    assert mq["quick"]["w"]>=mq["top"]["w"]-1,("V6.65: 멘션 칩 줄이 보낸사람 칸 옆에 눌려 있다",mq)
+                    assert mq["quick"]["h"]<=28,("V6.65: 멘션 칩이 한 줄에 다 들어오지 않는다",mq)
+                    for b in mq["btns"]:
+                        assert b["r"]<=mq["vw"]+1 and b["l"]>=0,("V6.65: 멘션 칩이 화면 밖으로 잘린다",b)
+                        assert b["h"]>=24 and b["sw"]<=b["cw"]+1,("V6.65: 멘션 칩 높이 24px 미만이거나 글자가 잘린다",b)
+                    print(f"PASS V6.65 shared chat mention chips {width}x{height}: quick={mq['quick']['w']:.0f}px lastRight={mq['btns'][-1]['r']:.0f}px h={mq['btns'][0]['h']:.0f}px",flush=True)
                 # V6.45: 워크스페이스는 헤더 ✕ 와 ESC 로 닫혀야 한다(셸은 showModal→show 로 열린다).
                 for name in ("daily","reports","aireport","quota"):
                     await page.evaluate(f"HQWorkspace.open('{name}','personal')")
@@ -408,6 +465,21 @@ async def main():
                 assert form[k]["left"]>=0,(k,form)
                 assert form[k]["w"]>=200,("연결 정보 칸이 지나치게 좁다",k,form)
             print(f"PASS V6.64 320px connection form fits: {form['base']} (vw={form['vw']})",flush=True)
+            # V6.65: 320px 공유 채팅 — 멘션 칩 7개와 발신자 칸이 화면 폭 안에 들어온다.
+            await page320.evaluate("HQWorkspace.open('chat','system')")
+            await page320.locator("#viewChat").wait_for(state="visible")
+            await page320.wait_for_timeout(400)
+            mq320=await page320.evaluate("""() => { const q=document.getElementById('mentionBtns'), top=document.querySelector('#composer .composer__top');
+              const qr=q.getBoundingClientRect(), tr=top.getBoundingClientRect(); const sel=document.getElementById('senderSelect'); const sr=sel.getBoundingClientRect();
+              const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent, l:r.left, r:r.right, h:r.height, sw:b.scrollWidth, cw:b.clientWidth};});
+              return {vw:innerWidth, docSW:document.documentElement.scrollWidth, quick:{l:qr.left,r:qr.right,w:qr.width,h:qr.height}, top:{l:tr.left,r:tr.right,w:tr.width}, sel:{l:sr.left,r:sr.right}, btns}; }""")
+            assert mq320["docSW"]<=mq320["vw"],("V6.65: 320 공유 채팅 가로 넘침",mq320)
+            assert len(mq320["btns"])==7,mq320["btns"]
+            assert mq320["quick"]["w"]>=mq320["top"]["w"]-1 and mq320["quick"]["h"]<=28,("V6.65: 320 멘션 칩 줄 배치",mq320)
+            assert mq320["sel"]["r"]<=mq320["top"]["r"]+1 and mq320["sel"]["l"]>=0,("V6.65: 320 발신자 선택칸이 화면 밖으로 넘친다",mq320)
+            for b in mq320["btns"]:
+                assert b["r"]<=mq320["vw"]+1 and b["l"]>=0 and b["h"]>=24 and b["sw"]<=b["cw"]+1,("V6.65: 320 멘션 칩",b)
+            print(f"PASS V6.65 320px shared chat chips: quick={mq320['quick']['w']:.0f}px lastRight={mq320['btns'][-1]['r']:.0f}px sel={mq320['sel']['l']:.0f}-{mq320['sel']['r']:.0f}",flush=True)
             await page320.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()

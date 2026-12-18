@@ -95,3 +95,21 @@ test('V6.64 연결 정보 폼은 320px 에서도 칸 폭 안에 들어온다', (
   assert.match(css, /#sbCfg>input,#sbCfg>\.sb-btn\{[^}]*min-width:0[^}]*width:100%/);
   assert.match(read('board.html'), /css\/v6-664-fit\.css\?v=664/);
 });
+
+/* V6.65: 카드 hover 테두리·상태 칩 겹침·좁은 화면 공유 채팅 멘션 칩의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.65 카드 hover 테두리는 셸 선택자를 이기고, 상태 칩은 단계 버튼 줄 자리를 비운다', () => {
+  const css = read('css/v6-665-fit.css');
+  assert.match(read('index.html'), /css\/v6-665-fit\.css\?v=665/);
+  assert.match(css, /html\.hq-shell56 #hqWorkspaceBody \.tcard:hover,[\s\S]{0,80}border-color:rgba\(141,171,209,\.34\)/,
+    'hover 도 (1,3,1) 선택자여야 셸의 (1,2,1) 규칙에 밀리지 않는다');
+  assert.match(css, /@media \(min-width:761px\)\{[\s\S]*\.tcard:is\(:hover,:focus-within\) \.tcard__v6 \.v6-ev\{[^}]*max-width:calc\(100% - var\(--v665-act/,
+    '호버/초점 때 상태 칩이 단계 버튼 줄 폭만큼 자리를 비운다');
+  assert.match(css, /\.lane--doing\{--v665-act:136px\}/);
+});
+
+test('V6.65 좁은 화면 공유 채팅 멘션 칩은 자기 줄 전체를 쓰고 높이 24px 이상이다', () => {
+  const css = read('css/v6-665-fit.css');
+  assert.match(css, /@media \(max-width:760px\)\{[\s\S]*#composer \.composer__top \.quick\{flex:1 1 100%[^}]*flex-wrap:wrap/,
+    '멘션 칩 줄이 보낸사람 칸 옆에 눌리지 않는다');
+  assert.match(css, /#composer \.composer__top \.quick button\{height:24px;min-height:24px\}/, 'WCAG 2.5.8 최소 24px');
+});
