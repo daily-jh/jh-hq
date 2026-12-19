@@ -481,6 +481,68 @@ async def main():
                 assert b["r"]<=mq320["vw"]+1 and b["l"]>=0 and b["h"]>=24 and b["sw"]<=b["cw"]+1,("V6.65: 320 멘션 칩",b)
             print(f"PASS V6.65 320px shared chat chips: quick={mq320['quick']['w']:.0f}px lastRight={mq320['btns'][-1]['r']:.0f}px sel={mq320['sel']['l']:.0f}-{mq320['sel']['r']:.0f}",flush=True)
             await page320.close()
+            # V6.66: 가상 픽스처만으로 공유 채팅 두 가지를 실측한다.
+            #   (a) 320×640 공유 키(읽기 전용 배너) — 배너·검색 줄·작성칸이 세로로 다 들어오고(탭바 위), 검색 필터 칩이 줄바꿈된다.
+            #   (b) 768×1024 — 공유 채팅 창이 화면 왼쪽 밖으로 나가지 않는다.
+            AGENTS666=[{"id":i,"name":nm,"role":r,"room":"lounge","status":"idle"} for i,nm,r in [("jihun","대표","대표"),("pickle1","피클1","비서"),("pickle2","피클2","QA"),("gpt","GPT","개발"),("gemini","Gemini","연구"),("claude","Claude","자문"),("notion","Notion AI","기록")]]
+            MSGS666=[dict(id=str(9001+i),sender=["pickle1","pickle2","gpt","gemini","claude","notion"][i%6],text=f"[가상] 공유 작업 기록 {i+1}",room="lounge",mentions=[],created_at=f"2026-12-18T0{i%9}:{i:02d}:00Z") for i in range(12)]
+            STATE666=dict(STATE,agents=AGENTS666,messages=MSGS666,tasks=[])
+            async def make666(page):
+                async def handle666(route):
+                    req=route.request; path=urlsplit(req.url).path
+                    if not req.url.startswith(base+"/"):
+                        await route.abort();return
+                    if path.startswith("/api/"):
+                        if req.method!="GET":
+                            await route.fulfill(status=403,json={"error":"fixture_readonly"});return
+                        if path=="/api/whoami":
+                            await route.fulfill(status=401,json={"error":"legacy_shared_key","role":"legacy"});return
+                        if path=="/api/state":
+                            await route.fulfill(status=200,json=STATE666);return
+                        if path=="/api/tasks":await route.fulfill(status=200,json={"tasks":[]});return
+                        if path=="/api/messages":await route.fulfill(status=200,json=[]);return
+                        await route.fulfill(status=200,json={});return
+                    await route.continue_()
+                await page.route("**/*",handle666)
+                await page.add_init_script("localStorage.setItem('pickle-hq:config:v1',JSON.stringify({mode:'office_api',office:{baseUrl:location.origin,key:'fixture-only',pollMs:60000}}));")
+                await page.goto(base+"/index.html",wait_until="domcontentloaded")
+                await page.wait_for_function("window.HQWorkspace && typeof HQWorkspace.open==='function'",timeout=30000)
+                await page.evaluate("HQWorkspace.open('chat','system')")
+                await page.locator("#viewChat").wait_for(state="visible")
+                await page.wait_for_function("!document.getElementById('readonlyChatBanner').hidden",timeout=15000)
+                await page.wait_for_timeout(500)
+            page666=await browser.new_page(viewport={"width":320,"height":640},reduced_motion="reduce",timezone_id="Asia/Seoul",has_touch=True)
+            await make666(page666)
+            await page666.wait_for_function("document.querySelectorAll('#loungeSenders .lq-chip').length===7",timeout=8000)
+            g320=await page666.evaluate("""() => { const R=(e)=>{const r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height};};
+              const view=document.getElementById('viewChat'), comp=document.getElementById('composer'), dock=document.querySelector('.v54-dock-links'),
+                    input=document.getElementById('chatInput'), chat=document.getElementById('chatScroll'), ban=document.getElementById('readonlyChatBanner'),
+                    chipsEl=document.getElementById('loungeSenders'), search=document.querySelector('.lq-search');
+              const chips=Array.from(chipsEl.querySelectorAll('.lq-chip')).map(c=>{const r=c.getBoundingClientRect(); return {t:c.textContent.trim().slice(0,10), l:r.left, r:r.right, h:r.height};});
+              return {vw:innerWidth,vh:innerHeight,docSW:document.documentElement.scrollWidth,bannerHidden:ban.hidden,banner:R(ban),search:R(search),view:R(view),composer:R(comp),input:R(input),dock:R(dock),chat:R(chat),chipsBox:R(chipsEl),chipsSW:chipsEl.scrollWidth,chipsCW:chipsEl.clientWidth,chips}; }""")
+            assert g320["docSW"]<=g320["vw"],("V6.66: 320 공유 채팅 가로 넘침",g320)
+            assert g320["bannerHidden"] is False and g320["banner"]["h"]>0,("V6.66: 320 읽기 전용 배너가 떠 있지 않다",g320["banner"])
+            assert g320["composer"]["b"]<=g320["view"]["b"]+1,("V6.66: 320 작성칸이 화면 칸 아래로 밀려 잘렸다",g320["composer"],g320["view"])
+            assert g320["input"]["b"]<=g320["dock"]["t"],("V6.66: 320 작성 입력칸이 하단 탭바 뒤로 들어갔다",g320["input"],g320["dock"])
+            assert g320["composer"]["b"]<=g320["dock"]["t"],("V6.66: 320 작성칸이 하단 탭바에 가린다",g320["composer"],g320["dock"])
+            assert g320["chat"]["h"]>=48,("V6.66: 320 채팅 기록 칸이 너무 좁다",g320["chat"])
+            assert len(g320["chips"])==7,("V6.66: 320 발신자 필터 칩 수",[c["t"] for c in g320["chips"]])
+            for c in g320["chips"]:
+                assert c["l"]>=0 and c["r"]<=g320["vw"]+0.5 and c["r"]<=g320["chipsBox"]["r"]+1,("V6.66: 320 검색 필터 칩이 오른쪽 밖으로 잘렸다",c)
+                assert c["h"]>=24,("V6.66: 320 검색 필터 칩 터치 높이 24px 미만",c)
+            assert g320["chipsSW"]<=g320["chipsCW"]+1,("V6.66: 320 검색 필터 칩 줄에 가로 스크롤이 남았다",g320["chipsSW"],g320["chipsCW"])
+            print(f"PASS V6.66 320x640 read-only shared chat: banner={g320['banner']['h']:.0f}px search={g320['search']['h']:.0f}px chat={g320['chat']['h']:.0f}px composerBottom={g320['composer']['b']:.0f}px dockTop={g320['dock']['t']:.0f}px chips={len(g320['chips'])} rowsWrap sw/cw={g320['chipsSW']:.0f}/{g320['chipsCW']:.0f}",flush=True)
+            await page666.close()
+            page768=await browser.new_page(viewport={"width":768,"height":1024},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await make666(page768)
+            g768=await page768.evaluate("""() => { const R=(e)=>{const r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height};};
+              return {vw:innerWidth,docSW:document.documentElement.scrollWidth,dlg:R(document.getElementById('hqWorkspaceDialog')),view:R(document.getElementById('viewChat')),chat:R(document.getElementById('chatScroll')),chatW:getComputedStyle(document.documentElement).getPropertyValue('--shell-chat-w')}; }""")
+            assert g768["docSW"]<=g768["vw"],("V6.66: 768 가로 넘침",g768)
+            assert g768["dlg"]["l"]>=-1 and g768["view"]["l"]>=0,("V6.66: 768 공유 채팅 창이 화면 왼쪽 밖으로 나갔다",g768["dlg"],g768["view"])
+            assert g768["dlg"]["r"]<=g768["vw"]-340+1,("V6.66: 768 공유 채팅 창이 오른쪽 개인 채팅 칸을 덮었다",g768["dlg"])
+            assert g768["chat"]["h"]>=300,("V6.66: 768 채팅 기록 칸",g768["chat"])
+            print(f"PASS V6.66 768x1024 shared chat dialog: left={g768['dlg']['l']:.0f}px width={g768['dlg']['w']:.0f}px viewLeft={g768['view']['l']:.0f}px (chat column {g768['chatW'].strip()})",flush=True)
+            await page768.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()
 
