@@ -113,3 +113,24 @@ test('V6.65 좁은 화면 공유 채팅 멘션 칩은 자기 줄 전체를 쓰�
     '멘션 칩 줄이 보낸사람 칸 옆에 눌리지 않는다');
   assert.match(css, /#composer \.composer__top \.quick button\{height:24px;min-height:24px\}/, 'WCAG 2.5.8 최소 24px');
 });
+
+/* V6.66: 공유 채팅 검색 필터 칩 줄바꿈·761~861px 창 왼쪽 잘림·좁은 폰 짧은 화면 작성칸의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.66 공유 채팅 검색 필터 칩은 줄바꿈하고 761px 이상 창은 남은 폭 안에 들어간다', () => {
+  const css = read('css/v6-666-fit.css');
+  const html = read('index.html');
+  assert.match(html, /css\/v6-666-fit\.css\?v=666/);
+  assert.ok(html.indexOf('css/v6-666-fit.css?v=666') > html.indexOf('css/v6-chat-space.css?v=1'), 'V6 채팅 공간 규칙 뒤에 싣는다');
+  assert.match(css, /html\.hq-shell56 \.lq-search__chips\{flex-wrap:wrap;overflow-x:visible;row-gap:4px\}/,
+    '검색 필터 칩이 가로 스크롤로 잘리지 않고 줄바꿈한다');
+  assert.match(css, /@media \(min-width:761px\)\{[\s\S]*:has\(#panel\)[\s\S]*width:min\(510px,calc\(100vw - var\(--shell-chat-w\) - 12px\)\)/,
+    '761~861px 에서 510px 창이 왼쪽으로 넘치지 않는다');
+});
+
+test('V6.66 좁은 폰의 짧은 화면(≤600px·높이 ≤700px)에서 공유 채팅 작성칸이 탭바 위에 남는다', () => {
+  const css = read('css/v6-666-fit.css');
+  assert.match(css, /@media \(max-width:600px\) and \(max-height:700px\)\{[\s\S]*\.ro-banner\{flex-wrap:nowrap;align-items:center/,
+    '읽기 전용 배너를 한 줄로 압축');
+  assert.match(css, /#viewChat \.lq-search__field\{flex:1 1 120px\}/, '검색 입력칸이 건수·최신 글과 한 줄');
+  assert.match(css, /#panel #chatScroll\{min-height:0\}/, '기록 칸 최소 높이 때문에 작성칸이 밀려나지 않는다');
+  assert.match(css, /#panel #composer\{padding-block:4px\}/);
+});
