@@ -1,0 +1,29 @@
+/*! JH-HQ V6.67 — 일상 보고 작성줄(폰·태블릿 대화창) 두 줄 배치, 넓은 화면 멘션 칩 24px, 남은 24px 미만 버튼
+ *  (1) 일상 보고의 「최근 보고·협업 댓글」 작성줄(.hqd-compose)은 카테고리 선택칸(고유 폭 254px)·입력칸(flex:1)·보고 버튼(44px)을
+ *      한 줄에 둔다. 작성 영역(.hqd-section)이 520px 이하이면(폰 전 폭 320~430: 282~392px, 태블릿 대화창 768: 348px)
+ *      선택칸이 줄을 다 먹어 입력칸이 18~66px(768: 78px)로 눌리고, 320~360px 에서는 「보고」 버튼이 섹션 밖(overflow:hidden)으로
+ *      잘려 11px 만 보였다(실서버 연결 시에만 그려지는 줄이라 데모 화면 스윕에는 드러나지 않았다).
+ *      작성 영역을 컨테이너로 두고 좁을 때만 두 줄로 나눈다 — 윗줄 카테고리(100%), 아랫줄 입력칸(남는 폭)+보고 버튼.
+ *      520px 초과(600px 이상 폰 가로·900px 이상 대화창)는 기존 한 줄 배치 그대로.
+ *  (2) 공유 채팅 멘션 칩(.quick button)은 V6.65 가 ≤760px 에서만 24px 로 올렸다 → 넓은 화면(761·768·1440)은 43×22px 로
+ *      WCAG 2.5.8 최소 24px 미달이 남아 있었다. 폭 제한 없이 24px 로 맞춘다(배치·줄바꿈은 V6.65 규칙 그대로).
+ *  (3) V6.64 가 카드 단계 버튼을 24px 로 올린 뒤에도 업무 카드 제목 버튼(.tcard__title, 상세 열기)이 높이 22px,
+ *      자료실 첨부 「열기」(.linkbtn)가 폭 22px 로 남아 있었다(높이 24·44). 최소 24px 로 맞춘다. */
+
+/* (1) 일상 보고 작성줄: 작성 영역이 520px 이하일 때만 두 줄 */
+html #viewDaily .hqd-section{container-type:inline-size}
+@container (max-width:520px){
+  html #viewDaily .hqd-compose{flex-wrap:wrap}
+  html #viewDaily .hqd-compose select{flex:1 1 100%;min-width:0;max-width:100%}
+  html #viewDaily .hqd-compose textarea{flex:1 1 0;min-width:0}
+  html #viewDaily .hqd-compose .hqd-btn{flex:0 0 auto}
+}
+
+/* (2) 공유 채팅 멘션 칩: 넓은 화면에서도 24px */
+html.hq-shell56 #hqWorkspaceBody #panel #composer .composer__top .quick button{height:24px;min-height:24px}
+
+/* (3) 업무 카드 제목 버튼(높이)·자료실 첨부 「열기」(폭) 24px */
+html.hq-shell56 #hqWorkspaceBody .tcard__title,
+html.hq-shell56 #hqWorkspaceDialog .tcard__title{min-height:24px}
+html.hq-shell56 #hqWorkspaceBody .linkbtn,
+html.hq-shell56 #hqWorkspaceDialog .linkbtn{min-width:24px}

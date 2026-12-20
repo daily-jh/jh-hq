@@ -134,3 +134,26 @@ test('V6.66 좁은 폰의 짧은 화면(≤600px·높이 ≤700px)에서 공유 
   assert.match(css, /#panel #chatScroll\{min-height:0\}/, '기록 칸 최소 높이 때문에 작성칸이 밀려나지 않는다');
   assert.match(css, /#panel #composer\{padding-block:4px\}/);
 });
+
+/* V6.67: 일상 보고 작성줄 두 줄 배치·넓은 화면 멘션 칩 24px·남은 24px 미만 버튼의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.67 일상 보고 작성줄은 작성 영역이 좁을 때만 두 줄로 나뉜다', () => {
+  const css = read('css/v6-667-fit.css');
+  const html = read('index.html');
+  assert.match(html, /css\/v6-667-fit\.css\?v=667/);
+  assert.ok(html.indexOf('css/v6-667-fit.css?v=667') > html.indexOf('css/v6-666-fit.css?v=666'), 'V6.66 스타일 뒤에 싣는다');
+  assert.match(css, /html #viewDaily \.hqd-section\{container-type:inline-size\}/);
+  assert.match(css, /@container \(max-width:520px\)\{[\s\S]*\.hqd-compose\{flex-wrap:wrap\}/,
+    '작성 영역이 520px 이하일 때만 줄을 나눈다');
+  assert.match(css, /\.hqd-compose select\{flex:1 1 100%;min-width:0;max-width:100%\}/, '카테고리 선택칸이 윗줄 전체');
+  assert.match(css, /\.hqd-compose textarea\{flex:1 1 0;min-width:0\}/, '입력칸이 남는 폭을 쓰고 줄어든다');
+});
+
+test('V6.67 공유 채팅 멘션 칩과 남은 작은 버튼은 넓이와 무관하게 24px 이상이다', () => {
+  const css = read('css/v6-667-fit.css');
+  assert.match(css, /html\.hq-shell56 #hqWorkspaceBody #panel #composer \.composer__top \.quick button\{height:24px;min-height:24px\}/,
+    '넓은 화면(≥761px) 멘션 칩도 WCAG 2.5.8 최소 24px');
+  assert.match(css, /html\.hq-shell56 #hqWorkspaceBody \.tcard__title,[\s\S]{0,90}\.tcard__title\{min-height:24px\}/,
+    '업무 카드 제목 버튼(상세 열기) 높이 24px');
+  assert.match(css, /html\.hq-shell56 #hqWorkspaceBody \.linkbtn,[\s\S]{0,90}\.linkbtn\{min-width:24px\}/,
+    '자료실 첨부 「열기」 폭 24px');
+});

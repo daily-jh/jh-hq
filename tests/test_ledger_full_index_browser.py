@@ -543,6 +543,105 @@ async def main():
             assert g768["chat"]["h"]>=300,("V6.66: 768 채팅 기록 칸",g768["chat"])
             print(f"PASS V6.66 768x1024 shared chat dialog: left={g768['dlg']['l']:.0f}px width={g768['dlg']['w']:.0f}px viewLeft={g768['view']['l']:.0f}px (chat column {g768['chatW'].strip()})",flush=True)
             await page768.close()
+            # V6.67: (a) 실서버 연결(작성 가능) 상태의 일상 보고 작성줄 — 폰(390)·태블릿 대화창(768)은 두 줄, 넓은 화면(1440)은 한 줄 그대로.
+            #   (b) 넓은 화면(768·1440) 공유 채팅 멘션 칩 24px. (c) 업무 카드 제목 버튼 24px. (d) 데모 자료실 첨부 「열기」 24px.
+            #   모두 가상 픽스처 GET 만 쓰고 쓰기는 거절한다.
+            READER667={"actor":"jihun","role":"owner","credential":"role_key","can_write":True,"can_write_summary":True}
+            async def make667(page,demomode=False):
+                if not demomode:
+                    async def handle667(route):
+                        req=route.request; path=urlsplit(req.url).path
+                        if not req.url.startswith(base+"/"):
+                            await route.abort();return
+                        if path.startswith("/api/"):
+                            if req.method!="GET":
+                                await route.fulfill(status=403,json={"error":"fixture_readonly"});return
+                            if path=="/api/whoami":
+                                await route.fulfill(status=200,json={"actor":"jihun","role":"owner","authenticated":True,"credential":"role_key","can_write":True});return
+                            if path=="/api/state":
+                                await route.fulfill(status=200,json=STATE);return
+                            if path=="/api/notion/board":
+                                await route.fulfill(status=200,json=BOARD);return
+                            if path=="/api/rooms/daily/messages":
+                                await route.fulfill(status=200,json={"messages":[],"reader":READER667});return
+                            if path=="/api/daily/summary":
+                                await route.fulfill(status=200,json={"summary":{"categories":[],"actions":[]},"reader":READER667});return
+                            if path=="/api/rooms/daily/contract":
+                                await route.fulfill(status=200,json={"categories":[],"ssalmuk":{"version":1}});return
+                            if path=="/api/events":
+                                await route.fulfill(status=200,json={"events":[],"cursor":0,"last_seq":0});return
+                            if path=="/api/tasks":
+                                await route.fulfill(status=200,json={"tasks":STATE["tasks"]});return
+                            if path=="/api/messages":
+                                await route.fulfill(status=200,json={"messages":[]});return
+                            await route.fulfill(status=200,json={});return
+                        await route.continue_()
+                    await page.route("**/*",handle667)
+                    await page.add_init_script("localStorage.setItem('pickle-hq:config:v1',JSON.stringify({mode:'office_api',office:{baseUrl:location.origin,key:'fixture-only',pollMs:60000}}));")
+                await page.goto(base+"/index.html",wait_until="domcontentloaded")
+                await page.wait_for_function("window.HQWorkspace && typeof HQWorkspace.open==='function'",timeout=30000)
+            COMPOSE667="""() => { const R=(e)=>{const r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height};};
+              const comp=document.querySelector('#hqWorkspaceBody .hqd-compose'); if(!comp) return null; const sec=comp.closest('.hqd-section');
+              return {vw:innerWidth,docSW:document.documentElement.scrollWidth,comp:R(comp),compSW:comp.scrollWidth,compCW:comp.clientWidth,sec:R(sec),
+                sel:R(comp.querySelector('select')),ta:R(comp.querySelector('textarea')),btn:R(comp.querySelector('button'))}; }"""
+            page667=await browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce",timezone_id="Asia/Seoul",has_touch=True)
+            await make667(page667)
+            await page667.evaluate("HQWorkspace.open('daily','personal')")
+            await page667.locator("#hqWorkspaceBody .hqd-compose").wait_for(state="visible",timeout=20000)
+            c390=await page667.evaluate(COMPOSE667)
+            assert c390["docSW"]<=c390["vw"],("V6.67: 390 일상 보고 가로 넘침",c390)
+            assert c390["compSW"]<=c390["compCW"]+1,("V6.67: 390 작성줄이 섹션을 넘었다",c390)
+            assert c390["ta"]["w"]>=180,("V6.67: 390 보고 입력칸이 너무 좁다(카테고리 선택칸이 한 줄을 먹었다)",c390["ta"])
+            assert c390["btn"]["r"]<=c390["sec"]["r"]+0.5 and c390["btn"]["r"]<=c390["vw"]+0.5,("V6.67: 390 보고 버튼이 오른쪽 밖으로 잘렸다",c390)
+            assert c390["btn"]["h"]>=24,("V6.67: 390 보고 버튼 높이",c390["btn"])
+            assert c390["sel"]["w"]>=c390["comp"]["w"]-20,("V6.67: 390 카테고리 선택칸이 윗줄 전체를 쓰지 않는다",c390)
+            print(f"PASS V6.67 390x844 daily compose: select={c390['sel']['w']:.0f}px textarea={c390['ta']['w']:.0f}x{c390['ta']['h']:.0f}px buttonRight={c390['btn']['r']:.0f}<=section {c390['sec']['r']:.0f}",flush=True)
+            await page667.close()
+            page667t=await browser.new_page(viewport={"width":768,"height":1024},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await make667(page667t)
+            await page667t.evaluate("HQWorkspace.open('daily','personal')")
+            await page667t.locator("#hqWorkspaceBody .hqd-compose").wait_for(state="visible",timeout=20000)
+            c768=await page667t.evaluate(COMPOSE667)
+            assert c768["ta"]["w"]>=200 and c768["btn"]["r"]<=c768["sec"]["r"]+0.5,("V6.67: 768 대화창 일상 보고 작성줄",c768)
+            await page667t.evaluate("HQWorkspace.open('chat','system')")
+            await page667t.locator("#viewChat").wait_for(state="visible")
+            await page667t.wait_for_timeout(500)
+            m768=await page667t.evaluate("""() => { const q=document.getElementById('mentionBtns'); const top=document.querySelector('#composer .composer__top').getBoundingClientRect();
+              const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent,l:r.left,r:r.right,w:r.width,h:r.height};});
+              return {vw:innerWidth,docSW:document.documentElement.scrollWidth,topR:top.right,btns}; }""")
+            assert len(m768["btns"])==7 and m768["docSW"]<=m768["vw"],("V6.67: 768 멘션 칩",m768)
+            for b in m768["btns"]:
+                assert b["h"]>=24 and b["r"]<=m768["vw"]+1 and b["l"]>=0,("V6.67: 768 멘션 칩 높이 24px 미만(넓은 화면)",b)
+            await page667t.evaluate("HQWorkspace.open('work','personal')")
+            await page667t.wait_for_timeout(700)
+            t768=await page667t.evaluate("""() => Array.from(document.querySelectorAll('#hqWorkspaceBody .tcard__title')).filter(e=>e.getBoundingClientRect().width>2).map(e=>{const r=e.getBoundingClientRect(); return {t:e.textContent.trim().slice(0,14),w:r.width,h:r.height};})""")
+            assert len(t768)>=1,("V6.67: 768 업무 카드가 없다",t768)
+            for t in t768:
+                assert t["h"]>=24,("V6.67: 768 업무 카드 제목 버튼 높이 24px 미만",t)
+            print(f"PASS V6.67 768x1024: compose textarea={c768['ta']['w']:.0f}px mention={m768['btns'][0]['w']:.0f}x{m768['btns'][0]['h']:.0f}px tcard title h={t768[0]['h']:.0f}px",flush=True)
+            await page667t.close()
+            page667d=await browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await make667(page667d)
+            await page667d.evaluate("HQWorkspace.open('daily','personal')")
+            await page667d.locator("#hqWorkspaceBody .hqd-compose").wait_for(state="visible",timeout=20000)
+            c1440=await page667d.evaluate(COMPOSE667)
+            assert c1440["ta"]["w"]>=500 and c1440["sel"]["w"]<=320,("V6.67: 1440 작성줄은 한 줄 배치 그대로여야 한다",c1440)
+            await page667d.evaluate("HQWorkspace.open('chat','system')")
+            await page667d.locator("#viewChat").wait_for(state="visible")
+            await page667d.wait_for_timeout(500)
+            m1440=await page667d.evaluate("""() => Array.from(document.querySelectorAll('#mentionBtns button')).map(b=>{const r=b.getBoundingClientRect(); return {w:r.width,h:r.height,r:r.right};})""")
+            assert len(m1440)==7 and all(b["h"]>=24 for b in m1440),("V6.67: 1440 멘션 칩 높이 24px 미만",m1440)
+            print(f"PASS V6.67 1440x900: compose textarea={c1440['ta']['w']:.0f}px (one row) mention h={m1440[0]['h']:.0f}px",flush=True)
+            await page667d.close()
+            page667e=await browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await make667(page667e,demomode=True)
+            await page667e.wait_for_timeout(1800)
+            await page667e.evaluate("HQWorkspace.open('approval','personal')")
+            await page667e.wait_for_timeout(600)
+            l1440=await page667e.evaluate("""() => Array.from(document.querySelectorAll('#hqWorkspaceBody .linkbtn')).filter(e=>e.getBoundingClientRect().width>2).map(e=>{const r=e.getBoundingClientRect(); return {t:e.textContent.trim(),w:r.width,h:r.height};})""")
+            assert len(l1440)>=1 and all(x["w"]>=24 and x["h"]>=24 for x in l1440),("V6.67: 자료실 첨부 열기 버튼이 24px 미만",l1440)
+            print(f"PASS V6.67 1440x900 demo approval linkbtn: {l1440[0]['t']} {l1440[0]['w']:.0f}x{l1440[0]['h']:.0f}px",flush=True)
+            await page667e.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()
 
