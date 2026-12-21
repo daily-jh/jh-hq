@@ -642,6 +642,96 @@ async def main():
             assert len(l1440)>=1 and all(x["w"]>=24 and x["h"]>=24 for x in l1440),("V6.67: 자료실 첨부 열기 버튼이 24px 미만",l1440)
             print(f"PASS V6.67 1440x900 demo approval linkbtn: {l1440[0]['t']} {l1440[0]['w']:.0f}x{l1440[0]['h']:.0f}px",flush=True)
             await page667e.close()
+            # V6.68: 남은 24px 미만 조작 요소 — 개인 비서 칸 3종(작업실 대화 보기·대화 옵션·전송 전 확인), 접이식 요약 5종
+            #   (업무 카드 관련 자료·협업 · 결재함 기존 공개 검수 문서 목록 · 자료실 대화상자 파일 등록 · 일상 보고 연결·인계 · 완료 내역),
+            #   768 대화창 실서버 연결 일상 보고 카테고리 선택칸. 모두 가상 픽스처 GET 만 쓰고 쓰기는 거절한다.
+            ACTIONS668=[{"action_id":"act_fixture001","kind":"deadline","title":"가상 마감 업무","status":"open","owner":"pickle2","due_at":"2026-12-17","note":""},
+                        {"action_id":"act_fixture002","kind":"deadline","title":"가상 완료 업무","status":"done","owner":"gpt","due_at":"2026-12-16","note":""}]
+            async def make668(page,actions=None):
+                async def handle668(route):
+                    req=route.request; path=urlsplit(req.url).path
+                    if not req.url.startswith(base+"/"):
+                        await route.abort();return
+                    if path.startswith("/api/"):
+                        if req.method!="GET":
+                            await route.fulfill(status=403,json={"error":"fixture_readonly"});return
+                        if path=="/api/whoami":
+                            await route.fulfill(status=200,json={"actor":"jihun","role":"owner","authenticated":True,"credential":"role_key","can_write":True});return
+                        if path=="/api/state":
+                            await route.fulfill(status=200,json=STATE);return
+                        if path=="/api/notion/board":
+                            await route.fulfill(status=200,json=BOARD);return
+                        if path=="/api/rooms/daily/messages":
+                            await route.fulfill(status=200,json={"messages":[],"reader":READER667});return
+                        if path=="/api/daily/summary":
+                            await route.fulfill(status=200,json={"summary":{"categories":[],"actions":actions or []},"reader":READER667});return
+                        if path=="/api/rooms/daily/contract":
+                            await route.fulfill(status=200,json={"categories":[],"ssalmuk":{"version":1}});return
+                        if path=="/api/events":
+                            await route.fulfill(status=200,json={"events":[],"cursor":0,"last_seq":0});return
+                        if path=="/api/tasks":
+                            await route.fulfill(status=200,json={"tasks":STATE["tasks"]});return
+                        if path=="/api/messages":
+                            await route.fulfill(status=200,json={"messages":[]});return
+                        await route.fulfill(status=200,json={});return
+                    await route.continue_()
+                await page.route("**/*",handle668)
+                await page.add_init_script("localStorage.setItem('pickle-hq:config:v1',JSON.stringify({mode:'office_api',office:{baseUrl:location.origin,key:'fixture-only',pollMs:60000}}));")
+                await page.goto(base+"/index.html",wait_until="domcontentloaded")
+                await page.wait_for_function("window.HQWorkspace && typeof HQWorkspace.open==='function'",timeout=30000)
+            def tiny(js): return [x for x in js if x["w"]>2 and x["h"]>2 and (x["h"]<23.5 or x["w"]<23.5)]
+            PCHAT668="""(sel) => Array.from(document.querySelectorAll(sel)).map(e=>{const r=e.getBoundingClientRect(); return {t:(e.textContent||'').trim().slice(0,14),w:r.width,h:r.height};})"""
+            # (1) 390×844 개인 비서 시트: 대화 옵션·전송 전 확인(작업실 대화 보기는 픽스처에 AI 작업실 대화가 없으면 숨김 상태다)
+            page668a=await browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce",timezone_id="Asia/Seoul",has_touch=True)
+            await make668(page668a)
+            await page668a.wait_for_timeout(1200)
+            await page668a.evaluate("HQWorkspace.open('personalChat','personal')")
+            await page668a.wait_for_timeout(700)
+            pc390=await page668a.evaluate("""(sel) => Array.from(document.querySelectorAll(sel)).map(e=>{const r=e.getBoundingClientRect(); return {t:(e.textContent||'').trim().slice(0,14),w:r.width,h:r.height};})""","#hqShellChat .hq-chat-options>summary, #hqShellChat #hqCommandPreview>summary, #hqShellChat #homeChatRoom:not([hidden])")
+            assert len(pc390)>=2,("V6.68: 390 개인 비서 칸의 대화 옵션·전송 전 확인이 없다",pc390)
+            for x in pc390:
+                assert x["h"]>=24,("V6.68: 390 개인 비서 칸 조작 요소 높이 24px 미만",x)
+            print(f"PASS V6.68 390x844 personal chat: "+", ".join(f"{x['t']} h={x['h']:.0f}px" for x in pc390),flush=True)
+            await page668a.close()
+            # (2) 1440×900: 오른쪽 개인 비서 칸 + 업무 카드 관련 자료·협업 + 결재함 기존 공개 검수 문서 목록 + 자료실 대화상자 파일 등록
+            page668b=await browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await make668(page668b)
+            await page668b.wait_for_timeout(1200)
+            pc1440=await page668b.evaluate(PCHAT668,"#hqShellChat .hq-chat-options>summary, #hqShellChat #hqCommandPreview>summary, #hqShellChat #homeChatRoom:not([hidden])")
+            assert len(pc1440)>=2 and all(x["h"]>=24 for x in pc1440),("V6.68: 1440 개인 비서 칸 조작 요소 높이 24px 미만",pc1440)
+            await page668b.evaluate("HQWorkspace.open('work','personal')")
+            await page668b.wait_for_timeout(800)
+            q1440=await page668b.evaluate(PCHAT668,"#hqWorkspaceBody .hq-quest-options>summary")
+            assert len(q1440)>=1 and all(x["h"]>=24 for x in q1440),("V6.68: 1440 업무 카드 관련 자료·협업 요약 높이 24px 미만",q1440)
+            await page668b.evaluate("()=>{const b=document.querySelector('#hqWorkspaceBody [data-act=artifacts]'); if(b) b.click();}")
+            await page668b.wait_for_timeout(800)
+            u1440=await page668b.evaluate(PCHAT668,"#homeArtifactsDialog .hq-results-upload>summary")
+            assert len(u1440)>=1 and all(x["h"]>=24 for x in u1440),("V6.68: 자료실 대화상자 파일 등록 요약 높이 24px 미만",u1440)
+            await page668b.evaluate("()=>{const d=document.getElementById('homeArtifactsDialog'); if(d&&d.open) d.close();}")
+            await page668b.evaluate("HQWorkspace.open('approval','personal')")
+            await page668b.wait_for_timeout(800)
+            a1440=await page668b.evaluate(PCHAT668,"#hqWorkspaceBody #artifactList details>summary")
+            assert len(a1440)>=1 and all(x["h"]>=24 for x in a1440),("V6.68: 결재함 기존 공개 검수 문서 목록 요약 높이 24px 미만",a1440)
+            print(f"PASS V6.68 1440x900: personal={len(pc1440)} quest h={q1440[0]['h']:.0f}px upload h={u1440[0]['h']:.0f}px approval summary h={a1440[0]['h']:.0f}px",flush=True)
+            await page668b.close()
+            # (3) 768×1024 실서버 연결 일상 보고: 카테고리 선택칸 ≥24px + 처리할 일 연결·인계·완료 내역 요약 ≥24px
+            page668c=await browser.new_page(viewport={"width":768,"height":1024},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await make668(page668c,actions=ACTIONS668)
+            await page668c.wait_for_timeout(1200)
+            await page668c.evaluate("HQWorkspace.open('daily','personal')")
+            await page668c.locator("#hqWorkspaceBody .hqd-compose").wait_for(state="visible",timeout=20000)
+            await page668c.wait_for_timeout(500)
+            d768=await page668c.evaluate("""() => { const R=(e)=>{const r=e.getBoundingClientRect(); return {w:r.width,h:r.height};};
+              const sel=document.querySelector('#hqWorkspaceBody .hqd-compose select');
+              const more=Array.from(document.querySelectorAll('#hqWorkspaceBody .hqd-inline-more>summary')).map(R);
+              const done=Array.from(document.querySelectorAll('#hqWorkspaceBody .hqd-done>summary')).map(R);
+              return {vw:innerWidth,docSW:document.documentElement.scrollWidth,sel:sel?R(sel):null,more,done}; }""")
+            assert d768["docSW"]<=d768["vw"],("V6.68: 768 일상 보고 가로 넘침",d768)
+            assert d768["sel"] and d768["sel"]["h"]>=24,("V6.68: 768 일상 보고 카테고리 선택칸 높이 24px 미만",d768["sel"])
+            assert len(d768["more"])>=1 and all(x["h"]>=24 for x in d768["more"]),("V6.68: 연결·인계 요약 높이 24px 미만",d768["more"])
+            assert len(d768["done"])>=1 and all(x["h"]>=24 for x in d768["done"]),("V6.68: 완료 내역 요약 높이 24px 미만",d768["done"])
+            print(f"PASS V6.68 768x1024 daily: select h={d768['sel']['h']:.0f}px inline-more h={d768['more'][0]['h']:.0f}px done h={d768['done'][0]['h']:.0f}px",flush=True)
+            await page668c.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()
 
