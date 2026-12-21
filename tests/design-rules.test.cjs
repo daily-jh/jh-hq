@@ -157,3 +157,23 @@ test('V6.67 공유 채팅 멘션 칩과 남은 작은 버튼은 넓이와 무관
   assert.match(css, /html\.hq-shell56 #hqWorkspaceBody \.linkbtn,[\s\S]{0,90}\.linkbtn\{min-width:24px\}/,
     '자료실 첨부 「열기」 폭 24px');
 });
+
+/* V6.68: 남은 24px 미만 조작 요소(개인 비서 칸 3종·접이식 요약 5종)와 768 대화창 일상 보고 카테고리 선택칸의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.68 개인 비서 칸의 3종(작업실 대화 보기·대화 옵션·전송 전 확인)은 24px 이상이다', () => {
+  const css = read('css/v6-668-fit.css');
+  const html = read('index.html');
+  assert.match(html, /css\/v6-668-fit\.css\?v=668/);
+  assert.ok(html.indexOf('css/v6-668-fit.css?v=668') > html.indexOf('css/v6-667-fit.css?v=667'), 'V6.67 스타일 뒤에 싣는다');
+  assert.match(css, /html\.hq-shell56 #hqShellChat #homeChatRoom:not\(\[hidden\]\)\{display:inline-flex;align-items:center;min-height:24px\}/);
+  assert.match(css, /html\.hq-shell56 #hqShellChat \.hq-chat-options>summary\{min-height:24px;align-content:center\}/);
+  assert.match(css, /html\.hq-shell56 #hqShellChat #hqCommandPreview>summary\{min-height:24px;align-content:center\}/);
+});
+
+test('V6.68 접이식 요약과 일상 보고 카테고리 선택칸은 24px 이상이다', () => {
+  const css = read('css/v6-668-fit.css');
+  assert.match(css, /\.hq-quest-options>summary\{min-height:24px;align-content:center\}/, '업무 카드 관련 자료·협업');
+  assert.match(css, /#artifactList details>summary\{min-height:24px;align-content:center\}/, '결재함 기존 공개 검수 문서 목록');
+  assert.match(css, /\.hq-results-upload>summary\{min-height:24px;align-content:center\}/, '자료실 대화상자 파일 등록');
+  assert.match(css, /\.hqd-inline-more>summary,[\s\S]{0,80}\.hqd-done>summary\{min-height:24px;align-content:center\}/, '일상 보고 연결·인계·완료 내역');
+  assert.match(css, /#viewDaily \.hqd-compose select\{min-height:24px\}/, '768 대화창 일상 보고 카테고리 선택칸');
+});

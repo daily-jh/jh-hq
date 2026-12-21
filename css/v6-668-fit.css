@@ -1,0 +1,31 @@
+/*! JH-HQ V6.68 — 남은 24px 미만 조작 요소: 개인 비서 칸 3종·접이식 요약(업무 카드·결재함·자료실 대화상자·일상 보고), 768 대화창 일상 보고 카테고리 선택칸
+ *  WCAG 2.5.8 최소 24×24px. V6.64(카드 단계 버튼)·V6.65(좁은 화면 멘션 칩)·V6.67(넓은 화면 멘션 칩·카드 제목 버튼·자료실 「열기」) 뒤에 남은 요소다.
+ *  (1) 개인 비서 칸(#hqShellChat — 761px 이상 오른쪽 칸, 폰에서는 시트): 전 폭에서 3종이 24px 미만이었다.
+ *      · #homeChatRoom(.hq-room-link) 「AI끼리 나눈 대화 N건은…」 230×19px → min-height 24 (hidden 일 때는 그대로 숨김)
+ *      · details.hq-chat-options > summary 「대화 옵션」 300~407×18px → min-height 24
+ *      · details#hqCommandPreview > summary 「전송 전 확인」 68×14px → min-height 24
+ *      늘어난 높이(합 21px)만큼 대화 기록 칸이 11px 줄어든다(390 503→492 · 768 604→593 · 1440 480→469).
+ *  (2) 접이식 요약(summary):
+ *      · 업무 카드 .hq-quest-options > summary 「관련 자료·협업」 246~316×17px → min-height 24 (한 줄 제목 카드 높이 +7px)
+ *      · 결재함 자료실 #artifactList details > summary 「기존 공개 검수 문서 목록」 260~352×23.3px → min-height 24
+ *      · 자료실·결과물 대화상자 #homeArtifactsDialog .hq-results-upload > summary 「파일 등록」 322~726×16px → min-height 24
+ *      · 일상 보고 처리할 일 .hqd-inline-more > summary 「연결·인계」(11px 글자)·.hqd-done > summary 「완료 내역 N건」 → min-height 24
+ *  (3) 768×1024 실서버 연결 일상 보고의 작성줄(두 줄 배치, V6.67)에서 카테고리 선택칸이 332×23px 이었다(폰 ≤600px 는 글자 16px 규칙으로 이미 33px).
+ *      #viewDaily .hqd-compose select {min-height:24px}. 한 줄 배치(960px 이상 대화창)는 높이 변화 없음. */
+
+/* (1) 개인 비서 칸 */
+html.hq-shell56 #hqShellChat #homeChatRoom:not([hidden]){display:inline-flex;align-items:center;min-height:24px}
+html.hq-shell56 #hqShellChat .hq-chat-options>summary{min-height:24px;align-content:center}
+html.hq-shell56 #hqShellChat #hqCommandPreview>summary{min-height:24px;align-content:center}
+
+/* (2) 접이식 요약 */
+html.hq-shell56 #hqWorkspaceBody .hq-quest-options>summary,
+html.hq-shell56 #hqWorkspaceDialog .hq-quest-options>summary{min-height:24px;align-content:center}
+html.hq-shell56 #hqWorkspaceBody #artifactList details>summary,
+html.hq-shell56 #hqWorkspaceDialog #artifactList details>summary{min-height:24px;align-content:center}
+html.hq-shell56 #homeArtifactsDialog .hq-results-upload>summary{min-height:24px;align-content:center}
+html.hq-shell56 #viewDaily .hqd-inline-more>summary,
+html.hq-shell56 #viewDaily .hqd-done>summary{min-height:24px;align-content:center}
+
+/* (3) 일상 보고 작성줄 카테고리 선택칸 */
+html.hq-shell56 #viewDaily .hqd-compose select{min-height:24px}
