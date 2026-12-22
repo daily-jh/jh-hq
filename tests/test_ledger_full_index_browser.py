@@ -732,6 +732,87 @@ async def main():
             assert len(d768["done"])>=1 and all(x["h"]>=24 for x in d768["done"]),("V6.68: 완료 내역 요약 높이 24px 미만",d768["done"])
             print(f"PASS V6.68 768x1024 daily: select h={d768['sel']['h']:.0f}px inline-more h={d768['more'][0]['h']:.0f}px done h={d768['done'][0]['h']:.0f}px",flush=True)
             await page668c.close()
+            # V6.69: 지도 위 상태 칩(.v6-chip) 24px — V6.64~68 뒤에 마지막으로 남은 WCAG 2.5.8 미달 조작 요소,
+            #   낮은 대비 글자(라이트 역할 순위 출처 줄·회의실 탁자·다크 조직도·결재함)와 보조 글자 토큰 --muted 를 4.5:1 이상으로.
+            #   로컬 데모(서버 설정 없음)만 쓰고 쓰기·외부 호출은 없다.
+            CONTRAST669="""(sel) => {
+              const P=(c)=>{const m=(c||'').match(/rgba?\\(([^)]+)\\)/); if(!m) return null; const p=m[1].split(/[,\\s\\/]+/).filter(Boolean).map(Number); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};};
+              const L=(c)=>{const f=(v)=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b);};
+              const bl=(f,b)=>({r:f.r*f.a+b.r*(1-f.a),g:f.g*f.a+b.g*(1-f.a),b:f.b*f.a+b.b*(1-f.a),a:1});
+              const el=document.querySelector(sel); if(!el) return null;
+              const st=getComputedStyle(el); const fg=P(st.color);
+              let layers=[], n=el, bg=null;
+              while(n && n.nodeType===1){ const s=getComputedStyle(n); const c=P(s.backgroundColor); if(c && c.a>0.01){layers.push(c); if(c.a>=0.999){ bg=layers[layers.length-1]; for(let i=layers.length-2;i>=0;i--) bg=bl(layers[i],bg); break; }} n=n.parentElement; }
+              if(!bg) return {color:st.color, bg:null, ratio:null};
+              const fb=bl(fg,bg); const r=(Math.max(L(fb),L(bg))+0.05)/(Math.min(L(fb),L(bg))+0.05);
+              const b=el.getBoundingClientRect();
+              return {color:st.color, bg:'rgb('+Math.round(bg.r)+','+Math.round(bg.g)+','+Math.round(bg.b)+')', ratio:Math.round(r*100)/100, w:b.width, h:b.height, text:(el.textContent||'').trim().slice(0,18)};
+            }"""
+            CHIP669="""() => { const cs=Array.from(document.querySelectorAll('.v6-chip')).filter(c=>!c.hidden && c.getBoundingClientRect().width>2).map(c=>{const r=c.getBoundingClientRect(); return {t:((c.querySelector('.v6-chip__status')||c).textContent||'').trim().slice(0,12), w:r.width, h:r.height};});
+              return {n:cs.length, chips:cs, docSW:document.documentElement.scrollWidth, vw:innerWidth, muted:(getComputedStyle(document.documentElement).getPropertyValue('--muted')||'').trim()}; }"""
+            async def demo669(page,dark):
+                if dark: await page.add_init_script("try{localStorage.setItem('hq-theme','dark')}catch(e){}")
+                await page.goto(base+"/index.html",wait_until="domcontentloaded")
+                await page.wait_for_function("window.HQOfficeV6Scene && document.querySelectorAll('.v6-chip').length>0",timeout=30000)
+                await page.wait_for_timeout(1500)
+            # (1) 390×844 라이트: 지도 상태 칩 ≥24px + 라이트 역할 순위 출처 줄·회의실 탁자 대비
+            page669a=await browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce",timezone_id="Asia/Seoul",has_touch=True)
+            await demo669(page669a,False)
+            chips390=await page669a.evaluate(CHIP669)
+            assert chips390["n"]>=3 and chips390["docSW"]<=chips390["vw"],("V6.69: 390 지도 상태 칩",chips390)
+            for ch in chips390["chips"]: assert ch["h"]>=24,("V6.69: 390 지도 상태 칩 높이 24px 미만",ch)
+            assert chips390["muted"]=="#66666c",("V6.69: 라이트 --muted",chips390["muted"])
+            await page669a.evaluate("HQWorkspace.open('crew','personal')")
+            await page669a.wait_for_selector("#hqWorkspaceBody #hqWorkRanksSrc",timeout=15000)
+            src390=await page669a.evaluate(CONTRAST669,"#hqWorkspaceBody .hq-ranks__src")
+            assert src390 and src390["ratio"]>=4.5,("V6.69: 390 라이트 역할 순위 출처 줄 대비 4.5 미만",src390)
+            await page669a.evaluate("HQWorkspace.open('meeting','personal')"); await page669a.wait_for_timeout(600)
+            mt390=await page669a.evaluate(CONTRAST669,"#hqWorkspaceBody .meeting__table span")
+            assert mt390 and mt390["ratio"]>=4.5,("V6.69: 390 회의실 탁자 글자 대비 4.5 미만",mt390)
+            print(f"PASS V6.69 390x844 light: chips n={chips390['n']} h={chips390['chips'][0]['h']:.0f}px ranks-src={src390['ratio']} meeting-table={mt390['ratio']}",flush=True)
+            await page669a.close()
+            # (2) 390×844 다크: 칩 ≥24px + 조직도(가안·오프라인·배정 차단)·결재함 독립 QA 결과 네 상태 대비
+            page669b=await browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce",timezone_id="Asia/Seoul",has_touch=True)
+            await demo669(page669b,True)
+            chips390d=await page669b.evaluate(CHIP669)
+            assert chips390d["n"]>=3 and all(x["h"]>=24 for x in chips390d["chips"]),("V6.69: 390 다크 지도 상태 칩",chips390d)
+            assert chips390d["muted"]=="#9d9da5",("V6.69: 다크 --muted",chips390d["muted"])
+            await page669b.evaluate("HQWorkspace.open('org','personal')"); await page669b.wait_for_timeout(700)
+            org669={"가안":await page669b.evaluate(CONTRAST669,"#hqWorkspaceBody .org-acct__meta em"),
+                    "오프라인":await page669b.evaluate(CONTRAST669,'#hqWorkspaceBody .org-acct__st[data-status="offline"]'),
+                    "배정 차단":await page669b.evaluate(CONTRAST669,"#hqWorkspaceBody .org-role.is-blocked .org-role__s")}
+            for nm,v in org669.items(): assert v and v["ratio"]>=4.5,("V6.69: 390 다크 조직도 "+nm+" 대비 4.5 미만",v)
+            await page669b.evaluate("HQWorkspace.open('approval','personal')"); await page669b.wait_for_timeout(700)
+            qa669={}
+            for stt in ("passed","failed","blocked","pending"):
+                await page669b.evaluate("(stt)=>{const q=document.querySelector('#hqWorkspaceBody .appr__qa'); if(q) q.dataset.state=stt;}",stt)
+                qa669[stt]=await page669b.evaluate(CONTRAST669,"#hqWorkspaceBody .appr__qa span")
+            for stt,v in qa669.items(): assert v and v["ratio"]>=4.5,("V6.69: 390 다크 결재함 QA "+stt+" 대비 4.5 미만",v)
+            print(f"PASS V6.69 390x844 dark: chips h={chips390d['chips'][0]['h']:.0f}px org={[round(v['ratio'],2) for v in org669.values()]} qa={[round(v['ratio'],2) for v in qa669.values()]}",flush=True)
+            await page669b.close()
+            # (3) 1440×900 라이트·다크: 칩 ≥24px 와 대비 재확인
+            page669c=await browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await demo669(page669c,False)
+            chips1440=await page669c.evaluate(CHIP669)
+            assert chips1440["n"]>=3 and all(x["h"]>=24 for x in chips1440["chips"]),("V6.69: 1440 지도 상태 칩",chips1440)
+            await page669c.evaluate("HQWorkspace.open('crew','personal')")
+            await page669c.wait_for_selector("#hqWorkspaceBody #hqWorkRanksSrc",timeout=15000)
+            src1440=await page669c.evaluate(CONTRAST669,"#hqWorkspaceBody .hq-ranks__src")
+            assert src1440 and src1440["ratio"]>=4.5,("V6.69: 1440 라이트 역할 순위 출처 줄 대비 4.5 미만",src1440)
+            print(f"PASS V6.69 1440x900 light: chips h={chips1440['chips'][0]['h']:.0f}px ranks-src={src1440['ratio']}",flush=True)
+            await page669c.close()
+            page669d=await browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce",timezone_id="Asia/Seoul")
+            await demo669(page669d,True)
+            chips1440d=await page669d.evaluate(CHIP669)
+            assert chips1440d["n"]>=3 and all(x["h"]>=24 for x in chips1440d["chips"]),("V6.69: 1440 다크 지도 상태 칩",chips1440d)
+            await page669d.evaluate("HQWorkspace.open('org','personal')"); await page669d.wait_for_timeout(700)
+            org1440=await page669d.evaluate(CONTRAST669,"#hqWorkspaceBody .org-acct__meta em")
+            assert org1440 and org1440["ratio"]>=4.5,("V6.69: 1440 다크 조직도 가안 대비 4.5 미만",org1440)
+            await page669d.evaluate("HQWorkspace.open('approval','personal')"); await page669d.wait_for_timeout(700)
+            qa1440=await page669d.evaluate(CONTRAST669,"#hqWorkspaceBody .appr__qa span")
+            assert qa1440 and qa1440["ratio"]>=4.5,("V6.69: 1440 다크 결재함 QA 대비 4.5 미만",qa1440)
+            print(f"PASS V6.69 1440x900 dark: chips h={chips1440d['chips'][0]['h']:.0f}px org-em={org1440['ratio']} qa={qa1440['ratio']}",flush=True)
+            await page669d.close()
             await browser.close()
     finally:srv.shutdown();srv.server_close()
 
