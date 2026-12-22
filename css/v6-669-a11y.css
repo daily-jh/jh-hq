@@ -1,0 +1,45 @@
+/*! JH-HQ V6.69 — 지도 위 상태 칩 24px, 낮은 대비 글자(라이트·다크) 4.5:1 이상
+ *  (1) 메인 오피스 지도 상태 칩(.v6-chip)은 폰 68×15px·넓은 화면 95×20px 로 WCAG 2.5.8 최소 24px 미만이었다 —
+ *      V6.64(카드 단계 버튼)·V6.65/67(멘션 칩·카드 제목·자료실 「열기」)·V6.68(개인 비서 칸·접이식 요약) 뒤에
+ *      마지막으로 남은 24px 미만 조작 요소다. min-height:24px 만 더한다. 높이는 장면의 layoutChipLayer 가
+ *      offsetHeight 로 다시 재어 겹침 없이 배치하고, 글자·아이콘은 기존 inline-flex align-items:center 로 가운데 선다.
+ *  (2) 라이트 테마에서 「오늘 역할별 작업시간 순위」의 출처 줄(.hq-ranks__src[data-state=none], #e7c67f)이
+ *      밝은 배경(#f7faf8) 위에서 1.56:1 이었다 → 짙은 황갈색 #7a5310(6.5:1). 다크 테마는 그대로 둔다.
+ *  (3) 다크 테마에서 라이트용 짙은 글자 색을 그대로 쓰던 조직도·결재함 일부:
+ *      · 조직도 상태 busy/offline/waiting·동시 실행 「가안」·배정 차단·상세 「가안값」 (#8a5a06) 2.3~2.4:1 → #e7c67f(8.3~8.6:1)
+ *      · 조직도 회의 중(#1f4e7c) 1.6:1 → #9ec5f0(7.6:1)
+ *      · 결재함 독립 QA 결과 span(#1f4e7c·#0f5f41·#8f2d24) 1.8:1 안팎 → #9ec5f0·#7bd3a8·#ffb3b3(7.6~9.5:1)
+ *      · 결재함 출처 배지 .appr__src[data-src=local](#8a5a06) → #e7c67f
+ *  (4) 회의실 「회의 테이블」 글자가 탁자(#a78b69) 위 흰색으로 3.21:1 이었다 → 짙은 갈색 #2b2114(4.9:1). 두 테마 공통.
+ *  (5) 회색 보조 글자 토큰 --muted(#6e6e73)가 회색 칸(#edf0f3) 위에서 4.43:1, 안내 칸(#e6ecf4) 위 4.27:1 로
+ *      4.5:1 에 조금 못 미쳤다 → #66666c(4.99:1/4.80:1). 다크 #98989f 는 일부 칸(#293646) 위 4.27:1 → #9d9da5(4.56:1). */
+
+/* (1) 지도 위 상태 칩 ≥24px */
+.v6-chip{min-height:24px}
+
+/* (2) 라이트: 역할별 작업시간 순위 출처 줄 */
+html:not([data-theme="dark"]) .hq-ranks__src[data-state="none"]{color:#7a5310}
+
+/* (3) 다크: 조직도·결재함의 라이트용 짙은 글자 */
+html.hq-shell56[data-theme="dark"] .org-acct__st[data-status="busy"],
+html.hq-shell56[data-theme="dark"] .org-acct__st[data-status="offline"],
+html.hq-shell56[data-theme="dark"] .org-acct__st[data-status="waiting"],
+html.hq-shell56[data-theme="dark"] .org-role.is-blocked .org-role__s,
+html.hq-shell56[data-theme="dark"] .org-acct__meta em,
+html.hq-shell56[data-theme="dark"] .org-detail__rows em{color:#e7c67f}
+html.hq-shell56[data-theme="dark"] .org-acct__st[data-status="meeting"]{color:#9ec5f0}
+html.hq-shell56[data-theme="dark"] .appr__qa span{color:#9ec5f0}
+html.hq-shell56[data-theme="dark"] .appr__qa[data-state="passed"] span{color:#7bd3a8}
+html.hq-shell56[data-theme="dark"] .appr__qa[data-state="failed"] span,
+html.hq-shell56[data-theme="dark"] .appr__qa[data-state="blocked"] span{color:#ffb3b3}
+html.hq-shell56[data-theme="dark"] .appr__src[data-src="local"]{color:#e7c67f;border-color:rgba(231,198,127,.42)}
+
+/* (4) 회의실 탁자 위 글자 */
+.meeting__table{color:#2b2114}
+
+/* (5) 보조 글자 토큰 — 4.5:1 이 조금 모자라던 두 테마 값 */
+html.hq-shell56{--muted:#66666c}
+html.hq-shell56[data-theme="dark"]{--muted:#9d9da5}
+/* AI 업무성과의 회색 칩(.c-mute)은 자체 토큰 --aip-mute 를 쓴다 — 라이트만 맞춘다(다크 #a1a1a8 은 통과) */
+html:not([data-theme="dark"]) #viewAireport,
+html:not([data-theme="dark"]) #aipDrawer{--aip-mute:#66666c}

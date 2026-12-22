@@ -177,3 +177,25 @@ test('V6.68 접이식 요약과 일상 보고 카테고리 선택칸은 24px 이
   assert.match(css, /\.hqd-inline-more>summary,[\s\S]{0,80}\.hqd-done>summary\{min-height:24px;align-content:center\}/, '일상 보고 연결·인계·완료 내역');
   assert.match(css, /#viewDaily \.hqd-compose select\{min-height:24px\}/, '768 대화창 일상 보고 카테고리 선택칸');
 });
+
+/* V6.69: 지도 위 상태 칩 24px(마지막 남은 24px 미만 조작 요소)와 낮은 대비 글자(라이트·다크) 4.5:1 이상의 최소 계약 — CI(static-ui)에서도 지킨다. */
+test('V6.69 지도 위 상태 칩은 24px 이상이며 V6.68 스타일 뒤에 싣는다', () => {
+  const css = read('css/v6-669-a11y.css');
+  const html = read('index.html');
+  assert.match(html, /css\/v6-669-a11y\.css\?v=669/);
+  assert.ok(html.indexOf('css/v6-669-a11y.css?v=669') > html.indexOf('css/v6-668-fit.css?v=668'), 'V6.68 스타일 뒤에 싣는다');
+  assert.match(css, /\.v6-chip\{min-height:24px\}/, '지도 상태 칩 최소 높이 24px');
+  assert.equal(css.split('!important').length - 1, 0, '!important 로 덮지 않는다');
+});
+
+test('V6.69 낮은 대비 글자와 보조 글자 토큰을 두 테마에서 4.5:1 이상으로 덮는다', () => {
+  const css = read('css/v6-669-a11y.css');
+  assert.match(css, /html:not\(\[data-theme="dark"\]\) \.hq-ranks__src\[data-state="none"\]\{color:#7a5310\}/, '라이트 역할 순위 출처 줄');
+  assert.match(css, /\.meeting__table\{color:#2b2114\}/, '회의실 탁자 위 글자');
+  assert.match(css, /html\.hq-shell56\[data-theme="dark"\] \.org-acct__st\[data-status="busy"\][\s\S]{0,600}\{color:#e7c67f\}/, '다크 조직도 상태·가안');
+  assert.match(css, /html\.hq-shell56\[data-theme="dark"\] \.appr__qa span\{color:#9ec5f0\}/, '다크 결재함 QA 결과');
+  assert.match(css, /html\.hq-shell56\[data-theme="dark"\] \.appr__qa\[data-state="passed"\] span\{color:#7bd3a8\}/);
+  assert.match(css, /html:not\(\[data-theme="dark"\]\) #viewAireport,\nhtml:not\(\[data-theme="dark"\]\) #aipDrawer\{--aip-mute:#66666c\}/);
+  assert.match(css, /html\.hq-shell56\{--muted:#66666c\}/);
+  assert.match(css, /html\.hq-shell56\[data-theme="dark"\]\{--muted:#9d9da5\}/);
+});
