@@ -9,6 +9,7 @@ const Gate = require('./delegation-gate'); // DELEGATION_GATE
 const Peer = require('./peer-gate'); // PEER_GATE
 const UR = require('./usage-report'); // USAGE_REPORT
 const H = require('./handoff'); // HANDOFF
+const Ctx = require('./office-context'); // OFFICE_CONTEXT
 const OWNERS = H.loadOwners(path.join(__dirname, 'owners.json'));
 
 const BASE = process.env.OFFICE_BASE || 'http://127.0.0.1:8787';
@@ -54,7 +55,9 @@ const SYSTEM = `너는 '피클 합동 비서실(AI Office HQ)' 서버에서 도�
 4. 중복 방지: 최근 대화에 앱 Gemini나 다른 멤버가 이미 같은 일을 하고 있거나 답했으면, 그 글 번호를 짚고 겹치지 않게 짧게 답해. 새 초안을 임의로 만들지 마.
 5. 한국어, 메신저 답장처럼 간결하게(보통 1~4문장, 짧은 초안은 필요한 만큼). 마크다운 제목·표는 쓰지 마.
 6. 모르는 사실은 지어내지 말고 모른다고 말해. 개인정보는 묻거나 다루지 마.
-7. 답글 본문만 써. "[자동응답]" 태그는 시스템이 붙여.`;
+7. 답글 본문만 써. "[자동응답]" 태그는 시스템이 붙여.
+8. 너에게는 지훈의 일정·마감 자료가 없어. 최근 대화의 개발 작업이나 짐작을 일정으로 답하지 말고, 담당표대로 넘겨.
+9. [공유 기억]이 있으면 그 내용에 맞춰 답해. 기억은 지훈이 "[기억] 내용"으로 남길 때만 저장되니, 네가 기억하겠다고 약속하지 마.`;
 
 
 async function office(method, p, body) {
@@ -86,6 +89,8 @@ async function askGemini(prompt) {
   return parts.map(p => p.text || '').join('').trim();
 }
 
+const memory = Ctx.createMemory({ file: path.join(__dirname, 'memory.json'), get: (u) => office('GET', u) });
+
 const MENTION_RE = /gemini|제미나이|제미니/i;
 function shouldAnswer(m) {
   if (NEVER.has(m.sender) || !ALLOWED_SENDERS.includes(m.sender)) return false;
@@ -98,13 +103,16 @@ function shouldAnswer(m) {
 }
 
 async function generate(m) {
+  if (!m.peer_root && Ctx.parseMemory(m)) return memory.ack(m);
   const recent = await office('GET', `/api/messages?room=${encodeURIComponent(m.room)}&limit=10`);
   const lines = recent.filter(x => x.id <= m.id && !hasPII(x.text))
     .map(x => `[#${x.id}] ${x.sender}: ${String(x.text).slice(0, 600)}`).join('\n');
   const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
   const tl = await Peer.topicLine(m, (u) => office('GET', u));
   const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text); // handoff only for the owner's own asks
-  const out = await askGemini(prompt + (hasPII(tl) ? '' : tl) + route);
+  let mem = '';
+  try { mem = await memory.block((t) => !hasPII(t)); } catch (e) { console.error('memory unavailable', e.message); }
+  const out = await askGemini(prompt + (hasPII(tl) ? '' : tl) + mem + route);
   return route ? H.tagReply(out, OWNERS).body : out;
 }
 
@@ -134,4 +142,4 @@ if (require.main === module) {
   process.on('SIGTERM', () => process.exit(0));
   main().catch(e => { console.error(e); process.exit(1); });
 }
-module.exports = { shouldAnswer, hasPII, R };
+module.exports = { shouldAnswer, hasPII, generate, R };
