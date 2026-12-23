@@ -1,6 +1,6 @@
 #!/bin/bash
 # Connect Meta Muse (toss-server, user ubuntu). Usage: bash muse-deploy.sh <commit-sha>
-# 1) office-api: server.js + muse-mcp.js, new MUSE_MCP_TOKEN in .env. 2) slack-bridge: "@뮤즈" call name.
+# 1) office-api: server.js + muse-mcp.js, new MUSE_MCP_TOKEN in .env. 2) slack-bridge: files "[뮤즈]" Slack answers under the question.
 # Backs up first; restores by itself if office-api is not healthy. Existing keys, DB and Caddy are untouched.
 set -u
 SHA="${1:?commit sha}"; RAW="https://raw.githubusercontent.com/daily-jh/jh-hq/$SHA"
@@ -32,5 +32,9 @@ else
 fi
 URL="https://15-165-23-228.sslip.io/mcp-muse/$TOK"
 if probe "$URL" | grep -q list_requests; then echo PUBLIC_OK; else echo PUBLIC_FAILED; fi
-bash update.sh "$SHA"
-echo; echo "MUSE_DONE. Give this address to Muse only. Do NOT paste it into Claude chat or Slack:"; echo "$URL"
+# The bridge files Muse's Slack answers under the web question, so it needs the same token.
+BE="${BRIDGE_ENV:-/etc/slack-bridge.env}"
+if sudo grep -q '^MUSE_MCP_TOKEN=' "$BE"; then sudo sed -i "s/^MUSE_MCP_TOKEN=.*/MUSE_MCP_TOKEN=$TOK/" "$BE"
+else printf '\nMUSE_MCP_TOKEN=%s\n' "$TOK" | sudo tee -a "$BE" >/dev/null; fi
+bash update.sh "$SHA" | tee bridge.log
+grep -q V653_OK bridge.log && echo "MUSE_DONE (no secrets above, safe to share)" || echo MUSE_PARTIAL

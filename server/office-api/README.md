@@ -21,4 +21,6 @@
 - 뮤즈에게 보이는 것: lounge에서 지훈이 @뮤즈로 부른 글(최근 48시간, 미답변)뿐. 쓸 수 있는 것: 그 글에 답 하나씩, 하루 100건. 다른 대화·업무·키는 볼 수 없다.
 - 주소는 `/mcp-muse/<MUSE_MCP_TOKEN>` 또는 `/mcp-muse` + Bearer. 토큰은 서버 `.env`에만 둔다. 끄기: `.env`의 `MUSE_MCP_TOKEN` 줄을 지우고 `sudo systemctl restart office-api`.
 - 설치: `muse-deploy.sh <sha>` (서버 파일이 위 표의 해시와 다르면 아무것도 바꾸지 않고 멈춘다). 설치 뒤 server.js sha256은 `f8fb25c8a5f91224503009b1a0e4bafd2f09fa3ad970b4e75a8710dfabb9f8bd`.
+- 뮤즈의 보안 입력 카드는 sslip.io 같은 IP형 이름을 거부한다(2026-12-23 실제 확인). `muse-domain.sh <sha> <이름>.duckdns.org`로 `/mcp-muse`만 여는 도메인을 더한다.
 - @전체에는 뮤즈가 들어가지 않는다. 비서실 지도에도 넣지 않았다.
+- 슬랙 방식(2026-12-23, 현재 쓰는 방식): 뮤즈가 슬랙 커넥터로 비서실 채널의 @뮤즈 글을 확인하고 스레드에 `[뮤즈]`로 답한다. 슬랙 브리지가 그 답을 `answer_request`로 원래 질문 아래에 `muse` 이름으로 남긴다. 지훈 이름으로는 올리지 않고, 멘션도 붙이지 않는다. 토큰은 `/etc/slack-bridge.env`에도 들어간다(`muse-deploy.sh`가 넣음).
