@@ -153,3 +153,6 @@ test('V6.60 자료실 타일 문구가 안 읽은 보고 수와 누르면 안 �
  assert.equal(tile({unread:null}).sub,'출력물·노션·시스템 파일');
  assert.equal(tile({unread:3}).badge,3);
 });
+test('페이지를 열면 옛 지도 캐릭터가 뒤에 비치지 않고 AI 작업실 채팅도 페이지 칸을 채운다',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
+ assert.match(css,/html\.hq-shell56 #viewMap #hqScene \.hq-role,html\.hq-shell56 #viewMap #hqScene \.hq-role \*\{visibility:hidden!important/);
+ assert.match(css,/@media\(min-width:761px\)\{\s*html\.hq-shell56\.hq-v5-active #hqWorkspaceDialog\[open\]:has\(#hqWorkspaceBody #panel\)\{width:auto;max-width:none;height:auto;margin:0\}/);});
