@@ -89,3 +89,21 @@ html[data-theme=dark] .hq-ask-status.is-done{background:rgba(255,255,255,.1);col
 .hq-bulk-confirm>div{display:flex;gap:6px;align-items:center}
 .hq-debate-chip:focus-visible,.hq-debate-go:focus-visible,.hq-bulk-go:focus-visible{outline:2px solid var(--v618-focus);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.hq-debate-chip,.hq-debate-go,.hq-bulk-go{transition:none}}
+
+/* V6.72 카드 요약과 단계 */
+.hq-ask-steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.hq-ask-steps li{flex:1;min-width:0;border-top:3px solid var(--g-sep);padding-top:5px;font-size:12px;line-height:1.35;color:var(--g-label2);overflow-wrap:anywhere}
+.hq-ask-steps li small{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+.hq-ask-steps .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hq-ask-steps li.is-done{border-top-color:var(--g-pri)}
+.hq-ask-steps li.is-now{border-top-color:var(--g-pri);border-top-style:dashed;color:var(--g-pri-ink)}
+.hq-ask-steps li.is-now span{font-weight:700}
+.hq-ask-lines{background:var(--g-pri-soft);color:var(--g-label);border-radius:var(--r-inner,12px);padding:10px 12px}
+.hq-ask-lines>b{font-size:12px;color:var(--g-pri-ink)}
+.hq-ask-lines ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.hq-ask-lines li{overflow-wrap:anywhere}
+.hq-ask-answers>.hq-ask-fold>summary{display:flex;align-items:center;min-height:36px;margin:0;font-size:13px;font-weight:600}
+.hq-ask-answers>.hq-ask-fold>summary::before{content:'';width:6px;height:6px;margin:0 9px 0 2px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
+.hq-ask-answers>.hq-ask-fold[open]>summary::before{transform:rotate(45deg)}
+.hq-ask-sum header b{white-space:nowrap}
+.hq-ask-fold>summary:focus-visible{outline:2px solid var(--v618-focus);outline-offset:2px}

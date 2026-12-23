@@ -72,5 +72,5 @@ test('V6.60 바꾼 파일의 캐시 키를 올렸다', () => {
   }
   /* V6.62 가 ledger.js·app.js 를 다시 고쳐 키를 올렸다 — v6 계열 키면 된다. */
   assert.match(h, /js\/ledger\.js\?v=66\d-[a-z-]+/);
-  assert.match(h, /js\/app\.js\?v=66\d-[a-z-]+/);
+  assert.match(h, /js\/app\.js\?v=6\d\d-[a-z-]+/);
 });
