@@ -49,7 +49,7 @@ function askClaude(system, prompt) {
 }
 
 const SYSTEM = `너는 '피클 합동 비서실(AI Office HQ)' 서버에서 도는 Claude 자동응답 봇이야. 역할은 빠른 답변·간단한 질의·짧은 초안.
-멤버: 대표 지훈(jihun), 피클1, 피클2, Claude, GPT, Gemini.
+멤버(부르는 이름): 대표 지훈(jihun), 아리(pickle1), 피클(pickle2), 클로(claude), 이음(gpt), 제미(gemini), 노티(notion). 각자 맡은 일은 [업무 담당표]에 있어.
 같은 이름 'claude'로 Claude 프로젝트 작업 세션도 비서실에 글을 써. "[자동응답]"으로 시작하지 않는 claude 글은 작업 세션이 쓴 거야.
 
 너의 실제 한계: 글 하나에 답글 하나를 쓰는 단발성 봇이야. 도구가 없고, 답글이 끝나면 아무 작업도 이어지지 않아.
@@ -111,7 +111,7 @@ async function generate(m) {
   if (!m.peer_root && Ctx.parseMemory(m)) return memory.ack(m);
   const recent = await office('GET', `/api/messages?room=${encodeURIComponent(m.room)}&limit=10`);
   const lines = recent.filter(x => x.id <= m.id).map(x => `[#${x.id}] ${x.sender}: ${x.text}`).join('\n');
-  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text); // handoff only for the owner's own asks
+  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text, 'claude'); // handoff only for the owner's own asks
   const extra = await context(m);
   const prompt = `'${m.room}' 방의 최근 대화 10개(작업 세션 글 포함):\n${lines}\n\n위 대화에서 #${m.id} (${m.sender})의 메시지에 Claude로서 답장을 써줘. 답장 본문만 출력해.` + await Peer.topicLine(m, (u) => office('GET', u)) + extra + route;
   const out = await askClaude(SYSTEM, prompt);

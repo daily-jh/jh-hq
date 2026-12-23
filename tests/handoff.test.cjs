@@ -11,7 +11,7 @@ const day = () => new Date('2026-12-10T05:00:00Z');
 test('owner map loads and every entry is usable', () => {
   assert.ok(OWNERS.length >= 4);
   for (const o of OWNERS) {
-    assert.ok(['office', 'manual'].includes(o.wake), o.id);
+    assert.ok(['office', 'manual', 'chat'].includes(o.wake), o.id);
     assert.ok(Array.isArray(o.keywords), o.id);
   }
   assert.deepStrictEqual(H.loadOwners('/nope.json'), []);
@@ -99,4 +99,14 @@ test('security / permission asks are never handed off, the owner is told', async
   assert.strictEqual(await H.route(reply({ id: 1190, text: '(#1173 답변) x [인계→pickle1]' }), st, OWNERS, getter([sec]), day), null);
   assert.ok(!H.requestText('[슬랙] @전체 일정 확인').includes('@'));
   assert.match(H.promptBlock(OWNERS, 'x'), /보안·권한/);
+});
+
+test('each chat bot sees its own role; chat bots and personal apps are never handoff targets', () => {
+  const g = H.promptBlock(OWNERS, 'x', 'gemini'), c = H.promptBlock(OWNERS, 'x', 'claude');
+  assert.match(g, /\[너의 역할\] 너는 제미\./); assert.match(g, /gemini \(제미, 너\)/); assert.doesNotMatch(g, /너는 클로/);
+  assert.match(c, /\[너의 역할\] 너는 클로\./); assert.doesNotMatch(c, /너는 제미/);
+  assert.doesNotMatch(H.promptBlock(OWNERS, 'x'), /\[너의 역할\]/);
+  for (const id of ['claude', 'gemini', '클로', '제미', 'muse', 'gemini-agent']) assert.strictEqual(H.tagReply(`x\n인계: ${id}`, OWNERS).owner, null, id);
+  assert.strictEqual(H.suggest('숙소 가격 비교해줘', OWNERS).id, 'muse');
+  assert.strictEqual(H.suggest('후쿠오카 항공권 특가 봐줘', OWNERS).id, 'pickle2');
 });

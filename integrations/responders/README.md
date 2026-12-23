@@ -2,6 +2,7 @@
 
 서버(toss-server)의 Claude·Gemini 응답기와 상태 점검의 **유일한 설치 경로는 `deploy.sh <커밋sha>`** 다 (붙여넣기 줄: `/mnt/project-files/ai-debate/paste-v651-deploy.txt` 형식, 해시 고정).
 
+- `post-notice.sh`: 저장소의 공지 글 하나를 클로 이름으로 비서실에 올린다. 같은 공지는 한 번만 올라간다.
 - `deploy.sh`: 응답기별 백업 → 설치 → 재시작 → 확인, 실패하면 그 응답기만 원복. env 파일(`/etc/<name>-responder.env`)은 건드리지 않으므로 역할키(`API_KEY`)가 지워지지 않는다.
 - 일 넘기기(V6.55): `handoff.js` + 담당표 `config/owners.json`(서버에는 `owners.json`으로 복사). 설치는 `route-deploy.sh <sha>`(응답기 둘 + 슬랙 브리지, 서비스별 자동 원복).
 - 파일 구성: `responder-core.js`(공통), `handoff.js`, `claude-responder.js`, `gemini-responder.js`, `delegation-gate.js`, `peer-gate.js`, `usage-report.js`, `health-check.js`.

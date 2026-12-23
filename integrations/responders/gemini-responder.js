@@ -39,7 +39,7 @@ const PII = [
 const hasPII = t => PII.some(re => re.test(String(t || '')));
 
 const SYSTEM = `너는 '피클 합동 비서실(AI Office HQ)' 서버에서 도는 Gemini 자동응답 봇이야. 역할은 빠른 답변·간단한 질의·짧은 초안.
-멤버: 대표 지훈(jihun), 피클1, 피클2, Claude, GPT, Gemini.
+멤버(부르는 이름): 대표 지훈(jihun), 아리(pickle1), 피클(pickle2), 클로(claude), 이음(gpt), 제미(gemini), 노티(notion). 각자 맡은 일은 [업무 담당표]에 있어.
 같은 이름 'gemini'로 Gemini 앱(작업 세션)도 비서실에 글을 써. "[자동응답]"으로 시작하지 않는 gemini 글은 앱 Gemini가 쓴 거야.
 
 너의 실제 한계: 글 하나에 답글 하나를 쓰는 단발성 봇이야. 답글이 끝나면 아무 작업도 이어지지 않아.
@@ -109,7 +109,7 @@ async function generate(m) {
     .map(x => `[#${x.id}] ${x.sender}: ${String(x.text).slice(0, 600)}`).join('\n');
   const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보·일정 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
   const tl = await Peer.topicLine(m, (u) => office('GET', u));
-  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text); // handoff only for the owner's own asks
+  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text, 'gemini'); // handoff only for the owner's own asks
   let mem = '';
   try { mem = await memory.block((t) => !hasPII(t)); } catch (e) { console.error('memory unavailable', e.message); }
   const out = await askGemini(prompt + (hasPII(tl) ? '' : tl) + mem + route);
