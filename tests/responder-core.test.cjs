@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createResponder, classify } = require('../integrations/responders/responder-core.js');
+const { createResponder, classify, resetText } = require('../integrations/responders/responder-core.js');
 const H = require('../integrations/responders/health-check.js');
 
 function fakeOffice(initial) {
@@ -40,6 +40,27 @@ test('classify sorts provider errors', () => {
   assert.strictEqual(classify(new Error('gemini 429 RESOURCE_EXHAUSTED')), 'quota');
   assert.strictEqual(classify(new Error('Claude AI usage limit reached')), 'quota');
   assert.strictEqual(classify(new Error('fetch failed ECONNRESET')), 'transient');
+});
+
+const WEEKLY = "You've hit your weekly limit · resets Dec 15, 6pm (Asia/Seoul)";
+
+test('Claude plan limits count as quota and carry the reset time', () => {
+  assert.strictEqual(classify(new Error(WEEKLY)), 'quota');
+  assert.strictEqual(classify(new Error("You've hit your limit · resets 6pm (Asia/Seoul)")), 'quota');
+  assert.strictEqual(resetText(new Error(WEEKLY)), '12/15 오후 6시');
+  assert.strictEqual(resetText(new Error('resets 9:30am (Asia/Seoul)')), '오전 9시 30분');
+  assert.strictEqual(resetText(new Error('gemini 429 RESOURCE_EXHAUSTED')), '');
+});
+
+test('a plan limit is not retried and the notice says when it reopens', async () => {
+  let n = 0;
+  const s = setup({ generate: async () => { n++; throw new Error(WEEKLY); } });
+  await s.R.init();
+  s.office.msgs.push({ id: 2, sender: 'jihun', room: 'lounge', text: 'claude?' });
+  await s.R.tick();
+  assert.strictEqual(n, 1);
+  assert.match(mine(s.office)[0].text, /사용 한도 초과\)\. 12\/15 오후 6시에 다시 열려요\. 그동안은 제미를 불러 주세요/);
+  assert.strictEqual(s.R.state().last_err.kind, 'quota');
 });
 
 test('answers once and never twice after a restart', async () => {
