@@ -304,7 +304,7 @@ test('실제 상태가 있어도 맞는 연출만 움직인다: 업무=잡담·�
 
 test('액터 상태 칩은 화면에 읽히는 말을 쓴다(연출·등록 같은 작업명이 아니라)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'js', 'hq-office-v6.js'), 'utf8');
-  assert.match(src, /state\.jobLabel = state\.briefing \? '보고 정리' : working \? '업무 진행' : live === 'responding' \? '응답 중' : '회신 대기';/);
+  assert.match(src, /state\.jobLabel = work\.label;/);
   for (const old of ['인수인계 연출', '진행 등록', '응답 상태']) assert.ok(!src.includes("'" + old + "'"), old + ' 가 남아 있다');
 });
 
@@ -337,7 +337,7 @@ test('team sessions: teams rotate into meeting rooms during work hours; real wor
 
 test('nav: 모든 자리 사이의 길이 유리벽·책상을 지나지 않는다', () => {
   const nav = SLOT_DOC.nav;
-  const pts = SLOT_DOC.slots.filter(s => s.kind !== 'npc' && !(s.kind === 'work' && s.member)).concat(LAYOUT.actors);
+  const pts = SLOT_DOC.slots.filter(s => s.kind !== 'npc' && !(s.kind === 'work' && s.member)).concat(LAYOUT.actors.map(a => ({ id: a.id, ...V.seatPoint(a, SLOT_DOC.slots.find(s => s.member === a.id && s.kind === 'work')) })));
   const inside = (p, b) => p.x > b[0] - .004 && p.x < b[2] + .004 && p.y > b[1] - .004 && p.y < b[3] + .004;
   const bad = [];
   for (const a of pts) for (const b of pts) {
@@ -347,6 +347,32 @@ test('nav: 모든 자리 사이의 길이 유리벽·책상을 지나지 않는�
     for (let i = 1; i < p.length; i++) if (!V.clearLine(p[i - 1], p[i], obs)) { bad.push(a.id + '→' + b.id); break; }
   }
   assert.deepEqual(bad, []);
+});
+
+test('대표는 책상 위가 아니라 책상 뒤 의자에 앉고, 앞 가구가 다리를 가린다', () => {
+  const jihun = LAYOUT.actors.find(a => a.id === 'jihun');
+  const p = V.seatPoint(jihun, SLOT_DOC.slots.find(s => s.id === 'ceo.jihun'));
+  const desk = SLOT_DOC.fronts.find(f => f.id === 'ceo_desk');
+  assert.ok(p.x < 0.225, '의자는 책상 왼쪽 뒤');
+  assert.ok(p.y < desk.y, '책상이 앞에 그려진다');
+  const visit = SLOT_DOC.slots.find(s => s.id === 'ceo.visit');
+  assert.ok(visit.y > desk.y, '보고하러 온 사람은 책상 앞');
+  const y = id => SLOT_DOC.slots.find(s => s.id === id).y;
+  for (const [front, behind, before] of [['meetA_table', ['meetA.1', 'meetA.4'], ['meetA.2', 'meetA.3']], ['meetB_table', ['meetB.1'], ['meetB.2', 'meetB.3', 'meetB.4']],
+    ['conf_table', ['conf.lead.1', 'conf.lead.2', 'conf.lead.6'], ['conf.lead.3', 'conf.lead.4', 'conf.lead.5']], ['cafe_counter', ['npc.barista'], ['cafe.order.1', 'cafe.order.2']]]) {
+    const f = SLOT_DOC.fronts.find(o => o.id === front);
+    behind.forEach(id => assert.ok(y(id) < f.y, id + ' 는 가구 뒤'));
+    before.forEach(id => assert.ok(y(id) > f.y, id + ' 는 가구 앞'));
+  }
+});
+
+test('책상 의자는 한 사람에 하나씩이고, 앉는 그림이 없는 수달은 의자 위에 올라서지 않는다', () => {
+  const seats = LAYOUT.actors.map(a => ({ id: a.id, ...V.seatPoint(a, SLOT_DOC.slots.find(s => s.member === a.id && s.kind === 'work')) }));
+  for (const a of seats) for (const b of seats) if (a.id < b.id) assert.ok(Math.hypot((a.x - b.x) * 1448, (a.y - b.y) * 1086) >= 38, a.id + '~' + b.id);
+  const sofa = SLOT_DOC.slots.find(s => s.id === 'lounge.sofa.4');
+  const otter = LAYOUT.actors.find(a => a.id === 'pickle2.life'), bear = LAYOUT.actors.find(a => a.id === 'pickle2');
+  assert.ok(V.seatPoint(otter, sofa).y > sofa.y, '의자 앞 바닥');
+  assert.equal(V.seatPoint(bear, sofa), sofa);
 });
 
 test('남의 책상에는 앉지 않는다: 결재 대기인 사람이 대표실에 가도 지훈 자리는 비워 둔다', () => {
