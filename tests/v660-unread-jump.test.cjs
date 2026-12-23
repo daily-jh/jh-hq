@@ -74,7 +74,7 @@ test('바꾼 파일의 캐시 키를 올렸다',()=>{
   assert.match(html,/css\/v6-reports-first\.css\?v=660/);
   /* V6.62 가 같은 파일(ledger.js·app.js)의 키를 다시 올렸다 — 키 자체는 v6 계열이면 된다. */
   assert.match(html,/js\/ledger\.js\?v=66\d-[a-z-]+/);
-  assert.match(html,/js\/app\.js\?v=66\d-[a-z-]+/);
+  assert.match(html,/js\/app\.js\?v=6\d\d-[a-z-]+/);
   assert.match(html,/js\/hq-shell-v56\.js\?v=660-menu-unread/);
   assert.match(html,/js\/hq-work-status-v68\.js\?v=660-dock-unread/);
 });
