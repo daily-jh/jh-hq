@@ -474,7 +474,7 @@ async def main():
               const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent, l:r.left, r:r.right, h:r.height, sw:b.scrollWidth, cw:b.clientWidth};});
               return {vw:innerWidth, docSW:document.documentElement.scrollWidth, quick:{l:qr.left,r:qr.right,w:qr.width,h:qr.height}, top:{l:tr.left,r:tr.right,w:tr.width}, sel:{l:sr.left,r:sr.right}, btns}; }""")
             assert mq320["docSW"]<=mq320["vw"],("V6.65: 320 공유 채팅 가로 넘침",mq320)
-            assert len(mq320["btns"])==7,mq320["btns"]
+            assert len(mq320["btns"])==8,mq320["btns"]
             assert mq320["quick"]["w"]>=mq320["top"]["w"]-1 and mq320["quick"]["h"]<=28,("V6.65: 320 멘션 칩 줄 배치",mq320)
             assert mq320["sel"]["r"]<=mq320["top"]["r"]+1 and mq320["sel"]["l"]>=0,("V6.65: 320 발신자 선택칸이 화면 밖으로 넘친다",mq320)
             for b in mq320["btns"]:
