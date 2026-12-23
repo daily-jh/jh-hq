@@ -8,3 +8,4 @@
 - `legacy/`: 예전에 `responder.js`에 덧대던 패치(`patch_responder.py`, `patch_usage.py`). 지금은 위 파일들에 합쳐져 있어 쓰지 않는다.
 - 쓰지 말 것: 프로젝트 폴더의 `office-api/claude-responder/finish.sh`, `office-api/gemini-responder/setup.sh`, `office-api/paste-ai-responders.txt`, `office-api/paste-claude-responder.txt`. 다시 실행하면 `responder.js`와 env 파일을 덮어써 패치와 역할키가 사라진다(정리 목록 10번에서 archive로 이동 예정). 키 재발급·재로그인이 필요하면 env 파일의 `API_KEY` 줄을 유지한 채 토큰 줄만 바꾼다.
 - 선택 설치: `wake-setup.sh`/`wake-relay.py`(GPT 메일 깨우기)는 보류 상태, 설치하지 않는다.
+- 일정 자료·공유 기억: `office-context.js`. 클로는 아리의 최신 아침 브리핑에서 일정·마감·날씨만 읽는다(제미에게는 보내지 않음). 공유 기억의 원본은 비서실 대화다. 지훈이 `[기억] 내용`으로 남기고 `[기억 삭제 #글번호]`로 지운다. 응답기 폴더의 `memory.json`은 캐시라 지워도 다시 만들어진다.
