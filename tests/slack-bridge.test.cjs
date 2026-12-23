@@ -44,7 +44,7 @@ function harness(opts = {}) {
   const B = S.createBridge({
     cfg, stateFile: path.join(dir, 'state.json'), killFile: path.join(dir, 'STOP'), log: () => {},
     inPerMin: opts.inPerMin || 10, inPerDay: opts.inPerDay || 150,
-    owners: opts.owners || [],
+    owners: opts.owners || [], muse: opts.muse,
     office: async (method, p, body) => {
       if (method === 'GET') { const since = Number((/since=(\d+)/.exec(p) || [])[1] || 0); return p.includes('since') ? office.msgs.filter((m) => m.id > since) : [{ id: 49 }]; }
       if (office.fail) throw new Error('office down');
@@ -115,4 +115,29 @@ test('web questions are mirrored once, replies join the thread, no loops', async
   await B.tick();
   assert.strictEqual(slack.calls.filter((c) => c[0] === 'chat.postMessage').length, 2);   // idempotent
   assert.strictEqual(S.mirrorable({ sender: 'gpt', text: 'x', mentions: ['claude'] }), false);
+});
+
+test('뮤즈: web question -> Slack -> "[뮤즈]" thread answer -> office as muse, never as the owner, no echo', async () => {
+  const M = require('../server/office-api/muse-mcp.js');
+  const calls = [];
+  const h = harness({ muse: async (id, text) => { calls.push([id, text]); if (id !== 60 || calls.filter((c) => c[0] === 60).length > 1) return { error: 'not an open request' };
+    h.office.msgs.push({ id: 61, sender: 'muse', room: 'lounge', mentions: [], text: `[#${id} · 뮤즈] ${text}` }); return { ok: true, posted_id: 61 }; } });
+  const { B, office, slack } = h;
+  await B.init();
+  office.msgs.push({ id: 60, sender: 'jihun', room: 'lounge', mentions: ['muse'], text: '[개인 업무] @뮤즈 최저가 비교' });
+  await B.tick();
+  const root = B.state().map[60][1];                                       // the web question is a Slack root message
+  assert.match(slack.calls.at(-1)[1].text, /@뮤즈 최저가 비교/);
+  const n = slack.calls.length;
+  const a = (o) => ev({ ts: '910.1', thread_ts: root, app_id: 'AMUSE', bot_id: 'BMUSE', text: '*[뮤즈]* 11번가가 싸요 @클로드 GPT', ...o });
+  assert.strictEqual(await B.onEvent(a()), 'muse');
+  assert.deepStrictEqual(calls, [[60, '11번가가 싸요 @클로드 GPT']]);
+  assert.strictEqual(await B.onEvent(a()), 'dup');
+  assert.strictEqual(await B.onEvent(a({ ts: '910.2', app_id: undefined, bot_id: undefined })), 'muse-no-request');
+  await B.tick();
+  assert.strictEqual(slack.calls.length, n);                               // not echoed back
+  assert.strictEqual(office.posts.length, 0);                              // nothing written as jihun
+  assert.strictEqual(await B.onEvent(a({ ts: '910.3', thread_ts: undefined })), 'ignored');
+  assert.strictEqual(await B.onEvent(a({ ts: '910.4', user: 'UOTHER' })), 'ignored');
+  assert.ok(M.TOOLS.some((t) => t.name === 'answer_request'));
 });

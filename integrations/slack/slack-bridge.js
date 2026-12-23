@@ -25,7 +25,23 @@ const MENTION_MAP = [[/@?(claude|클로드)|@\s*클로/i, 'claude'], [/@?(gemini
   [/@?(pickle\s?1|피클\s?1)|@\s*아리/i, 'pickle1'], [/@?(pickle\s?2|피클\s?2)|@\s*피클(?!\s?[12])/i, 'pickle2'], [/@\s*(노티|노션|notion)/i, 'notion'], [/@\s*(뮤즈|muse)/i, 'muse']];
 const DEBATE_NAMES = [[/claude|클로드|@\s*클로/gi, 'claude'], [/gemini|제미나이|제미니|@\s*제미/gi, 'gemini'], [/gpt|지피티|@\s*이음/gi, 'gpt']];
 
+// Label Muse puts on its Slack answers ("[뮤즈] ...").
+const MUSE_RE = /^[\s*_>`]*\[\s*뮤즈[^\]\n]{0,20}\][\s*_:]*/;
+
 /* ---------- pure helpers (tested) ---------- */
+
+// A labelled Muse answer inside a thread of the bridged channel. Muse's connector posts under the owner's Slack id,
+// with or without an app id, so this is checked apart from accept(), which never lets such a post through as the owner.
+function museAnswer(payload, cfg) {
+  if (!payload || payload.team_id !== cfg.team) return null;
+  const e = payload.event;
+  if (!e || e.type !== 'message' || (e.subtype && e.subtype !== 'thread_broadcast')) return null;
+  if (e.user !== cfg.owner || e.channel !== cfg.channel || !e.thread_ts || e.thread_ts === e.ts) return null;
+  const text = slackToPlain(e.text);
+  if (!MUSE_RE.test(text)) return null;
+  const body = text.replace(MUSE_RE, '').trim().slice(0, 5900);
+  return body ? { ch: e.channel, ts: e.ts, root: e.thread_ts, text: body } : null;
+}
 
 // Accept only a plain new message from the owner in the bridged channel.
 function accept(payload, cfg) {
@@ -39,7 +55,7 @@ function accept(payload, cfg) {
   if (!text) return null;
   // Muse's Slack connector posts under the owner's name. Its answers are never the owner's words, so never
   // forward them (they may quote web pages). Normally the bot_id/app_id check above already drops them.
-  if (/^[\s*_>`]*\[\s*뮤즈[^\]\n]{0,20}\]/.test(text)) return null;
+  if (MUSE_RE.test(text)) return null;
   return { ch: e.channel, ts: e.ts, root: e.thread_ts || e.ts, text: text.slice(0, 4000) };
 }
 
@@ -167,8 +183,33 @@ function createBridge(o) {
     return r.id;
   }
 
+  // Muse's Slack answer -> office, as sender "muse" and under the question it answers. The office endpoint
+  // (server/office-api/muse-mcp.js) takes only open @뮤즈 requests, once each, with no mentions, so this can
+  // neither speak as the owner nor wake another AI.
+  async function onMuse(a) {
+    if (seen(a.ch + ':' + a.ts)) return 'dup';
+    if (!o.muse) { save(true); return 'muse-off'; }
+    if (paused()) { save(true); return 'paused'; }
+    if (!Array.isArray(st.muse_src)) st.muse_src = [];
+    const ids = Object.keys(st.map).filter((k) => st.map[k][0] === a.ch && st.map[k][1] === a.root).map(Number).sort((x, y) => y - x).slice(0, 10);
+    for (const id of ids) {
+      st.muse_src.push(id);                                // before posting: tick() must not echo it back to Slack
+      let r;
+      try { r = await o.muse(id, a.text); } catch (e) { log('muse to office failed', e.message); fail(classify(e), e.message); return 'failed'; }
+      if (r && r.ok) {
+        remember(r.posted_id, a.ch, a.root);
+        if (st.muse_src.length > 200) st.muse_src = st.muse_src.slice(-200);
+        save(true); return 'muse';
+      }
+      st.muse_src.pop();
+    }
+    save(true); return 'muse-no-request';
+  }
+
   // Slack -> office. Returns a short result code (for tests and logs).
   async function onEvent(payload) {
+    const ans = museAnswer(payload, cfg);
+    if (ans) return onMuse(ans);
     const msg = accept(payload, cfg);
     if (!msg) return 'ignored';
     if (seen(msg.ch + ':' + msg.ts)) return 'dup';
@@ -228,6 +269,7 @@ function createBridge(o) {
       }
       if (!m || m.sender === 'jihun') continue;
       const ref = refsOf(m.text).find((id) => st.map[id]);
+      if (m.sender === 'muse' && (st.muse_src || []).includes(ref)) { remember(m.id, ...st.map[ref]); continue; }  // came from Slack
       if (ref) {
         const [ch, root] = st.map[ref];
         remember(m.id, ch, root);            // debate replies to this one land in the same thread
@@ -308,6 +350,16 @@ async function main() {
     if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${(await r.text()).slice(0, 200)}`);
     return r.json();
   }
+  // Set by muse-deploy.sh. Without it Muse's answers simply stay in Slack.
+  const MUSE_TOKEN = process.env.MUSE_MCP_TOKEN || '';
+  const muse = !MUSE_TOKEN ? null : async (id, text) => {
+    const r = await fetch(BASE + '/mcp-muse', { method: 'POST', headers: { Authorization: 'Bearer ' + MUSE_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'answer_request', arguments: { id, text } } }), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('muse inbox ' + r.status);
+    const j = await r.json();
+    if (!j.result) throw new Error('muse inbox ' + JSON.stringify(j.error || {}).slice(0, 200));
+    return JSON.parse(j.result.content[0].text);
+  };
   let lastSlack = 0;
   async function slack(method, body, token = BOT) {
     const wait = 1100 - (Date.now() - lastSlack); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -321,7 +373,7 @@ async function main() {
 
   const owners = OWNERS_FILE ? H.loadOwners(OWNERS_FILE) : [];
   console.log(`routing ${cfg.route ? 'on' : 'off'}: ${owners.filter((x) => x.wake === 'office').map((x) => x.id).join(',') || 'no wakeable owners'}`);
-  const B = createBridge({ cfg, office, slack, owners, stateFile: path.join(__dirname, 'state.json'), killFile: path.join(__dirname, 'STOP'),
+  const B = createBridge({ cfg, office, slack, owners, muse, stateFile: path.join(__dirname, 'state.json'), killFile: path.join(__dirname, 'STOP'),
     inPerMin: +process.env.IN_PER_MIN || 10, inPerDay: +process.env.IN_PER_DAY || 150, outPerDay: +process.env.OUT_PER_DAY || 400 });
   await B.init();
   const auth = await slack('auth.test', {});
@@ -363,4 +415,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { mirrorable, mirrorText, accept, slackToPlain, mentionsOf, debateCommand, refsOf, slackText, createBridge, classify };
+module.exports = { mirrorable, mirrorText, museAnswer, accept, slackToPlain, mentionsOf, debateCommand, refsOf, slackText, createBridge, classify };
