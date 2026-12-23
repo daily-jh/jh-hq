@@ -1,7 +1,7 @@
 'use strict';
 // V6 오피스맵 바닥 슬롯(layout-slots.json) 계약 검증.
 // 스펙: 비서실 rnd #666 — 총 58석(57석 + #694 사내카페 고정 NPC '바리스타' 1석),
-// 슬롯은 의자가 아닌 '바닥에 서는 자리', 같은 줄 간격 1440px 기준 90px 이상,
+// 업무존은 바닥 자리, 회의실·카페·라운지는 그림 속 의자 자리, 같은 줄 간격 1440px 기준 90px 이상,
 // 필수 필드 id/zone/x/y/facing/capacity/kind.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,7 +29,8 @@ const ZONE_KIND = {
 };
 /* 카페 카운터는 bbox가 주문 손님 자리(cafe.order.*)와 직원 자리(npc.barista)를 함께 덮는다.
    손님은 카운터 앞, 바리스타는 카운터 뒤에 서는 의도된 배치라 이 bbox만 예외로 둔다(NPC 슬롯 테스트에서 따로 확인). */
-const OBSTACLE_EXCEPT = { 'cafe_counter': ['cafe.order.1', 'cafe.order.2', 'npc.barista'] };
+/* 대회의실 테이블 bbox는 기울어진 타원을 감싼 직사각형이라 모서리에 의자 두 개가 들어온다 — 앉는 자리만 예외. */
+const OBSTACLE_EXCEPT = { 'cafe_counter': ['cafe.order.1', 'cafe.order.2', 'npc.barista'], 'main_conf_table': ['conf.lead.2', 'conf.lead.5'] };
 
 const slots = doc.slots;
 const px = (s) => [s.x * W, s.y * H];
