@@ -399,7 +399,7 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 /* ── 출근/퇴근 버튼 (라이브, 줌 버튼 위 — 위치는 JS 가 잼) ─────────────── */
 .v6-shift-bar {
   position: absolute; z-index: 2001;
-  display: flex; gap: 4px; padding: 5px; border: 1px solid #fff9; border-radius: 16px;
+  display: flex; padding: 5px; border: 1px solid #fff9; border-radius: 16px;
   background: #ffffffe0; backdrop-filter: blur(16px); box-shadow: 0 6px 24px #263d3925;
 }
 .v6-shift-bar button {
@@ -440,7 +440,16 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 [data-theme=dark] .v6-pick__grid button, [data-theme=dark] .v6-pick__auto { background: #2c3035; border-color: #41454b; }
 
 /* Additional office controls stay within the map on narrow screens. */
-.v6-shift-bar { flex-wrap: wrap; max-width: min(340px, calc(100% - 28px)); }
+.v6-shift-bar { max-width: min(340px, calc(100% - 28px)); }
+/* 메뉴는 버튼 위로 띄운다 — 펼쳐도 막대 크기가 그대로라 휴대폰 지도가 밀리지 않는다. */
+.v6-shift-menu {
+  position: absolute; left: 0; bottom: calc(100% + 6px); box-sizing: border-box; width: max-content; max-width: min(340px, calc(100vw - 28px));
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border: 1px solid #fff9; border-radius: 16px;
+  background: #fffffff2; box-shadow: 0 6px 24px #263d3940;
+}
+[data-theme=dark] .v6-shift-menu { background: #1d2722f7; border-color: #ffffff26; }
+.v6-shift-menu[hidden] { display: none; }
+@media (max-width: 600px) { .v6-shift-bar button { min-height: 44px; } }
 
 /* Hover/selection uses the transparent sprite silhouette, not its rectangular box. */
 .v6-actor[data-actor].v6-hover > img:not(.v6-prop),

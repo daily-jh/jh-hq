@@ -197,6 +197,17 @@
     bar.className = 'v6-shift-bar';
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', '오피스 일과');
+    /* 평소에는 지금 모드만 보이는 작은 버튼 하나 — 펼친 묶음이 카페 자리를 가리지 않게 한다. */
+    var toggle = d.createElement('button'), menu = d.createElement('div');
+    toggle.type = 'button'; toggle.className = 'v6-shift-toggle';
+    menu.className = 'v6-shift-menu'; menu.id = 'v6ShiftMenu'; menu.hidden = true;
+    toggle.setAttribute('aria-controls', menu.id);
+    bar.append(toggle, menu);
+    function open(on) { menu.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); }
+    open(false);
+    toggle.addEventListener('click', function () { open(menu.hidden); });
+    d.addEventListener('pointerdown', function (ev) { if (!menu.hidden && !bar.contains(ev.target)) open(false); }, true);
+    bar.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !menu.hidden) { ev.stopPropagation(); open(false); toggle.focus(); } });
     var buttons = {};
     [['in', '출근'], ['out', '퇴근'], ['brief', '대회의실 소집'], ['desk', '자리 복귀'], ['break', '휴식'], ['auto', '자동 일과']].forEach(function (b) {
       var btn = d.createElement('button');
@@ -204,15 +215,17 @@
       btn.title = b[1] + ' · 다시 누르면 자동 일과';
       btn.addEventListener('click', function () {
         var next = b[0] === 'auto' || scene.shift === b[0] ? null : b[0];
-        set(next);
+        set(next); open(false); toggle.focus({ preventScroll: true });
       });
-      bar.appendChild(btn); buttons[b[0]] = btn;
+      menu.appendChild(btn); buttons[b[0]] = btn;
     });
-    function set(mode) {
-      var m = scene.setShift(mode);
+    function set(mode) { show(scene.setShift(mode)); }
+    function show(m) {
       saveShift(m);
+      toggle.textContent = '일과 · ' + (m ? buttons[m].textContent : '자동') + ' ▾';
       Object.keys(buttons).forEach(function (k) { buttons[k].setAttribute('aria-pressed', String(k === m || (k === 'auto' && m === null))); });
     }
+    scene.onShift = show; /* 자정을 넘기면 장면이 자동 일과로 되돌린다 */
     parent.appendChild(bar);
     /* 줌 버튼 묶음(.v54-camera) 바로 위에 붙인다. 위치는 화면 크기에 따라 바뀌므로 매번 잰다. */
     function place() {

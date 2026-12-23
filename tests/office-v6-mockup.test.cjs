@@ -318,3 +318,66 @@ test('team sessions: teams rotate into meeting rooms during work hours; real wor
     assert.ok(!(s.from < 720 && s.to > 720) && !(s.from < 920 && s.to > 900), 'not over lunch or team meeting');
   }
 });
+
+/* ── 2026-12-23 전반 점검: 길·출퇴근·자리·날짜 ───────────────── */
+
+test('nav: 모든 자리 사이의 길이 유리벽·책상을 지나지 않는다', () => {
+  const nav = SLOT_DOC.nav;
+  const pts = SLOT_DOC.slots.filter(s => s.kind !== 'npc' && !(s.kind === 'work' && s.member)).concat(LAYOUT.actors);
+  const inside = (p, b) => p.x > b[0] - .004 && p.x < b[2] + .004 && p.y > b[1] - .004 && p.y < b[3] + .004;
+  const bad = [];
+  for (const a of pts) for (const b of pts) {
+    if (a === b) continue;
+    const obs = nav.walls.concat(nav.boxes.filter(o => !inside(a, o.bbox) && !inside(b, o.bbox)));
+    const p = V.navRoute(a, b, nav);
+    for (let i = 1; i < p.length; i++) if (!V.clearLine(p[i - 1], p[i], obs)) { bad.push(a.id + '→' + b.id); break; }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('남의 책상에는 앉지 않는다: 결재 대기인 사람이 대표실에 가도 지훈 자리는 비워 둔다', () => {
+  const actors = LAYOUT.actors.filter(a => ['jihun', 'claude'].includes(a.id));
+  const out = V.assignSlots(actors, { claude: { zone: 'ceo', kind: 'work', label: '결재' } }, SLOT_DOC.slots, {});
+  assert.equal(out.claude.slot.id, 'ceo.visit');
+});
+
+function bareScene(over) {
+  const s = Object.create(V.Scene.prototype);
+  return Object.assign(s, { slotDoc: SLOT_DOC, slots: SLOT_DOC.slots, config: LAYOUT, liveState: {}, settled: true, shift: null,
+    queue: new V.BubbleQueue(), ctx: V.buildContext(LAYOUT, SLOT_DOC.slots, '2026-12-23'), dayKey: '2026-12-23' }, over);
+}
+test('퇴근은 출입구까지 걸어 나간 뒤 사라지고, 처음 연 화면에서는 바로 숨긴다', () => {
+  const scene = bareScene(), cfg = LAYOUT.actors.find(a => a.id === 'claude');
+  const st = { cfg, x: cfg.x, y: cfg.y, off: false, moving: false, slotId: 'work.claude' };
+  scene.leave(st);
+  assert.equal(st.off, false); assert.equal(st.leaving, true); assert.equal(st.moving, true); assert.equal(st.slotId, null);
+  assert.equal(st.path[st.path.length - 1].id, 'entry.out');
+  assert.equal(scene.chipText(st).text, '퇴근');
+  const first = { cfg, x: cfg.x, y: cfg.y, off: false, moving: false };
+  bareScene({ settled: false }).leave(first);
+  assert.equal(first.off, true);
+});
+
+test('자정을 넘기면 새 날짜의 일과로 바뀌고 오늘만 버튼이 풀린다', () => {
+  let told = 'none';
+  const scene = bareScene({ shift: 'out', onShift: m => { told = m; } });
+  scene.rollDay(Date.parse('2026-12-23T14:59:00Z'));
+  assert.equal(scene.shift, 'out');
+  scene.rollDay(Date.parse('2026-12-23T15:01:00Z'));
+  assert.equal(scene.dayKey, '2026-12-24'); assert.equal(scene.ctx.dayKey, '2026-12-24');
+  assert.equal(scene.shift, null); assert.equal(told, null);
+});
+
+test('상태가 바뀔 때마다 시간대 안내 말풍선을 다시 띄우지 않는다', () => {
+  const scene = bareScene({ lastPhase: 'lunch' });
+  scene.setLive('claude', 'working');
+  assert.equal(scene.lastPhase, 'lunch');
+});
+
+test('Claude 의 모든 자세 그림이 실제 파일이다', () => {
+  const claude = LAYOUT.actors.find(a => a.id === 'claude');
+  for (const pose of ['idle/front', 'idle/back', 'idle/right', 'work/type', 'work/sit', 'work/read', 'work/present', 'rest/sofa', 'rest/drink', 'rest/talk', 'walk/right', 'walk/left', 'walk/front', 'walk/back']) {
+    const f = V.spriteFor(claude, pose, 0);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', f)), pose + ' → ' + f);
+  }
+});
