@@ -76,7 +76,7 @@ function zoneView(action){return ({approval:'approval',meeting:'meeting',tasks:'
 function destination(m){if(!m||m.scenePlaceholder)return null;if(m.status==='meeting')return 'wp_conf_seat';if(m.status==='idle'||m.status==='away')return 'wp_lounge_entry';if(m.status==='busy'||m.status==='online'||m.status==='approval'||m.status==='reporting'||m.status==='review')return 'home';return null;}
 /* Stable per-member arrival positions, not a claim of physically measured seats. */
 var liveOrder=['jihun','gpt','pickle1','pickle2','claude','notion','gemini'];
-function arrivalSlot(id,target){var i=liveOrder.indexOf(id);if(i<0)return null;var list=target==='wp_conf_seat'?[[.43,.78],[.47,.79],[.51,.80],[.55,.79],[.59,.80],[.63,.79],[.67,.78]]:target==='wp_lounge_entry'?[[.73,.85],[.77,.88],[.81,.85],[.85,.88],[.89,.85],[.93,.88],[.96,.85]]:null;return list?{x:list[i][0],y:list[i][1]}:null;}
+function arrivalSlot(id,target){var i=id==='muse'?7:liveOrder.indexOf(id);if(i<0)return null;var list=target==='wp_conf_seat'?[[.43,.78],[.47,.79],[.51,.80],[.55,.79],[.59,.80],[.63,.79],[.67,.78],[.39,.78]]:target==='wp_lounge_entry'?[[.73,.85],[.77,.88],[.81,.85],[.85,.88],[.89,.85],[.93,.88],[.96,.85],[.75,.91]]:null;return list?{x:list[i][0],y:list[i][1]}:null;}
 /* Reuse the existing, verified plush catalogue. No new image paths guessed. */
 function poseKey(status,motion){if(motion)return motion;if(status==='busy')return 'work/type';if(status==='meeting')return 'work/sit';if(status==='idle'||status==='away')return 'rest/sofa';if(status==='approval'||status==='review'||status==='reporting')return 'work/read';return 'idle/front';}
 function walkKey(a,b){var dx=(b.x-a.x)*4/3,dy=b.y-a.y;return Math.abs(dx)>Math.abs(dy)?(dx<0?'walk/left':'walk/right'):(dy<0?'walk/back':'walk/front');}
@@ -514,7 +514,7 @@ function init(){
  var oldJump=d.getElementById('chatJump');if(oldJump)oldJump.addEventListener('click',function(){if(active)root.HQWorkspace.open('personalChat','all');});
  choose();
  updateMood();root.setInterval(updateMood,60000);if(root.HQPlushOffice)root.HQPlushOffice.load().then(updatePoses).catch(function(){});root.setInterval(updatePoses,140);root.setInterval(lifeTick,1000);d.addEventListener('visibilitychange',function(){if(!d.hidden)updateMood();});
- root.fetch('assets/office/backgrounds/single/layout.json?v=5.4',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c)){config=c;if(c.approved===true){addLayer(config);}else showPending('오피스 레이아웃 승인 대기');}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
+ root.fetch('assets/office/backgrounds/single/layout.json?v=5.5',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c)){config=c;if(c.approved===true){addLayer(config);}else showPending('오피스 레이아웃 승인 대기');}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
 }
 if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();}
 return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,cameraKey:cameraKey,teamHuddles:teamHuddles,huddleSlot:huddleSlot,reactionForTask:reactionForTask,pathConflict:pathConflict,canReservePath:canReservePath,teamNear:teamNear,auditMotionEvent:auditMotionEvent,syncAuditMotion:syncAuditMotion,teamWork:teamWork,mayLifeVisit:mayLifeVisit,assignmentSignal:assignmentSignal,linkedHandoff:linkedHandoff,meetingProjection:meetingProjection,meetingActivity:meetingActivity,actorEvidence:actorEvidence,commandTarget:commandTarget,actorActivity:actorActivity,personalRecords:personalRecords,briefData:briefData,stableFrame:stableFrame,dockCounts:dockCounts,dockViews:function(){return Array.from(new Set(dockPrimary.concat(dockSecondary,dockSystem).map(function(x){return x[0];})));},safeRoute:safeRoute,roleWorkPoint:roleWorkPoint,actorTasks:actorTasks,roleState:roleState,poseKey:poseKey,walkKey:walkKey,zoneView:zoneView,arrivalSlot:arrivalSlot,destination:destination,mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
@@ -651,12 +651,12 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
 /* Source: js/hq-office-v6.js */
 /*!
  * HQ Office Map v6 — 목업 (mockup)
- *  · assets/office/layout-slots.json 58개 바닥 슬롯 기반 점유 (57석 + 사내카페 고정 NPC 1석)
+ *  · assets/office/layout-slots.json 59개 바닥 슬롯 기반 점유 (58석 + 사내카페 고정 NPC 1석)
  *  · 1슬롯 1명 · 점유 중이면 같은 존의 빈 다음 슬롯 · 정원 초과 시 복도/출입구 대기
  *  · 서울 시간 일과 연출 (rnd #666 시간표) — 실제 상태(working/busy/meeting/approval)가 항상 우선
  *  · 캐릭터당 흰 상태칩 1개 (모델/역할 아이콘 + 이름 + 상태 한 단어) · 말풍선 화면 전체 동시 1개
  *  · 사내카페 고정 NPC '바리스타' (08:30~19:00, 상태 칩·%·업무/결재 집계 제외, 이름표만)
- *  · ?office=debug (또는 ?debug=1) 로 58개 슬롯 점·id·존 경계 오버레이
+ *  · ?office=debug (또는 ?debug=1) 로 59개 슬롯 점·id·존 경계 오버레이
  *
  * main 미병합 목업입니다. DOM 상태를 서버에 쓰지 않습니다.
  */
@@ -1543,7 +1543,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var el = this.doc.createElement('span');
     el.className = 'v6-chip__icon';
     el.dataset.model = (a.parent || a.id);
-    var letter = { jihun: '지', gpt: 'G', pickle1: '1', pickle2: '2', claude: 'C', notion: 'N', gemini: 'G' }[a.parent || a.id] || '·';
+    var letter = { jihun: '지', gpt: 'G', pickle1: '1', pickle2: '2', claude: 'C', notion: 'N', gemini: 'G', muse: 'M' }[a.parent || a.id] || '·';
     if (a.parent) letter = '·';
     el.textContent = letter;
     return el;
@@ -1882,7 +1882,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     gpt: '요청 내용을 정리해 볼게요.', jihun: '오늘 우선할 일을 살펴볼게요.',
     pickle1: '배포 순서를 확인할게요.', pickle2: '화면에서 한 번 더 확인할게요.',
     gemini: '근거 자료를 비교해 볼게요.', claude: '수정 범위를 살펴볼게요.',
-    notion: '기록할 내용을 모아 볼게요.'
+    notion: '기록할 내용을 모아 볼게요.', muse: '가격과 후기를 비교해 볼게요.'
   };
   var MICRO_WEIGHT = {
     day: { coffee: 2.5, chat: 5, report: 2, print: 1.5, window: 1.2, lounge: 1, research: 1, stretch: 1, snack: 1, note: 1, tea: 1 },
@@ -2316,8 +2316,8 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var t = params.get('t');
     var time = t ? parseMinute(t) : null;
     return Promise.all([
-      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.4'),
-      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=4')
+      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.5'),
+      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=5')
     ]).then(function (res) {
       var scene = new Scene({
         doc: doc, stage: stage, viewport: o.viewport, config: res[0], slots: res[1],

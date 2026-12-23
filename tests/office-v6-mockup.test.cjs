@@ -83,7 +83,7 @@ test('1슬롯 1명 · 정원 초과는 복도/출입구 대기 슬롯', () => {
   ACTORS.forEach((a) => { intents[a.id] = { zone: 'cafe', kind: 'cafe', label: '점심' }; });
   const got = V.assignSlots(ACTORS, intents, SLOTS, {});
   const ids = ACTORS.map((a) => got[a.id].slot.id);
-  assert.equal(new Set(ids).size, 13, '같은 슬롯 중복 점유');
+  assert.equal(new Set(ids).size, 14, '같은 슬롯 중복 점유');
   assert.equal(ids.filter((id) => id.startsWith('cafe.')).length, 6, '카페 정원 6');
   assert.ok(ids.filter((id) => id.startsWith('corridor.')).length >= 1, '복도 대기');
   assert.ok(Object.values(got).some((g) => g.overflow), 'overflow 표시 없음');
@@ -117,7 +117,7 @@ test('상태칩은 1440/390 무대에서 0겹침으로 배치된다', () => {
     }));
     const rects = V.layoutChips(boxes, { w: spec.w, h: spec.h }, { maxRadius: 48 });
     const list = Object.values(rects);
-    assert.equal(list.length, 13);
+    assert.equal(list.length, 14);
     for (let i = 0; i < list.length; i++) {
       assert.ok(list[i].left >= 0 && list[i].top >= 0 && list[i].right <= spec.w && list[i].bottom <= spec.h, '무대 밖 칩');
       for (let k = i + 1; k < list.length; k++) assert.equal(V.overlaps(list[i], list[k]), false, '칩 겹침 ' + spec.w + 'px');
@@ -183,6 +183,20 @@ test('피클2 일상지원은 수달(otter) 아트를 쓰고 카탈로그에 등
     for (const rel of seq) assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'plush-v3', rel)), `${key} ${rel}`);
   }
   for (const key of Object.keys(otter.poses)) assert.ok(key in otter.content_top, `content_top ${key}`);
+});
+
+test('뮤즈는 창가 자기 자리에 서고, 카탈로그의 그림 파일이 모두 있다', () => {
+  const muse = ACTORS.find((a) => a.id === 'muse');
+  assert.match(muse.image, /assets\/plush-v3\/characters\/muse\//);
+  assert.equal(ctx.desk.muse.id, 'work.muse');
+  assert.equal(ctx.desk.muse.pose, 'stand', '창가에는 의자가 없어 서 있어야 한다');
+  assert.equal(V.routineIntent('muse', at('11:00'), ctx).slotId, 'work.muse');
+  const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'plush-v3', 'catalogue.json'), 'utf8'));
+  const art = cat.characters.muse;
+  assert.equal(art.poses['walk/left'].length, 6);
+  for (const [key, seq] of Object.entries(art.poses)) {
+    for (const rel of seq) assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'plush-v3', rel)), `${key} ${rel}`);
+  }
 });
 
 test('상태 칩 글자는 한 단어이고, 일상지원 칩은 숨긴다', () => {

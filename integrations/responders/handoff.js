@@ -114,7 +114,7 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   st.handed.push(srcId);
   if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP);
   st.handoff_n += 1;
-  return { srcId, owner: o.id, post: handoffPost(src, m.sender, o) };
+  return { srcId, owner: o.id, request: requestText(src.text), post: handoffPost(src, m.sender, o) };
 }
 
 module.exports = { SENSITIVE_RE, loadOwners, suggest, promptBlock, tagReply, isHandoff, requestText, handoffPost, route, MAX_PER_DAY };

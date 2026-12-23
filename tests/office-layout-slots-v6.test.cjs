@@ -1,6 +1,6 @@
 'use strict';
 // V6 오피스맵 바닥 슬롯(layout-slots.json) 계약 검증.
-// 스펙: 비서실 rnd #666 — 총 58석(57석 + #694 사내카페 고정 NPC '바리스타' 1석),
+// 스펙: 비서실 rnd #666 — 총 59석(58석 + #694 사내카페 고정 NPC '바리스타' 1석),
 // 업무존은 바닥 자리, 회의실·카페·라운지는 그림 속 의자 자리, 같은 줄 간격 1440px 기준 90px 이상,
 // 필수 필드 id/zone/x/y/facing/capacity/kind.
 const { test } = require('node:test');
@@ -18,7 +18,7 @@ const ROW_MIN_REF = 90;                   // 1440 기준 같은 줄 최소 간�
 const MIN_GAP_PX = 60;                    // 서로 다른 줄 포함 최소 이격(스프라이트 겹침 방지)
 
 const EXPECT_COUNTS = {
-  entry: 2, ceo: 2, ops: 2, work: 15, main_conf: 8,
+  entry: 2, ceo: 2, ops: 2, work: 16, main_conf: 8,
   small_a: 4, small_b: 4, cafe: 7, lounge: 6, archive: 2, corridor: 6,
 };
 const FACINGS = ['front', 'back', 'left', 'right'];
@@ -35,14 +35,14 @@ const OBSTACLE_EXCEPT = { 'cafe_counter': ['cafe.order.1', 'cafe.order.2', 'npc.
 const slots = doc.slots;
 const px = (s) => [s.x * W, s.y * H];
 
-test('슬롯은 정확히 58개이고 존별 수량이 스펙과 같다', () => {
-  assert.equal(slots.length, 58);
-  assert.equal(doc.slotCount, 58);
+test('슬롯은 정확히 59개이고 존별 수량이 스펙과 같다', () => {
+  assert.equal(slots.length, 59);
+  assert.equal(doc.slotCount, 59);
   const counts = {};
   for (const s of slots) counts[s.zone] = (counts[s.zone] || 0) + 1;
   assert.deepEqual(counts, EXPECT_COUNTS);
   assert.deepEqual(doc.zoneCounts, EXPECT_COUNTS);
-  assert.equal(Object.values(EXPECT_COUNTS).reduce((a, b) => a + b, 0), 58);
+  assert.equal(Object.values(EXPECT_COUNTS).reduce((a, b) => a + b, 0), 59);
 });
 
 test('모든 슬롯이 필수 필드를 갖고 값이 유효하다', () => {
@@ -63,7 +63,7 @@ test('모든 슬롯이 필수 필드를 갖고 값이 유효하다', () => {
     assert.ok(ZONE_KIND[s.zone] ? ZONE_KIND[s.zone].includes(s.kind)
       : ['work', 'talk'].includes(s.kind), `${s.id}: zone/kind 불일치 ${s.zone}/${s.kind}`);
   }
-  assert.equal(ids.size, 58);
+  assert.equal(ids.size, 59);
 });
 
 test('같은 줄(|dy|<=30px) 슬롯은 1440 기준 90px 이상 떨어져 있다', () => {
@@ -91,15 +91,15 @@ test('같은 줄(|dy|<=30px) 슬롯은 1440 기준 90px 이상 떨어져 있다'
   assert.ok(rows.length >= 20, '같은 줄 쌍이 너무 적다 — 좌표 배치를 확인');
 });
 
-test('업무존 15석 = 책상 옆 11명 + 잡담 4, 대회의실 = 리드 7 + 발표 1', () => {
+test('업무존 16석 = 자기 자리 12명(뮤즈는 창가) + 잡담 4, 대회의실 = 리드 7 + 발표 1', () => {
   const work = slots.filter((s) => s.zone === 'work');
   const desk = work.filter((s) => s.kind === 'work');
   const talk = work.filter((s) => s.kind === 'talk');
-  assert.equal(desk.length, 11);
+  assert.equal(desk.length, 12);
   assert.equal(talk.length, 4);
   const members = desk.map((s) => s.member);
   assert.ok(members.every(Boolean), '책상 슬롯에는 member가 있어야 한다');
-  assert.equal(new Set(members).size, 11, '책상 슬롯 담당자 중복');
+  assert.equal(new Set(members).size, 12, '책상 슬롯 담당자 중복');
 
   const conf = slots.filter((s) => s.zone === 'main_conf');
   assert.equal(conf.length, 8);

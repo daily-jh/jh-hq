@@ -147,7 +147,7 @@ async def run(outdir):
         await page.screenshot(path=os.path.join(outdir, "v6-debug-overlay-1440x900.png"))
         await page.click("#v6DebugBtn")
         off = await page.evaluate("() => document.querySelector('.v6-debug').hasAttribute('hidden')")
-        if dbg["slots"] != 58 or dbg["zones"] != len(LAYOUT.get("zones", [])) or not off:
+        if dbg["slots"] != 59 or dbg["zones"] != len(LAYOUT.get("zones", [])) or not off:
             failures.append(f"디버그 오버레이: {dbg} / off={off}")
         report.append({"debugOverlay": dbg, "toggledOff": off})
         await page.close()
@@ -198,7 +198,7 @@ async def run(outdir):
             staged: V.routineIntent('gpt', V.parseMinute('12:20'), ctx),
             offline: V.resolveIntent('gpt','offline', null, ctx)
           };
-          /* 카페 6석에 13명 → 1슬롯 1명 + 초과는 복도/출입구 */
+          /* 카페 6석에 14명 → 1슬롯 1명 + 초과는 복도/출입구 */
           const intents = {};
           s.actors.forEach(a => { intents[a.id] = { zone: 'cafe', kind: 'cafe', label: '점심' }; });
           const got = V.assignSlots(s.actors, intents, s.slots, {}, null);
@@ -226,7 +226,7 @@ async def run(outdir):
             "approval -> ceo": logic["priority"]["approval"]["zone"] == "ceo",
             "auto keeps staging": logic["priority"]["auto"]["zone"] == logic["priority"]["staged"]["zone"],
             "offline -> null": logic["priority"]["offline"] is None,
-            "13 assigned unique": logic["assign"]["placed"] == 13 and logic["assign"]["unique"],
+            "14 assigned unique": logic["assign"]["placed"] == 14 and logic["assign"]["unique"],
             "overflow 1+ to corridor": logic["assign"]["corridor"] >= 1,
             "cafe max 6": logic["assign"]["cafe"] <= 6,
             "chip layout 0 overlap": len({tuple(sorted([v["left"], v["top"]])) for v in logic["chips1440"].values()}) == 13,
