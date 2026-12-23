@@ -56,11 +56,30 @@ def overlaps(a, b, pad=0.5):
     return a["left"] < b["right"] - pad and a["right"] > b["left"] + pad and a["top"] < b["bottom"] - pad and a["bottom"] > b["top"] + pad
 
 
+# 대회의실 테이블 bbox 모서리에 들어오는 의자 두 개(앉는 자리) — 노드 테스트와 같은 예외.
+OBSTACLE_EXCEPT = {"main_conf_table": ("conf.lead.2", "conf.lead.6")}
+ACTOR_SEAT = {a["id"]: (a.get("x"), a.get("y")) for a in LAYOUT.get("actors", []) if "x" in a}
+
+
+def seat_point(actor_id, slot):
+    """V6.70: 캐릭터가 실제로 그려지는 좌표. 화면(js/hq-office-v6.js seatPoint)과 같은 순서다.
+    의자로 표시된 슬롯(seat) → 자기 책상의 승인 좌석(layout.json actors) → 슬롯 좌표."""
+    if slot.get("member") == actor_id and slot.get("seat"):
+        return slot["seat"]["x"], slot["seat"]["y"]
+    if slot.get("kind") == "work" and slot.get("member") == actor_id:
+        ax, ay = ACTOR_SEAT.get(actor_id, (None, None))
+        if isinstance(ax, (int, float)) and isinstance(ay, (int, float)):
+            return ax, ay
+    return slot["x"], slot["y"]
+
+
 def inside_obstacle(slot):
     """발 좌표가 '책상 상판·회의 테이블·서가' bbox 안이면 책상 위에 떠 보임 위험.
     카페 카운터는 서서 주문하는 자리(cafe.order)가 카운터 앞 바닥과 붙어 있어 제외한다."""
     for ob in LAYOUT.get("obstacles", []):
         if ob["id"] == "cafe_counter":
+            continue
+        if slot.get("id") in OBSTACLE_EXCEPT.get(ob["id"], ()):
             continue
         x1, y1, x2, y2 = ob["bbox"]
         if x1 < slot["x"] < x2 and y1 < slot["y"] < y2:
@@ -69,8 +88,14 @@ def inside_obstacle(slot):
 
 
 async def settle(page, timeout=20000):
-    await page.wait_for_function(
-        "document.querySelectorAll('.v6-actor.v6-moving').length === 0", timeout=timeout)
+    """걷는 사람이 없어질 때까지 기다린다(최대 timeout). V6.70: 밤 당직 산책처럼 계속 걷는
+    연출이 있어도 시간이 다 되면 그대로 진행한다 — 멈춘 사람만 검사하면 되기 때문이다."""
+    loop = asyncio.get_event_loop()
+    deadline = loop.time() + timeout / 1000
+    while loop.time() < deadline:
+        if await page.evaluate("document.querySelectorAll('.v6-actor.v6-moving').length") == 0:
+            return
+        await page.wait_for_timeout(200)
 
 
 async def run(outdir):
@@ -106,8 +131,9 @@ async def run(outdir):
                     continue
                 if got.get("moving"):
                     continue
-                if abs(got["x"] - slot["x"]) > 0.002 or abs(got["y"] - slot["y"]) > 0.002:
-                    unmoved.append((a_id, got["slotId"], round(got["x"], 3), round(got["y"], 3), slot["x"], slot["y"]))
+                ex, ey = seat_point(a_id, slot)
+                if abs(got["x"] - ex) > 0.002 or abs(got["y"] - ey) > 0.002:
+                    unmoved.append((a_id, got["slotId"], round(got["x"], 3), round(got["y"], 3), ex, ey))
                 ob = inside_obstacle(slot)
                 if ob:
                     on_desk.append((a_id, got["slotId"], ob))
@@ -308,7 +334,7 @@ async def run(outdir):
             await page.screenshot(path=os.path.join(outdir, f"v6-otter-next-gemini-{tag}.png"))
 
             checks = {
-                "chips 12 (일상지원 칩 숨김)": info["chips"] == 12,
+                "chips 13 (뮤즈 포함·일상지원 칩 숨김)": info["chips"] == 13,
                 "일상지원 칩 hidden": bool(info["lifeChip"] and info["lifeChip"]["hidden"]),
                 "칩 글자 한 단어": all((not t.strip()) or len(t.split()) == 1 for t in info["statusTexts"]),
                 "칩 0겹침": info["chipOverlaps"] == 0,
@@ -336,11 +362,18 @@ async def run(outdir):
         await settle(page)
         await page.evaluate("""() => {
           const s = window.HQOfficeV6Scene;
-          s.state['gpt'].temp = {slotId: 'cafe.order.2', zone: 'cafe', kind: 'cafe', label: '점심', until: Date.now() + 30000};
+          /* V6.70: 점심에는 주문 자리(cafe.order.1·2)가 이미 차 있어 새로 temp 를 줘도 그 자리에 앉지 못한다.
+             주문 자리에 있는 사람이 새 손님인 것처럼 lastOrderActor 만 비워 서빙 연출을 확인한다. */
+          s.npc.lastOrderActor = null; s.npc.servingUntil = 0;
           s.tick(Date.now(), true);
         }""")
-        await page.wait_for_timeout(350)
-        serving = await page.evaluate("() => ({pose: window.HQOfficeV6Scene.npc.pose, src: window.HQOfficeV6Scene.npc.img.getAttribute('src'), npc: window.HQOfficeV6Scene.debugState().npc})")
+        # V6.70: gpt 가 아직 걷는 중이면 주문 자리에 앉기까지 시간이 걸린다 — 서빙이 시작될 때까지 잠깐 기다린다.
+        serving = None
+        for _ in range(30):
+            await page.wait_for_timeout(200)
+            serving = await page.evaluate("() => ({pose: window.HQOfficeV6Scene.npc.pose, src: window.HQOfficeV6Scene.npc.img.getAttribute('src'), npc: window.HQOfficeV6Scene.debugState().npc})")
+            if serving["pose"] == "serve":
+                break
         await page.screenshot(path=os.path.join(outdir, "v6-barista-serving-1440x900.png"))
         await page.wait_for_timeout(2600)
         after = await page.evaluate("() => ({pose: window.HQOfficeV6Scene.npc.pose, src: window.HQOfficeV6Scene.npc.img.getAttribute('src')})")
