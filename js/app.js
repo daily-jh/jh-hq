@@ -55,6 +55,7 @@
     { key: '@클로', cls: 'mention--cc', desc: 'Claude · 개발·깊은 답', member: 'claude', aliases:['클로드','claude'] },
     { key: '@노티', cls: 'mention--notion', desc: '노션 · 문서·자료관리·요청 전달 (호출형)', member: 'notion', aliases:['notion','노션'] },
     { key: '@제미', cls: 'mention--gemini', desc: '제미나이 · 전략연구 팀장', member: 'gemini', aliases:['제미나이','gemini'] },
+    { key: '@뮤즈', cls: 'mention--gpt', desc: 'Meta 뮤즈 · 쇼핑 비교·여행·배달 (예약 확인, 바로 답하지 않음)', member: 'muse', aliases:['muse'] },
     { key: '@전체',  cls: 'mention--all', desc: '전원 호출(개발 채팅)', member: null, aliases:['all'] }
   ];
 
@@ -156,7 +157,7 @@
     var out = esc(text)
       .replace(/`([^`\n]+)`/g, '<code class="hq-md-code">$1</code>')
       .replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>');
-    return out.replace(/@(피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|GPT|지피티|노션|노티|notion|제미나이|gemini|전체|all|김지훈)(?![A-Za-z0-9_])/gi, function (m) {
+    return out.replace(/@(피클\s?1|피클\s?2|pickle\s?1|pickle\s?2|클로드|claude|GPT|지피티|노션|노티|notion|제미나이|gemini|전체|all|김지훈|뮤즈|muse)(?![A-Za-z0-9_])/gi, function (m) {
       var k = m.replace(/\s/g, '');
       var cls = 'mention';
       if (k === '@피클1') cls += ' mention--p1';
@@ -1117,10 +1118,12 @@
   function focusHomeChat(draft){if(window.HQSingleOffice&&HQSingleOffice.isActive()){if(!HQWorkspace.isOpen()||HQWorkspace.active()!=='personalChat')HQWorkspace.open('personalChat','personal');}else if(HQWorkspace.isOpen())HQWorkspace.close();var layout=$('#layout');if(layout&&layout.classList.contains('is-expand')){$('#expandBtn').click();}var input=$('#homeChatInput');if(!input)return;if(draft&&readOnlyBlocked()){var feedback=$('#homeChatFeedback');if(feedback)feedback.textContent='읽기 전용 · 역할 전용 키로 연결하면 확인 요청을 보낼 수 있습니다.';input.scrollIntoView({block:'nearest'});return;}if(draft){if(input.value.trim()&&input.value.trim()!==draft){toast('기존 개인 채팅 초안을 먼저 확인해 주세요.');}else input.value=draft;}input.scrollIntoView({block:'nearest'});input.focus({preventScroll:true});}
   var homeModelChoices={};
   function homeAccounts(){return Array.from(document.querySelectorAll('[data-home-account]:checked')).map(function(n){return n.dataset.homeAccount;});}
+  // 전체 = 바로 부를 수 있는 AI 전원. 뮤즈는 따로 골라야 한다.
+  function isBroadcast(ids){return HQWorkspace.broadcastAccounts.every(function(k){return ids.includes(k);});}
   function setHomeAccounts(ids){document.querySelectorAll('[data-home-account]').forEach(function(n){n.checked=ids.includes(n.dataset.homeAccount);});renderHomeChatRoute();}
   function homeTargetIds(){return homeAccounts().map(function(k){var choice=HQWorkspace.personalTargets[homeModelChoices[k]];return choice&&choice.account===k?homeModelChoices[k]:k;});}
   function renderHomeChatModels(accounts){var host=$('#homeChatModels');if(!host)return;var sig=accounts.join('|'),ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(host.dataset.accounts!==sig){host.innerHTML=accounts.map(function(account){var groups={};HQWorkspace.modelsFor(account).forEach(function(x){(groups[x.group]||(groups[x.group]=[])).push(x);});var label=HQWorkspace.personalTargets[account].label.replace(' · 기본 담당','');return '<label><span>'+esc(label)+'</span><select data-home-model="'+esc(account)+'" aria-label="'+esc(label)+' 모델"><option value="">기본 / 자동</option>'+Object.keys(groups).map(function(group){return '<optgroup label="'+esc(group)+'">'+groups[group].map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></label>';}).join('');host.dataset.accounts=sig;host.querySelectorAll('[data-home-model]').forEach(function(s){s.value=homeModelChoices[s.dataset.homeModel]||'';});}host.querySelectorAll('[data-home-model]').forEach(function(s){s.disabled=ro;});}
-  function renderHomeChatRoute(){var note=$('#homeChatRouteNote'),all=$('#homeChatAll'),summary=$('#homeChatSelected');if(!note||!HQWorkspace.personalTargets)return;var accounts=homeAccounts();renderHomeChatModels(accounts);var names=accounts.map(function(k){return HQWorkspace.personalTargets[k].label.replace(' · 기본 담당','');});var meta=$('#homeChatAccountMeta');if(meta)meta.textContent=names.length?'선택 '+names.length+'명 · '+names.join(' · '):'담당 비서 선택 필요';if(summary){summary.textContent=accounts.length===6?'전체 6명':accounts.length?names.join(' · ')+' ('+accounts.length+'명)':'선택 없음';summary.title=names.join(', ');}if(all)all.setAttribute('aria-pressed',String(accounts.length===6));var picker=$('#homeChatRecipients'),ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(picker){picker.setAttribute('aria-disabled',String(ro));if(ro)picker.open=false;}var specified=homeTargetIds().filter(function(k){return HQWorkspace.personalTargets[k].model;}).length;note.textContent=!accounts.length?'@클로처럼 멘션하면 자동으로 선택돼요.':accounts.length+'명에게 메시지 1건 공동 전달'+(specified?' · 모델 지정 '+specified+'건(실행 별도 확인)':'')+(catalogFailures?' · 서버 모델 목록 미확인':'');}
+  function renderHomeChatRoute(){var note=$('#homeChatRouteNote'),all=$('#homeChatAll'),summary=$('#homeChatSelected');if(!note||!HQWorkspace.personalTargets)return;var accounts=homeAccounts();renderHomeChatModels(accounts);var names=accounts.map(function(k){return HQWorkspace.personalTargets[k].label.replace(' · 기본 담당','');});var meta=$('#homeChatAccountMeta');if(meta)meta.textContent=names.length?'선택 '+names.length+'명 · '+names.join(' · '):'담당 비서 선택 필요';if(summary){summary.textContent=isBroadcast(accounts)?'전체 '+accounts.length+'명':accounts.length?names.join(' · ')+' ('+accounts.length+'명)':'선택 없음';summary.title=names.join(', ');}if(all)all.setAttribute('aria-pressed',String(isBroadcast(accounts)));var picker=$('#homeChatRecipients'),ro=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(picker){picker.setAttribute('aria-disabled',String(ro));if(ro)picker.open=false;}var specified=homeTargetIds().filter(function(k){return HQWorkspace.personalTargets[k].model;}).length;note.textContent=!accounts.length?'@클로처럼 멘션하면 자동으로 선택돼요.':accounts.length+'명에게 메시지 1건 공동 전달'+(specified?' · 모델 지정 '+specified+'건(실행 별도 확인)':'')+(catalogFailures?' · 서버 모델 목록 미확인':'');}
   /* AI 전용 키(예: 웹 화면으로 일하는 Gemini)로 접속하면 이 입력칸은 '답하기' 칸이 된다:
      그 AI를 기다리는 가장 최근 질문에 [#번호 · 이름] 머리말을 붙여 보내 질문 카드 아래에 답이 달린다. */
   function aiReplyLabel(qid){return '[#'+qid+' · '+askName(ui.actorId)+'] ';}
@@ -1416,7 +1419,7 @@
     $('#homeChatChecks').addEventListener('change',renderHomeChatRoute);
     $('#homeChatModels').addEventListener('change',function(ev){var s=ev.target;if(s.dataset.homeModel){homeModelChoices[s.dataset.homeModel]=s.value;renderHomeChatRoute();}});
     $('#homeChatPickDone').addEventListener('click',function(){$('#homeChatRecipients').open=false;$('#homeChatInput').focus();});
-    $('#homeChatAll').addEventListener('click',function(){if(readOnlyBlocked())return;setHomeAccounts(homeAccounts().length===6?[]:Object.keys(HQWorkspace.personalAccounts));});
+    $('#homeChatAll').addEventListener('click',function(){if(readOnlyBlocked())return;setHomeAccounts(isBroadcast(homeAccounts())?[]:HQWorkspace.broadcastAccounts);});
     document.addEventListener('pointerdown',function(ev){var picker=$('#homeChatRecipients');if(picker.open&&!picker.contains(ev.target)&&!ev.target.closest('#homeChatAll'))picker.open=false;});
     $('#homeChatForm').addEventListener('submit',function(e){e.preventDefault();sendHomeChat();});
     renderHomeChatRoute();

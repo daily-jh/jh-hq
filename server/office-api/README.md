@@ -14,3 +14,11 @@
 - `notion-board.js`는 프로젝트 폴더의 `office-api/notion-board/` 사본이며 **운영본과의 일치는 아직 확인하지 않았다**(다음 확인 항목).
 - 서버와 저장소 비교: 서버에서 `sha256sum ~/office-api/server.js`가 위 값과 같으면 일치.
 - 저장소에 두지 않는 것: 실제 API 키, 토큰, `data/` 의 DB.
+
+## 뮤즈(Meta) 연결 (2026-12-23)
+
+- 뮤즈는 밖에서 바로 깨울 공개 API가 확인되지 않았다. 그래서 뮤즈가 예약 작업으로 `muse-mcp.js`의 받은 글함을 확인하고(`list_requests`) 답을 남긴다(`answer_request`).
+- 뮤즈에게 보이는 것: lounge에서 지훈이 @뮤즈로 부른 글(최근 48시간, 미답변)뿐. 쓸 수 있는 것: 그 글에 답 하나씩, 하루 100건. 다른 대화·업무·키는 볼 수 없다.
+- 주소는 `/mcp-muse/<MUSE_MCP_TOKEN>` 또는 `/mcp-muse` + Bearer. 토큰은 서버 `.env`에만 둔다. 끄기: `.env`의 `MUSE_MCP_TOKEN` 줄을 지우고 `sudo systemctl restart office-api`.
+- 설치: `muse-deploy.sh <sha>` (서버 파일이 위 표의 해시와 다르면 아무것도 바꾸지 않고 멈춘다). 설치 뒤 server.js sha256은 `f8fb25c8a5f91224503009b1a0e4bafd2f09fa3ad970b4e75a8710dfabb9f8bd`.
+- @전체에는 뮤즈가 들어가지 않는다. 비서실 지도에도 넣지 않았다.
