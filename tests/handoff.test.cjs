@@ -100,3 +100,23 @@ test('security / permission asks are never handed off, the owner is told', async
   assert.ok(!H.requestText('[슬랙] @전체 일정 확인').includes('@'));
   assert.match(H.promptBlock(OWNERS, 'x'), /보안·권한/);
 });
+
+test('handoff request never claims recipient started or promises an ETA', () => {
+  const prompt = H.promptBlock(OWNERS, '체험단 선정 확인');
+  assert.match(prompt, /실제 수신·실행은 아직 미확인/);
+  assert.doesNotMatch(prompt, /넘겼어요|<N>분 안에/);
+  const post = H.handoffPost(src, 'gemini', OWNERS.find(o => o.id === 'pickle2'));
+  assert.match(post.text, /상태 인계 요청 · 수신\/실행 미확인/);
+  assert.doesNotMatch(post.text, /상태 진행중/);
+  assert.deepStrictEqual(post.mentions, ['pickle2']);
+});
+
+test('concurrent in-process routes for one source produce only one handoff', async () => {
+  const st = {};
+  const a = await Promise.all([
+    H.route(reply(), st, OWNERS, getter([src]), day),
+    H.route(reply({ id: 1152 }), st, OWNERS, getter([src]), day)
+  ]);
+  assert.strictEqual(a.filter(Boolean).length, 1);
+  assert.strictEqual(st.handoff_n, 1);
+});
