@@ -17,12 +17,12 @@ const path = require('path');
 const H = (() => { try { return require('./handoff'); } catch { return require('../responders/handoff'); } })();
 const OWNERS_FILE = [path.join(__dirname, 'owners.json'), path.join(__dirname, '..', '..', 'config', 'owners.json')].find((f) => fs.existsSync(f));
 
-const AI_NAMES = { claude: '클로', gemini: '제미', gpt: '이음', pickle1: '아리', pickle2: '피클', notion: '노티' };
+const AI_NAMES = { claude: '클로', gemini: '제미', gpt: '이음', pickle1: '아리', pickle2: '피클', notion: '노티', muse: '뮤즈' };
 const WIRE_NAMES = { claude: 'Claude', gemini: 'Gemini', gpt: 'GPT' };
 // Call names (2026-12-10): 아리=pickle1, 피클=pickle2, 클로=claude, 이음=gpt, 제미=gemini, 노티=notion.
 // Old full names still work with or without @; the new short names need an @ so ordinary words don't trigger.
 const MENTION_MAP = [[/@?(claude|클로드)|@\s*클로/i, 'claude'], [/@?(gemini|제미나이|제미니)|@\s*제미/i, 'gemini'], [/@?(gpt|지피티)|@\s*이음/i, 'gpt'],
-  [/@?(pickle\s?1|피클\s?1)|@\s*아리/i, 'pickle1'], [/@?(pickle\s?2|피클\s?2)|@\s*피클(?!\s?[12])/i, 'pickle2'], [/@\s*(노티|노션|notion)/i, 'notion']];
+  [/@?(pickle\s?1|피클\s?1)|@\s*아리/i, 'pickle1'], [/@?(pickle\s?2|피클\s?2)|@\s*피클(?!\s?[12])/i, 'pickle2'], [/@\s*(노티|노션|notion)/i, 'notion'], [/@\s*(뮤즈|muse)/i, 'muse']];
 const DEBATE_NAMES = [[/claude|클로드|@\s*클로/gi, 'claude'], [/gemini|제미나이|제미니|@\s*제미/gi, 'gemini'], [/gpt|지피티|@\s*이음/gi, 'gpt']];
 
 /* ---------- pure helpers (tested) ---------- */

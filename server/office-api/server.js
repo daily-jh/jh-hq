@@ -435,6 +435,8 @@ app.all('/mcp/:token', async (req, res) => {
 });
 
 require('./notion-board')(app);
+// MUSE_MCP: Meta Muse reads and answers only the owner's @뮤즈 posts (muse-mcp.js).
+require('./muse-mcp').mount(app, { db, onSeen: () => jhqPresence.set('muse', Date.now()) });
 app.use('/api', (req, res) => res.status(404).json({ error: 'not found' }));
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') return bad(res, 'invalid JSON');

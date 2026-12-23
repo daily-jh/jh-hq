@@ -526,8 +526,9 @@
     if (/@\s*(김지훈|지훈|대표|jihun)(?![A-Za-z0-9_])/i.test(t)) out.push('jihun');
     if (/@\s*(노션|노티|notion)(?![A-Za-z0-9_])/i.test(t)) out.push('notion');
     if (/@\s*(제미나이|제미니|제미|gemini)(?![A-Za-z0-9_])/i.test(t)) out.push('gemini');
+    if (/@\s*(뮤즈|muse)(?![A-Za-z0-9_])/i.test(t)) out.push('muse');
     if (/@\s*(전체|all|everyone)(?![A-Za-z0-9_])/i.test(t)) {if(/^\[개인 업무\]/.test(t)){out.push('gpt','gemini','pickle1','pickle2','notion','claude');}else out.push('all');}
-    return Array.from(new Set(/^\[개인 업무\]/.test(t)?out.filter(function(x){return ['gpt','gemini','pickle1','pickle2','notion','claude'].includes(x);}):out));
+    return Array.from(new Set(/^\[개인 업무\]/.test(t)?out.filter(function(x){return ['gpt','gemini','pickle1','pickle2','notion','claude','muse'].includes(x);}):out));
   };
 
   // Role identity is verified by the server, never inferred from the selected avatar.

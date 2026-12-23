@@ -33,8 +33,10 @@ function classifier(tasks,messages,opts){
  return function classify(record){if(record&&record.authorId!=null&&byMsg.get(String(record.id))===record)return mine.has(String(record.id))?'personal':'system';var visited=new Set();function walk(x,depth){if(!x||depth>12||visited.has(x))return false;visited.add(x);var s=String(x.title||x.text||'');if(/^\[개인 업무\]/.test(s))return false;if(category(s)==='system')return true;var task=byTask.get(String(x.taskId||x.task_id||''));if(task&&walk(task,depth+1))return true;var re=/\[(업무|회신|메시지) #([A-Za-z0-9._:-]{1,120})\]/g,m;while((m=re.exec(s)))if(walk((m[1]==='업무'?byTask:byMsg).get(m[2]),depth+1))return true;return false;}return walk(record,0)?'system':'personal';};
 }
 // Wire tags stay the old names: 피클1·피클2·GPT poll the office text for them. Display uses accountLabels.
-var personalAccounts=Object.freeze({gpt:'GPT',gemini:'@제미나이',pickle1:'@피클1',pickle2:'@피클2',notion:'@노션',claude:'@클로드'});
-var accountLabels={gpt:'GPT',gemini:'Gemini',pickle1:'피클1',pickle2:'피클2',notion:'Notion AI',claude:'Claude'}; // goes into '[모델 요청: ...]' text that other AIs parse
+var personalAccounts=Object.freeze({gpt:'GPT',gemini:'@제미나이',pickle1:'@피클1',pickle2:'@피클2',notion:'@노션',claude:'@클로드',muse:'@뮤즈'});
+// 뮤즈(Meta)는 예약 확인 방식이라 직접 부를 때만 받는다. @전체에는 넣지 않는다.
+var broadcastAccounts=Object.keys(personalAccounts).filter(function(k){return k!=='muse';});
+var accountLabels={gpt:'GPT',gemini:'Gemini',pickle1:'피클1',pickle2:'피클2',notion:'Notion AI',claude:'Claude',muse:'뮤즈'}; // goes into '[모델 요청: ...]' text that other AIs parse
 var personalTargets={all:{account:'all',label:'전체 호출'}};
 Object.keys(accountLabels).forEach(function(k){personalTargets[k]={account:k,label:accountLabels[k]+' · 기본 담당'};});
 function add(account,key,label,group,model){personalTargets[key]={account:account,model:model||label,label:label,group:group};}
@@ -48,8 +50,8 @@ function addGroup(account,group){menuGroups[group].forEach(function(label,index)
 addGroup('gpt','ChatGPT');addGroup('claude','Claude');addGroup('gemini','Gemini');
 Object.freeze(personalTargets);
 function modelsFor(account){return Object.entries(personalTargets).filter(function(pair){return pair[1].account===account&&pair[1].model;}).map(function(pair){return {id:pair[0],label:pair[1].label,group:pair[1].group};});}
-var mentionRe=/@\s*(GPT|지피티|이음|제미나이|제미니|제미|gemini|전체|all|everyone|아리|피클\s?1|피클\s?2|피클(?!\s?[12])|pickle\s?1|pickle\s?2|클로드|클로|claude|노션|노티|notion)(?![A-Za-z0-9_])/gi;
-var aliases={gpt:'gpt','지피티':'gpt','이음':'gpt','제미나이':'gemini','제미니':'gemini','제미':'gemini',gemini:'gemini','아리':'pickle1','피클1':'pickle1',pickle1:'pickle1','피클':'pickle2','피클2':'pickle2',pickle2:'pickle2','클로드':'claude','클로':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion'};
+var mentionRe=/@\s*(GPT|지피티|이음|제미나이|제미니|제미|gemini|전체|all|everyone|아리|피클\s?1|피클\s?2|피클(?!\s?[12])|pickle\s?1|pickle\s?2|클로드|클로|claude|노션|노티|notion|뮤즈|muse)(?![A-Za-z0-9_])/gi;
+var aliases={gpt:'gpt','지피티':'gpt','이음':'gpt','제미나이':'gemini','제미니':'gemini','제미':'gemini',gemini:'gemini','아리':'pickle1','피클1':'pickle1',pickle1:'pickle1','피클':'pickle2','피클2':'pickle2',pickle2:'pickle2','클로드':'claude','클로':'claude',claude:'claude','노션':'notion','노티':'notion',notion:'notion','뮤즈':'muse',muse:'muse'};
 function tagFor(account){return account==='gpt'?'@GPT':personalAccounts[account];}
 function personalText(text){return String(text||'').replace(/^\[개인 업무\]\s*/, '').replace(/^\[모델 요청: ([^\]\n]+)\]\s*/, '모델 지정 요청 · $1\n');}
 function personalPayload(text,target){
@@ -57,17 +59,17 @@ function personalPayload(text,target){
  s=s.replace(/^\[개인 업무\]\s*/,'');var recipients=new Set(),all=false,re=new RegExp(mentionRe.source,mentionRe.flags),m;
  while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))all=true;else if(aliases[k])recipients.add(aliases[k]);}
  if(choice.model&&(all||recipients.size>1||(recipients.size&&!recipients.has(choice.account))))throw Error('선택한 모델과 메시지의 호출 대상이 다릅니다. 담당 비서를 확인해 주세요.');
- if(all||choice.account==='all'){s=s.replace(/@\s*(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();var missing=Object.keys(personalAccounts).filter(function(k){return !recipients.has(k);}).map(tagFor);if(missing.length)s=missing.join(' ')+' '+s;}
+ if(all||choice.account==='all'){s=s.replace(/@\s*(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();var missing=broadcastAccounts.filter(function(k){return !recipients.has(k);}).map(tagFor);if(missing.length)s=missing.join(' ')+' '+s;}
  else if(!recipients.size)s=tagFor(choice.account)+' '+s;
  if(choice.model)s='[모델 요청: '+choice.model+'] '+s;
  s='[개인 업무] '+s;if(s.length>2000)throw Error('메시지는 2,000자 이내로 입력해 주세요.');return s;
 }
-function mentionedAccounts(text){var s=String(text||''),out=[],re=new RegExp(mentionRe.source,mentionRe.flags),m;while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))return Object.keys(personalAccounts);var a=aliases[k];if(a&&personalAccounts[a]&&out.indexOf(a)<0)out.push(a);}return out;}
+function mentionedAccounts(text){var s=String(text||''),out=[],re=new RegExp(mentionRe.source,mentionRe.flags),m;while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))return broadcastAccounts.slice();var a=aliases[k];if(a&&personalAccounts[a]&&out.indexOf(a)<0)out.push(a);}return out;}
 function personalMultiPayload(text,targets){
  var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/, '');if(!s)throw Error('메시지를 입력해 주세요.');
  var selected=new Map();(targets||[]).forEach(function(id){var choice=personalTargets[id];if(!choice||choice.account==='all')throw Error('담당 비서를 확인해 주세요.');if(selected.has(choice.account))throw Error('같은 비서를 두 번 선택할 수 없습니다.');selected.set(choice.account,choice);});
  var re=new RegExp(mentionRe.source,mentionRe.flags),m,explicit=new Set(),all=false;while((m=re.exec(s))){var k=m[1].toLowerCase().replace(/\s/g,'');if(['전체','all','everyone'].includes(k))all=true;else if(aliases[k])explicit.add(aliases[k]);}
- if(all){Object.keys(personalAccounts).forEach(function(k){if(!selected.has(k))selected.set(k,personalTargets[k]);});s=s.replace(/@\s*(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();}
+ if(all){broadcastAccounts.forEach(function(k){if(!selected.has(k))selected.set(k,personalTargets[k]);});s=s.replace(/@\s*(?:전체|all|everyone)(?![A-Za-z0-9_])/gi,'').trim();}
  // @멘션한 비서는 자동으로 담당에 포함한다(2026-12-10 지훈 요청: 선택 안 해도 멘션만으로 보낼 수 있게).
  // 멘션이 있으면 멘션한 비서만 받는다(체크만 해 둔 다른 비서는 빠짐).
  if(explicit.size&&!all){var keep=new Map();explicit.forEach(function(k){if(personalTargets[k])keep.set(k,selected.get(k)||personalTargets[k]);});selected=keep;}
@@ -124,5 +126,5 @@ function close(){if(dialog&&dialog.open){restore();dialog.close();}}
 function scope(){return mode;}
 function active(){return current;}
 function isOpen(){return !!(dialog&&dialog.open);}
-return Object.freeze({category:category,include:include,classifier:classifier,replyRefs:replyRefs,ownerThread:ownerThread,personalText:personalText,personalPayload:personalPayload,personalMultiPayload:personalMultiPayload,mentionedAccounts:mentionedAccounts,taskLinks:taskLinks,personalTargets:personalTargets,personalAccounts:personalAccounts,modelsFor:modelsFor,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
+return Object.freeze({category:category,include:include,classifier:classifier,replyRefs:replyRefs,ownerThread:ownerThread,personalText:personalText,personalPayload:personalPayload,personalMultiPayload:personalMultiPayload,mentionedAccounts:mentionedAccounts,taskLinks:taskLinks,personalTargets:personalTargets,personalAccounts:personalAccounts,broadcastAccounts:broadcastAccounts,modelsFor:modelsFor,tagged:tagged,setup:setup,open:open,close:close,scope:scope,active:active,isOpen:isOpen});
 });
