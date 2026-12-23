@@ -41,12 +41,16 @@ function suggest(text, owners) {
   return best;
 }
 
-// Lines added to the responder's prompt: the map plus the keyword guess for this message.
-function promptBlock(owners, text) {
+const wakeNote = (o) => wakeable(o) ? `자동으로 넘길 수 있음, 보통 ${o.eta_min || 10}분`
+  : o.wake === 'chat' ? '비서실에서 부르면 바로 대화로 답함, 실행은 못 함' : '자동으로 깨울 수 없음, 지훈이 직접 불러야 함';
+
+// Lines added to the responder's prompt: its own role, the map, and the keyword guess for this message.
+function promptBlock(owners, text, me) {
   if (!owners.length) return '';
-  const list = owners.map((o) => `- ${o.id} (${o.name}): ${o.does || ''} [${wakeable(o) ? `자동으로 넘길 수 있음, 보통 ${o.eta_min || 10}분` : '자동으로 깨울 수 없음, 지훈이 직접 불러야 함'}]`).join('\n');
+  const self = me ? owners.find((o) => o.id === me) : null;
+  const list = owners.map((o) => `- ${o.id} (${o.name}${o === self ? ', 너' : ''}): ${o.does || ''} [${wakeNote(o)}]`).join('\n');
   const g = suggest(text, owners);
-  return `\n\n[업무 담당표]\n${list}\n` + (g ? `키워드로 보면 이 글의 담당 후보: ${g.id} (${g.name})\n` : '') +
+  return (self && self.rule ? `\n\n[너의 역할] 너는 ${self.name}. ${self.rule}` : '') + `\n\n[업무 담당표]\n${list}\n` + (g ? `키워드로 보면 이 글의 담당 후보: ${g.id} (${g.name})\n` : '') +
     `네가 직접 할 수 없는 일(실제 사이트 조회·신청·예약·취소, 파일·노션 수정, 서버·코드 작업 등)이면:
 - 담당이 "자동으로 넘길 수 있음"이면 "<이름>에게 넘겼어요. 보통 <N>분 안에 이 스레드로 답이 와요."라고 쓰고, 맨 마지막 줄에 "인계: <id>"만 따로 적어.
 - 담당이 "자동으로 깨울 수 없음"이면 넘기지 말고 "<이름>은 자동으로 깨울 수 없어서 직접 불러 주셔야 해요"라고 솔직히 말해.
