@@ -359,7 +359,7 @@ function group(messages,owner,ws){
   if(!r){var c2=card(id,null,'',[]);c2.answers.push(a);c2.entries.push(a);rootOf.set(id,id);return;}
   rootOf.set(id,r);var c=byRoot.get(r);
   if(c.summaryRequest&&!c.summary&&isSummaryLabel(m.text)){a.kind='summary';c.summary=a;return;}
-  if(a.debate&&c.debate)c.debate.turns++;
+  if(a.debate&&c.debate){c.debate.turns++;if(c.debate.turns>1&&/^[\s*]*결론/.test(a.text))c.debate.concluded=true;}
   c.answers.push(a);c.entries.push(a);});
  cards.forEach(function(c){var answered=new Set(c.answers.map(function(a){return String(a.message.authorId);}));if(c.summary)answered.add(String(c.summary.message.authorId));c.waiting=c.asked.filter(function(a){return !answered.has(a);});c.answeredBy=Array.from(new Set(c.answers.map(function(a){return String(a.message.authorId);})));});
  return cards;

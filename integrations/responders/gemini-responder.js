@@ -105,9 +105,9 @@ function shouldAnswer(m) {
 async function generate(m) {
   if (!m.peer_root && Ctx.parseMemory(m)) return memory.ack(m);
   const recent = await office('GET', `/api/messages?room=${encodeURIComponent(m.room)}&limit=10`);
-  const lines = recent.filter(x => x.id <= m.id && !hasPII(x.text))
+  const lines = recent.filter(x => x.id <= m.id && !hasPII(x.text) && !Ctx.hasSchedule(x))
     .map(x => `[#${x.id}] ${x.sender}: ${String(x.text).slice(0, 600)}`).join('\n');
-  const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
+  const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보·일정 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
   const tl = await Peer.topicLine(m, (u) => office('GET', u));
   const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text); // handoff only for the owner's own asks
   let mem = '';
@@ -124,6 +124,8 @@ const R = createResponder({
   stateFile: path.join(__dirname, 'state.json'), killFile: path.join(__dirname, 'STOP'),
   fallbackWhere: 'Gemini 앱', sender: () => SENDER, prefix: () => PREFIX,
   shouldAnswer, generate,
+  setStatus: (status, task_summary) => office('PATCH', '/api/agents/' + SENDER, { status, task_summary }),
+  idleText: '대기 중',
   precheck: (m) => (hasPII(m.text) ? '개인정보로 보이는 내용이 있어 Gemini로 보내지 않았어요. 빼고 다시 불러 주세요.' : null),
   admit: async (m, st) => (await Gate.admit(m, 'gemini', st, (u) => office('GET', u))) || Peer.admit(m, 'gemini', st, (u) => office('GET', u)),
   onAnswered: (m, used, cap) => UR.report('gemini', m, used, cap),

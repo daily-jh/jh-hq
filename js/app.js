@@ -1025,7 +1025,7 @@
     return cards.map(function(c){
       var q=c.question,st=askCardStatus(c),closed=st==='hold'||st==='done',live=askWaiting(c);
       var rows=c.entries.map(function(e){var m=e.message;
-        if(e.kind==='debate'){var dt=c.debate?c.debate.turns:0,dm=HQAskCards.DEBATE_MAX;return '<section class="hq-ask-ans is-mine is-debate" data-personal-id="'+esc(m.id)+'"><header><b>AI 토론을 열었어요</b><span class="hq-ask-turns">'+(dt>=dm?'주고받기 끝 ('+dm+'/'+dm+')':dt+'/'+dm+'번 주고받음')+'</span><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';}
+        if(e.kind==='debate'){var dt=c.debate?c.debate.turns:0,dm=HQAskCards.DEBATE_MAX;return '<section class="hq-ask-ans is-mine is-debate" data-personal-id="'+esc(m.id)+'"><header><b>AI 토론을 열었어요</b><span class="hq-ask-turns">'+(c.debate&&c.debate.concluded?'결론 나옴 ('+dt+'번 주고받음)':dt>=dm?'주고받기 끝 ('+dm+'/'+dm+')':dt+'/'+dm+'번 주고받음')+'</span><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';}
         if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
         var ok=!!mk['ok:'+m.id];
         return '<section class="hq-ask-ans'+(ok?' is-ok':'')+(e.debate?' is-turn':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+(e.debate?'<span class="hq-ask-turnlbl">토론</span>':'')+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-read" data-ask-read="'+esc(c.id+'|'+m.id)+'">크게 보기</button><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';}).join('')
@@ -1059,15 +1059,17 @@
   function debatePanel(c){if(!debatePick||debatePick.id!==c.id)return '';var o=debatePick.order,live=HQAskCards.DEBATE_LIVE,names=HQAskCards.debateNames;
     var chips=Object.keys(names).map(function(k){var i=o.indexOf(k);return '<button type="button" class="hq-debate-chip" data-ask-debate-pick="'+esc(c.id+'|'+k)+'" aria-pressed="'+(i>=0)+'">'+(i>=0?'<i>'+(i===0?'먼저':'상대')+'</i>':'')+esc(names[k])+'</button>';}).join('');
     var warn=o.length===2&&live.indexOf(o[0])<0?'<p class="hq-debate-warn">먼저 말할 AI가 Claude나 Gemini여야 바로 시작돼요. '+esc(names[o[0]])+'(이)가 먼저면 직접 확인할 때 시작해요.</p>':'';
-    return '<div class="hq-debate" role="group" aria-label="AI 토론 설정"><p class="hq-debate-help">두 AI를 고르세요. 먼저 고른 AI가 의견을 내고 상대에게 묻습니다. 최대 6번 주고받으면 끝나요. Claude·Gemini는 바로 답해요.</p><div class="hq-debate-chips">'+chips+'</div>'+warn+'<div class="hq-debate-acts"><button type="button" class="hq-debate-go" data-ask-debate-go="'+esc(c.id)+'"'+(o.length===2?'':' disabled')+'>토론 글 넣기</button><button type="button" class="hq-ask-mini" data-ask-debate="'+esc(c.id)+'">닫기</button></div></div>';}
+    return '<div class="hq-debate" role="group" aria-label="AI 토론 설정"><p class="hq-debate-help">두 AI를 고르세요. 먼저 고른 AI가 의견을 내고 상대에게 묻습니다. 최대 6번 안에 한 명이 결론으로 정리해요. Claude·Gemini는 바로 답해요.</p><div class="hq-debate-chips">'+chips+'</div>'+warn+'<div class="hq-debate-acts"><button type="button" class="hq-debate-go" data-ask-debate-go="'+esc(c.id)+'"'+(o.length===2?'':' disabled')+'>토론 글 넣기</button><button type="button" class="hq-ask-mini" data-ask-debate="'+esc(c.id)+'">닫기</button></div></div>';}
   /* V6.51 밀린 답변 한번에 정리: 답을 기다리는 진행 중 질문을 모두 완료로 표시(이 기기, 되돌리기 가능). */
   var askBulkUndo=null,askBulkConfirm=false;
   function askPending(cards){var mk=askMarks();return (cards||[]).filter(function(c){return c.question&&!c.cancelled&&!mk['x:'+c.id]&&askCardStatus(c)==='active'&&askWaiting(c).length>0;});}
-  function renderAskBulk(cards){var bar=$('#homeAskBulk');if(!bar)return;var pend=askPending(cards),n=pend.length,html='';
+  /* 자동응답 AI가 서버에 스스로 남긴 멈춤 사유(responder-core idleNow)를 그대로 보여 준다. 추정하지 않는다. */
+  function aiStops(){if(HQDB.getMode()!=='office_api'||!serverDataKnown())return [];return ['claude','gemini'].map(findMember).filter(function(m){return m&&/^멈춤 · /.test(m.task||'');}).map(function(m){return askName(m.id)+' '+m.task;});}
+  function renderAskBulk(cards){var bar=$('#homeAskBulk');if(!bar)return;var pend=askPending(cards),n=pend.length,html='',stops=aiStops().map(function(s){return '<span class="hq-ai-stop" role="status">'+esc(s)+'</span>';}).join('');
     if(askBulkUndo)html='<span>질문 '+askBulkUndo.length+'건을 완료로 정리했어요.</span><button type="button" class="hq-ask-mini" data-ask-bulk="undo">되돌리기</button><button type="button" class="hq-ask-mini" data-ask-bulk="dismiss" aria-label="알림 닫기">✕</button>';
     else if(n&&askBulkConfirm)html='<div class="hq-bulk-confirm" role="alertdialog" aria-label="밀린 질문 정리 확인"><b>답을 기다리는 질문 '+n+'건을 완료로 정리할까요?</b><p>더 기다리지 않고 완료로 표시해요. 늦게 온 답은 그대로 붙고, 이 기기에만 적용돼요. 연결 업무는 그대로 둬요.</p><div><button type="button" class="hq-bulk-go" data-ask-bulk="go">'+n+'건 정리</button><button type="button" class="hq-ask-mini" data-ask-bulk="cancel">취소</button></div></div>';
     else if(n)html='<span>답을 기다리는 질문 '+n+'건</span><button type="button" class="hq-ask-mini hq-bulk-open" data-ask-bulk="ask">한번에 정리</button>';
-    bar.hidden=!html;if(bar._html!==html){bar._html=html;bar.innerHTML=html;var go=bar.querySelector('[data-ask-bulk=go]');if(go)go.focus({preventScroll:true});}}
+    html=stops+html;bar.hidden=!html;if(bar._html!==html){bar._html=html;bar.innerHTML=html;var go=bar.querySelector('[data-ask-bulk=go]');if(go)go.focus({preventScroll:true});}}
   function onAskBulk(e){var b=e.target.closest('[data-ask-bulk]');if(!b||!state)return;var act=b.dataset.askBulk;
     if(act==='ask'){askBulkConfirm=true;}
     else if(act==='cancel'){askBulkConfirm=false;}

@@ -81,6 +81,7 @@ html[data-theme=dark] .hq-ask-status.is-done{background:rgba(255,255,255,.1);col
 .hq-ask-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:var(--r-inner,12px);background:var(--g-fill);font-size:13px;color:var(--g-label)}
 .hq-ask-bulk[hidden]{display:none}
 .hq-ask-bulk>span{flex:1;min-width:0}
+.hq-ask-bulk>.hq-ai-stop{flex:1 0 100%;color:var(--g-label);font-weight:600;overflow-wrap:anywhere}
 .hq-ask-bulk .hq-ask-mini{margin-left:0;min-height:32px}
 .hq-bulk-open{border-color:var(--g-pri);color:var(--g-pri-ink)}
 .hq-bulk-confirm{display:flex;flex-direction:column;gap:6px;width:100%}
