@@ -341,6 +341,16 @@ var DEBATE_MAX=6;
 var debateNames={claude:'Claude',gemini:'Gemini',gpt:'GPT',pickle1:'피클1',pickle2:'피클2'};
 var DEBATE_LIVE=['claude','gemini'];
 function debateDraft(c,order){var a=debateNames[order[0]]||order[0],b=debateNames[order[1]]||order[1];return '[토론 #'+c.id+' · '+a+'→'+b+'] 이 질문을 두고 '+a+', '+b+' 두 분이 의견을 주고받아 주세요. 먼저 '+a+' 의견을 내고 '+b+'에게 물어보면 됩니다. 합의하면 "결론:"으로 정리해 주세요.';}
+// "토론 @클로 @제미 주제" typed in the web panel, same as in Slack. Null when it is an ordinary question.
+// The topic is posted first without a call; bare "클로드/제미나이" in it would wake the responders, so use the short names.
+function debateCommand(text,ws){
+ ws=ws||root.HQWorkspace;var h=/^\s*토론(?=[\s:@])\s*:?\s*([\s\S]+)$/.exec(String(text||''));if(!h)return null;
+ var order=ws.mentionedAccounts(h[1]);if(order.length<2)return null;
+ if(order.length>2||order.some(function(k){return DEBATE_LIVE.indexOf(k)<0;}))throw Error('바로 토론할 수 있는 AI는 클로와 제미예요. "토론 @클로 @제미 주제"로 써 주세요.');
+ var topic=h[1].replace(new RegExp(mentionRe.source,'gi'),' ').replace(/클로드|claude/gi,'클로').replace(/제미나이|제미니|gemini/gi,'제미').replace(/[ \t]+/g,' ').trim();
+ if(!topic)throw Error('토론할 주제를 함께 써 주세요.');
+ return {order:order,topic:topic};
+}
 function isSummaryLabel(text){var h=/^[\[(]([^\])\n]{0,160})[\])]/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[1]));}
 function group(messages,owner,ws){
  owner=owner||'jihun';ws=ws||root.HQWorkspace;if(!ws||!ws.ownerThread)return [];
@@ -371,7 +381,7 @@ function statusDraft(c,st){var lbl=st==='done'?'완료':st==='hold'?'보류':'�
 function summaryDraft(c,name){var refs=c.answers.map(function(a){return '#'+a.message.id+' '+name(a.message.authorId);}).join(', ');return '[종합 요청 #'+c.id+'] 이 질문에 온 답('+refs+')을 지훈 님이 바로 쓸 수 있게 한 답으로 종합해 주세요. 첫 줄은 [#'+c.id+' · 종합]으로 시작하고, 답끼리 다른 점이 있으면 마지막에 "다른 점:" 줄로 따로 적어 주세요.';}
 // Splits a summary into the combined answer and its "다른 점:" lines.
 function splitSummary(text){var s=String(text||''),i=s.search(/(^|\n)\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]/);if(i<0)return {body:s.trim(),diff:''};return {body:s.slice(0,i).trim(),diff:s.slice(i).replace(/^\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]\s*/,'').trim()};}
-return Object.freeze({group:group,asked:asked,debateDraft:debateDraft,debateNames:debateNames,DEBATE_LIVE:DEBATE_LIVE,DEBATE_MAX:DEBATE_MAX,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,statusDraft:statusDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
+return Object.freeze({group:group,debateCommand:debateCommand,asked:asked,debateDraft:debateDraft,debateNames:debateNames,DEBATE_LIVE:DEBATE_LIVE,DEBATE_MAX:DEBATE_MAX,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,statusDraft:statusDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
 });
 
 ;

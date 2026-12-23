@@ -1118,6 +1118,11 @@
   function actingAsAI(){return HQDB.getMode()==='office_api'&&ui.actorId&&ui.actorId!==OWNER_ID&&!!findMember(ui.actorId);}
   function sendHomeChat(){var input=$('#homeChatInput'),button=$('#homeChatSend'),status=$('#homeChatFeedback');if(!state||!input||!input.value.trim()||officeSending)return;if(readOnlyBlocked()){status.textContent='읽기 전용 연결입니다. 역할 전용 키로 연결해 주세요.';return;}var original=input.value.trim(),payload;
     if(actingAsAI()){payload=aiPayload(original);if(payload.length>2000){status.textContent='메시지는 2,000자 이내로 입력해 주세요.';return;}submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?askName(ui.actorId)+' 이름으로 답을 올렸습니다.':'전송 실패 · '+msg;}});return;}
+    if(HQDB.getMode()==='office_api'&&window.HQAskCards){var debate;try{debate=HQAskCards.debateCommand(original);}catch(err){status.textContent=err.message;return;}
+      if(debate){payload='[개인 업무] '+debate.topic;if(payload.length>2000){status.textContent='2,000자 이내로 입력해 주세요.';return;}
+        submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,
+          followUp:function(msg){return HQWorkspace.personalMultiPayload(HQAskCards.debateDraft({id:msg.id},debate.order),debate.order);},
+          onResult:function(ok,msg){status.textContent=ok?(msg||'토론을 열었어요. 최대 6번 안에 한 명이 결론으로 정리해요.'):'전송 실패 · '+msg;}});return;}}
     try{payload=HQWorkspace.personalMultiPayload(original,homeTargetIds());}catch(err){status.textContent=err.message;return;}
     if(HQDB.getMode()==='office_api'){submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?'비서실에 전달했습니다. 비서의 실제 회신을 기다리는 중입니다.':'전송 실패 · '+msg;}});return;}
     commit(function(s){s.messages.push({id:'msg_'+uid(),authorId:OWNER_ID,text:payload,at:nowIso(),room:'lounge'});});input.value='';status.textContent='로컬 데모에 저장했습니다. 실제 비서에게 전송되지 않았습니다.';
@@ -1753,13 +1758,20 @@
     if (!selected) return;
     officeSending = true;var sendingScope=currentAuditScope();
     if (button) {button.disabled = true;button.setAttribute('aria-busy','true');button.dataset.hqActionState='pending';}
+    var second=null,warn='';
     HQDB.sendOfficeMessage(selected.id, text, room).then(function(msg){
+      if(!msg||!options.followUp||sendingScope!==currentAuditScope())return msg;
+      /* 토론: 주제 글이 저장된 뒤 그 번호로 시작 글을 보낸다. 실패해도 주제를 다시 보내지 않게 한다. */
+      return Promise.resolve().then(function(){return HQDB.sendOfficeMessage(selected.id,options.followUp(msg),room);})
+        .then(function(m){second=m;},function(){warn='주제는 올라갔지만 토론 시작은 확인하지 못했어요. 대화에 없으면 카드의 AI 토론 버튼으로 열어 주세요.';}).then(function(){return msg;});
+    }).then(function(msg){
       if(!msg||sendingScope!==currentAuditScope())return;
       if(button)button.dataset.hqActionState='success';
-      if(options.onResult)options.onResult(true,'');
+      if(options.onResult)options.onResult(true,warn);
       if(input.value.trim()===original)input.value='';
       if (input === el.chatInput) { autosize(); hideMentionPop(); }
       if (!state.messages.some(function(m){return String(m.id)===String(msg.id);})) state.messages.push(msg);
+      if (second && !state.messages.some(function(m){return String(m.id)===String(second.id);})) state.messages.push(second);
       state.messages.sort(function(a,b){return String(a.at).localeCompare(String(b.at));});
       ui.lastSenderId = msg.authorId;
       pushActivity(state,'message',(findMember(msg.authorId)||{name:msg.authorId}).name+'님 메시지 저장 완료');
