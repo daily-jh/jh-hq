@@ -394,7 +394,7 @@ async def main():
                 assert team>=300,team
                 print(f"PASS shared chat {width}x{height}: log={team:.0f}px",flush=True)
                 if width==390:
-                    # V6.65: 좁은 화면 공유 채팅의 멘션 칩 7개가 보낸사람 칸 옆에 눌리지 않고 화면 안에 모두 보인다(높이 24px).
+                    # V6.65: 좁은 화면 공유 채팅의 멘션 칩 8개가 보낸사람 칸 옆에 눌리지 않고 화면 안에 모두 보인다(높이 24px).
                     mq=await page.evaluate("""() => { const q=document.getElementById('mentionBtns'), top=document.querySelector('#composer .composer__top');
                       const qr=q.getBoundingClientRect(), tr=top.getBoundingClientRect();
                       const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent, l:r.left, r:r.right, h:r.height, sw:b.scrollWidth, cw:b.clientWidth};});
@@ -465,7 +465,7 @@ async def main():
                 assert form[k]["left"]>=0,(k,form)
                 assert form[k]["w"]>=200,("연결 정보 칸이 지나치게 좁다",k,form)
             print(f"PASS V6.64 320px connection form fits: {form['base']} (vw={form['vw']})",flush=True)
-            # V6.65: 320px 공유 채팅 — 멘션 칩 7개와 발신자 칸이 화면 폭 안에 들어온다.
+            # V6.65: 320px 공유 채팅 — 멘션 칩 8개와 발신자 칸이 화면 폭 안에 들어온다.
             await page320.evaluate("HQWorkspace.open('chat','system')")
             await page320.locator("#viewChat").wait_for(state="visible")
             await page320.wait_for_timeout(400)
@@ -609,7 +609,7 @@ async def main():
             m768=await page667t.evaluate("""() => { const q=document.getElementById('mentionBtns'); const top=document.querySelector('#composer .composer__top').getBoundingClientRect();
               const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent,l:r.left,r:r.right,w:r.width,h:r.height};});
               return {vw:innerWidth,docSW:document.documentElement.scrollWidth,topR:top.right,btns}; }""")
-            assert len(m768["btns"])==7 and m768["docSW"]<=m768["vw"],("V6.67: 768 멘션 칩",m768)
+            assert len(m768["btns"])==8 and m768["docSW"]<=m768["vw"],("V6.67: 768 멘션 칩",m768)
             for b in m768["btns"]:
                 assert b["h"]>=24 and b["r"]<=m768["vw"]+1 and b["l"]>=0,("V6.67: 768 멘션 칩 높이 24px 미만(넓은 화면)",b)
             await page667t.evaluate("HQWorkspace.open('work','personal')")
@@ -630,7 +630,7 @@ async def main():
             await page667d.locator("#viewChat").wait_for(state="visible")
             await page667d.wait_for_timeout(500)
             m1440=await page667d.evaluate("""() => Array.from(document.querySelectorAll('#mentionBtns button')).map(b=>{const r=b.getBoundingClientRect(); return {w:r.width,h:r.height,r:r.right};})""")
-            assert len(m1440)==7 and all(b["h"]>=24 for b in m1440),("V6.67: 1440 멘션 칩 높이 24px 미만",m1440)
+            assert len(m1440)==8 and all(b["h"]>=24 for b in m1440),("V6.67: 1440 멘션 칩 높이 24px 미만",m1440)
             print(f"PASS V6.67 1440x900: compose textarea={c1440['ta']['w']:.0f}px (one row) mention h={m1440[0]['h']:.0f}px",flush=True)
             await page667d.close()
             page667e=await browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce",timezone_id="Asia/Seoul")
