@@ -47,6 +47,7 @@ html.v6-page body {
 
 .v6-actors, .v6-chips { position: absolute; inset: 0; }
 .v6-actors { z-index: 4; pointer-events: none; }
+.v6-front { position: absolute; inset: 0; background-size: 100% 100%; pointer-events: none; }
 .v6-actor {
   position: absolute; transform: translate(-50%, -100%);
   display: grid; justify-items: center; pointer-events: none;

@@ -936,9 +936,10 @@
     setTimeout(function(){node.classList.remove('hq-workflow-target');},1800);
   }
   function workspaceFilter(scope){var classify=HQWorkspace.classifier(state.tasks,state.messages);return function(r){return scope==='all'||classify(r)===scope;};}
-  var officeJobs = {};
+  var officeJobs = {}, officeWork = {};
   window.HQOfficeAssignments = {
     jobs: function () { return state && serverDataKnown() ? officeJobs : {}; },
+    work: function () { return state && serverDataKnown() ? officeWork : {}; },
     source: function () { return !state || !serverDataKnown() ? 'unknown' : HQDB.getMode() === 'office_api' ? 'server' : 'demo'; },
     account: function (id) {
       var role = window.HQTeamRoles && HQTeamRoles.accountOfRole(id);
@@ -991,6 +992,13 @@
   }
   function syncOfficeJobs(cards) {
     officeJobs = projectOfficeJobs(state.tasks, cards, askWaiting, window.HQTeamRoles, HQDB.getMode() !== 'office_api');
+    if (!window.HQOfficeWork || !window.HQAskCards) return;
+    var roles = window.HQTeamRoles;
+    officeWork = HQOfficeWork.derive({ cards: (cards || []).slice(-100), tasks: state.tasks, members: state.members, now: Date.now(), demo: HQDB.getMode() !== 'office_api',
+      waiting: askWaiting, active: function (c) { return askCardStatus(c) === 'active'; },
+      skip: function (c, id) { return askCallOnly(id) || !!askMarks()['w:' + c.id + ':' + id]; },
+      asked: HQAskCards.asked, isFail: HQAskCards.isFailText, debateMax: HQAskCards.DEBATE_MAX, debateNames: HQAskCards.debateNames,
+      target: function (account, title) { var role = roles && roles.roleOfTitle(title); return role && roles.accountOfRole(role) === account ? role : account; } });
   }
   function renderHomeChat(){var phIn=$('#homeChatInput');if(phIn){var ai=actingAsAI(),ph=ai?askName(ui.actorId)+'(으)로 답하는 중 · 쓰면 기다리는 질문 아래에 답이 붙어요':'예: 이번 주 일정 정리해 줘. 소담골 후기 마감도 확인해 줘.';if(phIn.placeholder!==ph)phIn.placeholder=ph;}
     var log=$('#homeChatLog');if(!log||!state)return;var showAcks=$('#homeShowAcks')&&$('#homeShowAcks').checked;var allMessages=state.messages.filter(workspaceFilter('personal')),withoutAcks=allMessages.filter(function(m){return m.authorId===OWNER_ID||!/^\[ACK\b/i.test(String(m.text||'').trim());}),messages=(showAcks?allMessages:withoutAcks).slice(-100),near=log.scrollHeight-log.scrollTop-log.clientHeight<80;

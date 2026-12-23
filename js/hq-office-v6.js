@@ -225,7 +225,8 @@
   function propFor(id, intent, temp, phase) {
     if (temp && MICRO_PROP[temp.action]) return MICRO_PROP[temp.action];
     if (!intent) return null;
-    if (intent.kind === 'meeting') return 'laptop-open';
+    if (intent.visit) return { handoff: 'folder', answered: 'clipboard', received: 'notebook' }[intent.work] || null;
+    if (intent.kind === 'meeting') return null; /* 탁자에 앉아 있으니 노트북을 공중에 띄우지 않는다 */
     if (intent.label === '결재') return 'paper-stack';
     if (intent.zone === 'cafe') return phase === 'lunch' ? 'tray' : 'latte';
     if (intent.zone === 'lounge') return phase === 'lunch' ? 'donuts' : 'mug';
@@ -522,6 +523,8 @@
     'walk/front': 'walk/front/01.webp', 'walk/back': 'walk/back/01.webp'
   };
   /* 포즈 세트가 일부만 있는 신규 아트 — 없는 포즈는 보유한 idle/front 로 대체 */
+  /* 여백 없이 꽉 찬 원화는 다른 캐릭터보다 커 보여 조금 줄인다. */
+  var ART_SCALE = { claude: 0.88, otter: 0.92 };
   var NO_POSE_FALLBACK = { otter: 'idle/front/01.webp', barista: 'idle/front/01.webp' };
   function plushAgent(actor) {
     var m = String(actor.image || '').match(/assets\/plush-v3\/characters\/([^/]+)\//);
@@ -776,6 +779,15 @@
       self.labelLayer.append(el);
     });
     this.actorLayer = d.createElement('div'); this.actorLayer.className = 'v6-actors'; stage.append(this.actorLayer);
+    /* 사람 앞에 놓인 가구: 배경을 가구 모양으로 오려 사람 위에 한 번 더 그린다(책상·탁자 뒤에 앉은 모습). */
+    this.fronts = (this.slotDoc.fronts || []).map(function (f) {
+      var el = d.createElement('div');
+      el.className = 'v6-front'; el.dataset.front = f.id;
+      el.style.zIndex = String(10 + Math.round(f.y * 1000));
+      el.style.clipPath = 'polygon(' + f.poly.map(function (p) { return (p[0] * 100).toFixed(2) + '% ' + (p[1] * 100).toFixed(2) + '%'; }).join(',') + ')';
+      self.actorLayer.append(el);
+      return el;
+    });
     this.chipLayer = d.createElement('div'); this.chipLayer.className = 'v6-chips'; stage.append(this.chipLayer);
     this.bubbleEl = d.createElement('div'); this.bubbleEl.className = 'v6-bubble'; this.bubbleEl.hidden = true; stage.append(this.bubbleEl);
     this.actors.forEach(function (a) {
@@ -783,7 +795,7 @@
       el.className = 'v6-actor' + (a.art === 'otter' ? ' v6-art-otter' : ''); el.dataset.actor = a.id;
       el.setAttribute('role', 'button'); el.setAttribute('aria-label', a.name + ' 업무 및 상태'); el.setAttribute('aria-haspopup', 'dialog'); el.setAttribute('aria-expanded', 'false'); el.tabIndex = -1;
       el.style.left = (a.x * 100) + '%'; el.style.top = (a.y * 100) + '%';
-      el.style.setProperty('--h', (a.h * 100) + 'cqh');
+      el.style.setProperty('--h', (a.h * (ART_SCALE[plushAgent(a)] || 1) * 100) + 'cqh');
       el.style.zIndex = String(10 + Math.round(a.y * 1000));
       var img = d.createElement('img'); img.alt = ''; img.draggable = false; img.src = spriteFor(a, 'idle/front', 0);
       el.append(img);
@@ -946,6 +958,8 @@
     if (this.moodApplied === dayKey && this.timeLabel === Math.floor(minute)) return;
     this.moodApplied = dayKey; this.timeLabel = Math.floor(minute);
     for (var k in this.bg) this.bg[k].hidden = k !== dayKey;
+    var front = this.bg[dayKey] ? 'url("' + this.bg[dayKey].src + '")' : '';
+    (this.fronts || []).forEach(function (el) { el.style.backgroundImage = front; });
     this.stage.dataset.mood = dayKey;
     this.stage.setAttribute('data-time-label', hhmm(minute));
   };
@@ -955,9 +969,7 @@
     var kind = s && s.kind;
     if (a.off) return 'idle/front';
     if (a.sessionKind==='permission_wait') return 'idle/front';
-    var seated = s && (s.pose ? s.pose === 'sit' : (kind === 'work' && !!s.member) ||
-      (kind === 'meeting' && s.id !== 'conf.presenter') ||
-      /^cafe\.table\.|^lounge\.sofa\./.test(s.id));
+    var seated = isSeat(s);
     var activity = a.temp && a.intent && a.intent.micro && ACTIVITIES[a.temp.action];
     if (!seated || (activity && a.temp.action === 'stretch')) {
       var facing = (s && s.facing) || a.facing || 'front';
@@ -972,6 +984,8 @@
     if (kind === 'cafe') return 'rest/drink';
     if (kind === 'rest') return 'rest/sofa';
     if (a.intent && a.intent.zone === 'ceo' && a.intent.label === '결재') return 'work/read';
+    /* 자판을 두드리는 모습은 실제로 답을 쓰거나 업무를 진행할 때만. 기다리거나 끝낸 사람은 앉아만 있는다. */
+    if (a.workState && a.workState !== 'writing' && a.workState !== 'doing') return 'work/sit';
     return 'work/type';
   };
   /* 탭을 켜 둔 채 자정을 넘기면 출퇴근 시각·팀 순서를 새 날짜로 다시 뽑고, '오늘만' 버튼도 푼다. */
@@ -983,6 +997,66 @@
     this.dayKey = key;
     this.ctx = buildContext(this.config, this.slots, key);
     if (this.shift) { this.shift = null; if (this.onShift) this.onShift(null); }
+  };
+  /* ── 실제 업무 → 행동·위치 ─────────────────────────────
+     HQOfficeWork 가 비서실 기록에서 뽑은 상태만 쓴다. 이동 연출은 새 기록이 막 생겼을 때 한 번만 하고 책상으로 돌아온다. */
+  var WORK_LINE = { received: '질문 받았어요', debate: '의견을 나눠 볼게요', answered: '답변 올렸어요', failed: '답을 만들지 못했어요', stopped: '지금은 답할 수 없어요' };
+  var WORK_ICON = { writing: 'working', debate: 'meeting', handoff: 'review', received: 'assigned', answered: 'done', failed: 'blocked', doing: 'working', stopped: 'blocked', waiting: 'assigned' };
+  var WORK_EVENT = { received: 'inbox', debate: 'talk', handoff: 'handoff', answered: 'done', failed: 'problem', stopped: 'warning' };
+  var WORK_FRESH = 150000, VISIT_MS = 5000, VISIT_MAX = 45000, WAIT_SOFT = 10 * 60000;
+  Scene.prototype.workFor = function (id, now) {
+    var src = root.HQOfficeAssignments, api = root.HQOfficeWork;
+    return api && src && src.work ? api.pick(src.work()[id], now) : null;
+  };
+  /* 막 들어온 기록이면 해당 자리에 다녀오고(도착해서 5초), 아니면 책상에서 그 상태로 머문다. */
+  Scene.prototype.workPlan = function (id, state, work, live, now) {
+    var self = this, ctx = this.ctx, desk = function () { return Object.assign({}, workIntent(id, ctx)); };
+    var key = work.state + ':' + work.key;
+    if (state.workKey !== key) {
+      state.workKey = key;
+      state.visitUntil = work.at != null && now - work.at < WORK_FRESH ? now + VISIT_MAX : 0;
+      state.visitArrived = false;
+      if (!state.off && work.at != null && now - work.at < WORK_FRESH) {
+        var line = work.state === 'handoff' ? this.nameOf(work.peer) + '에게 넘길게요' : WORK_LINE[work.state];
+        if (line) this.queue.push({ id: 'work:' + id + ':' + key, actor: id, text: line, icon: WORK_EVENT[work.state], workKey: key, priority: 6, at: now });
+      }
+    }
+    if (state.visitUntil && !state.visitArrived && !state.moving && state.slot && state.intent && state.intent.visit) {
+      state.visitArrived = true; state.visitUntil = now + VISIT_MS;
+    }
+    var visiting = now < state.visitUntil;
+    function visit(intent) { intent.visit = true; return { intent: intent }; }
+    if (work.state === 'debate' || work.debate) return { intent: { zone: 'small_b', kind: 'meeting' } };
+    if (work.state === 'stopped') return { intent: { zone: 'lounge', kind: 'rest' } };
+    if (visiting && work.state === 'handoff') { var spot = this.spotNear(work.peer, id); if (spot) return visit({ zone: spot.zone, kind: spot.kind, slotId: spot.id }); }
+    if (visiting && work.state === 'received' && work.team) return visit({ zone: 'main_conf', kind: 'meeting' });
+    if (visiting && (work.state === 'received' || work.state === 'answered') && !this.actors.some(function (o) {
+      var s = self.state[o.id]; return o.id !== id && s.intent && s.intent.slotId === 'ceo.visit' && !s.off;
+    })) return visit({ zone: 'ceo', kind: 'talk', slotId: 'ceo.visit' });
+    if (live === 'meeting') return { intent: { zone: 'main_conf', kind: 'meeting' } };
+    /* 오래 기다리는 질문은 일하는 척하지 않는다: 일과대로 움직이고 '회신 대기' 글자만 남긴다. */
+    if (work.state === 'waiting' && !(work.at != null && now - work.at < WAIT_SOFT)) return { soft: true };
+    return { intent: desk() };
+  };
+  Scene.prototype.nameOf = function (id) {
+    for (var i = 0; i < this.actors.length; i++) if (this.actors[i].id === id) return this.actors[i].name;
+    return '담당자';
+  };
+  /* 받는 사람 책상에서 가장 가까운 서 있는 자리. 이미 고른 자리는 계속 쓴다. */
+  Scene.prototype.spotNear = function (peer, id) {
+    var other = this.state[peer], me = this.state[id], self = this, taken = {};
+    var desk = this.ctx.desk[peer];
+    if (!other || !desk) return null;
+    var p = seatPoint(other.cfg, desk);
+    this.actors.forEach(function (a) { var s = self.state[a.id]; if (a.id !== id && s.slotId) taken[s.slotId] = 1; });
+    if (me.intent && me.intent.visit && me.intent.slotId && !taken[me.intent.slotId]) return this.slotOf(me.intent.slotId);
+    return nearestSlot(this.slots.filter(function (s) { return s.kind === 'talk'; }), p, taken, id);
+  };
+  /* 실제 토론이 열린 소회의실은 비워 준다: 연출로 들어가 있던 사람은 자기 책상으로. */
+  Scene.prototype.yieldRooms = function (intents) {
+    var ctx = this.ctx, ids = Object.keys(intents), rooms = {};
+    ids.forEach(function (id) { var w = intents[id]; if (w && w.work && w.kind === 'meeting') rooms[w.zone] = 1; });
+    ids.forEach(function (id) { var w = intents[id]; if (w && !w.work && !w.real && rooms[w.zone]) intents[id] = workIntent(id, ctx); });
   };
   Scene.prototype.tick = function (now, immediate) {
     this.rollDay(now);
@@ -997,44 +1071,31 @@
       if (spot !== state.socialSpot) { state.socialSpot = spot; state.socialSince = now; }
       var staged = shiftIntent(id, routineIntent(id, minute, ctx), self.shift, ctx);
       var live = self.liveState[id];
-      var jobs = root.HQOfficeAssignments && root.HQOfficeAssignments.jobs()[id] || [];
-      var job = jobs.find(function (j) { return j.doing; }) || jobs[0];
+      var work = self.workFor(id, now);
       state.jobLabel = '';
       state.jobDemo = false;
-      state.jobVisual = false;
+      state.workState = '';
       state.sessionKind = '';
       // Verified session telemetry is distinct from V6 task/approval evidence.
       // Only real account IDs can receive it; virtual roles do not inherit it.
       var observation = root.HQSessionObservation && root.HQSessionObservation.account(id,now);
       if (observation && (observation.kind==='working'||observation.kind==='permission_wait')) {
         state.sessionKind=observation.kind;
-        state.temp=null;state.briefing=false;
+        state.temp=null;
         intents[id]=Object.assign({},workIntent(id,ctx),{label:observation.kind==='permission_wait'?'도구 승인 대기':'세션 작업',real:true});
         return;
       }
-      if (job && live !== 'offline' && (!EMOTION[live] || live === 'responding') && live !== 'away') {
-        if (state.jobKey !== job.key) {
-          state.jobKey = job.key;
-          state.briefing = !job.doing && Number.isFinite(job.at) && now >= job.at && now - job.at < 90000;
-          state.briefUntil = 0;
+      if (work && live !== 'offline' && (!EMOTION[live] || live === 'responding') && live !== 'away') {
+        var plan = self.workPlan(id, state, work, live, now);
+        state.jobDemo = !!work.demo;
+        state.workState = work.state;
+        state.jobLabel = work.label;
+        if (!plan.soft) {
+          state.temp = null;
+          intents[id] = Object.assign(plan.intent, { label: work.label, real: !work.demo, work: work.state });
+          return;
         }
-        if (state.briefing && !state.moving && state.slot && state.slot.zone === 'main_conf') {
-          if (!state.briefUntil) state.briefUntil = now + 3500;
-          if (now >= state.briefUntil) state.briefing = false;
-        }
-        if (state.briefing && now - job.at > 120000) state.briefing = false;
-        state.temp = null;
-        var working = jobs.some(function (j) { return j.doing; });
-        state.jobDemo = !!job.demo;
-        state.jobVisual = state.briefing;
-        state.jobLabel = state.briefing ? '보고 정리' : working ? '업무 진행' : live === 'responding' ? '응답 중' : '회신 대기';
-        var destination = state.briefing || live === 'meeting' || (working && job.team);
-        intents[id] = destination ? { zone: state.briefing || live === 'meeting' ? 'main_conf' : 'small_a', kind: 'meeting' } : workIntent(id, ctx);
-        intents[id].label = state.jobLabel;
-        intents[id].real = !state.jobDemo && !state.jobVisual;
-        return;
       }
-      if (!job) { state.jobKey = null; state.briefing = false; state.briefUntil = 0; }
       if (['brief', 'desk', 'break'].indexOf(self.shift) >= 0) state.temp = null;
       /* 미세 이동(연출) 중이고 실제 상태가 없으면 그 목적지를 유지 */
       var mk = microKinds(live);
@@ -1048,6 +1109,7 @@
       state.temp = null;
       intents[id] = resolveIntent(id, live, staged, ctx);
     });
+    this.yieldRooms(intents);
     if (this.lastPhase !== phase) {
       this.onPhase(phase, minute);
       this.lastPhase = phase;
@@ -1085,8 +1147,17 @@
   };
   /* 자기 책상 슬롯이면 V5 에서 실측·승인된 의자 좌석(layout.json actors[].x/y)에 앉힌다.
      바닥 슬롯은 점유·경로 계산용으로만 쓰고, 그림 위치는 의자 위가 된다. */
+  /* 앉는 그림이 없는 아트(수달)는 의자 위가 아니라 의자 앞 바닥에 선다. */
+  function canSit(cfg) { return !NO_POSE_FALLBACK[plushAgent(cfg)]; }
+  function isSeat(s) {
+    return !!s && (s.pose ? s.pose === 'sit' : (s.kind === 'work' && !!s.member) ||
+      (s.kind === 'meeting' && s.id !== 'conf.presenter') || /^cafe\.table\.|^lounge\.sofa\./.test(s.id));
+  }
+  var STAND_DY = 0.022;
   function seatPoint(cfg, slot) {
+    if (slot && slot.member === cfg.id && slot.seat) return slot.seat;
     if (slot && slot.kind === 'work' && slot.member === cfg.id && typeof cfg.x === 'number' && typeof cfg.y === 'number') return { x: cfg.x, y: cfg.y };
+    if (isSeat(slot) && !canSit(cfg)) return { x: slot.x, y: slot.y + STAND_DY };
     return slot;
   }
   /* 몸통 겹침 해소 — 순수 함수. 서로 MIN_DX(가로)·MIN_DY(세로) 안에 들어온 멈춘 사람 쌍을 좌우로 민다.
@@ -1094,11 +1165,12 @@
   var SEP_DX = 62 / MAP_W, SEP_DY = 46 / MAP_H;
   function separate(pts, minDx, minDy) {
     minDx = minDx || SEP_DX; minDy = minDy || SEP_DY;
-    var list = pts.filter(function (p) { return !p.skip; }).map(function (p) { return { id: p.id, x: p.x, y: p.y, w: p.seated ? 0.35 : 1, ox: 0 }; });
+    var list = pts.filter(function (p) { return !p.skip; }).map(function (p) { return { id: p.id, x: p.x, y: p.y, w: p.seated ? 0.35 : 1, fixed: !!p.fixed, ox: 0 }; });
     for (var it = 0; it < 8; it++) {
       var any = false;
       for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
         var a = list[i], b = list[j];
+        if (a.fixed && b.fixed) continue; /* 둘 다 그림 속 의자에 앉아 있으면 자리를 지킨다 */
         var dx = (b.x + b.ox) - (a.x + a.ox), dy = b.y - a.y;
         if (Math.abs(dy) >= minDy || Math.abs(dx) >= minDx - 1e-6) continue;
         any = true;
@@ -1231,7 +1303,7 @@
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
       if (s.slotId) taken[s.slotId] = 1;
-      if (!s.off && s.slot && s.slot.kind === 'work' && !s.moving) partners.push(a.id);
+      if (!s.off && s.slot && s.slot.kind === 'work' && !s.moving && !s.jobLabel) partners.push(a.id);
     });
     var allow = {};
     var movers = this.actors.filter(function (a) {
@@ -1388,7 +1460,7 @@
       }
     });
     /* 겹침 방지: 멈춰 있는 사람끼리 몸통 폭보다 가까우면 좌우로 벌려 그린다(그림 위치만, 슬롯·경로는 그대로). */
-    var pts = this.actors.map(function (a) { var s = self.state[a.id]; return { id: a.id, x: s.x, y: s.y, skip: !!(s.off || s.moving), seated: !!(s.slot && seatPoint(a, s.slot) !== s.slot) }; });
+    var pts = this.actors.map(function (a) { var s = self.state[a.id]; return { id: a.id, x: s.x, y: s.y, skip: !!(s.off || s.moving), seated: !!(s.slot && seatPoint(a, s.slot) !== s.slot), fixed: isSeat(s.slot) && canSit(a) }; });
     var offs = separate(pts);
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
@@ -1409,7 +1481,7 @@
     if (s.leaving) return this.liveState[s.cfg.id] === 'offline' ? { text: '오프라인', kind: 'real' } : { text: '퇴근', kind: 'staged' };
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
     if (s.sessionKind) return {text:s.sessionKind==='permission_wait'?'도구 승인 대기':'세션 작업',kind:'observed'};
-    if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo || s.jobVisual ? 'staged' : 'real' };
+    if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo ? 'staged' : 'real' };
     var live = this.liveState[s.cfg.id];
     var real = live && live !== 'auto' && live !== 'unknown';
     /* 칩 글자는 상태 한 단어. 실제/연출 구분은 칩 색·점으로 하고, 한도 % 는 툴팁에만 둔다. */
@@ -1435,7 +1507,7 @@
       var q = self.quotaOf(a.id);
       var tip = a.name + ' · ' + info.text + (typeof q === 'number' && q >= 0 ? ' · 한도 ' + Math.round(q) + '%' : '');
       if (s.chip.getAttribute('title') !== tip) s.chip.setAttribute('title', tip);
-      var iconKey = s.sessionKind==='permission_wait'?'review':s.sessionKind==='working'?'working':stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
+      var iconKey = s.sessionKind==='permission_wait'?'review':s.sessionKind==='working'?'working':s.workState?WORK_ICON[s.workState]:stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
       if (s.iconKey !== iconKey) {
         s.iconKey = iconKey;
         s.icon.src = STATE_ICON[iconKey] || STATE_ICON.assigned;
@@ -1465,6 +1537,8 @@
     var item = this.queue.tick(now);
     /* 퇴근했거나 나가는 사람의 말풍선은 빈자리에 뜨므로 버린다. */
     if (item && this.state[item.actor] && (this.state[item.actor].off || this.state[item.actor].leaving)) { this.queue.until = 0; item = null; }
+    /* 차례를 기다리는 사이 다음 단계로 넘어간 업무의 말은 버린다. */
+    if (item && item.workKey && this.state[item.actor] && this.state[item.actor].workKey !== item.workKey) { this.queue.until = 0; item = null; }
     if (!item) { this.bubbleEl.hidden = true; this.bubbleActor = null; return; }
     var s = this.state[item.actor];
     if (!s) { this.bubbleEl.hidden = true; return; }
@@ -1592,7 +1666,7 @@
     var time = t ? parseMinute(t) : null;
     return Promise.all([
       o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.4'),
-      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=3')
+      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=4')
     ]).then(function (res) {
       var scene = new Scene({
         doc: doc, stage: stage, viewport: o.viewport, config: res[0], slots: res[1],

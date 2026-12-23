@@ -44,6 +44,7 @@
     "sources": [
       "js/hq-single-nav-v5.js",
       "js/hq-single-office-v5.js",
+      "js/hq-office-work-v6.js",
       "js/hq-office-v6.js",
       "js/hq-office-v6-live.js"
     ]

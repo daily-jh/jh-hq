@@ -19,6 +19,8 @@
     list.forEach(function (m) {
       if (!m || !m.id || m.scenePlaceholder) return;
       var v = MAP[m.status];
+      /* 끝난 뒤에도 남아 있는 '업무 중'은 실제 업무로 보이지 않게 한다. */
+      if ((v === 'working' || v === 'responding') && root.HQOfficeWork && !root.HQOfficeWork.busyIsCurrent(m, Date.now())) return;
       if (v) out[m.id] = v;
     });
     return out;
@@ -134,7 +136,7 @@
         var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
         var obs=root.HQSessionObservation&&root.HQSessionObservation.account(id,now);sessionNote.textContent=(obs?obs.label:'세션 미확인')+' · 업무 실행권·결재와 별개';
         if (!st || st.off) { closePicker(); return; }
-        var status = st.jobLabel || (jobs.some(function (j) { return j.doing; }) ? '작업 진행 중' : jobs.length ? '회신 대기' : '담당 업무 없음');
+        var status = st.jobLabel || (jobs.length ? '회신 대기' : '담당 업무 없음');
         var rows = jobs.map(function (job) {
           var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + elapsedLabel(now - job.at) : '';
           return (job.doing ? '진행 중' : '회신 대기') + elapsed + ' · ' + (job.title || '제목 없음');
