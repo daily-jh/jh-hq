@@ -1,11 +1,11 @@
 /*!
  * HQ Office Map v6 — 목업 (mockup)
- *  · assets/office/layout-slots.json 58개 바닥 슬롯 기반 점유 (57석 + 사내카페 고정 NPC 1석)
+ *  · assets/office/layout-slots.json 59개 바닥 슬롯 기반 점유 (58석 + 사내카페 고정 NPC 1석)
  *  · 1슬롯 1명 · 점유 중이면 같은 존의 빈 다음 슬롯 · 정원 초과 시 복도/출입구 대기
  *  · 서울 시간 일과 연출 (rnd #666 시간표) — 실제 상태(working/busy/meeting/approval)가 항상 우선
  *  · 캐릭터당 흰 상태칩 1개 (모델/역할 아이콘 + 이름 + 상태 한 단어) · 말풍선 화면 전체 동시 1개
  *  · 사내카페 고정 NPC '바리스타' (08:30~19:00, 상태 칩·%·업무/결재 집계 제외, 이름표만)
- *  · ?office=debug (또는 ?debug=1) 로 58개 슬롯 점·id·존 경계 오버레이
+ *  · ?office=debug (또는 ?debug=1) 로 59개 슬롯 점·id·존 경계 오버레이
  *
  * main 미병합 목업입니다. DOM 상태를 서버에 쓰지 않습니다.
  */
@@ -880,7 +880,7 @@
     var el = this.doc.createElement('span');
     el.className = 'v6-chip__icon';
     el.dataset.model = (a.parent || a.id);
-    var letter = { jihun: '지', gpt: 'G', pickle1: '1', pickle2: '2', claude: 'C', notion: 'N', gemini: 'G' }[a.parent || a.id] || '·';
+    var letter = { jihun: '지', gpt: 'G', pickle1: '1', pickle2: '2', claude: 'C', notion: 'N', gemini: 'G', muse: 'M' }[a.parent || a.id] || '·';
     if (a.parent) letter = '·';
     el.textContent = letter;
     return el;
@@ -1159,7 +1159,7 @@
     gpt: '요청 내용을 정리해 볼게요.', jihun: '오늘 우선할 일을 살펴볼게요.',
     pickle1: '배포 순서를 확인할게요.', pickle2: '화면에서 한 번 더 확인할게요.',
     gemini: '근거 자료를 비교해 볼게요.', claude: '수정 범위를 살펴볼게요.',
-    notion: '기록할 내용을 모아 볼게요.'
+    notion: '기록할 내용을 모아 볼게요.', muse: '가격과 후기를 비교해 볼게요.'
   };
   var MICRO_WEIGHT = {
     day: { coffee: 2.5, chat: 5, report: 2, print: 1.5, window: 1.2, lounge: 1, research: 1, stretch: 1, snack: 1, note: 1, tea: 1 },
@@ -1591,8 +1591,8 @@
     var t = params.get('t');
     var time = t ? parseMinute(t) : null;
     return Promise.all([
-      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.4'),
-      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=3')
+      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.5'),
+      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=4')
     ]).then(function (res) {
       var scene = new Scene({
         doc: doc, stage: stage, viewport: o.viewport, config: res[0], slots: res[1],

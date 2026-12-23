@@ -129,7 +129,7 @@ test('뮤즈: web question -> Slack -> "[뮤즈]" thread answer -> office as mus
   const root = B.state().map[60][1];                                       // the web question is a Slack root message
   assert.match(slack.calls.at(-1)[1].text, /@뮤즈 최저가 비교/);
   const n = slack.calls.length;
-  const a = (o) => ev({ ts: '910.1', thread_ts: root, app_id: 'AMUSE', bot_id: 'BMUSE', text: '*[뮤즈]* 11번가가 싸요 @클로드 GPT', ...o });
+  const a = (o) => ev({ ts: '910.1', thread_ts: root, app_id: 'AMUSE', bot_id: 'BMUSE', text: '*[뮤즈]* 11번가가 싸요 @클로드 GPT *다음을 사용하여 보냄* Muse', ...o });
   assert.strictEqual(await B.onEvent(a()), 'muse');
   assert.deepStrictEqual(calls, [[60, '11번가가 싸요 @클로드 GPT']]);
   assert.strictEqual(await B.onEvent(a()), 'dup');
@@ -140,4 +140,25 @@ test('뮤즈: web question -> Slack -> "[뮤즈]" thread answer -> office as mus
   assert.strictEqual(await B.onEvent(a({ ts: '910.3', thread_ts: undefined })), 'ignored');
   assert.strictEqual(await B.onEvent(a({ ts: '910.4', user: 'UOTHER' })), 'ignored');
   assert.ok(M.TOOLS.some((t) => t.name === 'answer_request'));
+});
+
+test('handoff to 뮤즈 is shown in Slack as an @뮤즈 post, and its answer goes back to that request', async () => {
+  const H = require('../integrations/responders/handoff.js');
+  const calls = [];
+  const { B, office, slack } = harness({ owners: H.loadOwners(require('path').join(__dirname, '../config/owners.json')),
+    muse: async (id, text) => { calls.push([id, text]); return { ok: true, posted_id: 99 }; } });
+  await B.init();
+  await B.onEvent(ev({ text: '@제미 @전체 제주 숙소 찾아줘' }));
+  const src = { ...office.posts[0], sender: 'jihun' };
+  office.msgs.push(src, { id: src.id + 1, sender: 'gemini', room: 'lounge', mentions: [], text: `[자동응답] (#${src.id} 답변) 뮤즈에게 넘겼어요. [인계→muse]` });
+  office.nextId = src.id + 2;
+  await B.tick();
+  const p = office.posts.at(-1);
+  assert.deepStrictEqual(p.mentions, ['muse']);
+  const shown = slack.calls.map((c) => c[1]).find((b) => /자동 인계/.test(b.text || ''));
+  assert.strictEqual(shown.thread_ts, undefined);
+  assert.match(shown.text, /\n@뮤즈 제주 숙소 찾아줘$/);
+  const root = B.state().map[p.id][1];
+  assert.strictEqual(await B.onEvent(ev({ ts: '950.1', thread_ts: root, bot_id: 'B', text: '[뮤즈] 후보 3곳' })), 'muse');
+  assert.deepStrictEqual(calls, [[p.id, '후보 3곳']]);
 });

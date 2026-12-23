@@ -1878,6 +1878,149 @@
      480
     ]
    }
+  },
+  "muse": {
+   "poses": {
+    "idle/back": [
+     "characters/muse/idle/back/01.webp"
+    ],
+    "idle/blink": [
+     "characters/muse/idle/blink/01.webp"
+    ],
+    "idle/front": [
+     "characters/muse/idle/front/01.webp"
+    ],
+    "idle/right": [
+     "characters/muse/idle/right/01.webp"
+    ],
+    "idle/three-quarter": [
+     "characters/muse/idle/three-quarter/01.webp"
+    ],
+    "walk/back": [
+     "characters/muse/walk/back/01.webp",
+     "characters/muse/walk/back/02.webp",
+     "characters/muse/walk/back/03.webp",
+     "characters/muse/walk/back/04.webp",
+     "characters/muse/walk/back/05.webp",
+     "characters/muse/walk/back/06.webp"
+    ],
+    "walk/front": [
+     "characters/muse/walk/front/01.webp",
+     "characters/muse/walk/front/02.webp",
+     "characters/muse/walk/front/03.webp",
+     "characters/muse/walk/front/04.webp",
+     "characters/muse/walk/front/05.webp",
+     "characters/muse/walk/front/06.webp"
+    ],
+    "walk/left": [
+     "characters/muse/walk/left/01.webp",
+     "characters/muse/walk/left/02.webp",
+     "characters/muse/walk/left/03.webp",
+     "characters/muse/walk/left/04.webp",
+     "characters/muse/walk/left/05.webp",
+     "characters/muse/walk/left/06.webp"
+    ],
+    "walk/right": [
+     "characters/muse/walk/right/01.webp",
+     "characters/muse/walk/right/02.webp",
+     "characters/muse/walk/right/03.webp",
+     "characters/muse/walk/right/04.webp",
+     "characters/muse/walk/right/05.webp",
+     "characters/muse/walk/right/06.webp"
+    ],
+    "work/handoff": [
+     "characters/muse/work/handoff/01.webp",
+     "characters/muse/work/handoff/02.webp",
+     "characters/muse/work/handoff/03.webp",
+     "characters/muse/work/handoff/04.webp"
+    ],
+    "work/present": [
+     "characters/muse/work/present/01.webp",
+     "characters/muse/work/present/02.webp",
+     "characters/muse/work/present/03.webp",
+     "characters/muse/work/present/04.webp"
+    ],
+    "work/read": [
+     "characters/muse/work/read/01.webp",
+     "characters/muse/work/read/02.webp",
+     "characters/muse/work/read/03.webp",
+     "characters/muse/work/read/04.webp"
+    ],
+    "work/review": [
+     "characters/muse/work/review/01.webp",
+     "characters/muse/work/review/02.webp",
+     "characters/muse/work/review/03.webp",
+     "characters/muse/work/review/04.webp"
+    ],
+    "work/sit": [
+     "characters/muse/work/sit/01.webp",
+     "characters/muse/work/sit/02.webp",
+     "characters/muse/work/sit/03.webp",
+     "characters/muse/work/sit/04.webp"
+    ],
+    "work/type": [
+     "characters/muse/work/type/01.webp",
+     "characters/muse/work/type/02.webp",
+     "characters/muse/work/type/03.webp",
+     "characters/muse/work/type/04.webp"
+    ],
+    "rest/chair": [
+     "characters/muse/rest/chair/01.webp",
+     "characters/muse/rest/chair/02.webp",
+     "characters/muse/rest/chair/03.webp",
+     "characters/muse/rest/chair/04.webp"
+    ],
+    "rest/drink": [
+     "characters/muse/rest/drink/01.webp",
+     "characters/muse/rest/drink/02.webp",
+     "characters/muse/rest/drink/03.webp",
+     "characters/muse/rest/drink/04.webp"
+    ],
+    "transition/sit-down": [
+     "characters/muse/transition/sit-down/01.webp",
+     "characters/muse/transition/sit-down/02.webp",
+     "characters/muse/transition/sit-down/03.webp",
+     "characters/muse/transition/sit-down/04.webp"
+    ],
+    "transition/stand-up": [
+     "characters/muse/transition/stand-up/01.webp",
+     "characters/muse/transition/stand-up/02.webp",
+     "characters/muse/transition/stand-up/03.webp",
+     "characters/muse/transition/stand-up/04.webp"
+    ],
+    "portrait": [
+     "characters/muse/profile/portrait/01.webp"
+    ]
+   },
+   "missing": [
+    "rest/sofa",
+    "rest/talk"
+   ],
+   "applied": true,
+   "content_top": {
+    "idle/back": 0.1348,
+    "idle/blink": 0.1191,
+    "idle/front": 0.1191,
+    "idle/right": 0.1211,
+    "idle/three-quarter": 0.123,
+    "walk/back": 0.1191,
+    "walk/front": 0.1387,
+    "walk/left": 0.1289,
+    "walk/right": 0.1211,
+    "work/handoff": 0.125,
+    "work/present": 0.1191,
+    "work/read": 0.2656,
+    "work/review": 0.2695,
+    "work/sit": 0.293,
+    "work/type": 0.2656,
+    "rest/chair": 0.2676,
+    "rest/drink": 0.2656,
+    "transition/sit-down": 0.1191,
+    "transition/stand-up": 0.2227,
+    "portrait": 0.0391
+   },
+   "candidate": false,
+   "note": "뮤즈(Meta) 오피스맵 캐릭터. gemini-lite 생쥐 원화를 크림 털·파란 멜빵으로 다시 칠하고 work/sit·work/type 01 컷의 크기를 02에 맞췄다."
   }
  },
  "legacy_agents": {

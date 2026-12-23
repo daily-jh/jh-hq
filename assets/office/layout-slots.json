@@ -5,7 +5,7 @@
   "approved": false,
   "branch": "pickle1/v6-office-slots",
   "specRef": "비서실 rnd #666 (Claude 슬롯 스펙)",
-  "slotCount": 58,
+  "slotCount": 59,
   "coordinateSpace": {
     "type": "normalized",
     "width": 1448,
@@ -22,7 +22,7 @@
     "entry": 2,
     "ceo": 2,
     "ops": 2,
-    "work": 15,
+    "work": 16,
     "main_conf": 8,
     "small_a": 4,
     "small_b": 4,
@@ -260,6 +260,19 @@
       "label": "개발·일상지원 데스크·Claude",
       "member": "claude",
       "area": "개발·일상지원 데스크"
+    },
+    {
+      "id": "work.muse",
+      "zone": "work",
+      "x": 0.8909,
+      "y": 0.4052,
+      "facing": "front",
+      "capacity": 1,
+      "kind": "work",
+      "label": "창가 조사 자리·뮤즈",
+      "member": "muse",
+      "area": "창가 복도",
+      "pose": "stand"
     },
     {
       "id": "work.talk.1",
@@ -637,16 +650,6 @@
       "label": "창가 복도·산책1"
     },
     {
-      "id": "corridor.2",
-      "zone": "corridor",
-      "x": 0.8909,
-      "y": 0.4052,
-      "facing": "right",
-      "capacity": 1,
-      "kind": "talk",
-      "label": "창가 복도·산책2"
-    },
-    {
       "id": "corridor.3",
       "zone": "corridor",
       "x": 0.9634,
@@ -655,6 +658,16 @@
       "capacity": 1,
       "kind": "talk",
       "label": "창가 복도·산책3"
+    },
+    {
+      "id": "corridor.2",
+      "zone": "corridor",
+      "x": 0.2196,
+      "y": 0.5092,
+      "facing": "front",
+      "capacity": 1,
+      "kind": "talk",
+      "label": "서측 복도·대기"
     },
     {
       "id": "corridor.4",

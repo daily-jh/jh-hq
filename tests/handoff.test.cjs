@@ -106,7 +106,7 @@ test('each chat bot sees its own role; chat bots and personal apps are never han
   assert.match(g, /\[너의 역할\] 너는 제미\./); assert.match(g, /gemini \(제미, 너\)/); assert.doesNotMatch(g, /너는 클로/);
   assert.match(c, /\[너의 역할\] 너는 클로\./); assert.doesNotMatch(c, /너는 제미/);
   assert.doesNotMatch(H.promptBlock(OWNERS, 'x'), /\[너의 역할\]/);
-  for (const id of ['claude', 'gemini', '클로', '제미', 'muse', 'gemini-agent']) assert.strictEqual(H.tagReply(`x\n인계: ${id}`, OWNERS).owner, null, id);
+  for (const id of ['claude', 'gemini', '클로', '제미', 'gemini-agent']) assert.strictEqual(H.tagReply(`x\n인계: ${id}`, OWNERS).owner, null, id);
   assert.strictEqual(H.suggest('숙소 가격 비교해줘', OWNERS).id, 'muse');
   assert.strictEqual(H.suggest('후쿠오카 항공권 특가 봐줘', OWNERS).id, 'pickle2');
 });
