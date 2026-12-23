@@ -26,6 +26,8 @@ const MENTION_MAP = [[/@?(claude|클로드)|@\s*클로/i, 'claude'], [/@?(gemini
 const DEBATE_NAMES = [[/claude|클로드|@\s*클로/gi, 'claude'], [/gemini|제미나이|제미니|@\s*제미/gi, 'gemini'], [/gpt|지피티|@\s*이음/gi, 'gpt']];
 
 // Label Muse puts on its Slack answers ("[뮤즈] ...").
+// Footer Slack adds to connector posts ("*다음을 사용하여 보냄* Muse").
+const MUSE_FOOT_RE = /\s*[*_]*(?:다음을 사용하여 보냄|sent using)[*_]*\s*@?(?:muse)?[*_]*\s*$/i;
 const MUSE_RE = /^[\s*_>`]*\[\s*뮤즈[^\]\n]{0,20}\][\s*_:]*/;
 
 /* ---------- pure helpers (tested) ---------- */
@@ -39,7 +41,7 @@ function museAnswer(payload, cfg) {
   if (e.user !== cfg.owner || e.channel !== cfg.channel || !e.thread_ts || e.thread_ts === e.ts) return null;
   const text = slackToPlain(e.text);
   if (!MUSE_RE.test(text)) return null;
-  const body = text.replace(MUSE_RE, '').trim().slice(0, 5900);
+  const body = text.replace(MUSE_RE, '').replace(MUSE_FOOT_RE, '').trim().slice(0, 5900);
   return body ? { ch: e.channel, ts: e.ts, root: e.thread_ts, text: body } : null;
 }
 
@@ -303,7 +305,8 @@ function createBridge(o) {
     try {
       const p = await office('POST', '/api/messages', r.post);
       if (!p || !p.id) throw new Error('office post: no id');
-      if (where) remember(p.id, where[0], where[1]);     // the owner AI's "[#p.id ..." answer joins the same Slack thread
+      if (r.owner === 'muse') await showMuse(r, p.id, where);
+      else if (where) remember(p.id, where[0], where[1]);     // the owner AI's "[#p.id ..." answer joins the same Slack thread
       log(`#${r.srcId} handed to ${r.owner} as #${p.id}`);
       save(true);
     } catch (e) {
@@ -311,6 +314,18 @@ function createBridge(o) {
       fail(classify(e), e.message);
       if (where) await sayInThread(where[0], where[1], '담당 AI에게 넘기지 못했어요 (서버 오류). 담당 AI를 직접 불러 주세요.').catch(() => {});
     }
+  }
+
+  // Muse reads the Slack channel, not the office, so a handoff to it must be a visible "@뮤즈" channel post.
+  // Its thread answer is then filed under #officeId (onMuse), which the web card already groups with the question.
+  async function showMuse(r, officeId, where) {
+    rollDay();
+    if ((st.out_count || 0) >= outPerDay) throw new Error('slack out cap');
+    st.out_count = (st.out_count || 0) + 1;
+    const s = await slack('chat.postMessage', { channel: cfg.channel, text: `*자동 인계 · #${officeId}*\n@뮤즈 ${r.request}`.slice(0, 3900), unfurl_links: false, unfurl_media: false });
+    if (!s || !s.ok || !s.ts) throw new Error('slack chat.postMessage ' + (s && s.error));
+    remember(officeId, cfg.channel, s.ts);
+    if (where) await sayInThread(where[0], where[1], '뮤즈가 볼 수 있게 채널에 새 글로 올렸어요. 답은 그 글의 스레드와 웹 질문 카드로 와요.').catch((e) => log('notice', e.message));
   }
 
   async function init() {

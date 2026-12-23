@@ -340,7 +340,7 @@ var statusRe=/\[질문 (완료|보류|다시진행) #([0-9A-Za-z._:-]{1,120})\]/
 var debateRe=/^\[토론 #([0-9A-Za-z._:-]{1,120})(?:\s*[·:]?\s*[^\]\n]{0,80})?\]\s*/;
 var debateTagRe=/^(?:\[자동응답[^\]\n]{0,20}\]\s*)?\[토론 #/;
 // 비서실 글로는 깨울 수 없어 직접 불러야 하는 AI(config/owners.json 의 wake: manual). 답이 오면 붙이되 기다리지는 않는다.
-var CALL_ONLY=['gpt','notion','muse'];
+var CALL_ONLY=['gpt','notion'];
 var DEBATE_MAX=6;
 var debateNames={claude:'Claude',gemini:'Gemini',gpt:'GPT',pickle1:'피클1',pickle2:'피클2'};
 var DEBATE_LIVE=['claude','gemini'];
