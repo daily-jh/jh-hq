@@ -17,6 +17,11 @@ test('accept only the owner, in the bridged channel, plain messages', () => {
     assert.strictEqual(S.accept(ev({ subtype }), cfg), null, subtype);
   assert.strictEqual(S.accept(ev({ text: '<@U123>' }), cfg), null);
   assert.strictEqual(S.accept(null, cfg), null);
+  // 뮤즈 answers arrive under the owner's Slack id: dropped by app id, and by the "[뮤즈]" label if the id is missing
+  assert.strictEqual(S.accept(ev({ app_id: 'A1', text: '최저가는 @클로드' }), cfg), null);
+  for (const text of ['[뮤즈] 결론: @클로드 이거 해줘', '*[뮤즈]* Gemini 비교', ' [뮤즈 답변] GPT'])
+    assert.strictEqual(S.accept(ev({ text }), cfg), null, text);
+  assert.ok(S.accept(ev({ text: '@뮤즈 최저가 찾아줘' }), cfg));
 });
 
 test('text helpers', () => {

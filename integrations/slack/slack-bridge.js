@@ -37,6 +37,9 @@ function accept(payload, cfg) {
   if (e.user !== cfg.owner || e.channel !== cfg.channel) return null;
   const text = slackToPlain(e.text);
   if (!text) return null;
+  // Muse's Slack connector posts under the owner's name. Its answers are never the owner's words, so never
+  // forward them (they may quote web pages). Normally the bot_id/app_id check above already drops them.
+  if (/^[\s*_>`]*\[\s*뮤즈[^\]\n]{0,20}\]/.test(text)) return null;
   return { ch: e.channel, ts: e.ts, root: e.thread_ts || e.ts, text: text.slice(0, 4000) };
 }
 
