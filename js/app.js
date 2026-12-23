@@ -1008,7 +1008,8 @@
   function askMarks(){if(askMarkCache)return askMarkCache;var v={};try{v=JSON.parse(localStorage.getItem(ASK_MARK_KEY)||'{}')||{};}catch(e){v={};}askMarkCache=v;return v;}
   function setAskMark(k,on){var v=askMarks();if(on)v[k]=on===true?1:on;else delete v[k];try{localStorage.setItem(ASK_MARK_KEY,JSON.stringify(v));}catch(e){}var log=$('#homeChatLog');if(log)log._html=null;renderHomeChat();}
   function askCardStatus(c){var mk=askMarks(),v=c?mk['st:'+c.id]:'';if(v==='done'||v==='hold'||v==='active')return v;return (c&&c.status)||'active';}
-  function askWaiting(c){if(askCardStatus(c)!=='active')return [];var mk=askMarks();return c.waiting.filter(function(id){return !mk['w:'+c.id+':'+id];});}
+  function askWaiting(c){if(askCardStatus(c)!=='active')return [];var mk=askMarks();return c.waiting.filter(function(id){return !askCallOnly(id)&&!mk['w:'+c.id+':'+id];});}
+  function askCallOnly(id){return HQAskCards.CALL_ONLY.indexOf(id)>=0;}
   function askLinkedTasks(c){
     if(!state||!state.tasks||!c)return [];
     var ids=[String(c.id)];
@@ -1035,10 +1036,12 @@
         if(e.kind!=='answer')return '<section class="hq-ask-ans is-mine" data-personal-id="'+esc(m.id)+'"><header><b>'+(e.kind==='summary-request'?'내 종합 요청':'내 추가 요청')+'</b><time>'+esc(when(m))+'</time></header><div class="hq-ask-body">'+renderText(e.text)+'</div></section>';
         var ok=!!mk['ok:'+m.id];
         return '<section class="hq-ask-ans'+(ok?' is-ok':'')+(e.debate?' is-turn':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(askName(m.authorId))+(e.debate?'<span class="hq-ask-turnlbl">토론</span>':'')+'</b><time>'+esc(when(m))+'</time><button type="button" class="hq-ask-mini hq-ask-read" data-ask-read="'+esc(c.id+'|'+m.id)+'">크게 보기</button><button type="button" class="hq-ask-mini hq-ask-okbtn" data-ask-ok="'+esc(m.id)+'" aria-pressed="'+ok+'">'+(ok?'✓ 확인함':'확인')+'</button></header>'+body(e.text)+'</section>';};
-      var waits=c.waiting.map(function(id){var me=ui.actorId===id&&id!==OWNER_ID,off=!!mk['w:'+c.id+':'+id],key=esc(c.id+'|'+id);
+      var called=closed?[]:c.waiting.filter(function(id){return askCallOnly(id)&&ui.actorId!==id;});
+      var waits=c.waiting.filter(function(id){return called.indexOf(id)<0;}).map(function(id){var me=ui.actorId===id&&id!==OWNER_ID,off=!!mk['w:'+c.id+':'+id],key=esc(c.id+'|'+id);
           if(closed)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>'+(st==='done'?'완료됨 · 대기 해제':'보류 중 · 대기 해제')+'</span></header></section>';
           if(off)return '<section class="hq-ask-ans is-wait is-off"><header><b>'+esc(askName(id))+'</b><span>기다리지 않음</span><button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="0">되돌리기</button></header></section>';
-          return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span>'+(me?'<button type="button" class="hq-ask-reply" data-ask-reply="'+esc(c.id)+'">'+esc(askName(id))+'(으)로 답 달기</button>':'<button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="1" aria-label="'+esc(askName(id))+' 그만 기다리기">그만 기다리기</button>')+'</header></section>';}).join(''),rows=c.entries.map(entryRow).join('')+waits;
+          return '<section class="hq-ask-ans is-wait"><header><b>'+esc(askName(id))+'</b><span>답 기다리는 중</span>'+(me?'<button type="button" class="hq-ask-reply" data-ask-reply="'+esc(c.id)+'">'+esc(askName(id))+'(으)로 답 달기</button>':'<button type="button" class="hq-ask-mini" data-ask-wait="'+key+'" data-on="1" aria-label="'+esc(askName(id))+' 그만 기다리기">그만 기다리기</button>')+'</header></section>';}).join('')
+        +(called.length?'<section class="hq-ask-ans is-wait is-call"><header><b>'+esc(called.map(askName).join(', '))+'</b><span>직접 불러야 답해요</span></header></section>':''),rows=c.entries.map(entryRow).join('')+waits;
       if(!q)return '<article class="hq-ask-card is-orphan">'+rows+'</article>';
       if(c.cancelled||mk['x:'+c.id]){var na=c.answers.length;
         return '<article class="hq-ask-card is-cancelled" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>취소한 질문</b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+esc(c.text||HQWorkspace.personalText(q.text))+'</div><div class="hq-ask-meta">'+(c.cancelled?'AI들에게 취소를 알렸어요':'이 기기에서만 접어 둠')+(na?' · 받은 답 '+na+'건':'')+'</div>'
@@ -1061,7 +1064,7 @@
       acts.push('<button type="button" data-ask-debate="'+esc(c.id)+'" aria-expanded="'+(debatePick&&debatePick.id===c.id)+'">AI 토론</button>');
       var stateBtns=closed?'<button type="button" class="hq-ask-mini hq-ask-stbtn is-active" data-ask-state="'+esc(c.id)+'|active">다시 진행</button>':'<button type="button" class="hq-ask-mini hq-ask-stbtn is-done" data-ask-state="'+esc(c.id)+'|done">완료</button><button type="button" class="hq-ask-mini hq-ask-stbtn is-hold" data-ask-state="'+esc(c.id)+'|hold">보류</button>';
       var tidy=stateBtns+(live.length>=2?'<button type="button" class="hq-ask-mini" data-ask-waitall="'+esc(c.id)+'">모두 그만 기다리기</button>':'')+'<button type="button" class="hq-ask-mini" data-ask-cancel="'+esc(c.id)+'">질문 취소</button>';
-      var n=c.answeredBy.length,meta=closed?((n?'답 '+n+'명 · ':'')+(st==='done'?'완료됨':'보류 중 · 대기 해제')):(n?'답 '+n+'명'+(live.length?' · '+live.length+'명 기다리는 중':''):(live.length?live.length+'명에게 물어봄 · 아직 답 없음':(c.waiting.length?'기다리기 끝냄':'아직 답 없음')));
+      var n=c.answeredBy.length,meta=closed?((n?'답 '+n+'명 · ':'')+(st==='done'?'완료됨':'보류 중 · 대기 해제')):(n?'답 '+n+'명'+(live.length?' · '+live.length+'명 기다리는 중':''):(live.length?live.length+'명에게 물어봄 · 아직 답 없음':(c.waiting.length>called.length?'기다리기 끝냄':'아직 답 없음')));
       var stLabel=st==='done'?'완료':st==='hold'?'보류':'진행 중';
       return '<article class="hq-ask-card'+(closed?' is-'+st:'')+'" data-personal-id="'+esc(q.id)+'"><header class="hq-ask-q"><b>내 질문 <span class="hq-ask-status is-'+st+'">'+stLabel+'</span></b><time>'+esc(when(q))+'</time></header><div class="hq-ask-qtext">'+renderText(c.text||HQWorkspace.personalText(q.text))+'</div>'+track+'<div class="hq-ask-meta"'+(track?' hidden':'')+'>'+esc(meta)+'</div>'+sum+(rows?'<div class="hq-ask-answers">'+rows+'</div>':'')+'<div class="hq-ask-acts">'+acts.join('')+'</div>'+debatePanel(c)+'<div class="hq-ask-tidy">'+tidy+'</div></article>';
     }).join('');

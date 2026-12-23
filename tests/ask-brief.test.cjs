@@ -49,3 +49,10 @@ test('firstLine keeps list numbers and caps long text',()=>{
  assert.equal(A.firstLine('1. 월요일 회의 준비를 먼저 하세요. 그다음'),'1. 월요일 회의 준비를 먼저 하세요.');
  assert.equal(A.firstLine('결론: 3.5% 인상'),'3.5% 인상');assert.ok(A.firstLine('가나 '.repeat(80)).length<=90);
 });
+test('AIs that cannot be woken from the office match config/owners.json, and @전체 finishes without them',()=>{
+ const o=require('../config/owners.json').owners.filter(x=>x.wake==='manual'&&W.personalAccounts[x.id]).map(x=>x.id);
+ assert.deepEqual(A.CALL_ONLY.slice().sort(),o.sort());
+ const c=card([j(1,'@전체 역할'),...['gemini','claude','pickle2','pickle1'].map((w,i)=>ai(i+2,w,'[#1 · '+w+'] 역할 답이에요.'))]);
+ assert.deepEqual(c.waiting.slice().sort(),['gpt','notion']);
+ assert.equal(names(A.stage(c,c.waiting.filter(x=>!A.CALL_ONLY.includes(x))))[0],'답 모으기:done(4명)');
+});
