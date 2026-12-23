@@ -400,7 +400,7 @@ async def main():
                       const btns=Array.from(q.querySelectorAll('button')).map(b=>{const r=b.getBoundingClientRect(); return {t:b.textContent, l:r.left, r:r.right, h:r.height, sw:b.scrollWidth, cw:b.clientWidth};});
                       return {vw:innerWidth, docSW:document.documentElement.scrollWidth, quick:{l:qr.left,r:qr.right,w:qr.width,h:qr.height}, top:{l:tr.left,r:tr.right,w:tr.width}, btns}; }""")
                     assert mq["docSW"]<=mq["vw"],("V6.65: 공유 채팅에서 가로 넘침",mq)
-                    assert len(mq["btns"])==7 and "@피클" in mq["btns"][1]["t"],mq["btns"]
+                    assert len(mq["btns"])==8 and "@피클" in mq["btns"][1]["t"],mq["btns"]
                     assert mq["quick"]["w"]>=mq["top"]["w"]-1,("V6.65: 멘션 칩 줄이 보낸사람 칸 옆에 눌려 있다",mq)
                     assert mq["quick"]["h"]<=28,("V6.65: 멘션 칩이 한 줄에 다 들어오지 않는다",mq)
                     for b in mq["btns"]:
