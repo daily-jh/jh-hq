@@ -32,7 +32,7 @@ for n in claude gemini; do
   else
     sudo journalctl -u "$U" -n 8 --no-pager -o cat | tail -8
     cp -p "$B/responder.js" "$D/responder.js"
-    for f in delegation-gate.js peer-gate.js usage-report.js handoff.js owners.json; do [ -f "$B/$f" ] && cp -p "$B/$f" "$D/$f"; done
+    for f in responder-core.js delegation-gate.js peer-gate.js usage-report.js handoff.js owners.json; do [ -f "$B/$f" ] && cp -p "$B/$f" "$D/$f"; done
     [ -f "$B/responder-core.js" ] || rm -f "$D/responder-core.js"
     sudo systemctl restart "$U"; sleep 4
     echo "${n}_ROLLED_BACK ($(systemctl is-active $U))"

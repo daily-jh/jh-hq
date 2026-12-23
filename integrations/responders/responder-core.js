@@ -16,7 +16,8 @@ const DAY = (d) => d.toISOString().slice(0, 10);
 function classify(err) {
   const s = String((err && err.message) || err || '').toLowerCase();
   if (/\b401\b|\b403\b|unauthori[sz]ed|invalid api key|api key not valid|oauth|authentication|not logged in|login|expired/.test(s)) return 'auth';
-  if (/quota|resource_exhausted|usage limit|rate limit|\b429\b|limit reached|exceeded/.test(s)) return 'quota';
+  // Claude Code wording: "You've hit your weekly limit · resets Dec 15, 6pm (Asia/Seoul)"
+  if (/quota|resource_exhausted|usage limit|rate limit|\b429\b|limit reached|exceeded|hit your .*limit|(weekly|session|5-hour) limit/.test(s)) return 'quota';
   return 'transient';
 }
 
@@ -24,6 +25,24 @@ function reasonText(kind) {
   if (kind === 'auth') return '인증(로그인/키) 문제';
   if (kind === 'quota') return '제공사 사용 한도 초과';
   return '일시적인 연결 오류';
+}
+
+// Reset time from the provider's message, as "12/15 오후 6시" ('' when absent or not in KST).
+function resetText(err) {
+  const s = String((err && err.message) || err || '');
+  const x = /resets (?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2}),? (?:at )?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm) \(Asia\/Seoul\)/i.exec(s);
+  if (!x) return '';
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const day = x[1] ? `${months.indexOf(x[1].toLowerCase()) + 1}/${x[2]} ` : '';
+  const min = x[4] && x[4] !== '00' ? ` ${Number(x[4])}분` : '';
+  return `${day}${x[5].toLowerCase() === 'am' ? '오전' : '오후'} ${Number(x[3])}시${min}`;
+}
+
+function failText(kind, err, me) {
+  if (kind !== 'quota') return `지금은 답을 만들지 못했어요 (${reasonText(kind)}). 관리자에게 알림이 갔어요. 잠시 뒤 다시 불러 주세요.`;
+  const at = resetText(err);
+  const other = me === 'claude' ? '제미' : '클로';
+  return `지금은 답을 만들지 못했어요 (${reasonText(kind)}). ${at ? `${at}에 다시 열려요. ` : ''}그동안은 ${other}를 불러 주세요.`;
 }
 
 function createResponder(o) {
@@ -133,7 +152,7 @@ function createResponder(o) {
       st.fails = (st.fails || 0) + 1;
       st.last_err = { at: now().toISOString(), id: m.id, kind, msg: String((lastErr && lastErr.message) || '').slice(0, 300) };
       save();
-      await post(m, `지금은 답을 만들지 못했어요 (${reasonText(kind)}). 관리자에게 알림이 갔어요. 잠시 뒤 다시 불러 주세요.`).catch((e) => log('notice failed', e.message));
+      await post(m, failText(kind, lastErr, me)).catch((e) => log('notice failed', e.message));
       return 'failed';
     } finally {
       await status('idle', o.idleText || '대기 중');
@@ -183,4 +202,4 @@ function createResponder(o) {
   return { init, tick, handle, run, classify, state: () => st, _load: load };
 }
 
-module.exports = { createResponder, classify };
+module.exports = { createResponder, classify, resetText };
