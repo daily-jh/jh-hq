@@ -339,6 +339,8 @@ var statusRe=/\[질문 (완료|보류|다시진행) #([0-9A-Za-z._:-]{1,120})\]/
 // AI replies carry "[토론 #651]" and file back under the same card (marked as debate turns).
 var debateRe=/^\[토론 #([0-9A-Za-z._:-]{1,120})(?:\s*[·:]?\s*[^\]\n]{0,80})?\]\s*/;
 var debateTagRe=/^(?:\[자동응답[^\]\n]{0,20}\]\s*)?\[토론 #/;
+// 비서실 글로는 깨울 수 없어 직접 불러야 하는 AI(config/owners.json 의 wake: manual). 답이 오면 붙이되 기다리지는 않는다.
+var CALL_ONLY=['gpt','notion','muse'];
 var DEBATE_MAX=6;
 var debateNames={claude:'Claude',gemini:'Gemini',gpt:'GPT',pickle1:'피클1',pickle2:'피클2'};
 var DEBATE_LIVE=['claude','gemini'];
@@ -420,7 +422,7 @@ function statusDraft(c,st){var lbl=st==='done'?'완료':st==='hold'?'보류':'�
 function summaryDraft(c,name){var refs=c.answers.filter(function(a){return !isFailText(a.text);}).map(function(a){return '#'+a.message.id+' '+String(name(a.message.authorId)).replace(/클로드|claude/gi,'클로').replace(/제미나이|제미니|gemini/gi,'제미');}).join(', ');return '[종합 요청 #'+c.id+'] 이 질문에 온 답('+refs+')을 지훈 님이 바로 쓸 수 있게 한 답으로 종합해 주세요. 첫 줄은 [#'+c.id+' · 종합]으로 시작하고, 핵심만 "• "로 시작하는 세 줄로 적어 주세요. 답끼리 다른 점이 있으면 마지막에 "다른 점:" 줄로 따로 적어 주세요.';}
 // Splits a summary into the combined answer and its "다른 점:" lines.
 function splitSummary(text){var s=String(text||''),i=s.search(/(^|\n)\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]/);if(i<0)return {body:s.trim(),diff:''};return {body:s.slice(0,i).trim(),diff:s.slice(i).replace(/^\s*(?:\*\*)?다른 점\s*(?:\*\*)?\s*[:：]\s*/,'').trim()};}
-return Object.freeze({group:group,brief:brief,stage:stage,firstLine:firstLine,isFailText:isFailText,debateCommand:debateCommand,asked:asked,debateDraft:debateDraft,debateNames:debateNames,DEBATE_LIVE:DEBATE_LIVE,DEBATE_MAX:DEBATE_MAX,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,statusDraft:statusDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
+return Object.freeze({group:group,CALL_ONLY:CALL_ONLY,brief:brief,stage:stage,firstLine:firstLine,isFailText:isFailText,debateCommand:debateCommand,asked:asked,debateDraft:debateDraft,debateNames:debateNames,DEBATE_LIVE:DEBATE_LIVE,DEBATE_MAX:DEBATE_MAX,questionText:questionText,answerText:answerText,summaryDraft:summaryDraft,cancelDraft:cancelDraft,statusDraft:statusDraft,splitSummary:splitSummary,isSummaryLabel:isSummaryLabel});
 });
 
 ;
