@@ -1,11 +1,11 @@
 /*!
  * HQ Office Map v6 — 목업 (mockup)
- *  · assets/office/layout-slots.json 58개 바닥 슬롯 기반 점유 (57석 + 사내카페 고정 NPC 1석)
+ *  · assets/office/layout-slots.json 59개 바닥 슬롯 기반 점유 (58석 + 사내카페 고정 NPC 1석)
  *  · 1슬롯 1명 · 점유 중이면 같은 존의 빈 다음 슬롯 · 정원 초과 시 복도/출입구 대기
  *  · 서울 시간 일과 연출 (rnd #666 시간표) — 실제 상태(working/busy/meeting/approval)가 항상 우선
  *  · 캐릭터당 흰 상태칩 1개 (모델/역할 아이콘 + 이름 + 상태 한 단어) · 말풍선 화면 전체 동시 1개
  *  · 사내카페 고정 NPC '바리스타' (08:30~19:00, 상태 칩·%·업무/결재 집계 제외, 이름표만)
- *  · ?office=debug (또는 ?debug=1) 로 58개 슬롯 점·id·존 경계 오버레이
+ *  · ?office=debug (또는 ?debug=1) 로 59개 슬롯 점·id·존 경계 오버레이
  *
  * main 미병합 목업입니다. DOM 상태를 서버에 쓰지 않습니다.
  */
@@ -274,11 +274,13 @@
     list.forEach(function (s) { x += s.x; y += s.y; });
     return { x: x / list.length, y: y / list.length };
   }
-  function nearestSlot(list, p, taken) {
+  function nearestSlot(list, p, taken, forId) {
     var best = null, bestD = Infinity;
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
       if (taken[s.id]) continue;
+      /* 남의 책상에는 앉지 않는다(대표실 결재 때 지훈 자리를 차지하던 문제). 회의 좌석은 서로 빌려 쓴다. */
+      if (s.kind === 'work' && s.member && s.member !== forId) continue;
       var d = dist(s.x, s.y, p.x, p.y);
       if (d < bestD) { bestD = d; best = s; }
     }
@@ -326,7 +328,7 @@
       }
       if (!pick) {
         var p = (prev && prev[a.id]) || { x: a.x, y: a.y };
-        pick = nearestSlot(list, p, taken);
+        pick = nearestSlot(list, p, taken, a.id);
       }
       if (!pick) {
         /* 정원 초과 → 존 중심에서 가까운 복도, 그다음 출입구 */
@@ -445,14 +447,35 @@
     }
     return true;
   }
+  function cross(a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
+  function segSeg(a, b, w) {
+    var c = { x: w[0], y: w[1] }, d = { x: w[2], y: w[3] };
+    return cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0;
+  }
+  function insideBox(p, bx, s) { return p.x > bx[0] - s && p.x < bx[2] + s && p.y > bx[1] - s && p.y < bx[3] + s; }
+  /* obstacles: {bbox:[x1,y1,x2,y2]} 가구 또는 {seg:[x1,y1,x2,y2]} 유리벽(문 자리는 비어 있음). */
   function clearLine(a, b, obstacles, shrink) {
     var s = shrink == null ? 0.004 : shrink;
     for (var i = 0; i < obstacles.length; i++) {
+      if (obstacles[i].seg) { if (segSeg(a, b, obstacles[i].seg)) return false; continue; }
       var bx = obstacles[i].bbox || obstacles[i];
       if (!bx) continue;
       if (segRect(a, b, [bx[0] - s, bx[1] - s, bx[2] + s, bx[3] + s])) return false;
     }
     return true;
+  }
+  /* edges 가 null 이면 서로 보이는 길목끼리 자동으로 잇는다(nav 방식). 결과는 nav 객체에 한 번만 계산해 둔다. */
+  function navLinks(nav) {
+    if (nav._links) return nav._links;
+    var obs = navObstacles(nav), w = nav.waypoints, out = [];
+    for (var i = 0; i < w.length; i++) for (var j = i + 1; j < w.length; j++) if (clearLine(w[i], w[j], obs)) out.push([w[i].id, w[j].id]);
+    return (nav._links = out);
+  }
+  function navObstacles(nav) { return nav._obs || (nav._obs = (nav.walls || []).concat(nav.boxes || [])); }
+  function navRoute(start, end, nav) {
+    /* 의자는 테이블 bbox 와 조금 겹칠 수 있다 — 출발·도착 지점을 품은 가구만 그 사람에게 무시한다. */
+    var obs = navObstacles(nav).filter(function (o) { return o.seg || !(insideBox(start, o.bbox, 0.004) || insideBox(end, o.bbox, 0.004)); });
+    return buildRoute(start, end, nav.waypoints, navLinks(nav), obs);
   }
   function buildRoute(start, end, waypoints, edges, obstacles) {
     if (dist(start.x, start.y, end.x, end.y) < 6 || clearLine(start, end, obstacles)) return [start, end];
@@ -485,8 +508,7 @@
     }
     if (cost['@e'] == null) return [start, end];
     var path = [end], k = '@e';
-    while (prev[k]) { k = prev[k]; path.unshift(nodes[k]); }
-    path.unshift(start);
+    while (prev[k]) { k = prev[k]; path.unshift(nodes[k]); } /* 사슬 끝이 '@s'(출발점)라 따로 더하지 않는다 */
     return path;
   }
 
@@ -497,7 +519,7 @@
     'rest/sofa': 'rest/sofa/01.webp', 'rest/talk': 'rest/talk/01.webp', 'rest/drink': 'rest/drink/01.webp',
     'rest/chair': 'rest/sofa/01.webp',
     'walk/right': 'walk/right/01.webp', 'walk/left': 'walk/right/01.webp',
-    'walk/front': 'walk/back/01.webp', 'walk/back': 'walk/back/01.webp'
+    'walk/front': 'walk/front/01.webp', 'walk/back': 'walk/back/01.webp'
   };
   /* 포즈 세트가 일부만 있는 신규 아트 — 없는 포즈는 보유한 idle/front 로 대체 */
   var NO_POSE_FALLBACK = { otter: 'idle/front/01.webp', barista: 'idle/front/01.webp' };
@@ -524,7 +546,7 @@
        왼쪽 이동은 CSS scale(-1) 로 반전한다(LEGACY_OF 의 walk/left=walk/right 결함 보정). */
     if (agent === 'claude') {
       var claude = {
-        'idle/front': 'idle/stand-front-01', 'idle/back': 'idle/stand-back-01', 'idle/right': 'idle/stand-front-02',
+        'idle/front': 'idle/stand-front-01', 'idle/back': 'walk/walk-back-01', 'idle/right': 'idle/stand-front-02',
         'work/type': 'working/desk-01', 'work/sit': 'working/desk-01', 'work/read': 'idle/stand-tablet-01',
         'work/present': 'working/present-01', 'rest/sofa': 'rest/sofa-01', 'rest/drink': 'rest/sofa-01',
         'rest/talk': 'rest/sofa-01', 'rest/chair': 'rest/sofa-01',
@@ -586,6 +608,7 @@
     this.liveState = options.live || {};
     this.quotaOf = options.quota || function () { return null; };
     this.dayKey = options.dayKey || kstDayKey(new Date());
+    this.fixedDay = !!options.dayKey;
     this.clockStart = Date.now();
     this.clockMinute = this.timeOverride == null ? kstMinute(new Date()) : this.timeOverride;
     this.ctx = buildContext(this.config, this.slots, this.dayKey);
@@ -635,7 +658,6 @@
     }
     if (status == null || status === 'auto') delete this.liveState[id];
     else this.liveState[id] = status;
-    this.lastPhase = null;
   };
   /* CSS-pixel tolerance is independent of map zoom. Exact hit wins; proximity only fills small gaps. */
   function nearbyActor(items, x, y, pad) {
@@ -733,7 +755,7 @@
     var d = this.doc, stage = this.stage;
     stage.classList.add('v6-stage');
     stage.setAttribute('role', 'img');
-    stage.setAttribute('aria-label', 'PICKLE CORP. 오피스맵 v6 목업');
+    stage.setAttribute('aria-label', 'PICKLE CORP. 오피스맵');
     this.bg = {};
     var self = this;
     ['morning', 'day', 'evening'].forEach(function (key) {
@@ -858,7 +880,7 @@
     var el = this.doc.createElement('span');
     el.className = 'v6-chip__icon';
     el.dataset.model = (a.parent || a.id);
-    var letter = { jihun: '지', gpt: 'G', pickle1: '1', pickle2: '2', claude: 'C', notion: 'N', gemini: 'G' }[a.parent || a.id] || '·';
+    var letter = { jihun: '지', gpt: 'G', pickle1: '1', pickle2: '2', claude: 'C', notion: 'N', gemini: 'G', muse: 'M' }[a.parent || a.id] || '·';
     if (a.parent) letter = '·';
     el.textContent = letter;
     return el;
@@ -933,7 +955,7 @@
     var kind = s && s.kind;
     if (a.off) return 'idle/front';
     if (a.sessionKind==='permission_wait') return 'idle/front';
-    var seated = s && ((kind === 'work' && !!s.member) ||
+    var seated = s && (s.pose ? s.pose === 'sit' : (kind === 'work' && !!s.member) ||
       (kind === 'meeting' && s.id !== 'conf.presenter') ||
       /^cafe\.table\.|^lounge\.sofa\./.test(s.id));
     var activity = a.temp && a.intent && a.intent.micro && ACTIVITIES[a.temp.action];
@@ -952,7 +974,18 @@
     if (a.intent && a.intent.zone === 'ceo' && a.intent.label === '결재') return 'work/read';
     return 'work/type';
   };
+  /* 탭을 켜 둔 채 자정을 넘기면 출퇴근 시각·팀 순서를 새 날짜로 다시 뽑고, '오늘만' 버튼도 푼다. */
+  Scene.prototype.rollDay = function (now) {
+    if (this.fixedDay || (this.dayChecked && now - this.dayChecked < 30000)) return;
+    this.dayChecked = now;
+    var key = kstDayKey(new Date(now));
+    if (key === this.dayKey) return;
+    this.dayKey = key;
+    this.ctx = buildContext(this.config, this.slots, key);
+    if (this.shift) { this.shift = null; if (this.onShift) this.onShift(null); }
+  };
   Scene.prototype.tick = function (now, immediate) {
+    this.rollDay(now);
     var minute = this.minuteNow(now);
     var phase = phaseAt(minute).phase;
     var ctx = this.ctx, self = this;
@@ -1011,6 +1044,8 @@
         intents[id] = { zone: t.zone, kind: t.kind, slotId: t.slotId, label: mk ? (LIVE_LABEL[live] || t.label) : t.label, micro: true, real: !!mk };
         return;
       }
+      /* 실제 상태가 바뀌어 더는 맞지 않는 연출은 지운다(회의 중인데 커피를 들고 있던 문제). */
+      state.temp = null;
       intents[id] = resolveIntent(id, live, staged, ctx);
     });
     if (this.lastPhase !== phase) {
@@ -1027,7 +1062,13 @@
     this.actors.forEach(function (a) {
       var id = a.id, s = self.state[id], target = intents[id];
       s.intent = target || null;
-      if (!target) { s.off = true; s.targetSlot = null; s.slotId = null; s.moving = false; s.path = null; return; }
+      if (!target) { self.leave(s); return; }
+      if (s.leaving) { s.leaving = false; s.moving = false; s.path = null; }
+      if (s.off && self.settled) {
+        /* 출근: 자리에서 갑자기 나타나지 않고 출입구에서 걸어 들어온다. */
+        var door = self.slotOf('entry.in');
+        if (door) { s.x = door.x; s.y = door.y; s.ox = 0; }
+      }
       s.off = false;
       var got = assign[id];
       if (!got) return;
@@ -1036,6 +1077,7 @@
       if (s.moving) return;
       self.startMove(s, got.slot);
     });
+    this.settled = true;
     this.updateMicro(now, phase);
     this.updateNpc(now, minute);
     this.render(now, minute);
@@ -1070,10 +1112,23 @@
     list.forEach(function (p) { out[p.id] = p.ox; });
     return out;
   }
+  Scene.prototype.slotOf = function (id) { return this.ctx.slotById[id] || null; };
+  /* 퇴근: 출입구까지 걸어 나간 뒤 사라진다. 화면을 처음 열었을 때 이미 퇴근한 사람은 바로 숨긴다. */
+  Scene.prototype.leave = function (s) {
+    s.targetSlot = null; s.slotId = null; s.temp = null;
+    if (s.off || s.leaving) return;
+    var door = this.slotOf('entry.out');
+    if (!this.settled || !door) { s.off = true; s.moving = false; s.path = null; s.slot = null; return; }
+    s.leaving = true;
+    this.startMove(s, door);
+    s.slotId = null;
+  };
   Scene.prototype.startMove = function (s, slot) {
     var start = { x: s.x, y: s.y };
     var end = seatPoint(s.cfg, slot);
-    var path = buildRoute(start, end, this.config.waypoints || [], this.config.edges || [], this.config.obstacles || []);
+    var nav = this.slotDoc.nav;
+    var path = nav ? navRoute(start, end, nav)
+      : buildRoute(start, end, this.config.waypoints || [], this.config.edges || [], this.config.obstacles || []);
     s.path = path; s.pathIndex = 1; s.moving = true; s.slotId = slot.id; s.slot = slot;
     s.moveFrom = start; s.moveStarted = null;
   };
@@ -1104,7 +1159,7 @@
     gpt: '요청 내용을 정리해 볼게요.', jihun: '오늘 우선할 일을 살펴볼게요.',
     pickle1: '배포 순서를 확인할게요.', pickle2: '화면에서 한 번 더 확인할게요.',
     gemini: '근거 자료를 비교해 볼게요.', claude: '수정 범위를 살펴볼게요.',
-    notion: '기록할 내용을 모아 볼게요.'
+    notion: '기록할 내용을 모아 볼게요.', muse: '가격과 후기를 비교해 볼게요.'
   };
   var MICRO_WEIGHT = {
     day: { coffee: 2.5, chat: 5, report: 2, print: 1.5, window: 1.2, lounge: 1, research: 1, stretch: 1, snack: 1, note: 1, tea: 1 },
@@ -1265,9 +1320,21 @@
     } else if (phase === 'night') {
       this.queue.push({ id: 'phase:night:' + Math.round(minute), actor: 'pickle1', text: '야간 당직 시작', icon: 'time', priority: 4, at: now });
     } else if (phase === 'arrive') {
-      this.queue.push({ id: 'phase:arrive:' + Math.round(minute), actor: 'jihun', text: '출근 시간', icon: 'arrive', priority: 3, at: now });
+      this.queue.push({ id: 'phase:arrive:' + Math.round(minute), actor: 'pickle1', text: '출근 시간', icon: 'arrive', priority: 3, at: now });
     }
     if (this.onStatus) this.onStatus({ phase: phase, label: label });
+  };
+  /* 새 그림은 다 받은 뒤에 바꿔 끼운다. 바로 src 를 바꾸면 처음 보는 자세에서 캐릭터가 깜빡 사라진다. */
+  var spriteReady = {};
+  Scene.prototype.setSprite = function (s, url) {
+    if (s.img.getAttribute('src') === url) return;
+    if (!root.Image || spriteReady[url] === true) { s.img.src = url; return; }
+    if (spriteReady[url]) return;
+    var im = new root.Image();
+    spriteReady[url] = im;
+    im.onload = function () { spriteReady[url] = true; };
+    im.onerror = function () { root.setTimeout(function () { delete spriteReady[url]; }, 5000); };
+    im.src = url;
   };
   Scene.prototype.render = function (now, minute) {
     var self = this;
@@ -1289,7 +1356,7 @@
           s.y = from.y + (to.y - from.y) * t;
           var dx = (to.x - from.x) * MAP_W, dy = (to.y - from.y) * MAP_H;
           s.walkKey = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'walk/left' : 'walk/right') : (dy < 0 ? 'walk/back' : 'walk/front');
-          if (t >= 1) { s.x = to.x; s.y = to.y; s.pathIndex++; s.moveStarted = null; if (s.pathIndex >= s.path.length) { s.moving = false; s.path = null; } }
+          if (t >= 1) { s.x = to.x; s.y = to.y; s.pathIndex++; s.moveStarted = null; if (s.pathIndex >= s.path.length) { s.moving = false; s.path = null; if (s.leaving) { s.leaving = false; s.off = true; s.slot = null; } } }
           moved = true;
         }
       }
@@ -1300,9 +1367,9 @@
       s.pose = pose;
       var frame = 0;
       var multi = pose === 'work/type' || pose === 'work/sit' || pose === 'rest/sofa' || pose === 'rest/talk' || pose === 'rest/drink' || pose.indexOf('walk/') === 0;
-      if (multi) frame = Math.floor(now / (pose.indexOf('walk/') === 0 ? 110 : 260)) % 4;
+      if (multi) frame = Math.floor(now / (pose.indexOf('walk/') === 0 ? 110 : 260));
       var url = spriteFor(a, pose, frame);
-      if (s.img.getAttribute('src') !== url) s.img.src = url;
+      self.setSprite(s, url);
       s.el.style.top = (s.y * 100) + '%';
       s.el.style.zIndex = String(10 + Math.round(s.y * 1000));
       s.el.dataset.pose = pose;
@@ -1339,6 +1406,7 @@
   };
   Scene.prototype.chipText = function (s) {
     var intent = s.intent;
+    if (s.leaving) return this.liveState[s.cfg.id] === 'offline' ? { text: '오프라인', kind: 'real' } : { text: '퇴근', kind: 'staged' };
     if (s.off || !intent) return { text: '퇴근', kind: 'off' };
     if (s.sessionKind) return {text:s.sessionKind==='permission_wait'?'도구 승인 대기':'세션 작업',kind:'observed'};
     if (s.jobLabel) return { text: s.jobLabel, kind: s.jobDemo || s.jobVisual ? 'staged' : 'real' };
@@ -1395,6 +1463,8 @@
   };
   Scene.prototype.updateBubble = function (now) {
     var item = this.queue.tick(now);
+    /* 퇴근했거나 나가는 사람의 말풍선은 빈자리에 뜨므로 버린다. */
+    if (item && this.state[item.actor] && (this.state[item.actor].off || this.state[item.actor].leaving)) { this.queue.until = 0; item = null; }
     if (!item) { this.bubbleEl.hidden = true; this.bubbleActor = null; return; }
     var s = this.state[item.actor];
     if (!s) { this.bubbleEl.hidden = true; return; }
@@ -1408,6 +1478,7 @@
       }
       /* 아이콘이 있으면 문장 앞 이모지는 뺀다 */
       this.bubbleEl.append(this.doc.createTextNode(item.icon ? String(item.text).replace(/^[^\uAC00-\uD7A3A-Za-z0-9]+\s*/, '') : item.text));
+      this.bubbleHalf = this.bubbleEl.offsetWidth / 2 || 0;
     }
     this.bubbleEl.dataset.actor = item.actor;
     var r = this.chipRects && this.chipRects[item.actor];
@@ -1415,7 +1486,8 @@
     var left, top;
     if (r) { left = (r.left + r.right) / 2; top = r.top - 8; }
     else { left = (s.x + (s.ox || 0)) * stage.w; top = (s.y - s.cfg.h) * stage.h - 24; }
-    this.bubbleEl.style.left = clamp(left, 60, stage.w - 60) + 'px';
+    var half = Math.min(stage.w / 2, Math.max(60, this.bubbleHalf + 4));
+    this.bubbleEl.style.left = clamp(left, half, stage.w - half) + 'px';
     this.bubbleEl.style.top = Math.max(24, top) + 'px';
     this.bubbleActor = item.actor;
   };
@@ -1519,13 +1591,13 @@
     var t = params.get('t');
     var time = t ? parseMinute(t) : null;
     return Promise.all([
-      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.4'),
-      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=2')
+      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.5'),
+      o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=4')
     ]).then(function (res) {
       var scene = new Scene({
         doc: doc, stage: stage, viewport: o.viewport, config: res[0], slots: res[1],
         time: time, debug: debug, live: o.live || {}, quota: o.quota,
-        dayKey: o.dayKey || kstDayKey(new Date()), onStatus: o.onStatus
+        dayKey: o.dayKey, onStatus: o.onStatus
       });
       if (o.statusEl) scene.statusEl = o.statusEl;
       if (root.HQPlushOffice && typeof root.HQPlushOffice.load === 'function') {
@@ -1564,6 +1636,8 @@
     BubbleQueue: BubbleQueue,
     buildRoute: buildRoute,
     clearLine: clearLine,
+    navRoute: navRoute,
+    navLinks: navLinks,
     spriteFor: spriteFor,
     flipFor: flipFor,
     stateIconKey: stateIconKey,

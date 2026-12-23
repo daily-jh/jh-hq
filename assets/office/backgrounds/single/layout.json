@@ -148,6 +148,15 @@
       "parent": "pickle2",
       "zBias": 20,
       "art": "otter"
+    },
+    {
+      "id": "muse",
+      "name": "뮤즈",
+      "image": "assets/plush-v3/characters/muse/idle/front/01.webp",
+      "x": 0.891,
+      "y": 0.405,
+      "h": 0.094,
+      "zBias": 10
     }
   ],
   "labels": [
