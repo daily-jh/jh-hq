@@ -16,10 +16,22 @@
 .own-checks label{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:10px 0;box-sizing:border-box;font-size:15px;line-height:1.5;cursor:pointer}
 .own-checks li+li label{border-top:1px solid var(--g-sep)}
 .own-checks input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--g-pri)}
-.own-checks .is-on span{color:var(--g-label2);text-decoration:line-through}
+.own-what{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.own-checks .is-on .own-t{color:var(--g-label2);text-decoration:line-through}
 .own-lines li{padding:6px 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
 .own-more>summary{cursor:pointer;font-weight:600;font-size:14px;min-height:24px;align-content:center}
 .own-more>summary small{display:block;font-weight:400;font-size:13px;color:var(--g-label2);margin-top:2px}
+/* 남은 날짜와 브리핑 뒤에 온 소식 */
+.own-due{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;background:var(--g-fill);color:var(--g-label2);font-size:12px;font-style:normal;font-weight:600;line-height:1.6}
+.own-due.is-near{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+.own-news{display:block;font-size:13px;line-height:1.55;color:var(--g-label2)}
+.own-news.is-off{color:var(--v618-error)}
+.own-lines .is-past .own-t{color:var(--g-label2)}
+.own-card .own-acts{margin-top:12px}
+.own-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.own-bar button{min-height:40px;padding:0 14px;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);background:var(--g-surface);color:var(--g-label);font:inherit;font-weight:600;cursor:pointer}
+.own-people{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:13px;color:var(--g-label2)}
+.own-people b{color:var(--g-label);font-weight:600}
 .own-chips{display:flex;flex-wrap:wrap;gap:6px}
 .own-chips button{min-height:40px;padding:0 14px;border:1px solid var(--g-sep);border-radius:var(--r-ctl);background:var(--g-surface);color:var(--g-label);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
 .own-chips button b{font-weight:600;color:var(--g-label2);margin-left:2px}
