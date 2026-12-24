@@ -39,12 +39,12 @@ test('독의 「미열람 보고」는 자료실을 열고 안 읽음만 켜며,
   assert.match(dock,/item\[0\]==='reports'&&ledger&&ledger\.openReportsUnread/);
   assert.match(dock,/ledger\.openReportsUnread\(\);return;/);
   assert.match(dock,/var target=d\.querySelector\('\.modebar__btn\[data-view="'\+item\[0\]\+'"\]'\);if\(target\)target\.click\(\);/,'결재는 기존처럼 결재함으로 이동해야 한다');
-  assert.match(dock,/aria-label','미열람 보고 '\+item\[2\]\+' · 자료실에서 안 읽은 보고만 보기'/);
+  assert.match(dock,/aria-label','미열람 보고 '\+item\[2\]\+' · 결과함에서 안 읽은 보고만 보기'/);
 });
 
 test('전체 메뉴의 자료실 타일도 안 읽은 보고만 걸어 열고, 안 읽은 수를 말로 알린다',()=>{
   assert.match(shell,/if\(b\.dataset\.tool==='reports'&&root\.HQLedger&&root\.HQLedger\.openReportsUnread\)\{root\.HQLedger\.openReportsUnread\(\);sync\(\);return;\}/);
-  assert.match(shell,/unread>0\?'안 읽은 출력물 '\+unread\+' · 누르면 안 읽은 것만':'출력물·노션·시스템 파일'/, '메뉴 타일이 누르면 안 읽은 것만 보인다고 알리지 않는다');
+  assert.match(shell,/unread>0\?'안 읽은 보고서 '\+unread\+' · 누르면 안 읽은 것만':'받은 답·보고서·노션'/, '메뉴 타일이 누르면 안 읽은 것만 보인다고 알리지 않는다');
 });
 
 test('묶음 바는 좁은 화면용 짧은 문구를 함께 만들고 넓은 화면 문구는 그대로 둔다',()=>{
@@ -73,8 +73,8 @@ test('새 CSS는 결재함을 건드리지 않고 토큰만 쓴다',()=>{
 test('바꾼 파일의 캐시 키를 올렸다',()=>{
   assert.match(html,/css\/v6-reports-first\.css\?v=660/);
   /* V6.62 가 같은 파일(ledger.js·app.js)의 키를 다시 올렸다 — 키 자체는 v6 계열이면 된다. */
-  assert.match(html,/js\/ledger\.js\?v=66\d-[a-z-]+/);
+  assert.match(html,/js\/ledger\.js\?v=6\d\d-[a-z-]+/);
   assert.match(html,/js\/app\.js\?v=6\d\d-[a-z-]+/);
-  assert.match(html,/js\/hq-shell-v56\.js\?v=660-menu-unread/);
-  assert.match(html,/js\/hq-work-status-v68\.js\?v=660-dock-unread/);
+  assert.match(html,/js\/hq-shell-v56\.js\?v=677-owner/);
+  assert.match(html,/js\/hq-work-status-v68\.js\?v=677-owner/);
 });

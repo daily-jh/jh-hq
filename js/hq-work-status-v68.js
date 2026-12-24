@@ -22,7 +22,7 @@ body.replaceChildren();body.append(el('p','hq-work-status-note',source==='unknow
 var links=el('div','hq-island-inbox');
 [['approval','결재·검수',pending],['reports','미열람 보고',unread]].forEach(function(item){
 var b=el('button','hq-island-link');b.type='button';b.append(el('span','',item[1]),el('b','',item[2]));
-if(item[0]==='reports')b.setAttribute('aria-label','미열람 보고 '+item[2]+' · 자료실에서 안 읽은 보고만 보기');
+if(item[0]==='reports')b.setAttribute('aria-label','미열람 보고 '+item[2]+' · 결과함에서 안 읽은 보고만 보기');
 b.addEventListener('click',function(){panel.open=false;
  /* V6.60: 「미열람 보고 N」은 자료실을 열고 그대로 안 읽음 필터를 켠다(다른 항목은 기존 동작 그대로 그 화면으로 이동). */
  if(item[0]==='reports'&&ledger&&ledger.openReportsUnread){ledger.openReportsUnread();return;}

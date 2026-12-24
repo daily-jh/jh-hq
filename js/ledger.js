@@ -41,7 +41,7 @@
     actor: 'jihun',
     pendingDecision: null
   };
-  var D = {};
+  var D = { opts: {} };
 
   /* ── 유틸 ─────────────────────────────────────────────── */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -559,8 +559,11 @@
   }
   /* 화면을 먼저 옮기고(그때 일반 열기 초기화가 끝난다) 그 다음 안 읽음만 켠다.
      범위(scope)는 넘기지 않는다 — 모드바로 자료실을 열 때와 같은 기본 범위를 그대로 쓴다. */
+  /* 결과함은 '받은 답'으로 열리므로, 보고를 찾아온 길은 '보고서' 칸으로 옮긴다. */
+  function showReportTab() { if (typeof window !== 'undefined' && window.HQLibrary && window.HQLibrary.show) window.HQLibrary.show('out'); }
   function openReportsUnread() {
     if (D.opts && D.opts.onNavigate) D.opts.onNavigate('reports');
+    showReportTab();
     var on = setUnreadOnly(true, true);
     if (on && D.repList) renderReports();
     return on;

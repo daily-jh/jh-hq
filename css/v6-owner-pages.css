@@ -1,0 +1,74 @@
+/* 오늘 · 맡긴 일 · 결과함(받은 답) — js/v6/owner-pages.js. 색·모양은 DESIGN.md 토큰만 쓴다. */
+.own-page{display:grid;gap:12px;color:var(--g-label);min-width:0;align-content:start}
+.own-page>*{min-width:0}
+#ownToday{margin:0 0 14px}
+#ownAsks,#ownResults{display:grid;gap:12px;min-width:0}
+.own-card{background:var(--g-surface);border:1px solid var(--g-sep);border-radius:var(--r-card);padding:16px var(--hq63-pad)}
+.own-card header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 0 8px}
+.own-card h2{margin:0;font-size:17px;line-height:1.4}
+.own-card h2 small{font-size:14px;color:var(--g-pri-ink)}
+.own-card header span,.own-hint{font-size:13px;color:var(--g-label2)}
+.own-card h3{font-size:14px;margin:14px 0 4px}
+.own-hint{margin:6px 0 0}
+.own-empty{margin:0;padding:18px 4px;color:var(--g-label2);font-size:14px}
+.own-note{margin:0;padding:10px 14px;border-radius:var(--r-inner);background:var(--g-fill);color:var(--g-label);font-size:13px}
+.own-checks,.own-lines{list-style:none;margin:0;padding:0}
+.own-checks label{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:10px 0;box-sizing:border-box;font-size:15px;line-height:1.5;cursor:pointer}
+.own-checks li+li label{border-top:1px solid var(--g-sep)}
+.own-checks input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--g-pri)}
+.own-checks .is-on span{color:var(--g-label2);text-decoration:line-through}
+.own-lines li{padding:6px 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.own-more>summary{cursor:pointer;font-weight:600;font-size:14px;min-height:24px;align-content:center}
+.own-more>summary small{display:block;font-weight:400;font-size:13px;color:var(--g-label2);margin-top:2px}
+.own-chips{display:flex;flex-wrap:wrap;gap:6px}
+.own-chips button{min-height:40px;padding:0 14px;border:1px solid var(--g-sep);border-radius:var(--r-ctl);background:var(--g-surface);color:var(--g-label);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+.own-chips button b{font-weight:600;color:var(--g-label2);margin-left:2px}
+.own-chips button[aria-pressed=true]{background:var(--g-pri-soft);border-color:var(--g-pri);color:var(--g-pri-ink)}
+.own-chips button[aria-pressed=true] b{color:inherit}
+.own-list{background:var(--g-surface);border:1px solid var(--g-sep);border-radius:var(--r-card);overflow:hidden}
+.own-row+.own-row{border-top:1px solid var(--g-sep)}
+.own-row>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:14px var(--hq63-pad);cursor:pointer;list-style:none}
+.own-row>summary::-webkit-details-marker{display:none}
+.own-row>summary:hover{background:var(--g-fill)}
+.own-row[open]>summary{background:var(--g-fill)}
+.own-badge{padding:3px 8px;border-radius:8px;background:var(--g-fill);color:var(--g-label2);font-size:12px;font-weight:600;white-space:nowrap;line-height:1.5}
+.own-row>summary:hover .own-badge,.own-row[open] .own-badge{background:var(--g-surface)}
+.own-list .own-row>summary .own-badge.is-check{background:var(--g-pri);color:#fff}
+.own-main{min-width:0;display:grid;gap:3px}
+.own-main b{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.own-main small{font-size:13px;line-height:1.5;color:var(--g-label2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.own-main small.is-late{color:var(--v618-error)}
+.own-row time{font-size:12px;color:var(--g-label2);white-space:nowrap;line-height:1.9}
+.own-body{padding:4px var(--hq63-pad) 16px;display:grid;gap:14px}
+.own-body section{padding-top:12px}
+.own-body section+section{border-top:1px solid var(--g-sep)}
+.own-body section header{display:flex;gap:10px;align-items:baseline;font-size:13px;margin-bottom:4px}
+.own-body .is-mine .own-text{color:var(--g-label2)}
+.own-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65}
+.own-page a{color:var(--g-pri-ink)}
+.own-page code{background:var(--g-fill);border-radius:5px;padding:1px 4px;font-size:.93em}
+.own-acts{display:flex;flex-wrap:wrap;gap:8px}
+.own-acts button,.own-moreb{min-height:44px;padding:0 16px;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);background:var(--g-surface);color:var(--g-label);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.own-acts .is-main{background:var(--g-pri);border-color:var(--g-pri);color:#fff}
+.own-page :focus-visible{outline:2px solid var(--v618-focus);outline-offset:-2px}
+.own-find input{width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);background:var(--g-surface);color:var(--g-label);font:inherit;font-size:16px}
+@media(max-width:600px){
+ .own-row>summary{grid-template-columns:auto minmax(0,1fr);padding:14px}
+ .own-row>summary time{grid-column:2;grid-row:1;justify-self:end}
+ .own-row>summary .own-main{grid-column:1/-1}
+ .own-body{padding:4px 14px 16px}
+ .own-card{padding:14px}
+}
+#viewReports:not([data-lib-tab=out]) .hq-fresh{display:none}
+#ownResults .own-main small{-webkit-line-clamp:1}
+/* 넓은 화면에서 노션 할 일의 도구 줄과 목록은 같은 줄(hq-v65.css)을 쓴다. 브리핑은 그 위 줄에 둔다. */
+@media(min-width:761px){
+ html.hq-shell56 #hqWorkspaceBody>#viewDaily>#ownToday{grid-row:1;grid-column:1/-1}
+ html.hq-shell56 #hqWorkspaceBody>#viewDaily:has(>.stage__head>.stage__title+*)>.stage__head.stage__head,
+ html.hq-shell56 #hqWorkspaceBody>#viewDaily:has(>.stage__head>.stage__title+*)>.stage__head+.sb.sb-embed{grid-row:2}
+}
+/* 폰 하단 탭의 숫자는 글자 아래로 밀리지 않게 아이콘 오른쪽 위에 둔다. */
+@media(max-width:600px){
+ html.hq-shell56 .v54-dock-links button{position:relative}
+ html.hq-shell56 .v54-dock-links .hq-tab-n{position:absolute;top:3px;left:calc(50% + 5px);margin:0;min-width:16px;padding:0 4px;line-height:16px;font-size:10px}
+}
