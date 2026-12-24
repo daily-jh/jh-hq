@@ -434,8 +434,11 @@ function setupCamera(){
   });
   return Math.min(reserve,vr.height*0.6);
  }
+ var lastGeometry = '';
+ function geometry(){return [viewport.clientWidth,viewport.clientHeight,bottomReserve()].join('/');}
  function size(next,anchor){
   var w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;
+  lastGeometry=geometry();
   var reserve=bottomReserve(),usable=Math.max(120,h-reserve);
   var old=stage.getBoundingClientRect(),vr=viewport.getBoundingClientRect(),cx=anchor?anchor.x:vr.left+w/2,cy=anchor?anchor.y:vr.top+usable/2;
   var nx=old.width?Math.max(0,Math.min(1,(cx-old.left)/old.width)):.5,ny=old.height?Math.max(0,Math.min(1,(cy-old.top)/old.height)):.5;
@@ -451,7 +454,7 @@ function setupCamera(){
  stage.addEventListener('hq:locate',function(event){
   var point=event.detail;
   if(!point || !Number.isFinite(point.x) || !Number.isFinite(point.y))return;
-  mode='fill';
+  initialized=true; mode='fill';
   size(Math.max(1.65,scale));
   var usable=viewport.clientHeight-bottomReserve();
   viewport.scrollTo({left:point.x*stage.clientWidth-viewport.clientWidth/2,
@@ -465,7 +468,10 @@ function setupCamera(){
  viewport.addEventListener('pointerdown',function(e){if(!active||e.button!==0||e.target.closest('button,[role=button]'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});viewport.setPointerCapture(e.pointerId);if(pointers.size===1)drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};else if(pointers.size===2){var p=Array.from(pointers.values());pinch={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale:scale};drag=null;}});
  viewport.addEventListener('pointermove',function(e){if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size===2){var p=Array.from(pointers.values());if(pinch.distance>0)size(pinch.scale*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/pinch.distance,{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2});}else if(drag&&pointers.size===1){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
  function end(e){pointers.delete(e.pointerId);pinch=null;drag=null;}viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);viewport.addEventListener('lostpointercapture',end);
- var initialized=false;function resize(){if(!active||!viewport.clientWidth)return;if(!initialized){mode=defaultMode();initialized=true;}size(scale);}
+ var initialized=false;function resize(){if(!active||!viewport.clientWidth)return;if(!initialized){mode=defaultMode();initialized=true;}
+  // Late startup probes must not recenter a map the user has already positioned.
+  else if(lastGeometry===geometry())return;
+  size(scale);}
  /* V6.23: 세로 폰에서는 지도가 화면 높이를 채우도록(가로는 지도 안에서만 이동) 시작한다.
     빈 띠 없이 읽히고, [전체] 버튼은 한눈에 보기(fit)로 돌아간다. */
  function defaultMode(){return narrow()&&root.matchMedia&&root.matchMedia('(orientation:portrait)').matches?'fill':'fit';}
