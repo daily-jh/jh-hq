@@ -471,7 +471,28 @@ html.v6-fit #v6Stage { width: min(100%, calc((100dvh - 80px) * 4 / 3)); height: 
 /* V6.6 — adaptive agent popover / mobile bottom sheet. */
 .v6-pick { z-index: 2200; box-sizing: border-box; padding: 0 12px 12px; border-radius: 18px; overscroll-behavior: contain; scrollbar-width: thin; }
 .v6-pick__head { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 8px 0 5px; background: #fffdf8; }
-.v6-pick__head b { overflow-wrap: anywhere; font-size: 15px; }
+.v6-pick__head b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.v6-pick__portrait {
+  flex: none; width: 82px; height: 82px; box-sizing: border-box; margin-right: 12px;
+  padding: 4px; object-fit: contain; border-radius: 20px; pointer-events: none;
+  background: radial-gradient(ellipse 36% 6% at 50% 92%, #25453633, transparent),
+              linear-gradient(145deg, #f4fbf8, #cde6dc);
+  box-shadow: inset 0 0 0 1px #21654a20;
+}
+[data-theme=dark] .v6-pick__portrait { background: linear-gradient(145deg, #485f58, #293f39); }
+@media (max-height: 560px) {
+  .v6-pick__portrait { width: 48px; height: 48px; border-radius: 12px; }
+}
+.v6-actor:where(:not(.v6-npc)) > img:first-child {
+  transform-origin: bottom center;
+  filter: contrast(1.06) saturate(1.08) drop-shadow(0 1px 1px #28180e66);
+}
+.v6-actor:is(.v6-hover,.v6-selected,:focus-visible) > img:first-child { scale: 1.18; }
+.v6-actor.v6-flip:is(.v6-hover,.v6-selected,:focus-visible) > img:first-child { scale: -1.18 1.18; }
+@media (prefers-reduced-motion: reduce) {
+  .v6-actor:is(.v6-hover,.v6-selected,:focus-visible) > img:first-child { scale: 1; }
+  .v6-actor.v6-flip:is(.v6-hover,.v6-selected,:focus-visible) > img:first-child { scale: -1 1; }
+}
 .v6-pick__x { min-width: 40px; min-height: 40px; border-radius: 10px; }
 .v6-pick__grid button, .v6-pick__auto { min-height: 40px; }
 .v6-pick__jobs { margin: 10px 0; padding: 8px 10px; border: 1px solid #8883; border-radius: 12px; }

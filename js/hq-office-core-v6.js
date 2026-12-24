@@ -2499,6 +2499,19 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var box = d.createElement('div');
     box.className = 'v6-pick'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', actor.name + ' 상태 변경');
     var head = d.createElement('div'); head.className = 'v6-pick__head';
+    // Keep a stable front view even while the actor moves away.
+    var portrait = d.createElement('img');
+    portrait.className = 'v6-pick__portrait';
+    portrait.alt = ''; portrait.draggable = false;
+    portrait.onerror = function () {
+      var fallback = scene.state[id] && scene.state[id].img.getAttribute('src');
+      if (fallback && fallback !== portrait.getAttribute('src')) {
+        portrait.onerror = function () { portrait.hidden = true; };
+        portrait.src = fallback;
+      } else portrait.hidden = true;
+    };
+    portrait.src = root.HQOfficeV6.spriteFor(actor, 'idle/front', 0);
+    head.append(portrait);
     var b = d.createElement('b'); b.textContent = actor.name; head.append(b);
     var x = d.createElement('button'); x.type = 'button'; x.className = 'v6-pick__x'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
     x.addEventListener('click', function () { closePicker(true); }); head.append(x);
