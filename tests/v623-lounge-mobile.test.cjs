@@ -106,7 +106,8 @@ test('B2 키 재입력·재시도 경로가 설정창과 안내 버튼에 연결
 test('연결 안내는 독 아래에 붙고 지도 영역을 그만큼 내려 겹치지 않는다', () => {
   assert.match(officeCss, /\.hq-conn-notice\{[\s\S]*?position:fixed/);
   assert.match(read('js/hq-key-recovery-v623.js'), /viewport\.style\.top = \(top \+ Math\.round\(el\.getBoundingClientRect\(\)\.height\)\) \+ 'px';|viewport\.style\.top = \(height \|\| 0\) \+ 'px';/);
-  assert.match(officeCss, /@media\(min-width:601px\)\{\s*html\.hq-workspace-open #hqSingleOffice \.v54-dock-links\{[^}]*pointer-events:none/);
+  /* 화면을 열어도 PC 탭은 남아 있어야 다른 화면으로 바로 옮겨 갈 수 있다. */
+  assert.doesNotMatch(officeCss, /html\.hq-workspace-open #hqSingleOffice \.v54-dock-links\{/);
   /* V6.46: 폰에서는 하단 탭바를 숨기지 않고, 투명 채팅 버튼을 뺀다(셸 규칙보다 특수도를 높인 선택자). */
   assert.match(officeCss, /@media\(max-width:760px\)\{[\s\S]{0,160}?html\.hq-shell56\.hq-workspace-open #hqSingleOffice #v5Chat\{display:none/);
 });
@@ -180,5 +181,5 @@ test('P2-1 #dbStatus는 상태가 뜨면 스크롤과 무관하게 설정창 안
   assert.match(html, /js\/hq-dbstatus-v6232\.js\?v=6\.23\.2/);
   /* V6.61: 메모 화면 CSS 를 고쳐 styles.css 캐시 키를 661-memo 로 올렸다(예전 키 6.23.2 도 받아 둔다). */
   assert.match(html, /css\/styles\.css\?v=(?:661-memo|6\.23\.2)/, '스타일 캐시 갱신');
-  assert.match(html, /js\/app\.js\?v=[^"]*v6232/, '앱 스크립트 캐시 갱신');
+  assert.match(html, /js\/app\.js\?v=[^"]*6\d\d-[a-z-]+/, '앱 스크립트 캐시 갱신');
 });

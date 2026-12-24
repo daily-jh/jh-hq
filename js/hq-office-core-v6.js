@@ -483,9 +483,9 @@ function setupCamera(){
 /* Explicit visual movement preview: not a claim of real work or presence. */
 /* Compact navigation: the office is the home view, not the only way to access work. */
 var dock, dockMore;
-var dockPrimary=[['personalChat','내 비서'],['daily','일상 보고'],['aireport','AI 업무성과'],['reports','자료실']];
+var dockPrimary=[['personalChat','내 비서'],['daily','오늘'],['asks','맡긴 일'],['reports','결과함']];
 var dockSecondary=[['approval','결재함'],['meeting','회의실'],['memo','메모']];
-var dockSystem=[['system','시스템 작업실 열기'],['chat','AI 작업실 채팅'],['work','AI 작업 보드'],['reports','개발 자료실'],['org','조직·역할'],['crew','비서 현황'],['quota','AI 한도']];
+var dockSystem=[['system','시스템 작업실 열기'],['chat','AI 작업실 채팅'],['work','AI 작업 보드'],['aireport','AI 업무성과'],['reports','개발 자료실'],['org','조직·역할'],['crew','비서 현황'],['quota','AI 한도']];
 function personalRecords(list,taskList,messageList,workspace){if(!workspace||typeof workspace.classifier!=='function')return [];var classify=workspace.classifier(taskList,messageList);return list.filter(function(r){return classify(r)==='personal';});}
 function personalTasks(){return personalRecords(tasks,tasks,briefMessages,root.HQWorkspace);}
 function personalMessages(){return personalRecords(briefMessages,tasks,briefMessages,root.HQWorkspace);}

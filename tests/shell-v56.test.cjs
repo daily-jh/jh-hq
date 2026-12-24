@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),S=require('../js/hq-shell-v56.js');
 function fakeBase(){const calls=[];let open=false,active='';return {calls,api:Object.freeze({open(n,s){calls.push(['open',n,s]);open=true;active=n;},close(){calls.push(['close']);open=false;},isOpen(){return open;},active(){return active;},scope(){return 'personal';},personalTargets:{gpt:{}}})};}
-test('four top tabs keep the V6 menu order (일상 보고 sits beside AI 업무성과)',()=>{assert.deepEqual(Object.values(S.TABS),['내 비서','일상 보고','AI 업무성과','자료실']);});
+test('four top tabs follow what 지훈 does: talk, today, asked work, results',()=>{assert.deepEqual(Object.values(S.TABS),['내 비서','오늘','맡긴 일','결과함']);});
 test('closed workspace means the office map tab (내 비서) is current',()=>{assert.equal(S.tabFor(false,'work'),'personalChat');assert.equal(S.tabFor(true,'work'),'work');assert.equal(S.tabFor(true,''),'personalChat');});
 test('personal chat focuses the fixed chat instead of opening a popup',()=>{const b=fakeBase(),h={chat:0,sync:0};const w=S.wrap(b.api,{chat(){h.chat++;},sync(){h.sync++;}});
  w.open('work','personal');assert.equal(w.isOpen(),true);assert.equal(w.active(),'work');
@@ -18,10 +18,10 @@ test('step 2 map cleanup: zone labels, idle sub-role tags and demo buttons hidde
 test('step 4 phones: bottom tab bar and hidden closed chat sheet',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');
  assert.match(css,/\.v54-dock-links\{position:fixed;left:0;right:0;bottom:0/);assert.match(css,/visibility:hidden;transition/);});
 test('tabs have linkable addresses and the back button maps back to a tab',()=>{assert.equal(S.hashFor('daily'),'#work');assert.equal(S.hashFor('aireport'),'#report');assert.equal(S.hashFor('work'),'#aiwork');assert.equal(S.hashFor('reports'),'#files');assert.equal(S.hashFor('personalChat'),'');
- assert.equal(S.viewFromHash('#files'),'reports');assert.equal(S.viewFromHash('#daily'),'aireport');assert.equal(S.viewFromHash('#work'),'daily');assert.equal(S.viewFromHash(''),'personalChat');assert.equal(S.viewFromHash('#live'),'personalChat');});
+ assert.equal(S.viewFromHash('#files'),'reports');assert.equal(S.hashFor('asks'),'#asks');assert.equal(S.viewFromHash('#asks'),'asks');assert.equal(S.viewFromHash('#report'),'aireport');assert.equal(S.viewFromHash('#work'),'daily');assert.equal(S.viewFromHash(''),'personalChat');assert.equal(S.viewFromHash('#live'),'personalChat');});
 test('전체 메뉴 groups every former menu entry and shows live counts',()=>{const g=S.toolGroups({approval:2,qa:1,unread:4},[{href:'https://app.notion.com/p/x',label:'작업실'}]);const ids=g.flatMap(x=>x.items.map(i=>i.id||i.href));
- for(const id of ['work','approval','daily','aireport','memo','meeting','reports','system','chat','org','crew','quota'])assert.ok(ids.includes(id),id);
- assert.equal(g[0].items[1].sub,'결재 2 · 검수 1');assert.equal(S.viewFromHash('#menu'),'tools');assert.equal(S.hashFor('tools'),'#menu');
+ for(const id of ['work','approval','daily','asks','aireport','memo','meeting','reports','system','chat','org','crew','quota'])assert.ok(ids.includes(id),id);
+ assert.equal(g.flatMap(x=>x.items).find(i=>i.id==='approval').sub,'결재 2 · 검수 1');assert.equal(S.viewFromHash('#menu'),'tools');assert.equal(S.hashFor('tools'),'#menu');
  const html=S.toolsHTML(S.toolGroups({},[{href:'https://a"b',label:'<x>'}]));assert.ok(!html.includes('<x>'));assert.ok(html.includes('&lt;x&gt;'));});
 test('dark mode: shell tokens are redefined for data-theme=dark and the header gets a theme button',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8'),js=fs.readFileSync(path.join(__dirname,'..','js','hq-shell-v56.js'),'utf8');
  const dark=css.match(/html\.hq-shell56\[data-theme="dark"\]\{([^}]*)\}/);assert.ok(dark);for(const t of ['--g-ground','--g-surface','--g-label','--g-sep','--g-pri','--g-glass'])assert.ok(dark[1].includes(t+':'),t);
@@ -29,7 +29,7 @@ test('dark mode: shell tokens are redefined for data-theme=dark and the header g
 test('phones: work board lets lanes take their natural height',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');assert.match(css,/#viewWork \.board--wide\{flex:none;overflow:visible;grid-template-rows:none/);});
 
 test('every menu view has a canonical address; scope survives history',()=>{
- for(const name of ['daily','aireport','work','reports','approval','meeting','memo','system','chat','org','crew','quota','personal','personalChat'])for(const scope of ['personal','system','all']){
+ for(const name of ['daily','asks','aireport','work','reports','approval','meeting','memo','system','chat','org','crew','quota','personal','personalChat'])for(const scope of ['personal','system','all']){
   const route=S.routeFromHash(S.hashFor(name,scope));assert.deepEqual(route,{name,scope},name+':'+scope);
  }
  assert.deepEqual(S.routeFromHash('#quota'),{name:'quota',scope:'system'});
@@ -39,34 +39,34 @@ test('every menu view has a canonical address; scope survives history',()=>{
 });
 test('unconfirmed counts never become zero and menu destinations remain reachable',()=>{
  const g=S.toolGroups({approval:2,qa:null},[]);
- assert.equal(g[0].items[1].sub,'결재 2 · 검수 미확인');
- assert.match(S.toolGroups({},[])[0].items[1].sub,/미확인/);
+ assert.equal(g.flatMap(x=>x.items).find(i=>i.id==='approval').sub,'결재 2 · 검수 미확인');
+ assert.match(S.toolGroups({},[]).flatMap(x=>x.items).find(i=>i.id==='approval').sub,/미확인/);
  const items=g.flatMap(x=>x.items),keys=items.map(x=>x.id||x.href);
  assert.equal(new Set(keys).size,keys.length);
  for(const x of items.filter(x=>x.id))assert.equal(S.viewFromHash(S.hashFor(x.id,x.scope||'personal')),x.id);
 });
 
 // ── V6.46: 라우트 이름과 화면 이름이 어긋나지 않는다 ─────────────────
-test('상황판 이름은 노션 TASK 보드(board.html)에만 쓰고 daily 라우트는 일상 보고다',()=>{
- assert.equal(S.TABS.daily,'일상 보고');
+test('상황판 이름은 노션 TASK 보드(board.html)에만 쓰고 daily 라우트는 오늘이다',()=>{
+ assert.equal(S.TABS.daily,'오늘');
  const items=S.toolGroups({},[]).flatMap(x=>x.items);
- assert.equal(items.find(i=>i.id==='daily').label,'일상 보고');
+ assert.equal(items.find(i=>i.id==='daily').label,'오늘');
  assert.equal(items.find(i=>i.href==='board.html').label,'상황판');
  assert.equal(items.filter(i=>i.label==='상황판').length,1,'상황판 타일은 하나');
 });
 
 // ── V6.47: 일상 보고 화면의 접근성 이름·제목도 탭 이름과 같다 ───────────────
-test('일상 보고 화면의 화면 이름과 제목이 탭 이름과 같고 상황판은 비서실 보드에만 남는다',()=>{
+test('오늘 화면의 화면 이름과 제목이 탭 이름과 같고 상황판은 비서실 보드에만 남는다',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const start=html.indexOf('id="viewDaily"');assert.ok(start>=0,'#viewDaily 가 없다');
  const view=html.slice(html.lastIndexOf('<section',start),html.indexOf('</section>',start));
- assert.match(view,/<section[^>]*aria-label="일상 보고"/);
- assert.match(view,/<h1>일상 보고<\/h1>/);
- assert.doesNotMatch(view,/상황판/,'일상 보고 화면 안에 상황판 이름이 남아 있다');
+ assert.match(view,/<section[^>]*aria-label="오늘"/);
+ assert.match(view,/<h1>오늘<\/h1>/);
+ assert.doesNotMatch(view,/상황판/,'오늘 화면 안에 상황판 이름이 남아 있다');
  const board=fs.readFileSync(path.join(__dirname,'..','board.html'),'utf8');
  assert.match(board,/<h1>상황판<\/h1>/);
 });
-test('일상 보고 탭 배지의 접근성 이름은 일상 보고와 남은 일 건수로 읽힌다',()=>{
+test('오늘 탭 배지의 접근성 이름은 오늘과 남은 일 건수로 읽힌다',()=>{
  const attrs={},badge={textContent:'',hidden:false,className:''};
  const button={querySelector(){return null;},append(n){this.badge=n;},setAttribute(k,v){attrs[k]=v;}};
  const doc={createElement(){return badge;},querySelector(){return null;},querySelectorAll(sel){return sel.indexOf('[data-dock-view="daily"]')>=0?[button]:[];}};
@@ -78,9 +78,9 @@ test('일상 보고 탭 배지의 접근성 이름은 일상 보고와 남은 �
   require('../js/v6/board-tab.js');
   assert.equal(typeof listeners['hq:board'],'function','hq:board 처리기가 연결되지 않았다');
   listeners['hq:board']({detail:{areas:[]}});
-  assert.equal(attrs['aria-label'],'일상 보고, 남은 일 6건');
+  assert.equal(attrs['aria-label'],'오늘, 남은 일 6건');
   for(const fn of later)fn();
-  assert.equal(attrs['aria-label'],'일상 보고, 남은 일 6건','다시 칠해도 이름이 같아야 한다');
+  assert.equal(attrs['aria-label'],'오늘, 남은 일 6건','다시 칠해도 이름이 같아야 한다');
  }finally{global.document=prev.document;global.addEventListener=prev.addEventListener;global.HQStatusBoard=prev.HQStatusBoard;global.setTimeout=prev.setTimeout;}
 });
 
@@ -119,7 +119,7 @@ test('배포 번들에도 같은 ESC 처리기가 들어간다',()=>{const marke
  assert.ok(source.includes(marker),'원본에 처리기가 없다');assert.ok(bundle.includes(marker),'번들이 원본과 어긋났다');});
 
 // ── V6.56: 탭 이름(일상 보고·AI 업무성과)을 사전에도 하나로 두고, 입력창에 접근성 이름을 둔다 ──
-test('하단 탭 사전과 워크스페이스 제목 사전도 일상 보고·AI 업무성과 이름을 쓴다',()=>{
+test('하단 탭 사전과 워크스페이스 제목 사전도 오늘·맡긴 일 이름을 쓴다',()=>{
  for(const file of ['js/hq-single-office-v5.js','js/hq-office-core-v6.js','js/hq-workspace-v32.js','js/hq-workspace-core-v6.js']){
   const src=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
   assert.ok(!src.includes("['daily','내 업무']"),file+' 하단 탭 사전에 옛 이름(내 업무)이 남아 있다');
@@ -127,14 +127,15 @@ test('하단 탭 사전과 워크스페이스 제목 사전도 일상 보고·AI
   assert.ok(!src.includes("daily:'내 업무'"),file+' 제목 사전에 옛 이름(내 업무)이 남아 있다');
  }
  const office=fs.readFileSync(path.join(__dirname,'..','js','hq-single-office-v5.js'),'utf8');
- assert.ok(office.includes("['daily','일상 보고']"),'하단 탭 사전의 daily 이름이 일상 보고가 아니다');
+ assert.ok(office.includes("['daily','오늘']"),'하단 탭 사전의 daily 이름이 오늘이 아니다');
+ assert.ok(office.includes("['asks','맡긴 일']"),'하단 탭 사전에 맡긴 일이 없다');
  assert.ok(office.includes("['aireport','AI 업무성과']"),'하단 탭 사전의 aireport 이름이 AI 업무성과가 아니다');
  const ws=fs.readFileSync(path.join(__dirname,'..','js','hq-workspace-v32.js'),'utf8');
- assert.ok(ws.includes("daily:'일상 보고'"),'제목 사전의 daily 이름이 일상 보고가 아니다');
+ assert.ok(ws.includes("daily:'오늘'"),'제목 사전의 daily 이름이 오늘이 아니다');
 });
 test('사전을 바꾼 번들은 새 캐시 키로 한 번만 불러온다',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- for(const src of ['js/hq-workspace-core-v6.js?v=675-muse','js/hq-office-core-v6.js?v=crew-map-focus']){
+ for(const src of ['js/hq-workspace-core-v6.js?v=677-owner','js/hq-office-core-v6.js?v=677-owner']){
   assert.equal(html.split('"'+src+'"').length-1,1,src+' 를 정확히 한 번 불러와야 한다');
  }
 });
@@ -148,9 +149,9 @@ test('채팅·메모 입력창은 화면 낭독기에서도 이름으로 읽힌�
 // ── V6.60: 자료실 타일은 안 읽은 보고 수를 보여 주고, 누르면 안 읽은 것만 연다고 알린다 ──
 test('V6.60 자료실 타일 문구가 안 읽은 보고 수와 누르면 안 읽은 것만 보인다는 말을 함께 담는다',()=>{
  const tile=(c)=>S.toolGroups(c,[]).flatMap(x=>x.items).find(i=>i.id==='reports');
- assert.equal(tile({unread:3}).sub,'안 읽은 출력물 3 · 누르면 안 읽은 것만');
- assert.equal(tile({unread:0}).sub,'출력물·노션·시스템 파일','0건이면 누르면 안 읽은 것만 이라고 하지 않는다');
- assert.equal(tile({unread:null}).sub,'출력물·노션·시스템 파일');
+ assert.equal(tile({unread:3}).sub,'안 읽은 보고서 3 · 누르면 안 읽은 것만');
+ assert.equal(tile({unread:0}).sub,'받은 답·보고서·노션','0건이면 누르면 안 읽은 것만 이라고 하지 않는다');
+ assert.equal(tile({unread:null}).sub,'받은 답·보고서·노션');
  assert.equal(tile({unread:3}).badge,3);
 });
 test('페이지를 열면 옛 지도 캐릭터가 뒤에 비치지 않고 AI 작업실 채팅도 페이지 칸을 채운다',()=>{const css=fs.readFileSync(path.join(__dirname,'..','css','hq-shell-v56.css'),'utf8');

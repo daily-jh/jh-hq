@@ -11,7 +11,7 @@ function asked(text){var s=String(text||''),out=[],m,re=new RegExp(mentionRe.sou
 // Question text without routing tags: "[개인 업무] [모델 요청: …] @피클1 @피클2 체험단" -> "체험단 …"
 function questionText(text){return String(text||'').replace(/^\s*\[개인 업무\]\s*/,'').replace(/^\[모델 요청: [^\]\n]+\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();}
 // Answer text without the AI's own reply label: "[#651 · pickle2.life · 피클2] 본문" -> "본문"
-function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();for(var i=0;i<2;i++){var head=/^[\[(][^\])\n]{0,160}[\])]\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);else break;}return s.trim();}
+function answerText(text){var s=String(text||'').trim().replace(/^\[개인 업무\]\s*/,'').replace(/^\[자동응답[^\]\n]{0,20}\]\s*/,'').replace(new RegExp('^(?:\\s*'+mentionRe.source+'\\s*)+','i'),'').trim();for(var i=0;i<2;i++){var head=/^(?:\[[^\]\n]{0,160}\]|\([^)\n]{0,160}\))\s*/.exec(s);if(head&&/#[0-9A-Za-z]/.test(head[0]))s=s.slice(head[0].length);else break;}return s.trim();}
 // 3단계: the owner's follow-ups ("[회신 #651] …", "[종합 요청 #651] …") join the card they point at instead of opening a new one.
 // A summary is the reply whose own label says 종합 after a 종합 request on that card.
 var sumReqRe=/\[종합 요청 #([0-9A-Za-z._:-]{1,120})\]/;
@@ -39,7 +39,7 @@ function debateCommand(text,ws){
  if(!topic)throw Error('토론할 주제를 함께 써 주세요.');
  return {order:order,topic:topic};
 }
-function isSummaryLabel(text){var h=/^[\[(]([^\])\n]{0,160})[\])]/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[1]));}
+function isSummaryLabel(text){var h=/^(?:\[[^\]\n]{0,160}\]|\([^)\n]{0,160}\))/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[0]));}
 // V6.72 카드 맨 위 요약과 단계. AI를 새로 부르지 않고 이미 온 글에서만 뽑는다.
 // 자동응답기가 실패·한도 안내로 남긴 글(responder-core failText / cap notice)은 의견으로 세지 않는다.
 var failRe=/^(?:지금은 답을 만들지 못했어요|오늘 .{1,20} 자동응답 한도\()/;

@@ -460,7 +460,7 @@
       });
     }
 
-    HQWorkspace.setup({onOpen:function(name,scope){var dlg=$('#hqWorkspaceDialog');if(dlg)dlg.dataset.wsIntro=['personal','system'].includes(name)?'1':'0';var note=$('#hqWorkspaceScope');if(note)note.textContent=(scope==='system'?'개편 업무·채팅만 표시':scope==='all'?'전체 업무·채팅 표시':'개편 명시 기록을 제외한 업무·채팅 표시')+' · 서버 권한은 동일 · 전체 기록 보기로 전환 가능';if(state){renderChat();renderHomeChat();renderBoard();renderWorkStats();renderCounts();renderWorkspaceOverview();if(name==='meeting')renderMeeting();}if(name==='chat'){ui.tab='chat';el.tabChat.classList.add('is-active');el.tabBoard.classList.remove('is-active');el.tabChat.setAttribute('aria-selected','true');el.tabBoard.setAttribute('aria-selected','false');el.viewChat.hidden=false;el.viewBoard.hidden=true;}if(name==='personalChat'){var full=$('#homeChatFull');if(full)full.textContent='메인으로 복귀';renderHomeChat();}if(name==='daily')mountDailyRoom();if(name==='crew')renderWorkRanks();if(name==='org'&&window.HQOrg&&state)HQOrg.render(state.members);if(name==='reports'&&window.HQLedger&&HQLedger.setUnreadOnly)HQLedger.setUnreadOnly(false,true);if((name==='approval'||name==='reports')&&window.HQLedger)HQLedger.render();},onClose:function(){document.documentElement.classList.remove('is-chat-open');var full=$('#homeChatFull');if(full)full.textContent='대화 전체 보기 ↗';if(state){mountDailyRoom();renderChat();renderBoard();renderCounts();renderHomeChat();if(window.HQLedger)HQLedger.render();}window.dispatchEvent(new Event('resize'));}});
+    HQWorkspace.setup({onOpen:function(name,scope){var dlg=$('#hqWorkspaceDialog');if(dlg)dlg.dataset.wsIntro=['personal','system'].includes(name)?'1':'0';var note=$('#hqWorkspaceScope');if(note)note.textContent=(scope==='system'?'개편 업무·채팅만 표시':scope==='all'?'전체 업무·채팅 표시':'개편 명시 기록을 제외한 업무·채팅 표시')+' · 서버 권한은 동일 · 전체 기록 보기로 전환 가능';if(state){renderChat();renderHomeChat();renderBoard();renderWorkStats();renderCounts();renderWorkspaceOverview();if(name==='meeting')renderMeeting();}if(name==='chat'){ui.tab='chat';el.tabChat.classList.add('is-active');el.tabBoard.classList.remove('is-active');el.tabChat.setAttribute('aria-selected','true');el.tabBoard.setAttribute('aria-selected','false');el.viewChat.hidden=false;el.viewBoard.hidden=true;}if(name==='personalChat'){var full=$('#homeChatFull');if(full)full.textContent='메인으로 복귀';renderHomeChat();}if(name==='daily')mountDailyRoom();if(name==='crew')renderWorkRanks();if(name==='org'&&window.HQOrg&&state)HQOrg.render(state.members);if(name==='reports'&&window.HQLibrary&&HQLibrary.show)HQLibrary.show(scope==='personal'?'answers':'out');if(name==='reports'&&window.HQLedger&&HQLedger.setUnreadOnly)HQLedger.setUnreadOnly(false,true);if((name==='approval'||name==='reports')&&window.HQLedger)HQLedger.render();},onClose:function(){document.documentElement.classList.remove('is-chat-open');var full=$('#homeChatFull');if(full)full.textContent='대화 전체 보기 ↗';if(state){mountDailyRoom();renderChat();renderBoard();renderCounts();renderHomeChat();if(window.HQLedger)HQLedger.render();}window.dispatchEvent(new Event('resize'));}});
     bindEvents();
     startClock();
     setInterval(pollServerAudit,30000);
@@ -477,13 +477,13 @@
         HQDB.save(state);
       }
       bootOrgAndLedger();
-      setView('map');
+      if (!HQWorkspace.isOpen()) setView('map'); /* 주소(#work 등)로 연 화면을 연결이 끝난 뒤 닫지 않는다 */
       renderAll();
       pollServerAudit();
     }).catch(function () {
       state = HQDB.getMode()==='office_api'?emptyOfficeState():seedState();
       bootOrgAndLedger();
-      setView('map');
+      if (!HQWorkspace.isOpen()) setView('map'); /* 주소(#work 등)로 연 화면을 연결이 끝난 뒤 닫지 않는다 */
       renderAll();
       toast(HQDB.getMode()==='office_api'?'서버 조회 실패 · 실제 업무 데이터 확인 불가':'저장소를 읽지 못해 데모 데이터로 시작했습니다');
     });
@@ -685,7 +685,18 @@
     if (window.HQOrg) HQOrg.render(state.members);
     if (window.HQLedger) HQLedger.render();
     if (window.HQAIReport) { try { HQAIReport.render(state); } catch (e) {} }
+    renderOwnerPages();
     if (window.HQFresh) { try { HQFresh.paint(); } catch (e) {} }
+  }
+  /* 오늘·맡긴 일·결과함(js/v6/owner-pages.js). 질문 상태 표시는 질문창과 같은 저장값을 쓴다. */
+  function renderOwnerPages() {
+    if (!window.HQOwnerPages || !state) return;
+    try {
+      HQOwnerPages.render(state, { known: function () { return HQDB.getMode() === 'office_api' && serverDataKnown(); }, status: askCardStatus,
+        hidden: function (c) { return !!askMarks()['x:' + c.id]; }, skipped: function (cid, id) { return !!askMarks()['w:' + cid + ':' + id]; },
+        draft: function (ids, text) { var to = ids.filter(function (k) { return HQWorkspace.personalAccounts[k]; }); askDraft(to.length ? to : ['gemini'], text); },
+        setState: function (id, next) { setAskMark('st:' + id, next); toast(next === 'done' ? '맡긴 일을 완료로 정리했어요.' : '다시 진행 중으로 되돌렸어요.'); } });
+    } catch (e) {}
   }
 
   function renderStatus(st) {
@@ -1014,7 +1025,7 @@
      AI들에게도 알리려면 '[질문 취소 #id]' 초안을 보내면 모든 기기에서 취소로 보인다. */
   var ASK_MARK_KEY='hq-ask-marks-v1',askMarkCache=null;
   function askMarks(){if(askMarkCache)return askMarkCache;var v={};try{v=JSON.parse(localStorage.getItem(ASK_MARK_KEY)||'{}')||{};}catch(e){v={};}askMarkCache=v;return v;}
-  function setAskMark(k,on){var v=askMarks();if(on)v[k]=on===true?1:on;else delete v[k];try{localStorage.setItem(ASK_MARK_KEY,JSON.stringify(v));}catch(e){}var log=$('#homeChatLog');if(log)log._html=null;renderHomeChat();}
+  function setAskMark(k,on){var v=askMarks();if(on)v[k]=on===true?1:on;else delete v[k];try{localStorage.setItem(ASK_MARK_KEY,JSON.stringify(v));}catch(e){}var log=$('#homeChatLog');if(log)log._html=null;renderHomeChat();renderOwnerPages();}
   function askCardStatus(c){var mk=askMarks(),v=c?mk['st:'+c.id]:'';if(v==='done'||v==='hold'||v==='active')return v;return (c&&c.status)||'active';}
   function askWaiting(c){if(askCardStatus(c)!=='active')return [];var mk=askMarks();return c.waiting.filter(function(id){return !askCallOnly(id)&&!mk['w:'+c.id+':'+id];});}
   function askCallOnly(id){return HQAskCards.CALL_ONLY.indexOf(id)>=0;}
@@ -2393,6 +2404,8 @@
     approval: { rail: false },
     reports:  { rail: false },
     daily:    { rail: false },
+    asks:     { rail: false },
+    aireport: { rail: false },
     meeting:  { rail: false },
     work:    { rail: false },
     crew:    { rail: false },

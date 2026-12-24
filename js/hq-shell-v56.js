@@ -3,9 +3,9 @@
    and "personalChat" no longer opens a popup but focuses the fixed chat. Applies only while the V5 single office is active. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQShell56=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
-var TABS={personalChat:'내 비서',daily:'일상 보고',aireport:'AI 업무성과',reports:'자료실'};
-var SECONDARY={approval:'결재함',meeting:'회의실',memo:'메모',work:'AI 작업 보드'};
-var HASH={tools:'menu',daily:'work',aireport:'report',work:'aiwork',reports:'files',approval:'approval',meeting:'meeting',memo:'memo',system:'system',chat:'team-chat',org:'org',crew:'crew',quota:'quota',personal:'personal',personalChat:'secretary'};
+var TABS={personalChat:'내 비서',daily:'오늘',asks:'맡긴 일',reports:'결과함'};
+var SECONDARY={aireport:'AI 업무성과',approval:'결재함',meeting:'회의실',memo:'메모',work:'AI 작업 보드'};
+var HASH={tools:'menu',daily:'work',asks:'asks',aireport:'report',work:'aiwork',reports:'files',approval:'approval',meeting:'meeting',memo:'memo',system:'system',chat:'team-chat',org:'org',crew:'crew',quota:'quota',personal:'personal',personalChat:'secretary'};
 var SYSTEM=['work','system','chat','org','crew','quota'];
 function defaultScope(name){return SYSTEM.includes(name)?'system':'personal';}
 function validScope(scope){return ['personal','system','all'].includes(scope);}
@@ -16,13 +16,13 @@ function hashFor(name,scope){
 }
 function routeFromHash(h){
  var parts=String(h||'').replace(/^#/,'').split('?'),key=parts[0],name='personalChat',found=false;
- if(key==='daily'){name='aireport';found=true;}else for(var k of Object.keys(HASH))if(HASH[k]===key){name=k;found=true;break;}
+ for(var k of Object.keys(HASH))if(HASH[k]===key){name=k;found=true;break;}
  var scope=defaultScope(name),m=parts.length===2&&/^scope=(personal|system|all)$/.exec(parts[1]);
  if(found&&name!=='tools'&&m)scope=m[1];
  return {name:name,scope:scope};
 }
 function viewFromHash(h){return routeFromHash(h).name;}
-var ICONS={personalChat:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 3.5V16h0a2 2 0 0 1-2-2z"/>',daily:'<path d="M5 19V11M12 19V5M19 19v-6"/>',aireport:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',reports:'<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5H10l2 2h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'};
+var ICONS={personalChat:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 3.5V16h0a2 2 0 0 1-2-2z"/>',daily:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',asks:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',aireport:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',reports:'<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5H10l2 2h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'};
 /* 전체 메뉴: travel-planner style tool tiles, grouped, each with a gradient icon tile and a live one-liner */
 var TI={work:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',approval:'<path d="M7 4h10v16l-5-3-5 3z"/>',daily:'<circle cx="12" cy="12" r="3.5"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/>',memo:'<path d="M6 18 17 7l-2-2L4 16v2z"/>',chat:'<path d="M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6l-4 3v-3a2 2 0 0 1-2-2z"/>',meeting:'<circle cx="9" cy="9" r="2.5"/><circle cx="16" cy="10" r="2"/><path d="M4.5 18c.5-3 2.4-4.5 4.5-4.5s4 1.5 4.5 4.5M14 14.5c2.4-.4 4.5 1 5 3.5"/>',reports:'<path d="M5 7.5A1.5 1.5 0 0 1 6.5 6H10l1.5 1.5H17.5A1.5 1.5 0 0 1 19 9v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 16.5z"/>',notion:'<path d="M7 5h7l3 3v11H7z"/><path d="M10 10h4M10 13h4M10 16h2"/>',system:'<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6"/>',org:'<rect x="9.5" y="4" width="5" height="4" rx="1"/><rect x="4" y="15" width="5" height="4" rx="1"/><rect x="15" y="15" width="5" height="4" rx="1"/><path d="M12 8v3.5M6.5 15v-3.5h11V15"/>',crew:'<circle cx="12" cy="9" r="3"/><path d="M6 19c.7-3.5 3-5 6-5s5.3 1.5 6 5"/>',quota:'<path d="M5 17a7 7 0 1 1 14 0"/><path d="m12 17 3.5-5"/>'};
 TI.travel='<path d="M3 17l7-5-7-5V5l10 4 5-5 2 2-5 5 4 10h-2l-5-7-5 7H5z"/>';
@@ -30,11 +30,11 @@ TI.finance='<path d="M4 4v16h16M7 15l4-4 3 2 5-7M15 6h4v4"/><path d="M9 19v-2M13
 function toolGroups(c,notion){c=c||{};var n=function(v){return Number.isSafeInteger(v)&&v>=0?v:null;};
  var appr=n(c.approval),qa=n(c.qa),unread=n(c.unread);
  return [
-  {title:'오늘 할 일',items:[{id:'daily',icon:'work',label:'일상 보고',sub:'오늘 업무·일일수확·아침 브리핑',g:'green'},{id:'approval',label:'결재함',sub:appr===null?'서버 결재 미확인':'결재 '+appr+' · 검수 '+(qa===null?'미확인':qa),g:'orange',badge:appr?appr:0},{id:'aireport',icon:'daily',label:'AI 업무성과',sub:'실행 관제·검수 근거·사용량',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 TASK 업무 영역 보드',g:'blue'}]},
+  {title:'오늘 할 일',items:[{id:'daily',icon:'daily',label:'오늘',sub:'아침 브리핑·마감·일일수확',g:'green'},{id:'asks',icon:'work',label:'맡긴 일',sub:'AI에게 부탁한 일의 진행과 답',g:'yellow'},{id:'memo',label:'메모',sub:'떠오른 것 바로 적기',g:'purple'},{href:'board.html',self:true,icon:'quota',label:'상황판',sub:'노션 TASK 업무 영역 보드',g:'blue'}]},
   {title:'함께',items:[{id:'personalChat',icon:'chat',label:'내 비서 채팅',sub:'일상 대화·업무 지시',g:'teal'},{id:'meeting',label:'회의실',sub:'회의 기록·협업 인수인계',g:'blue'}]},
-  {title:'자료',items:[{id:'reports',label:'자료실',sub:unread===null?'출력물·노션·시스템 파일':(unread>0?'안 읽은 출력물 '+unread+' · 누르면 안 읽은 것만':'출력물·노션·시스템 파일'),g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
+  {title:'자료',items:[{id:'reports',label:'결과함',sub:unread===null?'받은 답·보고서·노션':(unread>0?'안 읽은 보고서 '+unread+' · 누르면 안 읽은 것만':'받은 답·보고서·노션'),g:'indigo',badge:unread||0}].concat((notion||[]).map(function(x){return {href:x.href,label:'Notion '+x.label,sub:'새 창에서 열기',g:'gray',icon:'notion'};}))},
   {title:'개인 플랫폼',items:[{href:'https://daily-jh.github.io/travel-planner/',icon:'travel',label:'여행 플래너',sub:'여행 일정·경비·지도 · 새 창',g:'teal'},{href:'personal-platforms.html#finance',self:true,icon:'finance',label:'토스 주식 대시보드',sub:'개인 전용 · Tailscale 연결 필요',g:'blue'}]},
-  {title:'시스템 개발',items:[{id:'work',scope:'system',label:'AI 작업 보드',sub:'개발 업무 배정·진행 표시',g:'slate'},{id:'system',scope:'system',label:'시스템 작업실',sub:'개편 업무 모아보기',g:'slate'},{id:'chat',scope:'system',label:'AI 작업실 채팅',sub:'AI끼리 보고·검수 대화',g:'teal'},{id:'org',scope:'system',label:'조직·역할',sub:'계정·가상 역할',g:'brown'},{id:'crew',scope:'system',label:'비서 현황',sub:'계정·최근 활동 기록',g:'pink'},{id:'quota',scope:'system',label:'AI 한도',sub:'잔여 한도·보고 사용량',g:'red'}]}];
+  {title:'시스템 개발',items:[{id:'aireport',icon:'quota',label:'AI 업무성과',sub:'실행 관제·검수 근거·사용량',g:'yellow'},{id:'approval',label:'결재함',sub:appr===null?'서버 결재 미확인':'결재 '+appr+' · 검수 '+(qa===null?'미확인':qa),g:'orange',badge:appr?appr:0},{id:'work',scope:'system',label:'AI 작업 보드',sub:'개발 업무 배정·진행 표시',g:'slate'},{id:'system',scope:'system',label:'시스템 작업실',sub:'개편 업무 모아보기',g:'slate'},{id:'chat',scope:'system',label:'AI 작업실 채팅',sub:'AI끼리 보고·검수 대화',g:'teal'},{id:'org',scope:'system',label:'조직·역할',sub:'계정·가상 역할',g:'brown'},{id:'crew',scope:'system',label:'비서 현황',sub:'계정·최근 활동 기록',g:'pink'},{id:'quota',scope:'system',label:'AI 한도',sub:'잔여 한도·보고 사용량',g:'red'}]}];
 }
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
 function toolsHTML(groups){return '<header class="hq-tools-head"><h2>전체 메뉴</h2><p>자주 쓰는 일부터 모았어요. 누르면 바로 열려요.</p></header>'+groups.map(function(g){return '<section class="hq-tools-group"><h3>'+esc(g.title)+'</h3><div class="hq-tools-grid">'+g.items.map(function(t){var ic=TI[t.icon||t.id]||TI.notion;var inner='<span class="ti g-'+esc(t.g)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><b>'+esc(t.label)+'</b><small>'+esc(t.sub)+'</small>'+(t.badge?'<em class="hq-tools-badge">'+esc(t.badge)+'</em>':'');
@@ -77,10 +77,6 @@ function start(){
  dlg.addEventListener('close',sync);
  root.HQWorkspace=wrap(base,{chat:focusChat,sync:sync});
  Array.prototype.forEach.call(shell.querySelectorAll('.v54-dock-links [data-dock-view]'),function(b){var ic=ICONS[b.dataset.dockView];if(ic&&!b.querySelector('.hq-tab-ic')){b.insertAdjacentHTML('afterbegin','<svg class="hq-tab-ic" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>');}});
- /* 할 일 원본 하나: '내 업무' 탭 자리가 일상 업무 보고를 연다 (버튼 글자만 바꾼다).
-    상황판은 노션 TASK 보드(board.html) 이름으로 남겨 둔다. */
- Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="daily"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='내 업무')n.textContent='일상 보고';});});
- Array.prototype.forEach.call(shell.querySelectorAll('[data-dock-view="aireport"]'),function(b){Array.prototype.forEach.call(b.childNodes,function(n){if(n.nodeType===3&&n.textContent.trim()==='AI 보고')n.textContent='AI 업무성과';});});
  function num(id){var e=d.getElementById(id);if(!e)return null;var raw=String(e.textContent).trim();if(!/^\d+$/.test(raw))return null;var v=Number(raw);return Number.isSafeInteger(v)?v:null;}
  function notionLinks(){var seen=new Set();return Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};}).filter(function(a){if(seen.has(a.href))return false;seen.add(a.href);return true;});}
  tools=d.createElement('div');tools.id='hqShellTools';tools.hidden=true;tools.setAttribute('role','region');tools.setAttribute('aria-label','전체 메뉴');d.body.append(tools);

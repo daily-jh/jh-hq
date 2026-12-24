@@ -23,17 +23,19 @@ function notionHTML(links){
  items.push('<a class="lib-card" href="board.html"><b>상황판</b><small>노션 TASK 진행 현황</small></a>');
  return '<div class="lib-cards">'+items.join('')+'</div><p class="lib-hint">노션 작업실 주소는 화면 위 \'주소 설정\'에서 바꿀 수 있어요.</p>';
 }
-var TABS=[['out','출력물','AI에게 요청한 결과물(보고서·md·이미지)이 모여요.'],['notion','노션','개인 노션 페이지와 상황판으로 바로 가요.'],['system','시스템 파일','사무실 시스템의 설계·개발 문서예요.']];
+var TABS=[['answers','받은 답','AI가 비서실에 남긴 답과 브리핑을 다시 찾아요.'],['out','보고서','AI가 서버에 등록한 보고서·md·이미지가 모여요.'],['notion','노션','개인 노션 페이지와 상황판으로 바로 가요.'],['system','시스템 파일','사무실 시스템의 설계·개발 문서예요.']];
 function start(){
  var d=root.document,view=d&&d.getElementById('viewReports');if(!view||view.dataset.lib)return;view.dataset.lib='1';
  var head=view.querySelector('.stage__head'),cols=view.querySelector('.ldg-cols');if(!head||!cols)return;
- var h1=head.querySelector('h1'),sub=head.querySelector('.stage__title p');if(h1)h1.textContent='자료실';
- var bar=d.createElement('div');bar.className='lib-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','자료실 분류');
+ var h1=head.querySelector('h1'),sub=head.querySelector('.stage__title p');if(h1)h1.textContent='결과함';
+ var bar=d.createElement('div');bar.className='lib-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','결과함 분류');
  var note=d.createElement('p');note.className='lib-note';
  var notion=d.createElement('div');notion.className='lib-panel';notion.hidden=true;
  var sys=d.createElement('div');sys.className='lib-panel';sys.hidden=true;
  TABS.forEach(function(t){var b=d.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.lib=t[0];b.textContent=t[1];bar.append(b);});
  head.after(bar);bar.after(note);cols.after(notion,sys);
+ var answers=d.createElement('div');answers.className='lib-panel own-page';answers.hidden=true;answers.innerHTML='<label class="own-find"><span class="sr-only">받은 답 찾기</span><input type="search" id="ownFind" placeholder="답 찾기 (예: 렌터카, 예약)" autocomplete="off"></label><div id="ownResults"></div>';cols.before(answers);
+ var stats=head.querySelector('.stats');
  function moveIndicator(){var b=bar.querySelector('[aria-selected="true"]');if(!b||!bar.getClientRects().length)return;var r=b.getBoundingClientRect(),p=bar.getBoundingClientRect();bar.style.setProperty('--v618-tab-x',(r.left-p.left-bar.clientLeft+bar.scrollLeft)+'px');bar.style.setProperty('--v618-tab-y',(r.top-p.top-bar.clientTop+bar.scrollTop)+'px');bar.style.setProperty('--v618-tab-w',r.width+'px');bar.style.setProperty('--v618-tab-h',r.height+'px');bar.classList.add('v618-indicator-ready');}
  if(root.ResizeObserver)new root.ResizeObserver(moveIndicator).observe(bar);
  root.addEventListener('resize',moveIndicator);
@@ -62,10 +64,10 @@ function start(){
   tree.addEventListener('click',function(e){var b=e.target.closest('button[data-path]');if(b)openFile(b.dataset.path,b);});
  }
 
- function show(k){cur=k;var t=TABS.filter(function(x){return x[0]===k;})[0];note.textContent=t[2];if(sub)sub.textContent=t[2];
+ function show(k){cur=k;view.dataset.libTab=k;var t=TABS.filter(function(x){return x[0]===k;})[0];note.textContent=t[2];if(sub)sub.textContent=t[2];
   Array.prototype.forEach.call(bar.children,function(b){b.setAttribute('aria-selected',String(b.dataset.lib===k));b.tabIndex=b.dataset.lib===k?0:-1;});
   root.requestAnimationFrame(moveIndicator);
-  cols.hidden=k!=='out';var fr=view.querySelector('.hq-fresh');if(fr)fr.hidden=k!=='out';notion.hidden=k!=='notion';sys.hidden=k!=='system';
+  cols.hidden=k!=='out';var fr=view.querySelector('.hq-fresh');if(fr)fr.hidden=k!=='out';answers.hidden=k!=='answers';if(stats)stats.hidden=k!=='out';notion.hidden=k!=='notion';sys.hidden=k!=='system';
   if(k==='notion'){var links=Array.prototype.map.call(d.querySelectorAll('.hq-notion-links a[href^="https://"]'),function(a){return {href:a.href,label:a.textContent.replace(/[↗\s]+$/,'').trim()};});notion.innerHTML=notionHTML(links);}
   if(k==='system'&&!loaded){loaded=true;sys.innerHTML='<div class="lib-skeleton" role="status" aria-label="파일 목록 불러오는 중"><i></i><i></i><i></i></div>';
    root.fetch(TREE).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){if(!j||!Array.isArray(j.tree))throw Error('문서 목록 형식 미확인');groups=groupDocs(j.tree);setupFiles();if(j.truncated){var warn=d.createElement('p');warn.className='lib-hint';warn.textContent='저장소 목록이 일부만 반환되었습니다.';sys.prepend(warn);}})
@@ -73,8 +75,9 @@ function start(){
  }
  bar.addEventListener('click',function(e){var b=e.target.closest('[data-lib]');if(b)show(b.dataset.lib);});
  bar.addEventListener('keydown',function(e){if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;var i=TABS.findIndex(function(t){return t[0]===cur;});i=e.key==='Home'?0:e.key==='End'?TABS.length-1:(i+(e.key==='ArrowRight'?1:-1)+TABS.length)%TABS.length;e.preventDefault();show(TABS[i][0]);bar.children[i].focus();});
- show('out');
+ api.show=show;show('answers');
 }
+var api={groupDocs:groupDocs,docsHTML:docsHTML,notionHTML:notionHTML,show:function(){}};
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start);else start();}
-return Object.freeze({groupDocs:groupDocs,docsHTML:docsHTML,notionHTML:notionHTML});
+return api;
 });
