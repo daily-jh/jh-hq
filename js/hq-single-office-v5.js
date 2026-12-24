@@ -412,6 +412,16 @@ function setupCamera(){
   controls.querySelector('[data-camera=fit]').setAttribute('aria-pressed',String(mode==='fit'));controls.querySelector('[data-camera=fill]').setAttribute('aria-pressed',String(mode==='fill'));
   controls.querySelector('[data-camera=level]').textContent=Math.round(scale*100)+'%';
  }
+ stage.addEventListener('hq:locate',function(event){
+  var point=event.detail;
+  if(!point || !Number.isFinite(point.x) || !Number.isFinite(point.y))return;
+  mode='fill';
+  size(Math.max(1.65,scale));
+  var usable=viewport.clientHeight-bottomReserve();
+  viewport.scrollTo({left:point.x*stage.clientWidth-viewport.clientWidth/2,
+   top:point.y*stage.clientHeight-usable/2,
+   behavior:root.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ });
  function add(key,label,fn){var b=d.createElement('button');b.type='button';b.dataset.camera=key;b.textContent=label;b.addEventListener('click',fn);controls.append(b);return b;}
  add('fit','전체',function(){mode='fit';size(1);});add('fill','채우기',function(){mode='fill';size(1);});add('out','−',function(){size(scale/1.2);});
  var level=d.createElement('output');level.dataset.camera='level';level.textContent='100%';controls.append(level);add('in','+',function(){size(scale*1.2);});add('reset','초기화',function(){mode='fit';size(1);});

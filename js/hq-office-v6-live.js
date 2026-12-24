@@ -57,7 +57,16 @@
       scene = s;
       root.HQOfficeV6Scene = s;
       if (pending) apply(pending);
-      s.onPick = function (id, anchor) { openPicker(id, anchor, stage); };
+      var lastPress = null;
+      s.onPick = function (id, anchor, ev) {
+        var previous = lastPress, api = root.HQOfficeAssignments;
+        lastPress = ev && ev.pointerType === 'mouse' ? {id:id, at:ev.timeStamp, x:ev.clientX, y:ev.clientY} : null;
+        if (lastPress && previous && previous.id === id && ev.timeStamp - previous.at < 380 &&
+            Math.hypot(previous.x - ev.clientX, previous.y - ev.clientY) < 7 && api && api.account(id)) {
+          lastPress = null; closePicker(); api.compose(id); return;
+        }
+        openPicker(id, anchor, stage);
+      };
       buildShiftBar(stage.parentNode && stage.closest ? (stage.closest('#hqSingleOffice') || stage.parentNode) : stage);
     }).catch(function () {
       stage.dataset.office = 'v5';
@@ -106,6 +115,90 @@
   }
   d.addEventListener('pointerdown', function (ev) { if (picker && !picker.contains(ev.target)) closePicker(); }, true);
   d.addEventListener('keydown', function (ev) { if (picker && ev.key === 'Escape') { ev.preventDefault(); closePicker(true); } }, true);
+  function locate(id) {
+    var state = scene.state[id];
+    if (!state || state.off) return;
+    closePicker();
+    var stage = d.getElementById('v5Stage');
+    stage.dispatchEvent(new root.CustomEvent('hq:locate', {detail:{x:state.x+(state.ox||0), y:state.y-state.cfg.h/2}}));
+    (state.chip.hidden ? state.el : state.chip).focus({preventScroll:true});
+    state.el.classList.add('v6-located');
+    root.clearTimeout(state.locateTimer);
+    state.locateTimer = root.setTimeout(function(){ state.el.classList.remove('v6-located'); }, 2500);
+  }
+  function node(tag, label, cls) {
+    var el = d.createElement(tag);
+    if (cls) el.className = cls;
+    if (label) el.textContent = label;
+    if (tag === 'button') el.type = 'button';
+    return el;
+  }
+  function describe(state) {
+    var info = scene.chipText(state), api = root.HQOfficeAssignments;
+    var source = api && api.source ? api.source() : 'unknown';
+    if (state.off) return '지도 밖';
+    if (info.kind === 'observed') return '세션 · ' + info.text;
+    if (state.jobDemo || (source === 'demo' && state.jobLabel)) return '예시 · ' + info.text;
+    if (info.kind === 'staged') return '일과 · ' + info.text;
+    return (source === 'server' && !localLive[state.cfg.id] ? '연결 · ' : '화면 · ') + info.text;
+  }
+  function buildGallery(bar) {
+    var trigger = node('button','캐릭터 도감','v6-gallery-open');
+    trigger.setAttribute('aria-haspopup','dialog');
+    bar.append(trigger);
+    var modal = node('dialog',null,'v6-gallery');
+    modal.setAttribute('aria-label','캐릭터 도감');
+    var header = node('header'), close = node('button','닫기'), grid = node('div',null,'v6-gallery-grid');
+    header.append(node('h2','캐릭터 도감'),close);
+    modal.append(header,node('p','일과는 지도 연출입니다. 업무 지시를 누르면 개인 채팅이 열립니다.'),grid);
+    d.body.append(modal);
+    var timer;
+    close.onclick = function(){ modal.close(); };
+    modal.addEventListener('close',function(){ root.clearInterval(timer); });
+    trigger.onclick = function(){
+      closePicker();
+      grid.replaceChildren();
+      var api = root.HQOfficeAssignments;
+      var kit = {jihun:'clipboard',gpt:'notebook',pickle1:'folder',pickle2:'phone',
+        claude:'headset',notion:'binder',gemini:'paper-stack',muse:'tablet',
+        'gpt.plan':'clipboard','gpt.ux':'tablet','pickle1.infra':'laptop-open',
+        'claude.fe':'laptop-open','claude.be':'headset','pickle2.life':'camera'};
+      var cards = scene.actors.map(function(a){
+        var card = node('article'), image = node('img'), status = node('small'), actions = node('div');
+        var find = node('button','위치 보기'), state = scene.state[a.id];
+        image.alt = ''; image.draggable = false;
+        image.onerror = function(){ image.onerror = null; image.src = state.img.src; };
+        image.src = root.HQOfficeV6.spriteFor(a,'idle/front',0);
+        var desk = scene.slotDoc.slots.find(function(slot){return slot.kind === 'work' && slot.member === a.id;});
+        var area = desk ? desk.label.split('·').slice(0,-1).join('·') : '';
+        var prop = node('img',null,'v6-kit'), title = node('span'), zone = node('small',area);
+        prop.alt = ''; prop.onerror = function(){prop.hidden = true;};
+        prop.src = 'assets/plush-v3/props/' + (kit[a.id] || 'folder') + '.webp';
+        card.append(image,prop,node('strong',a.name),zone,status,title);
+        find.onclick = function(){ if (!state.off) { modal.close(); locate(a.id); } };
+        actions.append(find);
+        if (api && api.account(a.id)) {
+          var chat = node('button','업무 지시');
+          chat.onclick = function(){ modal.close(); api.compose(a.id); };
+          actions.append(chat);
+        }
+        card.append(actions); grid.append(card);
+        return function(jobs){
+          var job = (jobs[a.id] || [])[0];
+          title.textContent = job && job.title || '';
+          title.hidden = !title.textContent;
+          status.textContent = describe(state);
+          find.disabled = !!state.off;
+        };
+      });
+      function refresh(){
+        var jobs = api ? api.jobs() : {};
+        cards.forEach(function(update){ update(jobs); });
+      }
+      refresh(); timer = root.setInterval(refresh,2000);
+      modal.showModal(); modal.scrollTop = 0;
+    };
+  }
   function openPicker(id, anchor, stage) {
     closePicker();
     var actor = scene.actors.filter(function (a) { return a.id === id; })[0];
@@ -129,15 +222,23 @@
     };
     portrait.src = root.HQOfficeV6.spriteFor(actor, 'idle/front', 0);
     head.append(portrait);
-    var b = d.createElement('b'); b.textContent = actor.name; head.append(b);
+    var identity = node('div',null,'v6-identity'), zoom = node('button','위치 확대');
+    zoom.onclick = function(){ locate(id); };
+    identity.append(node('b',actor.name),node('small',describe(scene.state[id])),zoom);
+    head.append(identity);
     var x = d.createElement('button'); x.type = 'button'; x.className = 'v6-pick__x'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
     x.addEventListener('click', function () { closePicker(true); }); head.append(x);
     box.append(head);
     var assignments = root.HQOfficeAssignments;
-    if (assignments && assignments.account(id)) {
+    if (!assignments || !assignments.account(id)) {
+      pickerTimer = root.setInterval(function(){
+        if (scene.state[id].off) { closePicker(); return; }
+        identity.querySelector('small').textContent = describe(scene.state[id]);
+      },1000);
+    } else {
       var command = d.createElement('button');
       command.type = 'button'; command.className = 'v6-pick__auto';
-      command.textContent = '개인비서에서 업무 지시 · ' + id;
+      command.textContent = actor.name + '에게 업무 지시';
       command.onclick = function () { closePicker(); assignments.compose(id); };
       box.append(command);
       var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
@@ -149,6 +250,7 @@
         var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
         var obs=root.HQSessionObservation&&root.HQSessionObservation.account(id,now);sessionNote.textContent=(obs?obs.label:'세션 미확인')+' · 업무 실행권·결재와 별개';
         if (!st || st.off) { closePicker(); return; }
+        identity.querySelector('small').textContent = describe(st);
         var status = st.jobLabel || (jobs.length ? '회신 대기' : '담당 업무 없음');
         var rows = jobs.map(function (job) {
           var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + elapsedLabel(now - job.at) : '';
@@ -165,6 +267,7 @@
         if (!rows.length) { var empty = d.createElement('div'); empty.textContent = '현재 확인 가능한 진행·미회신 업무가 없습니다.'; list.append(empty); }
       }
       refreshJobs();
+      if (pickerTimer) root.clearInterval(pickerTimer);
       pickerTimer = root.setInterval(refreshJobs, 1000);
     }
     var grid = d.createElement('div'); grid.className = 'v6-pick__grid';
@@ -217,7 +320,7 @@
     toggle.type = 'button'; toggle.className = 'v6-shift-toggle';
     menu.className = 'v6-shift-menu'; menu.id = 'v6ShiftMenu'; menu.hidden = true;
     toggle.setAttribute('aria-controls', menu.id);
-    bar.append(toggle, menu);
+    bar.append(toggle, menu); buildGallery(bar);
     function open(on) { menu.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); }
     open(false);
     toggle.addEventListener('click', function () { open(menu.hidden); });

@@ -448,6 +448,16 @@ function setupCamera(){
   controls.querySelector('[data-camera=fit]').setAttribute('aria-pressed',String(mode==='fit'));controls.querySelector('[data-camera=fill]').setAttribute('aria-pressed',String(mode==='fill'));
   controls.querySelector('[data-camera=level]').textContent=Math.round(scale*100)+'%';
  }
+ stage.addEventListener('hq:locate',function(event){
+  var point=event.detail;
+  if(!point || !Number.isFinite(point.x) || !Number.isFinite(point.y))return;
+  mode='fill';
+  size(Math.max(1.65,scale));
+  var usable=viewport.clientHeight-bottomReserve();
+  viewport.scrollTo({left:point.x*stage.clientWidth-viewport.clientWidth/2,
+   top:point.y*stage.clientHeight-usable/2,
+   behavior:root.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ });
  function add(key,label,fn){var b=d.createElement('button');b.type='button';b.dataset.camera=key;b.textContent=label;b.addEventListener('click',fn);controls.append(b);return b;}
  add('fit','전체',function(){mode='fit';size(1);});add('fill','채우기',function(){mode='fill';size(1);});add('out','−',function(){size(scale/1.2);});
  var level=d.createElement('output');level.dataset.camera='level';level.textContent='100%';controls.append(level);add('in','+',function(){size(scale*1.2);});add('reset','초기화',function(){mode='fit';size(1);});
@@ -1384,7 +1394,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       if (!downAt || downAt.pointerId !== ev.pointerId) return;
       var p = downAt; downAt = null;
       if (!isPickTap(p, ev) || !self.onPick || self.state[p.id].off) return;
-      self.onPick(p.id, p.el);
+      self.onPick(p.id, p.el, ev);
     }, true);
     listen(d, 'pointercancel', function () { downAt = null; self.markActor('hover', null); }, true);
     listen(stage, 'pointerleave', function () { self.markActor('hover', null); }, false);
@@ -1427,6 +1437,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       var el = d.createElement('span');
       el.className = 'v6-zone-label'; el.textContent = l.text;
       el.style.left = (l.x * 100) + '%'; el.style.top = (l.y * 100) + '%';
+      if (l.text === '대회의실') self.roomLabel = el;
       self.labelLayer.append(el);
     });
     this.actorLayer = d.createElement('div'); this.actorLayer.className = 'v6-actors'; stage.append(this.actorLayer);
@@ -1468,6 +1479,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
         walkKey: null, facing: 'front', pose: 'idle/front', temp: null, off: false
       };
     });
+    this.motionQuery = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
     this.bindPicking();
     this.buildNpc();
     this.buildDebug();
@@ -2091,7 +2103,19 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       var frame = 0;
       var multi = pose === 'work/type' || pose === 'work/sit' || pose === 'rest/sofa' || pose === 'rest/talk' || pose === 'rest/drink' || pose.indexOf('walk/') === 0;
       if (multi) frame = Math.floor(now / (pose.indexOf('walk/') === 0 ? 110 : 260));
-      var url = spriteFor(a, pose, frame);
+      var agent = plushAgent(a);
+      var blink = pose === 'idle/front' && !s.off && !s.sessionKind && agent &&
+        agent !== 'claude' && !NO_POSE_FALLBACK[agent] && !(self.motionQuery && self.motionQuery.matches) &&
+        (now + Math.round(a.x * 13007)) % 6300 < 155;
+      var url = spriteFor(a, blink ? 'idle/blink' : pose, frame);
+      var depth = Math.max(.94, Math.min(1.06, 1 + (s.y - .5) * .22));
+      if (s.depth !== depth) {
+        s.depth = depth;
+        s.el.style.setProperty('--h', (a.h * (ART_SCALE[agent] || 1) * depth * 100).toFixed(3) + 'cqh');
+      }
+      var glow = !s.off && !s.moving && !s.jobDemo &&
+        (s.sessionKind === 'working' || s.workState === 'writing' || s.workState === 'doing');
+      if (s.glow !== glow) { s.glow = glow; s.el.classList.toggle('v6-at-work', glow); }
       self.setSprite(s, url);
       s.el.style.top = (s.y * 100) + '%';
       s.el.style.zIndex = String(10 + Math.round(s.y * 1000));
@@ -2121,6 +2145,14 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       s.el.style.left = ((s.x + s.ox) * 100) + '%';
     });
     this.layoutChipLayer(now);
+    if (this.roomLabel && (!this.roomAt || now - this.roomAt > 1000)) {
+      this.roomAt = now;
+      var count = this.actors.filter(function(a){
+        var st = self.state[a.id];
+        return !st.off && !st.moving && st.slot && st.slot.zone === 'main_conf';
+      }).length;
+      this.roomLabel.textContent = count ? '대회의실 · 지도 ' + count + '명' : '대회의실';
+    }
     this.renderNpc(now);
     this.updateBubble(now);
     this.updateStatus(minute);
@@ -2145,7 +2177,8 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var self = this, stage = this.size, boxes = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      var hideChip = s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel && !s.sessionKind);
+      var overview = stage.w < 570 && self.stage.classList.contains('v6-live-host');
+      var hideChip = s.off || ((CHIP_HIDDEN[a.id] || (overview && !self.liveState[a.id])) && !s.jobLabel && !s.sessionKind);
       s.el.tabIndex = !s.off && hideChip ? 0 : -1;
       if (s.off) {
         if (self.hoverActor === a.id) self.markActor('hover', null);
@@ -2157,7 +2190,10 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       if (s.status.textContent !== info.text) { s.status.textContent = info.text; s._measure = true; }
       var q = self.quotaOf(a.id);
       var tip = a.name + ' · ' + info.text + (typeof q === 'number' && q >= 0 ? ' · 한도 ' + Math.round(q) + '%' : '');
-      if (s.chip.getAttribute('title') !== tip) s.chip.setAttribute('title', tip);
+      if (s.chip.getAttribute('title') !== tip) {
+        s.chip.setAttribute('title', tip);
+        s.chip.setAttribute('aria-label', tip);
+      }
       var iconKey = s.sessionKind==='permission_wait'?'review':s.sessionKind==='working'?'working':s.workState?WORK_ICON[s.workState]:stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
       if (s.iconKey !== iconKey) {
         s.iconKey = iconKey;
@@ -2172,7 +2208,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       if (!s._w || s._measure) { s._w = s.chip.offsetWidth; s._h = s.chip.offsetHeight; s._measure = false; }
       var w = s._w, h = s._h;
       var cx = (s.x + (s.ox || 0)) * stage.w;
-      var cy = (s.y - a.h) * stage.h - 6;
+      var cy = (s.y - a.h * Math.max(1, s.depth || 1)) * stage.h - 6;
       boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'observed' ? 30 : info.kind === 'real' ? 20 : 10 });
     });
     var rects = layoutChips(boxes, stage, { pad: 1, maxRadius: 72 });
@@ -2440,7 +2476,16 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
       scene = s;
       root.HQOfficeV6Scene = s;
       if (pending) apply(pending);
-      s.onPick = function (id, anchor) { openPicker(id, anchor, stage); };
+      var lastPress = null;
+      s.onPick = function (id, anchor, ev) {
+        var previous = lastPress, api = root.HQOfficeAssignments;
+        lastPress = ev && ev.pointerType === 'mouse' ? {id:id, at:ev.timeStamp, x:ev.clientX, y:ev.clientY} : null;
+        if (lastPress && previous && previous.id === id && ev.timeStamp - previous.at < 380 &&
+            Math.hypot(previous.x - ev.clientX, previous.y - ev.clientY) < 7 && api && api.account(id)) {
+          lastPress = null; closePicker(); api.compose(id); return;
+        }
+        openPicker(id, anchor, stage);
+      };
       buildShiftBar(stage.parentNode && stage.closest ? (stage.closest('#hqSingleOffice') || stage.parentNode) : stage);
     }).catch(function () {
       stage.dataset.office = 'v5';
@@ -2489,6 +2534,90 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
   }
   d.addEventListener('pointerdown', function (ev) { if (picker && !picker.contains(ev.target)) closePicker(); }, true);
   d.addEventListener('keydown', function (ev) { if (picker && ev.key === 'Escape') { ev.preventDefault(); closePicker(true); } }, true);
+  function locate(id) {
+    var state = scene.state[id];
+    if (!state || state.off) return;
+    closePicker();
+    var stage = d.getElementById('v5Stage');
+    stage.dispatchEvent(new root.CustomEvent('hq:locate', {detail:{x:state.x+(state.ox||0), y:state.y-state.cfg.h/2}}));
+    (state.chip.hidden ? state.el : state.chip).focus({preventScroll:true});
+    state.el.classList.add('v6-located');
+    root.clearTimeout(state.locateTimer);
+    state.locateTimer = root.setTimeout(function(){ state.el.classList.remove('v6-located'); }, 2500);
+  }
+  function node(tag, label, cls) {
+    var el = d.createElement(tag);
+    if (cls) el.className = cls;
+    if (label) el.textContent = label;
+    if (tag === 'button') el.type = 'button';
+    return el;
+  }
+  function describe(state) {
+    var info = scene.chipText(state), api = root.HQOfficeAssignments;
+    var source = api && api.source ? api.source() : 'unknown';
+    if (state.off) return '지도 밖';
+    if (info.kind === 'observed') return '세션 · ' + info.text;
+    if (state.jobDemo || (source === 'demo' && state.jobLabel)) return '예시 · ' + info.text;
+    if (info.kind === 'staged') return '일과 · ' + info.text;
+    return (source === 'server' && !localLive[state.cfg.id] ? '연결 · ' : '화면 · ') + info.text;
+  }
+  function buildGallery(bar) {
+    var trigger = node('button','캐릭터 도감','v6-gallery-open');
+    trigger.setAttribute('aria-haspopup','dialog');
+    bar.append(trigger);
+    var modal = node('dialog',null,'v6-gallery');
+    modal.setAttribute('aria-label','캐릭터 도감');
+    var header = node('header'), close = node('button','닫기'), grid = node('div',null,'v6-gallery-grid');
+    header.append(node('h2','캐릭터 도감'),close);
+    modal.append(header,node('p','일과는 지도 연출입니다. 업무 지시를 누르면 개인 채팅이 열립니다.'),grid);
+    d.body.append(modal);
+    var timer;
+    close.onclick = function(){ modal.close(); };
+    modal.addEventListener('close',function(){ root.clearInterval(timer); });
+    trigger.onclick = function(){
+      closePicker();
+      grid.replaceChildren();
+      var api = root.HQOfficeAssignments;
+      var kit = {jihun:'clipboard',gpt:'notebook',pickle1:'folder',pickle2:'phone',
+        claude:'headset',notion:'binder',gemini:'paper-stack',muse:'tablet',
+        'gpt.plan':'clipboard','gpt.ux':'tablet','pickle1.infra':'laptop-open',
+        'claude.fe':'laptop-open','claude.be':'headset','pickle2.life':'camera'};
+      var cards = scene.actors.map(function(a){
+        var card = node('article'), image = node('img'), status = node('small'), actions = node('div');
+        var find = node('button','위치 보기'), state = scene.state[a.id];
+        image.alt = ''; image.draggable = false;
+        image.onerror = function(){ image.onerror = null; image.src = state.img.src; };
+        image.src = root.HQOfficeV6.spriteFor(a,'idle/front',0);
+        var desk = scene.slotDoc.slots.find(function(slot){return slot.kind === 'work' && slot.member === a.id;});
+        var area = desk ? desk.label.split('·').slice(0,-1).join('·') : '';
+        var prop = node('img',null,'v6-kit'), title = node('span'), zone = node('small',area);
+        prop.alt = ''; prop.onerror = function(){prop.hidden = true;};
+        prop.src = 'assets/plush-v3/props/' + (kit[a.id] || 'folder') + '.webp';
+        card.append(image,prop,node('strong',a.name),zone,status,title);
+        find.onclick = function(){ if (!state.off) { modal.close(); locate(a.id); } };
+        actions.append(find);
+        if (api && api.account(a.id)) {
+          var chat = node('button','업무 지시');
+          chat.onclick = function(){ modal.close(); api.compose(a.id); };
+          actions.append(chat);
+        }
+        card.append(actions); grid.append(card);
+        return function(jobs){
+          var job = (jobs[a.id] || [])[0];
+          title.textContent = job && job.title || '';
+          title.hidden = !title.textContent;
+          status.textContent = describe(state);
+          find.disabled = !!state.off;
+        };
+      });
+      function refresh(){
+        var jobs = api ? api.jobs() : {};
+        cards.forEach(function(update){ update(jobs); });
+      }
+      refresh(); timer = root.setInterval(refresh,2000);
+      modal.showModal(); modal.scrollTop = 0;
+    };
+  }
   function openPicker(id, anchor, stage) {
     closePicker();
     var actor = scene.actors.filter(function (a) { return a.id === id; })[0];
@@ -2512,15 +2641,23 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     };
     portrait.src = root.HQOfficeV6.spriteFor(actor, 'idle/front', 0);
     head.append(portrait);
-    var b = d.createElement('b'); b.textContent = actor.name; head.append(b);
+    var identity = node('div',null,'v6-identity'), zoom = node('button','위치 확대');
+    zoom.onclick = function(){ locate(id); };
+    identity.append(node('b',actor.name),node('small',describe(scene.state[id])),zoom);
+    head.append(identity);
     var x = d.createElement('button'); x.type = 'button'; x.className = 'v6-pick__x'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
     x.addEventListener('click', function () { closePicker(true); }); head.append(x);
     box.append(head);
     var assignments = root.HQOfficeAssignments;
-    if (assignments && assignments.account(id)) {
+    if (!assignments || !assignments.account(id)) {
+      pickerTimer = root.setInterval(function(){
+        if (scene.state[id].off) { closePicker(); return; }
+        identity.querySelector('small').textContent = describe(scene.state[id]);
+      },1000);
+    } else {
       var command = d.createElement('button');
       command.type = 'button'; command.className = 'v6-pick__auto';
-      command.textContent = '개인비서에서 업무 지시 · ' + id;
+      command.textContent = actor.name + '에게 업무 지시';
       command.onclick = function () { closePicker(); assignments.compose(id); };
       box.append(command);
       var details = d.createElement('details'), summary = d.createElement('summary'), list = d.createElement('div');
@@ -2532,6 +2669,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
         var jobs = assignments.jobs()[id] || [], now = Date.now(), st = scene.state[id];
         var obs=root.HQSessionObservation&&root.HQSessionObservation.account(id,now);sessionNote.textContent=(obs?obs.label:'세션 미확인')+' · 업무 실행권·결재와 별개';
         if (!st || st.off) { closePicker(); return; }
+        identity.querySelector('small').textContent = describe(st);
         var status = st.jobLabel || (jobs.length ? '회신 대기' : '담당 업무 없음');
         var rows = jobs.map(function (job) {
           var elapsed = Number.isFinite(job.at) ? ' · 지시 후 ' + elapsedLabel(now - job.at) : '';
@@ -2548,6 +2686,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
         if (!rows.length) { var empty = d.createElement('div'); empty.textContent = '현재 확인 가능한 진행·미회신 업무가 없습니다.'; list.append(empty); }
       }
       refreshJobs();
+      if (pickerTimer) root.clearInterval(pickerTimer);
       pickerTimer = root.setInterval(refreshJobs, 1000);
     }
     var grid = d.createElement('div'); grid.className = 'v6-pick__grid';
@@ -2600,7 +2739,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     toggle.type = 'button'; toggle.className = 'v6-shift-toggle';
     menu.className = 'v6-shift-menu'; menu.id = 'v6ShiftMenu'; menu.hidden = true;
     toggle.setAttribute('aria-controls', menu.id);
-    bar.append(toggle, menu);
+    bar.append(toggle, menu); buildGallery(bar);
     function open(on) { menu.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); }
     open(false);
     toggle.addEventListener('click', function () { open(menu.hidden); });

@@ -733,7 +733,7 @@
       if (!downAt || downAt.pointerId !== ev.pointerId) return;
       var p = downAt; downAt = null;
       if (!isPickTap(p, ev) || !self.onPick || self.state[p.id].off) return;
-      self.onPick(p.id, p.el);
+      self.onPick(p.id, p.el, ev);
     }, true);
     listen(d, 'pointercancel', function () { downAt = null; self.markActor('hover', null); }, true);
     listen(stage, 'pointerleave', function () { self.markActor('hover', null); }, false);
@@ -776,6 +776,7 @@
       var el = d.createElement('span');
       el.className = 'v6-zone-label'; el.textContent = l.text;
       el.style.left = (l.x * 100) + '%'; el.style.top = (l.y * 100) + '%';
+      if (l.text === '대회의실') self.roomLabel = el;
       self.labelLayer.append(el);
     });
     this.actorLayer = d.createElement('div'); this.actorLayer.className = 'v6-actors'; stage.append(this.actorLayer);
@@ -817,6 +818,7 @@
         walkKey: null, facing: 'front', pose: 'idle/front', temp: null, off: false
       };
     });
+    this.motionQuery = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
     this.bindPicking();
     this.buildNpc();
     this.buildDebug();
@@ -1440,7 +1442,19 @@
       var frame = 0;
       var multi = pose === 'work/type' || pose === 'work/sit' || pose === 'rest/sofa' || pose === 'rest/talk' || pose === 'rest/drink' || pose.indexOf('walk/') === 0;
       if (multi) frame = Math.floor(now / (pose.indexOf('walk/') === 0 ? 110 : 260));
-      var url = spriteFor(a, pose, frame);
+      var agent = plushAgent(a);
+      var blink = pose === 'idle/front' && !s.off && !s.sessionKind && agent &&
+        agent !== 'claude' && !NO_POSE_FALLBACK[agent] && !(self.motionQuery && self.motionQuery.matches) &&
+        (now + Math.round(a.x * 13007)) % 6300 < 155;
+      var url = spriteFor(a, blink ? 'idle/blink' : pose, frame);
+      var depth = Math.max(.94, Math.min(1.06, 1 + (s.y - .5) * .22));
+      if (s.depth !== depth) {
+        s.depth = depth;
+        s.el.style.setProperty('--h', (a.h * (ART_SCALE[agent] || 1) * depth * 100).toFixed(3) + 'cqh');
+      }
+      var glow = !s.off && !s.moving && !s.jobDemo &&
+        (s.sessionKind === 'working' || s.workState === 'writing' || s.workState === 'doing');
+      if (s.glow !== glow) { s.glow = glow; s.el.classList.toggle('v6-at-work', glow); }
       self.setSprite(s, url);
       s.el.style.top = (s.y * 100) + '%';
       s.el.style.zIndex = String(10 + Math.round(s.y * 1000));
@@ -1470,6 +1484,14 @@
       s.el.style.left = ((s.x + s.ox) * 100) + '%';
     });
     this.layoutChipLayer(now);
+    if (this.roomLabel && (!this.roomAt || now - this.roomAt > 1000)) {
+      this.roomAt = now;
+      var count = this.actors.filter(function(a){
+        var st = self.state[a.id];
+        return !st.off && !st.moving && st.slot && st.slot.zone === 'main_conf';
+      }).length;
+      this.roomLabel.textContent = count ? '대회의실 · 지도 ' + count + '명' : '대회의실';
+    }
     this.renderNpc(now);
     this.updateBubble(now);
     this.updateStatus(minute);
@@ -1494,7 +1516,8 @@
     var self = this, stage = this.size, boxes = [];
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
-      var hideChip = s.off || (CHIP_HIDDEN[a.id] && !s.jobLabel && !s.sessionKind);
+      var overview = stage.w < 570 && self.stage.classList.contains('v6-live-host');
+      var hideChip = s.off || ((CHIP_HIDDEN[a.id] || (overview && !self.liveState[a.id])) && !s.jobLabel && !s.sessionKind);
       s.el.tabIndex = !s.off && hideChip ? 0 : -1;
       if (s.off) {
         if (self.hoverActor === a.id) self.markActor('hover', null);
@@ -1506,7 +1529,10 @@
       if (s.status.textContent !== info.text) { s.status.textContent = info.text; s._measure = true; }
       var q = self.quotaOf(a.id);
       var tip = a.name + ' · ' + info.text + (typeof q === 'number' && q >= 0 ? ' · 한도 ' + Math.round(q) + '%' : '');
-      if (s.chip.getAttribute('title') !== tip) s.chip.setAttribute('title', tip);
+      if (s.chip.getAttribute('title') !== tip) {
+        s.chip.setAttribute('title', tip);
+        s.chip.setAttribute('aria-label', tip);
+      }
       var iconKey = s.sessionKind==='permission_wait'?'review':s.sessionKind==='working'?'working':s.workState?WORK_ICON[s.workState]:stateIconKey(s.intent, self.liveState[s.cfg.id], s.off);
       if (s.iconKey !== iconKey) {
         s.iconKey = iconKey;
@@ -1521,7 +1547,7 @@
       if (!s._w || s._measure) { s._w = s.chip.offsetWidth; s._h = s.chip.offsetHeight; s._measure = false; }
       var w = s._w, h = s._h;
       var cx = (s.x + (s.ox || 0)) * stage.w;
-      var cy = (s.y - a.h) * stage.h - 6;
+      var cy = (s.y - a.h * Math.max(1, s.depth || 1)) * stage.h - 6;
       boxes.push({ id: a.id, x: cx, y: Math.max(h / 2 + 1, cy), w: w, h: h, priority: info.kind === 'observed' ? 30 : info.kind === 'real' ? 20 : 10 });
     });
     var rects = layoutChips(boxes, stage, { pad: 1, maxRadius: 72 });
