@@ -695,6 +695,7 @@
       HQOwnerPages.render(state, { known: function () { return HQDB.getMode() === 'office_api' && serverDataKnown(); }, status: askCardStatus,
         hidden: function (c) { return !!askMarks()['x:' + c.id]; }, skipped: function (cid, id) { return !!askMarks()['w:' + cid + ':' + id]; },
         draft: function (ids, text) { var to = ids.filter(function (k) { return HQWorkspace.personalAccounts[k]; }); askDraft(to.length ? to : ['gemini'], text); },
+        setMany: function (ids, next) { ids.forEach(function (id) { if (next) askMarks()['st:' + id] = next; else delete askMarks()['st:' + id]; }); setAskMark('st:-', false); },
         setState: function (id, next) { setAskMark('st:' + id, next); toast(next === 'done' ? '맡긴 일을 완료로 정리했어요.' : '다시 진행 중으로 되돌렸어요.'); } });
     } catch (e) {}
   }
