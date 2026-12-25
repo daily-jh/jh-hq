@@ -18,7 +18,9 @@ test('밝은 화면과 어두운 화면 모두 글자 대비가 4.5 이상이다
  for(const sel of ['html.hq-shell56.hq-v5-active{','html.hq-shell56.hq-v5-active[data-theme=dark]{']){
   const block=css.slice(css.indexOf(sel),css.indexOf('}',css.indexOf(sel))),t=n=>new RegExp('--g-'+n+':(#[0-9a-f]+)').exec(block)[1];
   for(const [fg,bg] of [['label','ground'],['label2','ground'],['label2','surface'],['label2','fill'],['pri-ink','pri-soft'],['pri-ink','surface']])assert.ok(ratio(t(fg),t(bg))>=4.5,sel+fg+'/'+bg+' '+ratio(t(fg),t(bg)));
-  assert.ok(ratio('#fff',t('pri'))>=4.5,sel+'흰 글자/pri');}});
+  assert.ok(ratio('#fff',t('pri'))>=4.5,sel+'흰 글자/pri');
+  for(const h of ['blue','orange','teal','plum','gold','violet']){const c=n=>new RegExp('--h-'+h+n+':(#[0-9a-f]+)').exec(block)[1];
+   assert.ok(ratio('#fff',c(''))>=4.5,sel+h+' 흰 글자');assert.ok(ratio(c('-ink'),c('-soft'))>=4.5,sel+h+' 옅은 면');assert.ok(ratio(c('-ink'),t('surface'))>=4.5,sel+h+' 카드');assert.ok(ratio(t('label'),c('-soft'))>=4.5,sel+h+' 말풍선');}}});
 
 test('오늘 첫 문장은 챙길 일과 확인할 일 수만 말하고, 없으면 없다고 한다',()=>{
  const now=Date.parse('2026-12-24T16:00:00Z');assert.match(P.heroHTML(now,3,2),/12월 25일 금요일[\s\S]*챙길 일 3건[\s\S]*확인할 일 2건/);

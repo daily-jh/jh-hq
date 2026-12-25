@@ -128,7 +128,7 @@ test('검색 CSS는 번들에 포함되고 390px에서 입력 확대를 막는�
   assert.ok(workspaceBundle.includes('.lq-search'), '빌드된 워크스페이스 번들에 포함');
   assert.match(searchCss, /@media \(max-width:600px\)\{[\s\S]*?font-size:16px/);
   assert.match(html, /hq-lounge-search-v623\.js\?v=6\.23\.1/);
-  assert.match(html, /hq-key-recovery-v623\.js\?v=6\.23\.1/);
+  assert.match(html, /hq-key-recovery-v623\.js\?v=6\.82/);
 });
 
 test('P2-1 #dbStatus는 상태가 뜨면 스크롤과 무관하게 설정창 안에서 바로 보인다', () => {

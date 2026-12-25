@@ -68,6 +68,8 @@ function fill(to,text){
  var d=draftOf(text),input=el('homeChatInput');if(input.value.trim())return;
  bridge.select(to);bridge.focus();input.value=d.text;input.setSelectionRange(d.caret,d.caret);input.scrollTop=0;input.dispatchEvent(new root.Event('input',{bubbles:true}));
 }
+/* 홈 판의 '빠른 부탁' 버튼 */
+function ask(id){var p=PRESETS.filter(function(x){return x.id===id;})[0];if(!p||!bridge||!bridge.canWrite())return;if(el('homeChatInput').value.trim()){bridge.focus();bridge.say('작성 중인 글을 먼저 보내거나 비워 주세요.');return;}fill([p.to],p.text);}
 function render(next,hooks,n){messages=next||[];care=n||0;bridge=hooks;paint();}
 function start(){
  var d=root.document,host=d&&el('hqQuick'),input=d&&el('homeChatInput');if(!host||!input||host.dataset.bound)return;host.dataset.bound='1';
@@ -91,5 +93,5 @@ function start(){
  });
 }
 if(root.document)start();
-return Object.freeze({PRESETS:PRESETS,KEYWORDS:KEYWORDS,CALL_ONLY:CALL_ONLY,order:order,advise:advise,draftOf:draftOf,chipsHTML:chipsHTML,writingHTML:writingHTML,paint:paint,render:render});
+return Object.freeze({PRESETS:PRESETS,KEYWORDS:KEYWORDS,CALL_ONLY:CALL_ONLY,order:order,advise:advise,draftOf:draftOf,chipsHTML:chipsHTML,writingHTML:writingHTML,paint:paint,ask:ask,render:render});
 });
