@@ -1,6 +1,6 @@
 /* 지훈이 쓰는 세 화면의 데이터 정리와 그리기.
    - 오늘(viewDaily 맨 위): 아리의 최신 아침 브리핑에서 '지훈 님 확인 대기'와 일정을 먼저 보여 준다.
-   - 맡긴 일(viewAsks): 질문 카드를 '확인할 답 / 기다리는 중 / 답 받음 / 끝남'으로 나눈다.
+   - 맡긴 일(viewAsks): 질문 카드를 '확인할 답 / 기다리는 답 / 답 받음 / 끝남'으로 나눈다.
    - 결과함(viewReports의 첫 칸): AI가 남긴 답과 보고를 다시 찾는다.
    모두 이미 온 비서실 글에서만 만든다. AI를 새로 부르지 않고 서버에 쓰지 않는다.
    체크·보관·완료 표시는 이 기기에만 남는다. 아리에게 알리기는 초안만 넣고 지훈이 직접 보낸다.
@@ -137,7 +137,7 @@ function briefingHTML(b,done,now,live){
  (b.plan?'<section class="own-card"><header><h2>'+esc(b.plan.title)+'</h2></header><ul class="own-lines">'+b.plan.lines.map(function(l){var d=due(l,b.at,now);return '<li'+(d&&d.past?' class="is-past"':'')+'><span class="own-t">'+dueHTML(d)+rich(l.replace(/^[-•]\s*/,''))+'</span>'+newsHTML(news[l],now)+'</li>';}).join('')+'</ul></section>':'')+
  (b.rest.length?'<details class="own-card own-more" data-own-open="brief-rest"><summary>브리핑 나머지 보기 <small>'+esc(b.rest.map(function(s){return s.title;}).join(', '))+'</small></summary>'+b.rest.map(function(s){return '<h3>'+esc(s.title)+'</h3><ul class="own-lines">'+s.lines.map(function(l){return '<li>'+rich(l.replace(/^[-•]\s*/,''))+'</li>';}).join('')+'</ul>';}).join('')+'</details>':'');
 }
-var LANES=[['all','전체'],['check','확인할 답'],['wait','기다리는 중'],['got','답 받음'],['done','끝남']];
+var LANES=[['all','전체'],['check','확인할 답'],['wait','기다리는 답'],['got','답 받음'],['done','끝남']];
 var EMPTY={all:'아직 맡긴 일이 없어요. 내 비서 채팅에서 AI를 불러 물어보세요.',check:'확인할 답이 없어요.',wait:'기다리는 답이 없어요.',got:'답만 받고 남아 있는 일이 없어요.',done:'끝낸 일이 없어요.'};
 var PEOPLE=[['got','답함'],['wait','기다리는 중'],['fail','답을 만들지 못함'],['call','직접 불러야 함'],['skip','그만 기다림']];
 function peopleHTML(list){return list.length?'<p class="own-people">'+PEOPLE.map(function(k){var v=list.filter(function(p){return p.s===k[0];});return v.length?'<span class="is-'+k[0]+'">'+k[1]+' <b>'+esc(v.map(function(p){return name(p.id);}).join(', '))+'</b></span>':'';}).join('')+'</p>':'';}
