@@ -1517,7 +1517,7 @@
     this.actors.forEach(function (a) {
       var s = self.state[a.id];
       var overview = stage.w < 570 && self.stage.classList.contains('v6-live-host');
-      var hideChip = s.off || ((CHIP_HIDDEN[a.id] || (overview && !self.liveState[a.id])) && !s.jobLabel && !s.sessionKind);
+      var hideChip = s.off || ((CHIP_HIDDEN[a.id] || (overview && !self.liveState[a.id] && a.id.indexOf('.') > 0)) && !s.jobLabel && !s.sessionKind);
       s.el.tabIndex = !s.off && hideChip ? 0 : -1;
       if (s.off) {
         if (self.hoverActor === a.id) self.markActor('hover', null);

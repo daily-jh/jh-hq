@@ -90,14 +90,11 @@ html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{background:var(--g-g
 html.hq-shell56.hq-v5-active #hqWorkspaceTitle{font-size:26px;font-weight:800;letter-spacing:-.035em}
 html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding:8px 24px 32px}
 html.hq-shell56.hq-v5-active #hqWorkspaceBody>.stage:not(#viewMap){max-width:912px;margin-inline:auto;border:0;box-shadow:none;width:100%;box-sizing:border-box}
-/* 닫기는 둥근 ✕ 하나. 아래·왼쪽 메뉴로 옮겨 다니는 네 화면에서는 필요 없다. */
+/* 닫기는 ✕ 하나. 모든 화면에 둔다. */
 html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:var(--g-sep);color:var(--g-label);font-size:0;position:relative}
 html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn::before{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;transform:rotate(45deg)}
-html.hq-shell56.hq-v5-active #hqWorkspaceDialog:is([data-shell-view=daily],[data-shell-view=asks],[data-shell-view=reports]) .hq-ws-head>.btn{display:none}
 /* 오늘·맡긴 일·결과함: 바깥 상자를 없애고 카드만 바탕에 놓는다 */
 html.hq-shell56.hq-v5-active #hqWorkspaceBody>:is(#viewDaily,#viewAsks,#viewReports,#viewAireport,#viewCrew,#viewApproval,#viewQuota,#viewWork,#viewOrg,#viewMeeting,#viewMemo).stage{background:transparent;padding:0;border-radius:0}
-html.hq-shell56.hq-v5-active #hqWorkspaceDialog[data-shell-view=daily] #hqWorkspaceTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html.hq-shell56.hq-v5-active #hqWorkspaceDialog[data-shell-view=daily] .hq-ws-head{padding-block:12px 0;min-height:0}
 /* 안쪽 카드 한 벌: 흰 면, 테두리 없음 */
 html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-card,.own-list,.aip-card,.aip-kpi,.aip-m,.lane,.lib-group,.lib-card,.lib-tree,.lib-preview,.sb-kpi,.sb-week,.sb-area,.sb-msg,.memo__form,.mcard2,.crew-card,.ccard,.hqd-section,.taskadd,.org-chart,.org-detail,.feed){border:0;border-radius:var(--r-card);background:var(--g-surface);box-shadow:none}
 html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{border:0;border-radius:var(--r-inner);background:var(--g-surface)}
@@ -645,7 +642,7 @@ html.hq-shell56.hq-v5-active{--r-card:18px;--r-inner:12px;--r-ctl:10px}
 /* 페이지 틀 */
 html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{padding:12px 14px 4px;max-width:1100px;min-height:0}
 html.hq-shell56.hq-v5-active #hqWorkspaceTitle{font-size:22px}
-html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn{width:36px;height:36px;min-height:36px}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn{width:44px;height:36px;min-height:36px;border-radius:12px}
 html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding:6px 14px 18px}
 html.hq-shell56.hq-v5-active #hqWorkspaceBody>.stage:not(#viewMap){max-width:1072px}
 html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.btn,.own-acts button,.own-acts .sec-open,.own-bar button,.own-moreb,.sb-btn,.aip-btn,.hqd-btn,.hqd-ss-run,.org-open){min-height:36px;height:auto;padding-block:0}
@@ -805,6 +802,11 @@ html.hq-shell56.hq-v5-active #hqWorkspaceBody .meeting__log .hq-empty{padding-bl
 @container home (max-width:720px){.home-crew ul{display:flex;overflow-x:auto;scrollbar-width:none}.home-crew li{flex:0 0 auto;min-width:112px}}
 @media(min-width:761px) and (max-width:999px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:1fr 1fr;gap:8px}}
 @media(min-width:1000px) and (max-width:1239px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 결과함 묶음 처리 바는 주 동작이라 44를 지킨다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #viewReports .v615-batch button{min-height:44px}
+/* AI 작업실 채팅의 부르기 단추는 폰에서 한 줄에 다 들어온다 */
+@media(max-width:760px){html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .quick button{font-size:12px;padding-inline:3px;letter-spacing:-.03em}html.hq-shell56.hq-v5-active #hqWorkspaceBody .quick{gap:3px}}
+@media(max-width:340px){html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .quick button{padding-inline:0;letter-spacing:-.1em;border:0}}
 /* 손가락으로 누르는 화면은 36 밑으로 줄이지 않는다 */
 @media(max-width:760px),(pointer:coarse){
  .home-act,.home-more,.home-size{min-height:36px}
