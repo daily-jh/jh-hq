@@ -135,7 +135,7 @@ test('하단 탭 사전과 워크스페이스 제목 사전도 오늘·맡긴 �
 });
 test('사전을 바꾼 번들은 새 캐시 키로 한 번만 불러온다',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- for(const src of ['js/hq-workspace-core-v6.js?v=677-owner','js/hq-office-core-v6.js?v=677-owner']){
+ for(const src of ['js/hq-workspace-core-v6.js?v=677-owner','js/hq-office-core-v6.js?v=682-home']){
   assert.equal(html.split('"'+src+'"').length-1,1,src+' 를 정확히 한 번 불러와야 한다');
  }
 });
