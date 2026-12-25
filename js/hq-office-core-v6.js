@@ -442,7 +442,8 @@ function setupCamera(){
   var reserve=bottomReserve(),usable=Math.max(120,h-reserve);
   var old=stage.getBoundingClientRect(),vr=viewport.getBoundingClientRect(),cx=anchor?anchor.x:vr.left+w/2,cy=anchor?anchor.y:vr.top+usable/2;
   var nx=old.width?Math.max(0,Math.min(1,(cx-old.left)/old.width)):.5,ny=old.height?Math.max(0,Math.min(1,(cy-old.top)/old.height)):.5;
-  scale=Math.max(1,Math.min(3,next));var base=mode==='fill'?Math.max(w,usable*4/3):Math.min(w,usable*4/3),sw=base*scale,sh=sw*3/4;
+  scale=Math.max(1,Math.min(3,next));/* 첫 화면의 작은 지도는 언제나 칸을 채운다. */
+  var cl=d.documentElement.classList,fitmode=cl.contains('look-home')&&!cl.contains('look-map-big')?'fill':mode,base=fitmode==='fill'?Math.max(w,usable*4/3):Math.min(w,usable*4/3),sw=base*scale,sh=sw*3/4;
   stage.style.width=sw+'px';stage.style.height=sh+'px';stage.style.marginLeft=Math.max(0,(w-sw)/2)+'px';
   stage.style.marginTop=(reserve?Math.max(0,(usable-sh)/2):Math.max(0,(h-sh)/2))+'px';
   if(!anchor){viewport.scrollLeft=Math.max(0,(sw-w)/2);viewport.scrollTop=Math.max(0,(sh-usable)/2);}

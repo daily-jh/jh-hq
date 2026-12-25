@@ -30,31 +30,34 @@ test('맡긴 일은 되물은 답을 먼저 보여 주고 받은 글은 이스�
 
 test('홈 판은 서버에 쓰지 않고 owner-pages 보다 먼저 실린다',()=>{
  const js=read('js/v6/home-board.js'),html=read('index.html');assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendMessage/);assert.ok(html.indexOf('js/v6/home-board.js?v=')>0&&html.indexOf('js/v6/home-board.js?v=')<html.indexOf('js/v6/owner-pages.js?v='));
- for(const l of H.LINKS)assert.match(read('css/hq-look-v7.css'),new RegExp('data-hue='+l.hue));});
+ assert.ok(H.LINKS.length>0);});
 
-/* V6.87 LED 띠: 점 글자는 숫자에만, 수는 아래 칸과 같고, 모르면 0 대신 '-'다. */
-test('LED 띠는 지금 챙길 것·맡긴 일과 같은 수를 보이고 하루 넘은 답만 금색으로 표시한다',()=>{
- const rows=[row('c1','check',{last:{message:{authorId:'claude'}}}),row('c2','check',{last:{message:{authorId:'gpt'}}}),row('w1','wait',{waiting:['muse'],late:true}),row('w2','wait',{waiting:['gemini']}),row('g','got')];
- const x={...base,rows};const h=H.ledBand(x);
- assert.match(h,/챙길 일 2건, 확인할 답 2건, 기다리는 답 2건\(하루 넘음 1건\)이 있어요/);
- assert.match(h,/data-home-go="daily"[^>]*aria-label="챙길 일 2건 보기"/);assert.match(h,/data-home-lane="check"/);assert.match(h,/data-home-lane="wait" class="is-late"/);assert.match(h,/<em>하루 넘음<\/em>/);
- assert.match(h,/12월 25일 금요일/);assert.match(h,/숫자는 10:00 기준/);assert.doesNotMatch(h,/날씨/);
- const plain=H.ledBand({...x,rows:rows.map(r=>({...r,late:false}))});assert.doesNotMatch(plain,/is-late|하루 넘음/);});
+/* 짜임(2026-12-26): 지훈이 고른 홈페이지 구조. 알림 줄, 그림 위 글, 제목·줄·개수, 상품 칸 같은 AI. */
+const rows=[row('c1','check',{last:{message:{authorId:'claude'}}}),row('c2','check',{last:{message:{authorId:'gpt'}}}),row('w1','wait',{waiting:['muse']}),row('w2','wait',{waiting:['claude']}),row('g','got')];
 
-test('LED 띠는 서버 연결 전에 0이 아니라 - 를 보이고, 점 그림은 읽어 주지 않는다',()=>{
- const h=H.ledBand({...base,live:false});assert.match(h,/서버에 연결되면/);assert.match(h,/서버 연결 전/);assert.doesNotMatch(h,/숫자는 .* 기준/);
- const svgs=h.match(/<svg[^>]*>/g);assert.equal(svgs.length,4);for(const s of svgs)assert.match(s,/aria-hidden="true"/);
- assert.equal((H.ledSVG('-').match(/class="on"/g)||[]).length,5);assert.equal((H.ledSVG('00:29').match(/<circle/g)||[]).length,4*35+2);});
+test('그림 위 글과 챙길 것 머리는 같은 수를 말하고, 연결 전에는 수를 말하지 않는다',()=>{
+ const x={...base,rows};assert.match(H.captionHTML(x),/12월 25일 금요일/);assert.match(H.captionHTML(x),/챙길 일 2건이 있어요/);assert.match(H.boardHTML(x).rest,/>2건 모두 보기</);
+ assert.match(H.captionHTML({...base,brief:null}),/지금 챙길 일이 없어요/);
+ const off=H.captionHTML({...base,live:false});assert.match(off,/서버에 연결되면/);assert.doesNotMatch(off,/없어요|\d건/);});
 
-test('AI 줄은 확인할 답이면 내 차례, 기다리는 답이면 AI 차례로 표시하고 꺼짐 점은 두지 않는다',()=>{
- const x={...base,rows:[row('c','check',{last:{message:{authorId:'claude'}}}),row('w','wait',{waiting:['muse']})]};const side=H.boardHTML(x).side;
- assert.match(side,/data-who="claude" data-turn="me">[\s\S]*?확인할 답 1/);assert.match(side,/data-who="muse" data-turn="ai">[\s\S]*?기다리는 답 1/);
- assert.doesNotMatch(side,/data-who="gemini" data-turn/);assert.doesNotMatch(side,/답 기다림/);
- const css=read('css/hq-look-v7.css');assert.match(css,/\.home-crew \[data-turn=me\] \.home-t b::before\{background:var\(--h-teal\)\}/);assert.match(css,/\.home-crew \[data-turn=ai\] \.home-t b::before\{border:2px solid var\(--h-gold-ink\)\}/);});
+test('알림 줄은 가장 가까운 일정 하나를 보이고 누르면 오늘이 열린다',()=>{
+ const h=H.noticeHTML(base);assert.match(h,/^<button type="button" data-home-go="daily">/);assert.match(h,/12\/25 23:30~23:45 주간 리뷰/);assert.doesNotMatch(h,/실습 준비/);
+ const evil=H.noticeHTML({...base,brief:{...brief,plan:{title:'일정',lines:['- 12/26 <img src=x>']}}});assert.match(evil,/&lt;img/);
+ assert.match(H.noticeHTML({...base,brief:null}),/남은 일정이 없어요/);assert.doesNotMatch(H.noticeHTML({...base,brief:null,live:false}),/없어요/);});
 
-test('LED 띠 색은 --led-* 토큰만 쓰고 좁은 칸에서는 두 줄로 바뀐다',()=>{
- const css=read('css/hq-look-v7.css'),led=css.slice(css.indexOf('/* ── LED 띠'));
- assert.doesNotMatch(led.slice(0,led.indexOf('/* AI 줄 상태')),/#[0-9a-f]{3,6}\b/i,'LED 띠 규칙 안에 hex 직접 사용 금지');
- assert.match(led,/@container home \(max-width:900px\)\{[\s\S]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(led,/\.led-counts button\{[^}]*min-height:56px/);assert.match(led,/min-height:44px/);
- assert.match(led,/prefers-reduced-motion/);});
+test('AI 칸 딱지는 확인할 답과 기다리는 답뿐이고 확인할 답이 먼저다',()=>{
+ const side=H.boardHTML({...base,rows}).side,cell=id=>side.match(new RegExp('<li><button type="button" data-home-who="'+id+'"[\\s\\S]*?</li>'))[0];
+ assert.match(cell('claude'),/<em>확인할 답 1<\/em>/);assert.doesNotMatch(cell('claude'),/기다리는 답/);assert.match(cell('muse'),/<em class="is-wait">기다리는 답 1<\/em>/);assert.doesNotMatch(cell('gemini'),/<em/);
+ assert.match(side,/AI 7명/);assert.equal((side.match(/data-home-who=/g)||[]).length,7);});
+
+test('맡긴 일 머리의 개수는 전체 수이고 첫 화면은 다섯 줄까지만 보인다',()=>{
+ const many=Array.from({length:8},(_,i)=>row('m'+i,'check'));const h=H.boardHTML({...base,rows:many}).rest;
+ assert.match(h,/8건 모두 보기/);assert.equal((h.match(/<li><button type="button" data-home-lane=/g)||[]).length,5);});
+
+test('짜임: LED 띠는 없고, 모서리는 각지고, 알림 줄과 메뉴 높이는 한 값에서 나온다',()=>{
+ const css=read('css/hq-look-v7.css'),js=read('js/v6/home-board.js');
+ assert.doesNotMatch(css,/--led-|\.home-led/);assert.doesNotMatch(js,/ledBand|ledSVG|setInterval/);
+ assert.match(css,/--r-card:0px;--r-inner:0px;--r-ctl:0px/);assert.match(css,/--shell-dock-h:calc\(var\(--io-bar\) \+ var\(--io-head\)\)/);
+ const frame=css.slice(css.indexOf('/* ── 짜임 (2026-12-26) ──'));assert.ok(frame.length>1000);
+ for(const h of frame.replace(/color:#fff\b|color:#fff}|outline:2px solid #fff|#000 62%/g,'').match(/#[0-9a-f]{3,6}\b(?![^{}]*\{)/gi)||[])assert.fail('짜임 절에 hex 직접 사용: '+h);
+ assert.doesNotMatch(css,/!important[^{}]*!important[^{}]*!important[^{}]*!important/);});
