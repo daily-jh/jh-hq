@@ -11,6 +11,7 @@ const Peer = require('./peer-gate'); // PEER_GATE
 const UR = require('./usage-report'); // USAGE_REPORT
 const H = require('./handoff'); // HANDOFF
 const Ctx = require('./office-context'); // OFFICE_CONTEXT
+const T = require('./teamwork'); // TEAMWORK
 const OWNERS = H.loadOwners(path.join(__dirname, 'owners.json'));
 
 const BASE = process.env.OFFICE_BASE || 'http://127.0.0.1:8787';
@@ -109,9 +110,11 @@ async function context(m) {
 
 async function generate(m) {
   if (!m.peer_root && Ctx.parseMemory(m)) return memory.ack(m);
+  const sum = await T.summaryPrompt(m, (u) => office('GET', u)); // several AIs' results -> one answer, no further handoff
+  if (sum) return askClaude(SYSTEM, sum);
   const recent = await office('GET', `/api/messages?room=${encodeURIComponent(m.room)}&limit=10`);
   const lines = recent.filter(x => x.id <= m.id).map(x => `[#${x.id}] ${x.sender}: ${x.text}`).join('\n');
-  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text, 'claude'); // handoff only for the owner's own asks
+  const route = m.peer_root || m.sender !== 'jihun' || H.isAuto(m.text) ? '' : H.promptBlock(OWNERS, m.text, 'claude'); // handoff only for the owner's own asks
   const extra = await context(m);
   const prompt = `'${m.room}' 방의 최근 대화 10개(작업 세션 글 포함):\n${lines}\n\n위 대화에서 #${m.id} (${m.sender})의 메시지에 Claude로서 답장을 써줘. 답장 본문만 출력해.` + await Peer.topicLine(m, (u) => office('GET', u)) + extra + route;
   const out = await askClaude(SYSTEM, prompt);

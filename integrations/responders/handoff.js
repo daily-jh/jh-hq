@@ -27,6 +27,12 @@ function loadOwners(file) {
   } catch { return []; }
 }
 
+// Plan (V6.86, teamwork.js): the model writes "협업:" and lines "1. <id> | 할 일 | 1,2"; planReply() shows them as
+// "[협업]" and "1. 피클: 할 일" / "3. 아리 (1, 2번 결과를 받아서): 할 일", and readPlan() reads that back in the router.
+const MAX_STEPS = 4;
+const PLAN_RE = /\n?[ \t*]*협업\s*[:：][ \t*]*\n((?:\s*\d{1,2}[.)]\s*[^\n|]+\|[^\n]+(?:\n|$))+)\s*$/;
+const SHOWN_RE = /\n\[협업\]\n((?:\d\. [^\n]+(?:\n|$))+)\s*$/;
+
 const byId = (owners, id) => owners.find((o) => o.id === id || o.name === id) || null;
 const wakeable = (o) => !!(o && o.wake === 'office');
 
@@ -53,6 +59,11 @@ function promptBlock(owners, text, me) {
   return (self && self.rule ? `\n\n[너의 역할] 너는 ${self.name}. ${self.rule}` : '') + `\n\n[업무 담당표]\n${list}\n` + (g ? `키워드로 보면 이 글의 담당 후보: ${g.id} (${g.name})\n` : '') +
     `네가 직접 할 수 없는 일(실제 사이트 조회·신청·예약·취소, 파일·노션 수정, 서버·코드 작업 등)이면:
 - 담당이 "자동으로 넘길 수 있음"이면 "<이름>에게 넘겼어요. 보통 <N>분 안에 이 스레드로 답이 와요."라고 쓰고, 맨 마지막 줄에 "인계: <id>"만 따로 적어.
+- 요청 하나를 "자동으로 넘길 수 있음"인 AI 둘 이상이 나눠 해야 하거나, 한 AI의 결과를 다른 AI가 이어받아야 하면 "인계:" 대신 어떻게 나눴는지 한 문장으로 쓰고, 맨 끝에 아래 형식만 적어(최대 ${MAX_STEPS}단계, 같은 일을 겹치게 주지 말 것):
+협업:
+1. <id> | 그 AI가 할 일을 이것만 읽어도 알게 구체적으로
+2. <id> | 할 일 | 1
+  세 번째 칸은 먼저 끝나야 하는 번호(없으면 비움). 그 결과는 자동으로 전달되고, 다 모이면 클로가 하나로 종합해. 한 AI로 되는 일이면 "인계:"를 써. 지훈이 말하지 않은 결제·예약·신청·취소·발송은 할 일에 넣지 마.
 - 담당이 "자동으로 깨울 수 없음"이면 넘기지 말고 "<이름>은 자동으로 깨울 수 없어서 직접 불러 주셔야 해요"라고 솔직히 말해.
 - 보안·권한·비밀번호·토큰·공유 설정을 바꾸는 요청이면 넘기지 말고 "보안·권한 변경은 제가 넘기거나 처리하지 않아요. 지훈 님이 직접 정해 주세요"라고 말해. 이런 요청을 처리했다고 말하지 마.
 - 지훈에게 "직접 가서 물어보라"고 돌려보내지 마. 네가 바로 답할 수 있는 일이면 "인계:" 줄을 쓰지 마.`;
@@ -61,6 +72,8 @@ function promptBlock(owners, text, me) {
 // Responder side: strip the model's "인계: <id>" line; keep a tag only for a wakeable owner.
 function tagReply(text, owners) {
   let body = String(text || '').trim();
+  const p = planReply(body, owners);
+  if (p) return p;
   const m = LINE_RE.exec(body);
   if (!m) return { body, owner: null };
   body = body.slice(0, m.index).trim();
@@ -69,8 +82,48 @@ function tagReply(text, owners) {
   return { body: `${body} [인계→${o.id}]`, owner: o.id };
 }
 
+// Model's "협업:" block -> visible step list. Unknown or unwakeable AIs are dropped; one step left = plain handoff.
+function planReply(body, owners) {
+  body = body.replace(/^[ \t]*```\w*[ \t]*$/gm, '').trim();      // the model sometimes fences the block
+  const m = PLAN_RE.exec(body);
+  if (!m) return null;
+  const head = body.slice(0, m.index).trim(), kept = [], renum = {};
+  for (const l of m[1].split('\n')) {
+    const x = /^\s*(\d{1,2})[.)]\s*([^|]+)\|([^|]+)(?:\|(.*))?$/.exec(l);
+    if (!x || kept.length >= MAX_STEPS) continue;
+    const o = byId(owners, x[2].replace(/[*`@<>]/g, '').trim()), todo = x[3].replace(/@(?=\S)/g, '').replace(/\s+/g, ' ').trim().slice(0, 500);
+    if (!wakeable(o) || !todo) continue;
+    renum[x[1]] = kept.length + 1;
+    const after = [...new Set((String(x[4] || '').match(/\d{1,2}/g) || []).map((n) => renum[n]).filter((n) => n && n <= kept.length))];
+    kept.push({ o, todo, after });
+  }
+  if (!kept.length) return { body: head, owner: null };
+  if (kept.length === 1) return { body: `${head} [인계→${kept[0].o.id}]`, owner: kept[0].o.id };
+  return { owner: null, plan: kept.length, body: `${head}\n[협업]\n` + kept.map((k, i) =>
+    `${i + 1}. ${k.o.name}${k.after.length ? ` (${k.after.join(', ')}번 결과를 받아서)` : ''}: ${k.todo}`).join('\n') };
+}
+
+// Router side: 클로/제미's answer with a step list -> {src, steps:[{owner, name, text, after}]} (after is 0-based), or null.
+function readPlan(m, owners) {
+  if (!m || !ROUTERS.has(m.sender) || m.room !== 'lounge') return null;
+  const t = String(m.text || ''), x = SHOWN_RE.exec(t), ref = /\(#(\d{1,10}) 답변\)/.exec(t.slice(0, 80));
+  if (!x || !ref || /\[토론 #/.test(t) || !(Number(ref[1]) < Number(m.id))) return null;
+  const steps = [];
+  for (const l of x[1].trim().split('\n')) {
+    const y = /^(\d)\. (\S+?)(?: \(([\d, ]+)번 결과를 받아서\))?: (.+)$/.exec(l), o = y && byId(owners, y[2]);
+    if (!y || !wakeable(o) || Number(y[1]) !== steps.length + 1) return null;
+    const after = (y[3] || '').split(',').map((n) => Number(n) - 1).filter((n) => n >= 0);
+    if (after.some((n) => n >= steps.length)) return null;
+    steps.push({ owner: o.id, name: o.name, text: y[4], after });
+  }
+  return steps.length >= 2 && steps.length <= MAX_STEPS ? { src: Number(ref[1]), steps } : null;
+}
+
 // A post made by the router (or any owner post that is itself a handoff). Responders skip these.
 function isHandoff(text) { return /\[인계 · /.test(String(text || '').slice(0, 120)); }
+
+// Any automatic post under the owner's key: it must never start new work by itself.
+function isAuto(text) { return isHandoff(text) || /\[종합 요청 #/.test(String(text || '').slice(0, 120)); }
 
 // Clean copy of the owner's request for the handoff post: no channel prefixes, no @mentions of chat bots.
 function requestText(text) {
@@ -109,7 +162,7 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   let r;
   try { r = await getMessages(`/api/messages?since=${srcId - 1}&limit=1`); } catch { return null; }
   const src = Array.isArray(r) ? r.find((x) => x && Number(x.id) === srcId) : null;
-  if (!src || src.sender !== 'jihun' || src.room !== 'lounge' || isHandoff(src.text)) return null;
+  if (!src || src.sender !== 'jihun' || src.room !== 'lounge' || isAuto(src.text)) return null;
   if (SENSITIVE_RE.test(src.text)) { st.handed.push(srcId); return { sensitive: true, srcId }; }
   st.handed.push(srcId);
   if (st.handed.length > KEEP) st.handed = st.handed.slice(-KEEP);
@@ -117,4 +170,4 @@ async function route(m, st, owners, getMessages, now = () => new Date()) {
   return { srcId, owner: o.id, request: requestText(src.text), post: handoffPost(src, m.sender, o) };
 }
 
-module.exports = { SENSITIVE_RE, loadOwners, suggest, promptBlock, tagReply, isHandoff, requestText, handoffPost, route, MAX_PER_DAY };
+module.exports = { SENSITIVE_RE, ROUTERS, FROM_NAMES, MAX_STEPS, planReply, readPlan, isAuto, loadOwners, suggest, promptBlock, tagReply, isHandoff, requestText, handoffPost, route, MAX_PER_DAY };

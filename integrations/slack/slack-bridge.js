@@ -15,6 +15,8 @@ const fs = require('fs');
 const path = require('path');
 // HANDOFF (V6.55): deployed next to this file; in the repo it lives in integrations/responders.
 const H = (() => { try { return require('./handoff'); } catch { return require('../responders/handoff'); } })();
+// TEAMWORK (V6.86): several AIs on one request, one combined result. Optional: without the file only single handoffs work.
+const T = (() => { try { return require('./teamwork'); } catch { try { return require('../responders/teamwork'); } catch { return null; } } })();
 const OWNERS_FILE = [path.join(__dirname, 'owners.json'), path.join(__dirname, '..', '..', 'config', 'owners.json')].find((f) => fs.existsSync(f));
 
 const AI_NAMES = { claude: '클로', gemini: '제미', gpt: '이음', pickle1: '아리', pickle2: '피클', notion: '노티', muse: '뮤즈' };
@@ -79,6 +81,13 @@ function mentionsOf(text) {
   return out;
 }
 
+// A new Slack message that names nobody goes to 제미, who answers or passes it on. Memory posts have their own reader.
+function frontDoor(text, first) {
+  const ids = mentionsOf(text);
+  const plain = String(text || '').replace(/^\s*\[슬랙\]\s*/, '');
+  return first && !ids.length && !/@\s*(?:전체|모두|all\b)|^\[|^기억\s*[:：]/i.test(plain) ? ['gemini'] : ids;
+}
+
 // "토론 @클로드 @제미나이 <주제>" -> {opener, partner, topic}. Order = order of the names.
 function debateCommand(text) {
   const m = /^\s*토론[:\s]\s*([\s\S]+)$/.exec(text || '');
@@ -110,7 +119,7 @@ function refsOf(text) {
 function mirrorable(m) {
   if (!m || m.sender !== 'jihun') return false;
   const text = String(m.text || '');
-  if (/^\s*\[슬랙\]/.test(text) || /^\s*\[질문 취소/.test(text) || H.isHandoff(text)) return false;
+  if (/^\s*\[슬랙\]/.test(text) || /^\s*\[질문 취소/.test(text) || H.isAuto(text)) return false;
   return Array.isArray(m.mentions) && m.mentions.length > 0;
 }
 
@@ -120,7 +129,7 @@ function mirrorText(m) {
 
 function slackText(m) {
   const who = AI_NAMES[m.sender] || m.sender;
-  const body = String(m.text || '').replace(/^\s*\[자동응답\]\s*/, '').replace(/\(#\d+ 답변\)\s*/, '').replace(/\s*\[인계→[a-z0-9-]+\]\s*$/, '').trim();
+  const body = String(m.text || '').replace(/^\s*\[자동응답\]\s*/, '').replace(/\(#\d+ 답변\)\s*/, '').replace(/\s*\[인계→[a-z0-9-]+\]\s*$/, '').replace(/\n\[협업\]\n(?=\d\. )/, '\n이렇게 나눴어요\n').trim();
   return (`*${who}* · #${m.id}\n` + body).slice(0, 3900);
 }
 
@@ -178,8 +187,8 @@ function createBridge(o) {
     try { await slack('reactions.add', { channel: ch, timestamp: ts, name }); } catch (e) { log('react', e.message); }
   }
 
-  async function postOffice(text, ch, root) {
-    const r = await office('POST', '/api/messages', { sender: 'jihun', room: 'lounge', text, mentions: mentionsOf(text) });
+  async function postOffice(text, ch, root, first) {
+    const r = await office('POST', '/api/messages', { sender: 'jihun', room: 'lounge', text, mentions: frontDoor(text, first) });
     if (!r || !r.id) throw new Error('office post: no id');
     remember(r.id, ch, root);
     return r.id;
@@ -237,7 +246,7 @@ function createBridge(o) {
         const A = WIRE_NAMES[d.opener], B = WIRE_NAMES[d.partner];
         await postOffice(`[슬랙] @${A} @${B} [토론 #${topicId} · ${A}→${B}] 위 주제로 토론해 주세요.`, msg.ch, msg.root);
       } else {
-        await postOffice('[슬랙] ' + msg.text, msg.ch, msg.root);
+        await postOffice('[슬랙] ' + msg.text, msg.ch, msg.root, msg.root === msg.ts);
       }
       st.last_ok = now().toISOString(); st.fails = 0; save(true);
       await react(msg.ch, msg.ts, 'eyes');
@@ -255,6 +264,7 @@ function createBridge(o) {
     const msgs = await office('GET', `/api/messages?since=${st.last_id}&limit=50`);
     for (const m of msgs) {
       st.last_id = m.id;
+      if (team) { try { await team.see(m); } catch (e) { log(`#${m.id} team error`, e.message); } }
       if (m && st.map[m.id]) continue;                       // already bridged (Slack-origin or mirrored once)
       if (mirrorable(m)) {
         if (paused() || cfg.mirror === false) continue;
@@ -282,6 +292,7 @@ function createBridge(o) {
       }
       if (cfg.route !== false && !paused()) await handoff(m);
     }
+    if (team && !paused()) await team.advance();
     save(msgs.length > 0);
     return msgs.length;
   }
@@ -290,7 +301,7 @@ function createBridge(o) {
   async function handoff(m) {
     let r;
     try { r = await H.route(m, st, owners, (u) => office('GET', u), now); } catch (e) { log(`#${m.id} route error`, e.message); return; }
-    if (!r) return;
+    if (!r || (r.owner && team && team.covers(r.srcId, r.owner))) return;
     const where = st.map[r.srcId];
     if (r.sensitive) {
       log(`#${r.srcId} handoff blocked: sensitive`);
@@ -328,6 +339,35 @@ function createBridge(o) {
     if (where) await sayInThread(where[0], where[1], '뮤즈가 볼 수 있게 채널에 새 글로 올렸어요. 답은 그 글의 스레드와 웹 질문 카드로 와요.').catch((e) => log('notice', e.message));
   }
 
+  // Teamwork posts go out with the owner's key, like a single handoff, and join the request's Slack thread.
+  const team = !T || cfg.route === false || cfg.team_work === false ? null : T.createTeam({
+    owners, now, log, state: () => st,
+    io: {
+      get: (u) => office('GET', u),
+      save: () => save(true),
+      tell: async (src, text) => { const w = st.map[src]; if (w) await sayInThread(w[0], w[1], text).catch((e) => log('notice', e.message)); },
+      dispatch: async (job, s, text) => {
+        const p = await office('POST', '/api/messages', { sender: 'jihun', room: 'lounge', text, mentions: [s.owner] });
+        if (!p || !p.id) throw new Error('office post: no id');
+        const where = st.map[job.src];
+        if (s.owner === 'muse') {
+          const request = text.slice(text.indexOf('할 일: ')).replace(/이 글 번호로 답하고, 끝난 답은 첫 줄을 "완료:"로 시작해 주세요\. /, '');
+          try { await showMuse({ request }, p.id, where); } catch (e) { log(`#${p.id} muse not shown`, e.message); fail(classify(e), e.message); }
+        } else if (where) remember(p.id, where[0], where[1]);
+        log(`#${job.src} team step to ${s.owner} as #${p.id}`);
+        return p.id;
+      },
+      summon: async (job, text) => {
+        const p = await office('POST', '/api/messages', { sender: 'jihun', room: 'lounge', text, mentions: ['claude'] });
+        if (!p || !p.id) throw new Error('office post: no id');
+        const where = st.map[job.src];
+        if (where) remember(p.id, where[0], where[1]);
+        log(`#${job.src} team summary asked as #${p.id}`);
+        return p.id;
+      },
+    },
+  });
+
   async function init() {
     if (!load()) {
       const latest = await office('GET', '/api/messages?limit=1');
@@ -356,7 +396,7 @@ async function main() {
   const BASE = process.env.OFFICE_BASE || 'http://127.0.0.1:8787';
   const OFFICE_KEY = env('OFFICE_KEY_JIHUN');
   const BOT = env('SLACK_BOT_TOKEN'), APP = env('SLACK_APP_TOKEN');
-  const cfg = { team: env('SLACK_TEAM_ID'), owner: env('SLACK_OWNER_ID'), channel: env('SLACK_CHANNEL_ID'), route: process.env.ROUTE !== '0' };
+  const cfg = { team: env('SLACK_TEAM_ID'), owner: env('SLACK_OWNER_ID'), channel: env('SLACK_CHANNEL_ID'), route: process.env.ROUTE !== '0', team_work: process.env.TEAM !== '0' };
   const WS = globalThis.WebSocket || require('ws');
 
   async function office(method, p, body) {
@@ -430,4 +470,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { mirrorable, mirrorText, museAnswer, accept, slackToPlain, mentionsOf, debateCommand, refsOf, slackText, createBridge, classify };
+module.exports = { mirrorable, mirrorText, museAnswer, accept, slackToPlain, mentionsOf, debateCommand, frontDoor, refsOf, slackText, createBridge, classify };

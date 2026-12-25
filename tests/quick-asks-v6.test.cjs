@@ -9,7 +9,7 @@ test('담당 낱말과 답이 드문 AI는 업무 담당표와 같다',()=>{
  assert.deepEqual(Q.KEYWORDS,o);assert.deepEqual(Object.keys(Q.KEYWORDS),Object.keys(o));assert.deepEqual(Q.CALL_ONLY,A.CALL_ONLY);});
 
 test('버튼 문장은 비서실 글로 깨울 수 있는 담당에게 가고, 넣자마자 바꾸라고 하지 않는다',()=>{
- Q.PRESETS.forEach(p=>{assert.equal(owners.find(o=>o.id===p.to).wake,'office',p.id);assert.equal(Q.advise(Q.draftOf(p.text).text,[p.to],false),null,p.id);assert.ok(p.text.split('|').length<=2);});
+ Q.PRESETS.forEach(p=>{assert.equal(owners.find(o=>o.id===p.to).wake,p.id==='team'?'chat':'office',p.id);assert.equal(Q.advise(Q.draftOf(p.text).text,[p.to],false),null,p.id);assert.ok(p.text.split('|').length<=2);});
  assert.deepEqual(Q.draftOf('| 취소'),{text:' 취소',caret:0});});
 
 test('최근 30일에 많이 맡긴 일이 앞에 오고, 자동 인계 글과 오래된 글은 세지 않는다',()=>{
@@ -24,6 +24,10 @@ test('담당이 빠졌을 때만 바꾸기를 권하고, 직접 부른 글과 �
  assert.equal(Q.advise('체험단 확인',['gemini','pickle2'],false),null);assert.equal(Q.advise('@제미 체험단 확인',['gemini'],true),null);
  assert.equal(Q.advise('[회신 #1328] 예약방법은?',['pickle2'],false),null);assert.equal(Q.advise('토론 @클로 @제미 일정',['claude','gemini'],false),null);
  assert.equal(Q.advise('이거 봐줘',['gpt'],false).kind,'slow');assert.equal(Q.advise('이거 봐줘',['gpt','claude'],false),null);assert.equal(Q.advise('@이음 봐줘',['gpt'],true).to,null);});
+
+test('여러 담당에 걸친 일을 클로에게 맡기면 한 AI로 바꾸라고 하지 않는다',()=>{
+ assert.equal(Q.advise('제주 숙소 찾아서 일정에 넣어줘',['claude'],false),null);
+ assert.equal(Q.advise('제주 숙소 찾아서 일정에 넣어줘',['gemini'],false).kind,'move');assert.equal(Q.advise('숙소 찾아줘',['claude'],false).to,'muse');});
 
 test('저장한 말은 글자 그대로 보이고, AI를 부르거나 서버에 쓰지 않는다',()=>{
  assert.match(Q.chipsHTML([],[{text:'<b>x</b>',to:[]}]),/&lt;b&gt;/);

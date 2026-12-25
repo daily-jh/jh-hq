@@ -17,12 +17,13 @@ var PRESETS=[
  {id:'posted',label:'글 발행했어',to:'pickle1',text:'블로그에 체험단 글 발행했어. 확인해서 노션에 발행 완료랑 링크 넣어 줘',re:/발행(?:한|했)/},
  {id:'price',label:'최저가 비교',to:'muse',text:'| 최저가 비교해 줘',re:/(?:최저가|가격) ?비교/},
  {id:'app',label:'미니앱 만들기',to:'pickle2',text:'| 미니앱으로 만들어 줘. 휴대폰에서 쓰기 편하게 만들고, 다 되면 여는 방법을 알려 줘',re:/미니 ?앱[^\n]{0,10}(?:만들|추가)/},
- {id:'survey',label:'설문·출석',to:'pickle1',text:'오늘 설문·출석·경품 응모 바로 실행해 줘',re:/설문·출석/}
+ {id:'survey',label:'설문·출석',to:'pickle1',text:'오늘 설문·출석·경품 응모 바로 실행해 줘',re:/설문·출석/},
+ {id:'team',label:'여러 AI 함께',to:'claude',text:'| 필요한 AI끼리 나눠서 하고, 결과는 하나로 정리해 줘',re:/나눠서 하고/}
 ];
 /* config/owners.json 에서 비서실 글로 깨울 수 있는(wake: office) AI의 낱말. 순서와 값이 같은지 테스트가 지킨다. */
 var KEYWORDS={
  pickle2:['체험단','리뷰노트','레뷰','강남맛집','11번가','선정','당첨','항공권','특가','후쿠오카','올리브영','재배송'],
- pickle1:['일정','캘린더','스케줄','브리핑','날씨','설문','출석','경품','응모','예약','블로그'],
+ pickle1:['일정','캘린더','스케줄','브리핑','날씨','설문','출석','경품','응모','예약','블로그','노션'],
  muse:['가격 비교','최저가','숙소','렌터카','배달','인스타']
 };
 var CALL_ONLY=['gpt','notion'];
@@ -36,7 +37,10 @@ function order(messages,now){
  return PRESETS.map(function(p,i){return {p:p,i:i,n:n[p.id]||0};}).sort(function(a,b){return b.n-a.n||a.i-b.i;}).map(function(x){return x.p;});
 }
 /* 낱말이 가장 많이 걸린 담당. 이미 고른 AI가 그만큼 걸리면(예: 체험단 예약) 바꾸라고 하지 않는다. */
-function ownerOf(text,selected){var best=null,hits=0,got=0;Object.keys(KEYWORDS).forEach(function(id){var w=KEYWORDS[id].filter(function(k){return text.indexOf(k)>=0;});if(selected.indexOf(id)>=0)got=Math.max(got,w.length);if(w.length>hits){best={id:id,word:w[0]};hits=w.length;}});return hits>got?best:null;}
+function ownerOf(text,selected){var best=null,hits=0,got=0;
+ /* 두 곳 이상에 걸친 일을 클로에게 맡기면 클로가 나눠 맡긴다. */
+ if(selected.indexOf('claude')>=0&&Object.keys(KEYWORDS).filter(function(id){return KEYWORDS[id].some(function(k){return text.indexOf(k)>=0;});}).length>1)return null;
+ Object.keys(KEYWORDS).forEach(function(id){var w=KEYWORDS[id].filter(function(k){return text.indexOf(k)>=0;});if(selected.indexOf(id)>=0)got=Math.max(got,w.length);if(w.length>hits){best={id:id,word:w[0]};hits=w.length;}});return hits>got?best:null;}
 /* 이어 쓰는 글([회신 #…] 등)과 글 안에서 @로 직접 부른 글은 고른 대로 둔다. */
 function advise(text,selected,mentioned){
  var t=String(text||'').trim();if(t.length<2||/^\[/.test(t)||/^토론[\s:]/.test(t))return null;
