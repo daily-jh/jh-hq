@@ -69,9 +69,10 @@ test('memory survives a restart, pages through the office, deletes and filters',
   const b = await mk().block(); assert.match(b, /#701/); assert.doesNotMatch(b, /#650/);
 });
 
-test('both installers ship the new file', () => {
+test('both installers ship the shared files', () => {
   for (const f of ['deploy.sh', 'route-deploy.sh']) {
     const s = fs.readFileSync(path.join(__dirname, '../integrations/responders', f), 'utf8');
     assert.ok((s.match(/office-context\.js/g) || []).length >= 4, f);
+    assert.ok((s.match(/teamwork\.js/g) || []).length >= 4, f);
   }
 });

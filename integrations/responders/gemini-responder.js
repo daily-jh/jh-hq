@@ -109,7 +109,7 @@ async function generate(m) {
     .map(x => `[#${x.id}] ${x.sender}: ${String(x.text).slice(0, 600)}`).join('\n');
   const prompt = `'${m.room}' 방의 최근 대화 10개(개인정보·일정 글 제외, 앱 Gemini 글 포함):\n${lines}\n\n#${m.id} (${m.sender})의 메시지에 Gemini로서 답장을 써줘. 답장 본문만.`;
   const tl = await Peer.topicLine(m, (u) => office('GET', u));
-  const route = m.peer_root || m.sender !== 'jihun' ? '' : H.promptBlock(OWNERS, m.text, 'gemini'); // handoff only for the owner's own asks
+  const route = m.peer_root || m.sender !== 'jihun' || H.isAuto(m.text) ? '' : H.promptBlock(OWNERS, m.text, 'gemini'); // handoff only for the owner's own asks
   let mem = '';
   try { mem = await memory.block((t) => !hasPII(t)); } catch (e) { console.error('memory unavailable', e.message); }
   const out = await askGemini(prompt + (hasPII(tl) ? '' : tl) + mem + route);
