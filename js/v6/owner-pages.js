@@ -26,13 +26,23 @@ function splitWaits(lines){
   parts.forEach(function(p){p=p.trim();if(p)out.push(p);});});
  return out;
 }
+/* '확인 대기' 칸 없이 온 브리핑은 일정·마감 칸의 'D-0: 가 · 나' 줄에서 오늘과 내일 마감을 뽑는다. */
+var dRe=/^\s*[-•]?\s*D-([01])\s*[:：]\s*(.+)$/;
+function dueWaits(sections,at){
+ var out=[];sections.filter(function(s){return /일정|마감/.test(s.title);}).forEach(function(s){s.lines.forEach(function(l){
+  var h=dRe.exec(l);if(!h)return;var k=new Date(Date.parse(kst(at).slice(0,10))+h[1]*DAY),day='('+(k.getUTCMonth()+1)+'/'+k.getUTCDate()+')';
+  h[2].split(/\s+·\s+/).forEach(function(p){p=p.trim();if(p)out.push(/(?:^|[^\d\/])\d{1,2}\/\d{1,2}(?![\d\/])/.test(p)?p:p+' '+day);});});});
+ return out;
+}
 function parseOne(m,now){
  var sections=[],cur=null;
  String(m.text).split('\n').forEach(function(l){var h=/^\s*■\s*(.+)$/.exec(l);if(h){cur={title:h[1].trim(),lines:[]};sections.push(cur);return;}
   if(cur&&l.trim()&&!/^사례관리·개인정보 원문은/.test(l.trim()))cur.lines.push(l.trim());});
  var w=sections.filter(function(s){return /확인 대기/.test(s.title);})[0],plan=sections.filter(function(s){return /일정/.test(s.title);})[0];
+ var first=plan,pulled=w?[]:dueWaits(sections,m.at);
+ if(plan)plan={title:plan.title,lines:plan.lines.filter(function(l){return !pulled.length||!dRe.test(l);}).reduce(function(a,l){return a.concat(l.split(/(?:,|\s·)\s+(?=\d{1,2}\/\d{1,2}(?!\d))/));},[])};
  return {id:String(m.id),at:m.at,today:kst(m.at).slice(0,10)===kst(new Date(now).toISOString()).slice(0,10),
-  waits:w?splitWaits(w.lines):[],plan:plan||null,rest:sections.filter(function(s){return s!==w&&s!==plan;})};
+  waits:w?splitWaits(w.lines):pulled,plan:plan||null,rest:sections.filter(function(s){return s!==w&&s!==first;})};
 }
 function parseBriefing(messages,now){
  var all=(messages||[]).filter(isBriefing).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}),m=all.pop();if(!m)return null;
@@ -169,15 +179,22 @@ function put(host,html){if(!host||host._html===html)return;host._html=html;host.
 function paint(){
  var d=root.document,A=root.HQAskCards;if(!d||!state||!bridge||!A)return;
  var known=bridge.known(),now=Date.now(),msgs=mergeMessages(office()?history:[],state.messages),cards=A.group(msgs,OWNER,root.HQWorkspace);
- if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick);
  var note=!known?'<p class="own-note is-old" role="status">서버에 연결되지 않아 이 기기에 있는 예시 기록만 보여요.</p>':histError?'<p class="own-note is-old" role="status">지난 글을 읽지 못해 이미 받은 글에서만 보여요.</p>':'';
  rows=askRows(cards,{ask:A,status:bridge.status,hidden:bridge.hidden,skipped:bridge.skipped,now:now});
- put(d.getElementById('ownToday'),note+briefingHTML(brief=parseBriefing(msgs,now),checks(),now,known));
+ brief=parseBriefing(msgs,now);var done=checks(),sec=root.HQSecretary?root.HQSecretary.render({messages:msgs,briefs:planLines(msgs),rows:rows,now:now,live:known,newsFor:newsFor,when:when,
+  hooks:{draft:bridge.draft,again:again,paint:paint,lane:function(l){lane=l;undo=[];paint();bridge.open('asks');}}}):{count:0,top:'',bottom:''};
+ put(d.getElementById('ownToday'),note+sec.top+briefingHTML(brief,done,now,known)+sec.bottom);
+ if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick,known?sec.count+dueNow(brief,done,now):0);
  put(d.getElementById('ownAsks'),note+asksHTML(rows,lane,now,known,undo.length));
  put(d.getElementById('ownResults'),note+resultsHTML(results=resultRows(msgs,A,cards),ui,now,kept(),office()&&floor>0?(histBusy?'busy':'more'):''));
  var n=rows.filter(function(r){return r.lane==='check';}).length;
  Array.prototype.forEach.call(d.querySelectorAll('.v54-dock-links [data-dock-view="asks"]'),function(b){var s=b.querySelector('.hq-tab-n');if(!s){s=d.createElement('span');s.className='hq-tab-n';b.append(s);}if(s.textContent!==String(n))s.textContent=String(n);s.hidden=!n;b.setAttribute('aria-label',n?'맡긴 일, 확인할 답 '+n+'건':'맡긴 일');});
 }
+/* 방문 일정을 찾을 최근 브리핑 네 개의 일정 줄 */
+function planLines(msgs){return msgs.filter(isBriefing).slice(-4).map(function(m){var b=parseOne(m,Date.now());return {at:m.at,lines:b.plan?b.plan.lines:[]};});}
+/* 오늘까지이고 아직 체크하지 않은 확인할 일. 어제 브리핑이면 세지 않는다. */
+function dueNow(b,done,now){return !b||!b.today?0:b.waits.filter(function(w,i){var d=due(w,b.at,now);return !done[b.id+':'+i]&&d&&d.left===0;}).length;}
+function again(id){var r=rows.filter(function(x){return x.id===id;})[0];if(r)bridge.draft(r.waiting,'[회신 #'+r.id+'] 아직 답이 없어서 다시 물어봐요. '+r.title.slice(0,300));}
 function render(next,hooks){state=next;bridge=hooks;loadHistory();paint();}
 function start(){
  var d=root.document;if(!d||d.documentElement.dataset.ownPages)return;d.documentElement.dataset.ownPages='1';
@@ -199,11 +216,11 @@ function start(){
    if(!toggleKeep(row)){b.textContent='저장 공간이 부족해요';return;}sel='[data-own-keep="'+rid+'"]';}
   else{var r=rows.filter(function(x){return x.id===b.dataset.id;})[0],act=b.dataset.ownAct;if(!r)return;
    if(act==='follow')bridge.draft(r.last?[String(r.last.message.authorId)]:r.asked,'[회신 #'+r.id+'] ');
-   else if(act==='again')bridge.draft(r.waiting,'[회신 #'+r.id+'] 아직 답이 없어서 다시 물어봐요. '+r.title.slice(0,300));
+   else if(act==='again')again(r.id);
    else bridge.setState(r.id,act);
    return;}
-  paint();var again=sel&&d.querySelector(sel);if(again)again.focus({preventScroll:true});});
+  paint();var back2=sel&&d.querySelector(sel);if(back2)back2.focus({preventScroll:true});});
 }
 if(root.document)start();
-return Object.freeze({parseBriefing:parseBriefing,due:due,doneBefore:doneBefore,doneDraft:doneDraft,oldGot:oldGot,askRows:askRows,resultRows:resultRows,filterResults:filterResults,mergeMessages:mergeMessages,needsOwner:needsOwner,rich:rich,briefingHTML:briefingHTML,asksHTML:asksHTML,resultsHTML:resultsHTML,render:render});
+return Object.freeze({parseBriefing:parseBriefing,due:due,doneBefore:doneBefore,dueNow:dueNow,newsFor:newsFor,planLines:planLines,when:when,doneDraft:doneDraft,oldGot:oldGot,askRows:askRows,resultRows:resultRows,filterResults:filterResults,mergeMessages:mergeMessages,needsOwner:needsOwner,rich:rich,briefingHTML:briefingHTML,asksHTML:asksHTML,resultsHTML:resultsHTML,render:render});
 });

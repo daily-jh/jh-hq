@@ -692,8 +692,8 @@
   function renderOwnerPages() {
     if (!window.HQOwnerPages || !state) return;
     try {
-      var quick = { canWrite: function () { return !actingAsAI() && !readOnlyBlocked(); }, selected: homeAccounts, select: setHomeAccounts, focus: function () { focusHomeChat(); }, mentions: HQWorkspace.mentionedAccounts, say: toast };
-      HQOwnerPages.render(state, { quick: quick, known: function () { return HQDB.getMode() === 'office_api' && serverDataKnown(); }, status: askCardStatus,
+      var quick = { canWrite: function () { return !actingAsAI() && !readOnlyBlocked(); }, selected: homeAccounts, select: setHomeAccounts, focus: function () { focusHomeChat(); }, mentions: HQWorkspace.mentionedAccounts, say: toast, today: function () { document.documentElement.classList.remove('hq-shell-chat-open'); HQWorkspace.open('daily', 'personal'); } };
+      HQOwnerPages.render(state, { quick: quick, open: function (name) { HQWorkspace.open(name, 'personal'); }, known: function () { return HQDB.getMode() === 'office_api' && serverDataKnown(); }, status: askCardStatus,
         hidden: function (c) { return !!askMarks()['x:' + c.id]; }, skipped: function (cid, id) { return !!askMarks()['w:' + cid + ':' + id]; },
         draft: function (ids, text) { var to = ids.filter(function (k) { return HQWorkspace.personalAccounts[k]; }); askDraft(to.length ? to : ['gemini'], text); },
         setMany: function (ids, next) { ids.forEach(function (id) { if (next) askMarks()['st:' + id] = next; else delete askMarks()['st:' + id]; }); setAskMark('st:-', false); },

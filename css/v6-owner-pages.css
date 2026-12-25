@@ -84,3 +84,12 @@
  html.hq-shell56 .v54-dock-links button{position:relative}
  html.hq-shell56 .v54-dock-links .hq-tab-n{position:absolute;top:3px;left:calc(50% + 5px);margin:0;min-width:16px;padding:0 4px;line-height:16px;font-size:10px}
 }
+/* 비서 칸 — js/v6/secretary.js */
+#ownToday{display:grid;gap:12px}
+.sec-care .own-lines li+li,.sec-jobs li+li,.own-more .own-lines li+li{border-top:1px solid var(--g-sep)}
+.sec-care .own-lines li,.own-more .own-lines li{padding:12px 0}
+.sec-care .own-lines b{font-size:15px}
+.own-card li .own-acts{margin-top:8px}
+.sec-app{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.sec-app .own-acts{margin-top:0}
+.own-acts .sec-open{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;box-sizing:border-box;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);font-size:14px;font-weight:600;text-decoration:none}
