@@ -93,3 +93,11 @@
 .sec-app{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
 .sec-app .own-acts{margin-top:0}
 .own-acts .sec-open{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;box-sizing:border-box;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);font-size:14px;font-weight:600;text-decoration:none}
+/* AI마다 원래 할 수 있는 일 — js/v6/ai-menu.js */
+html.hq-shell56 .own-more .sec-ai-who{margin-top:10px;flex-wrap:wrap;gap:4px}
+.sec-ai-h{margin:14px 0 0;font-size:14px;font-weight:600;color:var(--g-label2)}
+.sec-ai-h small{font-size:13px;font-weight:400}
+.sec-ai-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sec-ai-row .own-t{min-width:0}
+.sec-ai-row .own-due{margin:0 0 0 4px}
+.own-card li.sec-ai-row .own-acts{flex:none;margin-top:0}

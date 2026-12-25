@@ -122,7 +122,7 @@ function build(ctx){
 function render(ctx){
  var hide=read(HIDE_KEY),jobs=jobsNow(ctx.live?ctx.messages:[]),items=build(ctx).filter(function(i){return !hide[i.id];}),ev=evening(ctx.messages,ctx.briefs.length?ctx.briefs[ctx.briefs.length-1].at:'');
  last={items:items,rows:jobRows(jobs,ctx.now),hooks:ctx.hooks};
- return {count:items.length,top:(ev?'<section class="own-card"><header><h2>저녁 정리</h2><span>아리 · '+esc(ctx.when(ev.at,ctx.now))+'</span></header><div class="own-text">'+esc(ev.text)+'</div></section>':'')+careHTML(items,ctx.live),bottom:jobsHTML(jobs,ctx.now,ctx.live,ctx.when)};
+ return {count:items.length,top:(ev?'<section class="own-card"><header><h2>저녁 정리</h2><span>아리 · '+esc(ctx.when(ev.at,ctx.now))+'</span></header><div class="own-text">'+esc(ev.text)+'</div></section>':'')+careHTML(items,ctx.live),bottom:(root.HQAiMenu?root.HQAiMenu.render(ctx.live,ctx.hooks):'')+jobsHTML(jobs,ctx.now,ctx.live,ctx.when)};
 }
 function act(b){
  var h=last.hooks,s=b.dataset;if(!h)return;
