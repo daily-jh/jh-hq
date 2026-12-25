@@ -692,7 +692,8 @@
   function renderOwnerPages() {
     if (!window.HQOwnerPages || !state) return;
     try {
-      HQOwnerPages.render(state, { known: function () { return HQDB.getMode() === 'office_api' && serverDataKnown(); }, status: askCardStatus,
+      var quick = { canWrite: function () { return !actingAsAI() && !readOnlyBlocked(); }, selected: homeAccounts, select: setHomeAccounts, focus: function () { focusHomeChat(); }, mentions: HQWorkspace.mentionedAccounts, say: toast };
+      HQOwnerPages.render(state, { quick: quick, known: function () { return HQDB.getMode() === 'office_api' && serverDataKnown(); }, status: askCardStatus,
         hidden: function (c) { return !!askMarks()['x:' + c.id]; }, skipped: function (cid, id) { return !!askMarks()['w:' + cid + ':' + id]; },
         draft: function (ids, text) { var to = ids.filter(function (k) { return HQWorkspace.personalAccounts[k]; }); askDraft(to.length ? to : ['gemini'], text); },
         setMany: function (ids, next) { ids.forEach(function (id) { if (next) askMarks()['st:' + id] = next; else delete askMarks()['st:' + id]; }); setAskMark('st:-', false); },
@@ -1134,7 +1135,7 @@
     if(b.dataset.askSum){var c=askCard(b.dataset.askSum);if(c)askDraft([summaryAccount()],HQAskCards.summaryDraft(c,askName));return;}
     if(b.dataset.askFollow){var fc=askCard(b.dataset.askFollow),to=fc?fc.asked.filter(function(k){return HQWorkspace.personalAccounts[k];}):[];askDraft(to.length?to:['gpt'],'[회신 #'+b.dataset.askFollow+'] ');return;}
     var id=b.dataset.askTask||b.dataset.askNotion,msg=state.messages.find(function(m){return String(m.id)===String(id);});if(!msg)return;
-    if(b.dataset.askNotion){askDraft(['notion'],'[회신 #'+msg.id+'] 이 답을 노션 TASK에 정리해 저장하고, 저장한 페이지 링크를 회신해 주세요.');return;}
+    if(b.dataset.askNotion){askDraft(['pickle1'],'[회신 #'+msg.id+'] 이 답을 노션 TASK에 정리해 저장하고, 저장한 페이지 링크를 회신해 주세요.');return;}
     HQWorkspace.open('work','personal');var t=el.taskTitle2;if(!t)return;if(t.value.trim()){toast('기존 업무 초안을 먼저 저장하거나 지워 주세요.');return;}
     t.value=('[메시지 #'+msg.id+'] '+HQAskCards.splitSummary(HQAskCards.answerText(msg.text)).body.replace(/[*`#]/g,'').replace(/\s+/g,' ')).slice(0,120);refreshRoutingPreview();t.focus();toast('업무 초안 생성 · 담당자를 고르고 업무 추가를 누르세요.');
   }

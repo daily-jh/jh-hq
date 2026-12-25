@@ -39,6 +39,6 @@ test('scroll restore clamps into the scrollable range',()=>{
 
 test('cache busting moves with the new version',()=>{
  assert.match(html,/css\/hq-v65\.css\?v=6\.21/);
- assert.match(html,/js\/hq-chat-v65\.js\?v=6\.21/);
+ assert.match(html,/js\/hq-chat-v65\.js\?v=679-quick/);
  assert.ok(html.indexOf('hq-chat-v65.js')>html.indexOf('hq-v65.css'));
 });

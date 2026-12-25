@@ -1,0 +1,9 @@
+/* 질문창 위 '자주 하는 일' 한 줄 — js/v6/quick-asks.js. 비었을 때와 쓰는 중의 높이를 같게 둬 칸이 움직이지 않는다. */
+#hqQuick{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;height:48px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+#hqQuick[hidden]{display:none}
+#hqQuick::-webkit-scrollbar{display:none}
+#hqQuick button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);background:var(--g-surface);color:var(--g-label);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+#hqQuick .is-mine{background:var(--g-pri-soft);border-color:var(--g-pri);color:var(--g-pri-ink)}
+#hqQuick .is-main{background:var(--g-pri);border-color:var(--g-pri);color:#fff}
+#hqQuick button:focus-visible{outline:2px solid var(--v618-focus);outline-offset:-2px}
+#hqQuick .qa-tip{display:flex;align-items:center;gap:8px;flex:1 0 auto;font-size:13px;color:var(--g-label);white-space:nowrap}

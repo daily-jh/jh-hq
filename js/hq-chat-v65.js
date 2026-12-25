@@ -139,7 +139,7 @@ function syncWide(){
   side=d.createElement('aside');side.className='v620-chat-side';side.setAttribute('aria-label','질문 목차 및 업무 지시');
   var heading=d.createElement('h3');heading.textContent='질문 목차';toc=d.createElement('nav');toc.className='v620-thread-index';toc.setAttribute('aria-label','현재 대화 질문 목록');
   var index=d.createElement('section');index.className='v620-index';index.append(heading,toc);side.append(index);
-  var nodes=Array.from(chat.children).filter(function(n){return n.matches('.hq-personal-meta,#homeChatRoom,.hq-chat-options,#homeChatFeedback,#homeWriteHelp,#homeChatForm');});
+  var nodes=Array.from(chat.children).filter(function(n){return n.matches('.hq-personal-meta,#homeChatRoom,.hq-chat-options,#homeChatFeedback,#hqQuick,#homeWriteHelp,#homeChatForm');});
   nodes.forEach(function(n){var mark=d.createComment('v620 original position');n.before(mark);slots.push([n,mark]);side.append(n);});
   /* V6.21: keep the right column visually on the right, but place it before #homeChatLog in the DOM
      so the question index is not reached only after every card button (tab order 383/401 -> right after the toggle). */
