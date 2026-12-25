@@ -29,3 +29,7 @@ test('오늘 첫 문장은 챙길 일과 확인할 일 수만 말하고, 없으�
 test('글자 크기는 12px 밑으로 내려가지 않고 소수점 크기를 쓰지 않는다',()=>{
  const sizes=[...css.matchAll(/font-size:([\d.]+)px/g)].map(m=>Number(m[1]));assert.ok(sizes.length>20);
  for(const s of sizes)assert.ok(s>=12&&Number.isInteger(s),s+'px');});
+
+test('좁힌 화면에서도 손가락으로 누르는 단추는 36px, 보내기는 44px를 지킨다',()=>{
+ const block=css.slice(css.lastIndexOf('@media(max-width:760px),(pointer:coarse){'));
+ assert.match(block,/\.home-act[^}]*min-height:36px/);assert.match(block,/\.own-acts button[^}]*min-height:36px/);assert.match(block,/#homeChatSend\{width:44px;height:44px/);});

@@ -567,3 +567,256 @@ html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-acct__badges{grid-column:2/4;
 html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-acct__id{grid-column:2/4}
 /* 회의실 빈 좌석 글씨가 탁자에 겹쳐 읽히지 않아 자리 표시만 남긴다(읽어 주기는 그대로) */
 html.hq-shell56.hq-v5-active #hqWorkspaceBody .meeting__seat.is-empty span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ── 공간 ── 글자 크기는 그대로 두고 여백·단추·겹친 머리줄만 줄인다.
+   단추는 36, 보내기만 40. 카드 안쪽 14, 카드 사이 10. */
+html.hq-shell56.hq-v5-active{--r-card:18px;--r-inner:12px;--r-ctl:10px}
+/* 메뉴 줄 */
+@media(min-width:601px){
+ html.hq-shell56.hq-v5-active{--look-nav:76px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn){min-height:50px;gap:3px;padding:5px 2px;border-radius:12px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock .hq-theme-btn{min-height:38px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-ic{width:22px;height:22px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{top:1px}
+}
+/* 첫 문장: 한 줄 */
+.own-hero{padding:9px 14px;border-radius:16px;gap:12px;margin:0}
+.own-hero .hq-face,.home-hero .own-hero .hq-face{width:38px;height:38px}
+.own-hero>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;min-width:0}
+.own-hero__d{margin:0;font-size:14px}
+.own-hero h2{font-size:20px;line-height:1.35}
+/* 홈 판: PC는 한 화면에 다 들어오게 여섯 칸 두 줄 */
+#hqHome{padding:12px 14px 14px;gap:10px}
+.home-card{padding:12px 14px 10px}
+.home-card header{margin-bottom:4px;min-height:26px}
+.home-more{min-height:32px}
+.home-card h2,.home-card h2 small{font-size:16px}
+.home-care li{min-height:42px;gap:10px}
+.home-care li.is-check,.home-care label{min-height:36px}
+.home-care input{width:20px;height:20px}
+.home-act{min-height:32px;padding:0 10px;font-size:13px}
+.home-plan li{padding:4px 0}
+.home-card h3{margin:6px 0 0}
+.home-lanes{gap:6px;margin-bottom:4px}
+.home-lanes button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 6px;border-radius:10px}
+.home-lanes b{font-size:16px}
+:is(.home-asks,.home-crew) li button{gap:10px;padding:4px 8px;border-radius:10px}
+:is(.home-asks,.home-crew) .hq-face{width:32px;height:32px}
+.home-memo{padding:4px;border-radius:14px}
+.home-memo input,.home-memo button{min-height:36px;border-radius:10px}
+.home-memo button{padding:0 14px}
+.home-size{right:8px;bottom:8px;min-height:32px;padding:0 12px;font-size:13px}
+/* AI 고르기: 한 줄 띠 */
+.home-crew{padding:6px}
+.home-crew header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-crew ul{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+#hqHome .home-crew li button{width:100%;margin:0;gap:8px;padding:5px 6px}
+#hqHome .home-crew .hq-face{width:32px!important;height:32px!important}
+.home-crew .home-t{display:block}
+.home-crew .home-t b{display:block;font-size:14px}
+.home-crew .home-t small{display:none}
+.home-crew li button{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;align-content:center}
+.home-crew .hq-face{grid-row:1/3}
+.home-s,.home-s.is-wait{grid-column:2;justify-self:start;white-space:nowrap}
+.home-s.is-wait{padding:0 6px}
+/* 바로가기: 가로 단추 */
+.home-links{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.home-links header{display:contents}
+.home-links h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-links .home-more{order:2;margin:0;white-space:nowrap}
+.home-tiles{flex:1;display:flex;flex-wrap:wrap;gap:2px}
+.home-tiles :is(a,button){display:flex;align-items:center;gap:6px;min-height:36px;padding:0 8px 0 4px;border-radius:10px;white-space:nowrap}
+.home-tiles i{width:26px;height:26px;border-radius:8px}
+.home-tiles svg{width:17px;height:17px}
+@media(min-width:1000px){
+ #hqHome{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #hqHome>.home-rest{display:contents}
+ #hqHome>.home-side{grid-column:1/-1;grid-row:auto}
+ #hqHome>.home-map{grid-column:1/6;aspect-ratio:4/3;align-self:start;max-width:none}
+ .home-care{grid-column:6/-1}
+ .home-plan{grid-column:1/7}
+ .home-asks{grid-column:7/-1}
+ #hqHome>.home-memo{grid-column:1/-1;order:2}
+ .home-links{grid-column:1/-1;order:3}
+ .home-asks,.home-plan{order:1}
+ #hqHome>:is(.home-note,.home-hero){order:-2}
+ #hqHome>.home-side{order:-1}
+}
+/* 페이지 틀 */
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{padding:12px 14px 4px;max-width:1100px;min-height:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceTitle{font-size:22px}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn{width:36px;height:36px;min-height:36px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding:6px 14px 18px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody>.stage:not(#viewMap){max-width:1072px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.btn,.own-acts button,.own-acts .sec-open,.own-bar button,.own-moreb,.sb-btn,.aip-btn,.hqd-btn,.hqd-ss-run,.org-open){min-height:36px;height:auto;padding-block:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{display:flex;align-items:baseline;gap:8px;min-width:0;padding:6px 12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat__v{font-size:16px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stage__head{min-height:0;padding-block:0 8px}
+html.hq-shell56 #ownToday,html.hq-shell56 #ownAsks,html.hq-shell56 #ownResults{gap:10px}
+html.hq-shell56 .own-card{padding:12px 16px}
+html.hq-shell56 .own-card>header{min-height:0;margin-bottom:0}
+html.hq-shell56 .own-card h2,html.hq-shell56 .own-card h2 small{font-size:16px}
+html.hq-shell56 .own-card .own-lines b{font-size:15px}
+html.hq-shell56 .own-card .own-lines li{padding-block:4px}
+html.hq-shell56 .sec-care .own-lines li{padding:9px 0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-acts{margin-top:6px;gap:6px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-acts :is(button,.sec-open){min-height:34px;padding-inline:12px}
+html.hq-shell56 .own-checks label{min-height:36px}
+html.hq-shell56 .own-checks input{width:20px;height:20px}
+html.hq-shell56 .own-more>summary{font-size:15px;min-height:0}
+html.hq-shell56 .own-row>summary{grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;margin:0 6px;padding:7px 8px;min-height:0}
+html.hq-shell56 .own-row>summary .hq-face{width:34px;height:34px}
+html.hq-shell56 .own-main b{font-size:15px}
+html.hq-shell56 .own-list{padding:6px 0}
+html.hq-shell56 .own-row>summary .own-badge{margin-top:1px;padding:0 8px}
+html.hq-shell56 .own-body{padding:0 14px 12px 60px}
+html.hq-shell56 .own-body section{padding:10px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-chips button{min-height:34px;padding-block:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-find input{min-height:40px}
+html.hq-shell56 .own-find :is(label,.own-find__l){font-size:13px}
+@media(min-width:1000px){
+ html.hq-shell56 #ownToday{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+ html.hq-shell56 #ownToday>:is(.own-hero,.own-note){grid-column:1/-1}
+ html.hq-shell56 #ownToday>.sec-care{grid-row:span 2}
+}
+/* 상황판·일일수확 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-kpi{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-kpi b{font-size:22px;line-height:1.3}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.sb-week,.sb-area){padding:12px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-week li{min-height:34px;padding-block:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-pct b{font-size:26px;line-height:1.2}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .hqd{gap:8px}
+/* 전체 메뉴 */
+html.hq-shell56.hq-v5-active #hqShellTools{padding:12px 14px 18px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-head p{display:none}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group{margin-top:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group h3{margin:0 0 6px;font-size:14px;color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{min-height:52px;padding:6px 10px;gap:10px;border-radius:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti{width:34px;height:34px;border-radius:10px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti svg{width:20px;height:20px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-search{min-height:40px}
+/* 질문창 */
+@media(min-width:761px){html.hq-shell56.hq-v5-active:not(.hq-chat-max) #hqShellChat{top:8px;right:8px;bottom:8px;width:calc(var(--shell-chat-w) - 16px);border-radius:18px}}
+html.hq-shell56 #hqShellChat #homePersonalChat:not(.v620-wide){padding:10px 12px 8px;gap:4px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-head h2{font-size:18px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat .v65-max-btn{width:34px;height:34px;min-height:34px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-meta{margin:-30px 48px 8px 88px;min-height:18px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-bulk{padding:3px 4px 3px 12px;min-height:36px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-card{padding-bottom:10px;margin-bottom:10px;gap:6px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-qtext{padding:7px 13px;border-radius:16px 16px 5px 16px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]{padding-left:36px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header{min-height:28px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header::before{width:28px;height:28px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>.hq-ask-body{padding:8px 12px;border-radius:5px 16px 16px;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-answers{gap:8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts{gap:4px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts button{min-height:32px;padding:0 9px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines{padding:9px 12px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines ul{gap:5px;margin-top:5px}
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick{height:36px}
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick button{min-height:32px;padding:0 11px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm::before{border-radius:18px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatInput{min-height:36px;margin-top:4px;padding:5px 14px 2px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm>.hq-personal-routing{padding-block:3px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-send{padding:3px 5px 4px 0}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend{width:38px;height:38px;min-height:38px;min-width:38px}
+html.hq-shell56.hq-v5-active #hqShellChat :is(#homeChatAll,.hq-recipient-picker>summary){min-height:36px;padding-inline:11px}
+@media(max-width:760px){
+ #hqHome{padding:2px 10px 14px;gap:8px}
+ #hqHome .home-hero .own-hero{padding-right:14px}
+ #hqHome>.home-rest{display:contents}
+ #hqHome>.home-side{order:1}
+ .home-care{order:2}.home-plan{order:3}.home-asks{order:4}
+ #hqHome>.home-map{order:5;aspect-ratio:16/10}
+ #hqHome>.home-memo{order:6}.home-links{order:7}
+ .home-quick{order:1;padding:0;background:transparent}
+ .home-quick header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .home-chips{flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none}
+ .home-chips button{flex:none;min-height:36px;padding:0 13px}
+ .home-crew ul{display:flex;overflow-x:auto;scrollbar-width:none}
+ .home-crew li{flex:0 0 auto;min-width:98px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{padding:6px 12px 2px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding-inline:8px}
+ html.hq-shell56.hq-v5-active #hqShellTools{padding-inline:10px}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:1fr 1fr;padding:4px 0}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{min-height:46px;padding:4px 8px}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool small{display:none}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{grid-row:1/3;align-self:center;font-size:15px}
+ html.hq-shell56 .own-main{display:contents}
+ html.hq-shell56 .own-row>summary .own-main b{grid-area:1/2/2/4}
+ html.hq-shell56 .own-row>summary .own-main small{grid-area:2/2/3/3;min-width:0}
+ html.hq-shell56 .own-row>summary time{grid-area:2/3}
+ html.hq-shell56 .own-row>summary .own-badge:not(.is-check){display:none}
+ html.hq-shell56 .own-row>summary:has(.own-badge.is-check) time{display:none}
+}
+/* 날씨는 한 줄 */
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{right:16px!important}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather strong{font-size:14px}
+@container home (max-width:560px){
+ .home-hero .own-hero.own-hero{padding:9px 12px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{top:10px!important;right:14px!important}
+}
+@media(max-width:760px){.own-hero h2{font-size:19px}}
+/* 결과함: 갈래와 찾기를 한 줄에 */
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs{min-height:0;padding:3px;border-radius:12px}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs button{min-height:34px;padding-block:0;border-radius:9px}
+html.hq-shell56.hq-v5-active #viewReports :is(.lib-note:has(+.lib-panel .own-find),.own-find>span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.hq-shell56.hq-v5-active #viewReports .own-find{padding:0;margin:0}
+html.hq-shell56.hq-v5-active #viewReports .lib-panel{margin-top:8px;padding-top:0}
+@media(min-width:1000px){
+ html.hq-shell56.hq-v5-active #viewReports .own-find{margin:-48px 0 0 356px}
+ html.hq-shell56.hq-v5-active #viewReports #ownResults>.own-hint:has(+.own-list){justify-self:end;align-self:flex-end;margin:-36px 6px 8px 0}
+}
+/* 버튼이 둘뿐이면 정리 단추를 같은 줄에 둔다 */
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts:not(:has(button:nth-of-type(3)))+.hq-ask-tidy{margin-top:-36px;align-self:flex-end;min-height:32px;align-items:center}
+/* 전체 메뉴: 제목과 찾기를 한 줄에, 칸은 넷 */
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-head h2{font-size:22px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{row-gap:0;column-gap:10px;grid-template-columns:34px minmax(0,1fr)}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{font-size:15px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool small{line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1000px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+html.hq-shell56.hq-v5-active #hqShellTools :is(.u046-pal,.u046-field,.u046-in){min-height:0;height:42px}
+@media(max-width:760px){html.hq-shell56.hq-v5-active #hqShellTools .u046-kbd{display:none}}
+/* 옛 화면: 머리 숫자는 한 줄, 넓게 눕던 단추는 나란히 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{flex-direction:row;white-space:nowrap}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stage__head .stats{gap:6px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .quota .usage6-quota-note{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .usage6-quota-note>:not(button){flex-basis:100%;margin:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .usage6-quota-note>button{flex:0 1 auto}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .qrow{padding-block:8px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .v617-audit{padding:4px 12px;margin-block:0 8px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.v617-audit,.hq-queue)>summary{min-height:32px;padding-block:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .hq-queue{margin-block:8px;padding-block:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-kpi{padding:8px 12px;border-radius:var(--r-inner)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-kpi b{font-size:20px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-card{padding:12px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-tabs button{min-height:38px;padding-block:6px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard{padding:10px 12px;gap:8px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick{grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .meeting__log .hq-empty{padding-block:10px}
+@media(min-width:1000px){
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-wrap{grid-template-columns:minmax(0,1fr) 250px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .stats{display:flex;flex-wrap:wrap}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{flex:0 1 auto;padding:5px 10px;gap:6px}
+}
+@container home (max-width:720px){.home-crew ul{display:flex;overflow-x:auto;scrollbar-width:none}.home-crew li{flex:0 0 auto;min-width:112px}}
+@media(min-width:761px) and (max-width:999px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:1fr 1fr;gap:8px}}
+@media(min-width:1000px) and (max-width:1239px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 손가락으로 누르는 화면은 36 밑으로 줄이지 않는다 */
+@media(max-width:760px),(pointer:coarse){
+ .home-act,.home-more,.home-size{min-height:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-acts button,.own-acts .sec-open,.own-chips button){min-height:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody .lib-tabs button{min-height:36px}
+ html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-acts button,#hqQuick button){min-height:36px}
+ html.hq-shell56.hq-v5-active #hqShellChat #hqQuick{height:40px}
+ html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend{width:44px;height:44px;min-width:44px;min-height:44px}
+}
+/* 폰: 맨 아래 칸이 아래 메뉴와 채팅 단추에 가리지 않게 한다 */
+@media(max-width:600px){
+ html:not(.look-map-big) #hqHome{padding-bottom:calc(var(--shell-tabbar-h) + 84px)}
+ html.look-map-big #hqHome{padding:0}
+ html.hq-shell56.hq-v5-active #hqShellTools{padding-bottom:calc(var(--shell-tabbar-h) + 24px)}
+}
