@@ -521,6 +521,8 @@
   }
 
   function emptyOfficeState(){return {v:1,rev:0,updatedAt:nowIso(),members:[],messages:[],tasks:[],activity:[],quotas:{}};}
+  /* 화면에는 지훈이 부르는 이름으로 보인다. AI에게 보내는 글에는 등록된 이름(memberName)을 쓴다. */
+  var NICK={pickle1:'아리',pickle2:'피클',claude:'클로',gemini:'제미',gpt:'이음',notion:'노티',muse:'뮤즈'};
   function normalize(doc) {
     var existing = {};
     var filtered = (doc.members || []).filter(function (m) {
@@ -536,7 +538,7 @@
     }
     doc.members = filtered.map(function (m) {
       return {
-        id: m.id || uid(), name: m.name || '이름 없음', role: m.role || '', handle: m.handle || '',
+        id: m.id || uid(), name: NICK[m.id] || m.name || '이름 없음', regName: m.regName || m.name || '', role: m.role || '', handle: m.handle || '',
         initials: m.initials || initialsOf(m.name), color: COLOR[m.color] ? m.color : 'slate',
         room: ROOM_BY_ID[m.room] ? m.room : (ROOM_ZONE[m.room] ? m.room : 'ops'),
         scenePlaceholder:!!m.scenePlaceholder,status: STATUS[m.status] ? m.status : 'offline',
@@ -1025,10 +1027,8 @@
     if(log._stick&&log._stickHtml!==html){log._stickHtml=html;log._stick.disconnect();log._stick.observe(log);Array.prototype.slice.call(log.children,-6).forEach(function(n){log._stick.observe(n);});}
     var room=$('#homeChatRoom');if(room){var others=state.messages.filter(workspaceFilter('system')).length;room.hidden=!others;room.textContent='AI끼리 나눈 대화 '+others+'건은 AI 작업실에 있어요 →';}
   }
-  /* 화면에는 지훈이 부르는 이름으로 보인다. AI에게 보내는 글에는 등록된 이름(memberName)을 쓴다. */
-  var NICK={pickle1:'아리',pickle2:'피클',claude:'클로',gemini:'제미',gpt:'이음',notion:'노티',muse:'뮤즈'};
   function askName(id){return NICK[id]||memberName(id);}
-  function memberName(id){var who=findMember(id);return who?who.name:(HQWorkspace.personalTargets[id]?HQWorkspace.personalTargets[id].label.replace(' · 기본 담당',''):String(id||'비서실'));}
+  function memberName(id){var who=findMember(id);return who?who.regName||who.name:(HQWorkspace.personalTargets[id]?HQWorkspace.personalTargets[id].label.replace(' · 기본 담당',''):String(id||'비서실'));}
   /* 4단계: 내 질문 정리. 질문 접기·AI별 '그만 기다리기'·답 '확인' 표시는 이 기기에만 저장(되돌리기 가능).
      AI들에게도 알리려면 '[질문 취소 #id]' 초안을 보내면 모든 기기에서 취소로 보인다. */
   var ASK_MARK_KEY='hq-ask-marks-v1',askMarkCache=null;
@@ -1088,7 +1088,7 @@
       var base=c.summary?c.summary.message:(c.answers.length?c.answers[c.answers.length-1].message:null);
       if(base)acts.push('<button type="button" data-ask-task="'+esc(base.id)+'">업무로 만들기</button>','<button type="button" data-ask-notion="'+esc(base.id)+'">노션에 저장</button>');
       acts.push('<button type="button" data-ask-follow="'+esc(c.id)+'">이어서 묻기</button>');
-      acts.push('<button type="button" data-ask-debate="'+esc(c.id)+'" aria-expanded="'+(debatePick&&debatePick.id===c.id)+'">AI 토론</button>');
+      acts.push('<button type="button" data-ask-debate="'+esc(c.id)+'" aria-expanded="'+!!(debatePick&&debatePick.id===c.id)+'">AI 토론</button>');
       var stateBtns=closed?'<button type="button" class="hq-ask-mini hq-ask-stbtn is-active" data-ask-state="'+esc(c.id)+'|active">다시 진행</button>':'<button type="button" class="hq-ask-mini hq-ask-stbtn is-done" data-ask-state="'+esc(c.id)+'|done">완료</button><button type="button" class="hq-ask-mini hq-ask-stbtn is-hold" data-ask-state="'+esc(c.id)+'|hold">보류</button>';
       var tidy=stateBtns+(live.length>=2?'<button type="button" class="hq-ask-mini" data-ask-waitall="'+esc(c.id)+'">모두 그만 기다리기</button>':'')+'<button type="button" class="hq-ask-mini" data-ask-cancel="'+esc(c.id)+'">질문 취소</button>';
       var n=c.answeredBy.length,meta=closed?((n?'답 '+n+'명 · ':'')+(st==='done'?'완료됨':'보류 중 · 대기 해제')):(n?'답 '+n+'명'+(live.length?' · '+live.length+'명 기다리는 중':''):(live.length?live.length+'명에게 물어봄 · 아직 답 없음':(c.waiting.length>called.length?'기다리기 끝냄':'아직 답 없음')));
@@ -1331,7 +1331,7 @@
     if(!serverDataKnown()){host.innerHTML='<p>업무 데이터 미확인 · 마지막 수신 이후 서버 상태를 확인해 주세요.</p>';return;}
     var scope=HQWorkspace.scope(),tasks=state.tasks.filter(workspaceFilter(scope));
     var open=tasks.filter(function(t){return t.status!=='done';});var counts={todo:0,doing:0,done:0};tasks.forEach(function(t){counts[t.status]=(counts[t.status]||0)+1;});
-    host.innerHTML='<div class="hq-ws-summary"><span>할 일 <b>'+counts.todo+'</b></span><span>진행 <b>'+counts.doing+'</b></span><span>완료 <b>'+counts.done+'</b></span></div><h3>진행할 업무</h3>'+(open.length?open.slice(0,12).map(function(t){var m=findMember(t.assigneeId);return '<div class="hq-ws-task-row"><button type="button" class="hq-ws-task" data-ws-task="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>#'+esc(t.id)+' · '+esc(m?m.name:'담당 미정')+' · '+(t.status==='doing'?'진행 중':'할 일')+'</small></button><div class="hq-task-links">'+taskLinkHtml(t)+'</div></div>';}).join(''):'<p>현재 이 분류에 표시할 미완료 업무가 없습니다.</p>')+'<p class="note">분류되지 않은 기존 기록은 내 업무에 남습니다. 위의 전체 기록 보기로 모든 업무를 확인할 수 있습니다.</p>';
+    host.innerHTML='<div class="hq-ws-summary"><span>할 일 <b>'+counts.todo+'</b></span><span>진행 <b>'+counts.doing+'</b></span><span>완료 <b>'+counts.done+'</b></span></div><h3>진행할 업무</h3>'+(open.length?open.slice(0,12).map(function(t){var m=findMember(t.assigneeId);return '<div class="hq-ws-task-row"><button type="button" class="hq-ws-task" data-ws-task="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>#'+esc(t.id)+' · '+esc(m?m.name:'담당 미정')+' · '+(t.status==='doing'?'진행 중':'할 일')+'</small></button><div class="hq-task-links">'+taskLinkHtml(t)+'</div></div>';}).join(''):'<p>현재 이 분류에 표시할 미완료 업무가 없습니다.</p>')+'<p class="note">분류되지 않은 기존 기록은 내 업무에 남습니다. 모든 업무는 전체 메뉴의 AI 작업 보드에서 볼 수 있어요.</p>';
   }
   function renderCounts() {
     if(!serverDataKnown()){[$('#hqPersonalCount'),$('#hqSystemCount'),el.chatCount,el.chatJumpN,el.boardCount].forEach(function(n){if(n)n.textContent='–';});return;}
