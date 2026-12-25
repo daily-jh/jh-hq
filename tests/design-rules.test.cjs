@@ -1,4 +1,4 @@
-// DESIGN.md token table must match the CSS that actually wins (hq-design-v63 + hq-common-v618).
+// DESIGN.md token table must match the CSS that actually wins (hq-look-v7, loaded last).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -15,7 +15,7 @@ function tokens(css, selector) {
 }
 
 test('DESIGN.md token table matches live CSS values', () => {
-  const css = read('css/hq-design-v63.css') + read('css/hq-common-v618.css');
+  const css = read('css/hq-design-v63.css') + read('css/hq-common-v618.css') + read('css/hq-look-v7.css').replace(/html\.hq-shell56\.hq-v5-active/g, 'html.hq-shell56');
   const light = tokens(css, 'html.hq-shell56');
   const dark = tokens(css, 'html.hq-shell56[data-theme=dark]');
   const rows = [...read('DESIGN.md').matchAll(/^\| `(--[a-z0-9-]+)` \| `([^`]+)` \| `([^`]+)` \|/gm)];

@@ -119,6 +119,13 @@ function filterResults(rows,q,who){var words=String(q||'').toLowerCase().split(/
 function mergeMessages(old,live){var by=new Map();(old||[]).concat(live||[]).forEach(function(m){if(m&&m.id!=null)by.set(String(m.id),m);});return Array.from(by.values()).sort(function(a,b){return String(a.at).localeCompare(String(b.at));});}
 
 /* ── 화면 ── */
+/* 답한 AI의 얼굴. 그림은 css/hq-look-v7.css 의 data-who 가 고른다. 이름은 옆 글자에 있다. */
+function face(id){return '<i class="hq-face" data-who="'+esc(NAMES[id]?id:'')+'" aria-hidden="true"></i>';}
+/* 오늘 화면 첫 문장: 날짜와 챙길 일·확인할 일 수. */
+function heroHTML(now,care,left){
+ var t=new Date(now+9*3600000),parts=[];if(care)parts.push('<span>챙길 일 '+care+'건</span>');if(left)parts.push('<span>확인할 일 '+left+'건</span>');
+ return '<section class="own-hero">'+face('pickle1')+'<div><p class="own-hero__d">'+(t.getUTCMonth()+1)+'월 '+t.getUTCDate()+'일 '+'일월화수목금토'[t.getUTCDay()]+'요일</p><h2>'+(parts.length?parts.join(', ')+'이 <span>있어요</span>':'지금 챙길 일이 없어요')+'</h2></div></section>';
+}
 function dueHTML(d){return d?'<em class="own-due'+(d.past?' is-past':d.left<=1?' is-near':'')+'">'+d.label+'</em>':'';}
 function newsHTML(n,now){return n?'<small class="own-news'+(n.off?' is-off':'')+'">브리핑 뒤 소식 · '+esc(name(n.who))+' '+esc(when(n.at,now))+'<br>'+rich(n.text)+'</small>':'';}
 function briefingHTML(b,done,now,live){
@@ -144,7 +151,7 @@ function asksHTML(rows,lane,now,live,undo){
  (undo?'<p class="own-note own-bar" role="status"><span>'+undo+'건을 완료로 정리했어요.</span><button type="button" data-own-undo>되돌리기</button></p>':old.length?'<p class="own-note own-bar"><span>답을 받고 이틀 넘게 지난 일이 '+old.length+'건 있어요.</span><button type="button" data-own-tidy>모두 완료로 정리</button></p>':'')+
  (list.length?'<div class="own-list">'+list.map(function(r){
   var sub=r.waiting.length?r.waiting.map(name).join(', ')+' 답 기다리는 중'+(r.late?' · 하루 넘음':''):r.last?name(r.last.message.authorId)+': '+r.line:'직접 불러야 답하는 AI예요';
-  return '<details class="own-row" data-own-open="ask-'+esc(r.id)+'"><summary><span class="own-badge is-'+r.lane+'">'+esc(r.badge)+'</span><span class="own-main"><b>'+esc(r.title.length>110?r.title.slice(0,109)+'…':r.title)+'</b><small'+(r.late?' class="is-late"':'')+'>'+esc(sub)+'</small></span><time>'+esc(when(r.at,now))+'</time></summary><div class="own-body">'+peopleHTML(r.people)+
+  return '<details class="own-row" data-own-open="ask-'+esc(r.id)+'"><summary>'+face(r.last?r.last.message.authorId:(r.people[0]||{}).id)+'<span class="own-badge is-'+r.lane+'">'+esc(r.badge)+'</span><span class="own-main"><b>'+esc(r.title.length>110?r.title.slice(0,109)+'…':r.title)+'</b><small'+(r.late?' class="is-late"':'')+'>'+esc(sub)+'</small></span><time>'+esc(when(r.at,now))+'</time></summary><div class="own-body">'+peopleHTML(r.people)+
    r.entries.map(function(e){var mine=e.kind!=='answer'&&e.kind!=='summary';return '<section class="'+(mine?'is-mine':'')+'"><header><b>'+esc(mine?'내가 이어서 쓴 글':name(e.message.authorId))+'</b><time>'+esc(when(e.message.at,now))+'</time></header><div class="own-text">'+rich(e.text)+'</div></section>';}).join('')+
    '<div class="own-acts">'+(live&&r.lane!=='done'?'<button type="button" class="is-main" data-own-act="follow" data-id="'+esc(r.id)+'">이어서 묻기</button>'+(r.waiting.length?'<button type="button" data-own-act="again" data-id="'+esc(r.id)+'">다시 부르기</button>':''):'')+
    (r.badge==='취소'?'':'<button type="button" data-own-act="'+(r.lane==='done'?'active':'done')+'" data-id="'+esc(r.id)+'">'+(r.lane==='done'?'다시 진행':'완료')+'</button>')+'</div></div></details>';}).join('')+'</div>':'<p class="own-empty">'+EMPTY[lane]+'</p>');
@@ -153,7 +160,7 @@ function resultsHTML(rows,ui,now,kept,older){
  kept=kept||{};var keptRows=mergeMessages(Object.keys(kept).map(function(k){return kept[k];}),rows.filter(function(r){return kept[r.id];})).reverse();
  var who=['brief'].concat(Object.keys(NAMES).filter(function(k){return k!==OWNER&&rows.some(function(r){return r.who===k&&!r.brief;});})),list=ui.who==='keep'?filterResults(keptRows,ui.q,''):filterResults(rows,ui.q,ui.who),shown=list.slice(0,ui.max);
  return '<div class="own-chips" role="group" aria-label="누가 쓴 글"><button type="button" data-own-who="" aria-pressed="'+!ui.who+'">전체</button><button type="button" data-own-who="keep" aria-pressed="'+(ui.who==='keep')+'">보관함 <b>'+keptRows.length+'</b></button>'+who.map(function(k){return '<button type="button" data-own-who="'+k+'" aria-pressed="'+(ui.who===k)+'">'+(k==='brief'?'아침 브리핑':esc(name(k)))+'</button>';}).join('')+'</div><p class="own-hint" role="status">'+list.length+'건'+(ui.q?' 찾음':'')+'</p>'+
- (shown.length?'<div class="own-list">'+shown.map(function(r){return '<details class="own-row" data-own-open="res-'+esc(r.id)+'"><summary><span class="own-badge">'+esc(name(r.who))+'</span><span class="own-main"><b>'+esc(r.title.length>110?r.title.slice(0,109)+'…':r.title)+'</b>'+(r.line?'<small>'+esc(r.line)+'</small>':'')+'</span><time>'+(kept[r.id]?'보관 · ':'')+(r.links?'링크 '+r.links+' · ':'')+esc(when(r.at,now))+'</time></summary><div class="own-body"><section><div class="own-text">'+rich(r.text)+'</div></section><div class="own-acts"><button type="button" data-own-keep="'+esc(r.id)+'" aria-pressed="'+!!kept[r.id]+'">'+(kept[r.id]?'보관 취소':'보관')+'</button><button type="button" data-own-copy="'+esc(r.id)+'">복사</button></div></div></details>';}).join('')+'</div>'+(list.length>shown.length?'<button type="button" class="own-moreb" data-own-more>더 보기 ('+(list.length-shown.length)+'건 남음)</button>':''):'<p class="own-empty">'+(ui.who==='keep'&&!ui.q?'보관한 답이 없어요. 답을 펼쳐 보관을 누르면 여기에 모여요.':ui.q||ui.who?'찾는 글이 없어요. 다른 낱말이나 전체로 찾아보세요.':'받은 답이 아직 없어요.')+'</p>')+
+ (shown.length?'<div class="own-list">'+shown.map(function(r){return '<details class="own-row" data-own-open="res-'+esc(r.id)+'"><summary>'+face(r.who)+'<span class="own-badge">'+esc(name(r.who))+'</span><span class="own-main"><b>'+esc(r.title.length>110?r.title.slice(0,109)+'…':r.title)+'</b>'+(r.line?'<small>'+esc(r.line)+'</small>':'')+'</span><time>'+(kept[r.id]?'보관 · ':'')+(r.links?'링크 '+r.links+' · ':'')+esc(when(r.at,now))+'</time></summary><div class="own-body"><section><div class="own-text">'+rich(r.text)+'</div></section><div class="own-acts"><button type="button" data-own-keep="'+esc(r.id)+'" aria-pressed="'+!!kept[r.id]+'">'+(kept[r.id]?'보관 취소':'보관')+'</button><button type="button" data-own-copy="'+esc(r.id)+'">복사</button></div></div></details>';}).join('')+'</div>'+(list.length>shown.length?'<button type="button" class="own-moreb" data-own-more>더 보기 ('+(list.length-shown.length)+'건 남음)</button>':''):'<p class="own-empty">'+(ui.who==='keep'&&!ui.q?'보관한 답이 없어요. 답을 펼쳐 보관을 누르면 여기에 모여요.':ui.q||ui.who?'찾는 글이 없어요. 다른 낱말이나 전체로 찾아보세요.':'받은 답이 아직 없어요.')+'</p>')+
  (older&&ui.who!=='keep'?'<button type="button" class="own-moreb" data-own-older'+(older==='busy'?' disabled':'')+'>'+(older==='busy'?'불러오는 중':'더 지난 글까지 찾기')+'</button>':'');
 }
 
@@ -183,7 +190,7 @@ function paint(){
  rows=askRows(cards,{ask:A,status:bridge.status,hidden:bridge.hidden,skipped:bridge.skipped,now:now});
  brief=parseBriefing(msgs,now);var done=checks(),sec=root.HQSecretary?root.HQSecretary.render({messages:msgs,briefs:planLines(msgs),rows:rows,now:now,live:known,newsFor:newsFor,when:when,
   hooks:{draft:bridge.draft,again:again,paint:paint,lane:function(l){lane=l;undo=[];paint();bridge.open('asks');}}}):{count:0,top:'',bottom:''};
- put(d.getElementById('ownToday'),note+sec.top+briefingHTML(brief,done,now,known)+sec.bottom);
+ put(d.getElementById('ownToday'),note+heroHTML(now,known?sec.count:0,brief&&brief.today?brief.waits.filter(function(w,i){return !done[brief.id+':'+i];}).length:0)+sec.top+briefingHTML(brief,done,now,known)+sec.bottom);
  if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick,known?sec.count+dueNow(brief,done,now):0);
  put(d.getElementById('ownAsks'),note+asksHTML(rows,lane,now,known,undo.length));
  put(d.getElementById('ownResults'),note+resultsHTML(results=resultRows(msgs,A,cards),ui,now,kept(),office()&&floor>0?(histBusy?'busy':'more'):''));
@@ -222,5 +229,5 @@ function start(){
   paint();var back2=sel&&d.querySelector(sel);if(back2)back2.focus({preventScroll:true});});
 }
 if(root.document)start();
-return Object.freeze({parseBriefing:parseBriefing,due:due,doneBefore:doneBefore,dueNow:dueNow,newsFor:newsFor,planLines:planLines,when:when,doneDraft:doneDraft,oldGot:oldGot,askRows:askRows,resultRows:resultRows,filterResults:filterResults,mergeMessages:mergeMessages,needsOwner:needsOwner,rich:rich,briefingHTML:briefingHTML,asksHTML:asksHTML,resultsHTML:resultsHTML,render:render});
+return Object.freeze({heroHTML:heroHTML,parseBriefing:parseBriefing,due:due,doneBefore:doneBefore,dueNow:dueNow,newsFor:newsFor,planLines:planLines,when:when,doneDraft:doneDraft,oldGot:oldGot,askRows:askRows,resultRows:resultRows,filterResults:filterResults,mergeMessages:mergeMessages,needsOwner:needsOwner,rich:rich,briefingHTML:briefingHTML,asksHTML:asksHTML,resultsHTML:resultsHTML,render:render});
 });
