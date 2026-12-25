@@ -79,6 +79,6 @@ test('V6.62 보드 안내 줄은 보드 그리드 전체 폭을 쓰고 작은 �
 test('V6.62 바꾼 파일의 캐시 키를 올리고 새 CSS 를 싣는다', () => {
   assert.match(html, /<link rel="stylesheet" href="css\/v6-662-clarity\.css\?v=662">/);
   assert.match(html, /js\/ledger\.js\?v=677-owner/);
-  assert.match(html, /js\/app\.js\?v=681-look/);
+  assert.match(html, /js\/app\.js\?v=684-use/);
   assert.ok(html.indexOf('css/v6-662-clarity.css') > html.indexOf('css/v6-reports-first.css'), '자료실 규칙 뒤에 실어야 이긴다');
 });

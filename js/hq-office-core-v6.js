@@ -530,7 +530,7 @@ function init(){
  var oldJump=d.getElementById('chatJump');if(oldJump)oldJump.addEventListener('click',function(){if(active)root.HQWorkspace.open('personalChat','all');});
  choose();
  updateMood();root.setInterval(updateMood,60000);if(root.HQPlushOffice)root.HQPlushOffice.load().then(updatePoses).catch(function(){});root.setInterval(updatePoses,140);root.setInterval(lifeTick,1000);d.addEventListener('visibilitychange',function(){if(!d.hidden)updateMood();});
- root.fetch('assets/office/backgrounds/single/layout.json?v=5.5',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c)){config=c;if(c.approved===true){addLayer(config);}else showPending('오피스 레이아웃 승인 대기');}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
+ root.fetch('assets/office/backgrounds/single/layout.json?v=684',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('layout unavailable');return r.json();}).then(function(c){if(valid(c)){config=c;if(c.approved===true){addLayer(config);}else showPending('오피스 레이아웃 승인 대기');}else showPending('단층 레이아웃 검증 대기');}).catch(function(){showPending('단층 레이아웃을 불러오지 못했습니다.');});
 }
 if(d){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();}
 return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,cameraKey:cameraKey,teamHuddles:teamHuddles,huddleSlot:huddleSlot,reactionForTask:reactionForTask,pathConflict:pathConflict,canReservePath:canReservePath,teamNear:teamNear,auditMotionEvent:auditMotionEvent,syncAuditMotion:syncAuditMotion,teamWork:teamWork,mayLifeVisit:mayLifeVisit,assignmentSignal:assignmentSignal,linkedHandoff:linkedHandoff,meetingProjection:meetingProjection,meetingActivity:meetingActivity,actorEvidence:actorEvidence,commandTarget:commandTarget,actorActivity:actorActivity,personalRecords:personalRecords,briefData:briefData,stableFrame:stableFrame,dockCounts:dockCounts,dockViews:function(){return Array.from(new Set(dockPrimary.concat(dockSecondary,dockSystem).map(function(x){return x[0];})));},safeRoute:safeRoute,roleWorkPoint:roleWorkPoint,actorTasks:actorTasks,roleState:roleState,poseKey:poseKey,walkKey:walkKey,zoneView:zoneView,arrivalSlot:arrivalSlot,destination:destination,mood:mood,seoulHour:seoulHour,valid:valid,sync:sync,moveActor:moveActor,isActive:function(){return active;}});
@@ -690,10 +690,10 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
   var NIGHT_CORE = ['pickle1', 'pickle2'];
   var NIGHT_AI = [['claude', 'notion'], ['gemini', 'gpt']];
   var TEAMS = [
-    { id: 'gpt', label: 'GPT 기획·디자인팀', members: ['gpt', 'gpt.plan', 'gpt.ux'], room: 'small_a' },
-    { id: 'claude', label: 'Claude 개발팀', members: ['claude', 'claude.fe', 'claude.be'], room: 'small_a' },
-    { id: 'pickle1', label: '피클1 인프라팀', members: ['pickle1', 'pickle1.infra'], room: 'small_b' },
-    { id: 'pickle2', label: '피클2 운영지원팀', members: ['pickle2', 'pickle2.life'], room: 'small_b' }
+    { id: 'gpt', label: '이음 기획·디자인팀', members: ['gpt', 'gpt.plan', 'gpt.ux'], room: 'small_a' },
+    { id: 'claude', label: '클로 개발팀', members: ['claude', 'claude.fe', 'claude.be'], room: 'small_a' },
+    { id: 'pickle1', label: '아리 인프라팀', members: ['pickle1', 'pickle1.infra'], room: 'small_b' },
+    { id: 'pickle2', label: '피클 운영지원팀', members: ['pickle2', 'pickle2.life'], room: 'small_b' }
   ];
   var EMOTION = {
     approval: ['결재', 'review', '결재를 기다리고 있어요. 📋'],
@@ -2358,7 +2358,7 @@ return Object.freeze({foregroundPlan:foregroundPlan,measuredSeat:measuredSeat,ca
     var t = params.get('t');
     var time = t ? parseMinute(t) : null;
     return Promise.all([
-      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.5'),
+      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=684'),
       o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=5')
     ]).then(function (res) {
       var scene = new Scene({

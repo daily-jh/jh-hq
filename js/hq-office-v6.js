@@ -23,10 +23,10 @@
   var NIGHT_CORE = ['pickle1', 'pickle2'];
   var NIGHT_AI = [['claude', 'notion'], ['gemini', 'gpt']];
   var TEAMS = [
-    { id: 'gpt', label: 'GPT 기획·디자인팀', members: ['gpt', 'gpt.plan', 'gpt.ux'], room: 'small_a' },
-    { id: 'claude', label: 'Claude 개발팀', members: ['claude', 'claude.fe', 'claude.be'], room: 'small_a' },
-    { id: 'pickle1', label: '피클1 인프라팀', members: ['pickle1', 'pickle1.infra'], room: 'small_b' },
-    { id: 'pickle2', label: '피클2 운영지원팀', members: ['pickle2', 'pickle2.life'], room: 'small_b' }
+    { id: 'gpt', label: '이음 기획·디자인팀', members: ['gpt', 'gpt.plan', 'gpt.ux'], room: 'small_a' },
+    { id: 'claude', label: '클로 개발팀', members: ['claude', 'claude.fe', 'claude.be'], room: 'small_a' },
+    { id: 'pickle1', label: '아리 인프라팀', members: ['pickle1', 'pickle1.infra'], room: 'small_b' },
+    { id: 'pickle2', label: '피클 운영지원팀', members: ['pickle2', 'pickle2.life'], room: 'small_b' }
   ];
   var EMOTION = {
     approval: ['결재', 'review', '결재를 기다리고 있어요. 📋'],
@@ -1691,7 +1691,7 @@
     var t = params.get('t');
     var time = t ? parseMinute(t) : null;
     return Promise.all([
-      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=5.5'),
+      o.config ? Promise.resolve(o.config) : loadJSON('assets/office/backgrounds/single/layout.json?v=684'),
       o.slots ? Promise.resolve(o.slots) : loadJSON('assets/office/layout-slots.json?v=5')
     ]).then(function (res) {
       var scene = new Scene({

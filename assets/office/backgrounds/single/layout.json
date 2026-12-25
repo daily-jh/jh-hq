@@ -36,7 +36,7 @@
     },
     {
       "id": "gpt",
-      "name": "GPT",
+      "name": "이음",
       "image": "assets/plush-v3/characters/gpt/idle/front/01.webp",
       "x": 0.715,
       "y": 0.335,
@@ -45,7 +45,7 @@
     },
     {
       "id": "pickle1",
-      "name": "피클1",
+      "name": "아리",
       "image": "assets/plush-v3/characters/pickle1/idle/front/01.webp",
       "x": 0.447,
       "y": 0.425,
@@ -54,7 +54,7 @@
     },
     {
       "id": "pickle2",
-      "name": "피클2",
+      "name": "피클",
       "image": "assets/plush-v3/characters/pickle2/idle/front/01.webp",
       "x": 0.805,
       "y": 0.53,
@@ -63,7 +63,7 @@
     },
     {
       "id": "claude",
-      "name": "Claude",
+      "name": "클로",
       "image": "assets/characters/claude/idle/stand-front-01.webp",
       "x": 0.363,
       "y": 0.61,
@@ -72,7 +72,7 @@
     },
     {
       "id": "notion",
-      "name": "Notion",
+      "name": "노티",
       "image": "assets/plush-v3/characters/notion/idle/front/01.webp",
       "x": 0.591,
       "y": 0.476,
@@ -81,7 +81,7 @@
     },
     {
       "id": "gemini",
-      "name": "Gemini",
+      "name": "제미",
       "image": "assets/plush-v3/characters/gemini/idle/front/01.webp",
       "x": 0.656,
       "y": 0.494,
@@ -110,7 +110,7 @@
     },
     {
       "id": "pickle1.infra",
-      "name": "피클1 실무지원",
+      "name": "아리 실무지원",
       "image": "assets/plush-v3/characters/openai-mini/idle/front/01.webp",
       "x": 0.484,
       "y": 0.42,
@@ -140,7 +140,7 @@
     },
     {
       "id": "pickle2.life",
-      "name": "피클2 일상지원",
+      "name": "피클 일상지원",
       "image": "assets/plush-v3/characters/otter/idle/front/01.webp",
       "x": 0.943,
       "y": 0.57,

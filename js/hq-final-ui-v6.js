@@ -34,7 +34,9 @@ function mountPalette(tools,head,input,filter){
  input.addEventListener('input',function(){if(closed)setClosed(false);else render();});
  input.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===229)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(closed)setClosed(false);else mark(act+(e.key==='ArrowDown'?1:-1));}else if(e.key==='Enter'){e.preventDefault();if(closed)setClosed(false);else run();}else if(e.key==='Escape'&&!closed){e.preventDefault();e.stopPropagation();setClosed(true);input.blur();}});
  field.addEventListener('pointerdown',function(){if(closed)setClosed(false);});
- box.addEventListener('focusout',function(e){if(!box.contains(e.relatedTarget)&&!e.relatedTarget&&!closed)return;if(!box.contains(e.relatedTarget)&&!closed)setClosed(true);});
+ box.addEventListener('focusout',function(e){if(!box.contains(e.relatedTarget)&&!e.relatedTarget&&!closed)return;
+  /* 찾은 타일을 누르는 중이면 그대로 둔다. 지금 비우면 타일이 밀려나 눌리지 않는다. */
+  if(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.hq-tool'))return;if(!box.contains(e.relatedTarget)&&!closed)setClosed(true);});
  body.inert=true;foot.inert=true;return true;
 }
 function shortcut(e){if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='k'||e.defaultPrevented)return;var tools=d.getElementById('hqShellTools');if(!tools||tools.hidden)return;var input=tools.querySelector('.u046-in');if(!input||!input.getClientRects().length)return;var a=d.activeElement;if(a&&a!==input&&a.matches('textarea,input,[contenteditable=true]'))return;e.preventDefault();input.focus();input.select();}
