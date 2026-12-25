@@ -93,3 +93,6 @@
 .sec-app{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
 .sec-app .own-acts{margin-top:0}
 .own-acts .sec-open{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;box-sizing:border-box;border:1px solid var(--g-sep2);border-radius:var(--r-ctl);font-size:14px;font-weight:600;text-decoration:none}
+.own-more .sec-ai-who{margin-top:12px}
+.sec-ai-who button{min-height:44px}
+.sec-ai-h{margin:16px 0 0;font-size:14px;font-weight:600;color:var(--g-label2)}
