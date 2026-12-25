@@ -25,3 +25,7 @@ test('밝은 화면과 어두운 화면 모두 글자 대비가 4.5 이상이다
 test('오늘 첫 문장은 챙길 일과 확인할 일 수만 말하고, 없으면 없다고 한다',()=>{
  const now=Date.parse('2026-12-24T16:00:00Z');assert.match(P.heroHTML(now,3,2),/12월 25일 금요일[\s\S]*챙길 일 3건[\s\S]*확인할 일 2건/);
  assert.doesNotMatch(P.heroHTML(now,0,2),/챙길 일/);assert.match(P.heroHTML(now,0,0),/지금 챙길 일이 없어요/);});
+
+test('글자 크기는 12px 밑으로 내려가지 않고 소수점 크기를 쓰지 않는다',()=>{
+ const sizes=[...css.matchAll(/font-size:([\d.]+)px/g)].map(m=>Number(m[1]));assert.ok(sizes.length>20);
+ for(const s of sizes)assert.ok(s>=12&&Number.isInteger(s),s+'px');});

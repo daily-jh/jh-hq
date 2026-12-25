@@ -63,7 +63,7 @@ html.hq-shell56 .look-ic{width:24px;height:24px;fill:none;stroke:currentColor;st
  html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn):hover{background:var(--g-sep);color:var(--g-label)}
  html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button[aria-current=page],.v54-dock-more>summary[aria-current=page]){background:var(--g-surface);color:var(--g-pri-ink);font-weight:700}
  html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
- html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{position:absolute;top:5px;left:calc(50% + 5px);margin:0;min-width:18px;padding:0 5px;box-sizing:border-box;line-height:18px;font-size:11px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{position:absolute;top:5px;left:calc(50% + 5px);margin:0;min-width:18px;padding:0 5px;box-sizing:border-box;line-height:18px;font-size:12px}
  html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock #harvestJump{margin-top:auto}
  html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock .hq-theme-btn{min-height:44px}
  /* 지도: 어두운 둘레를 없애고 바탕 위에 놓인 그림으로 보인다 */
@@ -499,7 +499,7 @@ html.hq-shell56 #hqSingleOffice #v5Chat path:nth-child(2){fill:#ffd3b6;stroke:#8
 html.hq-shell56 #toast{background:var(--look-rail)!important;border-color:transparent}
 /* 작은 지도에서는 방 이름을 감추고 이름표를 줄인다. 크게 보면 모두 보인다. */
 html.look-home:not(.look-map-big) #v5Stage :is(.v5-team,.v6-zone-label,.v6-npc-tag,.v6-chip__status){display:none}
-html.look-home:not(.look-map-big) #v5Stage .v6-chip{font-size:11px;padding-block:2px}
+html.look-home:not(.look-map-big) #v5Stage .v6-chip{font-size:12px;padding-block:2px}
 /* 칸이 좁으면 날씨를 날짜 줄 오른쪽으로 올린다 */
 @container home (max-width:560px){
  .home-hero .own-hero.own-hero{padding:18px}
@@ -519,3 +519,51 @@ html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick .v6-pick__grid button[aria
 html.hq-shell56.hq-conn-notice #hqHome{top:var(--hq-conn-notice-h)}
 @media(min-width:761px){html.hq-shell56 #hqSingleOffice .hq-conn-notice{right:var(--shell-chat-w);left:var(--look-nav)}}
 html.hq-shell56.hq-conn-notice{display:block;padding:0;border:0;background:var(--g-ground);box-shadow:none;animation:none}
+
+/* ── 글자 크기 ── 다섯 단으로 맞춘다.
+   26 화면 제목 · 18 칸 제목 · 16 줄 제목 · 15 본문 · 14 단추와 보조 본문 · 13 설명 · 12 시각과 배지. 12보다 작은 글자는 쓰지 않는다. */
+html.hq-shell56.hq-v5-active :is(#hqWorkspaceBody,#hqHome) :is(.own-card h2,.own-card h2 small,.home-card h2,.home-card h2 small,.sb-area h2,.hq-ranks h2,.card__head h2,.ldg-side__head h2,.hqd-section>h3,.hqd-section>h4){font-size:18px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-card .own-lines .own-t,.own-checks .own-t){font-size:15px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-chips button,.lib-tabs button,.lib-tabs button span,.own-chips button b,.aip-tabs button,.v618-tabs button){font-family:inherit;font-size:14px;font-weight:600}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-badge,.own-row time){font-size:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group h3{font-size:18px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{font-size:16px}
+html.hq-shell56.hq-v5-active #hqShellTools .u046-kbd{font-size:12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-notion-links :is(small,.btn,.hq-notion-label){font-size:13px}
+html.hq-shell56 #toast{font-size:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{font-family:inherit}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather strong{font-weight:700}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather small{font-size:12px;font-weight:500}
+html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-mini,#hqCommandPreview>summary,.hq-ask-meta,.hq-personal-meta){font-size:13px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick{font-size:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick :is(.v6-pick__grid button,.v6-pick__auto,.v6-identity button,.v6-pick__jobs){font-size:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick :is(small,.v6-session-picker){font-size:13px}
+@media(max-width:600px){
+ html.hq-shell56.hq-v5-active .v54-dock-links button{font-size:12px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{font-size:12px;min-width:18px;line-height:18px}
+}
+/* 옛 화면: 8~11px로 남아 있던 글자를 같은 단으로 올린다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody [class^=hqd-],html.hq-shell56.hq-v5-active #hqWorkspaceBody #dailyRoomBody{font-family:inherit}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.hqd-section,.hqd-card,.hqd-banner,.hqd-ss,.hqd-ss-row,.hqd-empty,.hqd-sub,.hqd-foot,.hqd-source,.hqd-banner b,.hqd-empty b,.sb-week em,.memo__hint,.sender,.mcard2__del,.mcard2__meta time,.ccard dt,.ccard__id i,.hq-ranks p,.hq-ranks__src,.hq-ranks__note,.hq-presence-label,.hq-ranks__empty,.meeting__table,.meeting__table span,.meeting__seat span,.meeting__seat,.meeting__room p,.meeting__roomhead span,.note,.agenda__empty,.quota__note,.quota__note b,.qrow__meta,.qrow__task,.qrow__name i,.usage6-quota-note,.ldg-src,.ldg-actorbar__hint,.ldg-actor,.ldg-actor span,.ldg-empty,.ldg-evidence-note,.ldg-submit summary i,.org-note,.org-note b,.org-legend,.org-acct__id i,.org-acct__meta,.org-acct__meta span,.org-owner__id i,.org-role em,.org-detail__empty,.lane__empty,.aip-empty,.aip-note,.lib-note,.lib-empty){font-size:13px;line-height:1.55}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.badge,.obadge,.hqd-badge,.qlegend,.qlegend span,.org-acct__st,.org-acct__cap,.org-acct__caps span,.org-role__s,.mcard2__meta time,.sb-week-a){font-size:12px;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.btn,.hqd-btn,.hqd-source-link,.hqd-ss-run,.org-open,.ccard__quick button,.ccard button,.mcard2__tx,.ccard dd,.memo__form .btn,.qrow__amount,.org-role__t,.meeting__roomhead b,.hq-meeting-session summary,.ldg-submit summary){font-size:14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.mcard2__meta b,.qrow__name b){font-size:14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.ccard__id b,.org-acct__id b,.org-owner__id b,.qrow__task b){font-size:16px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat__k{font-size:13px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody code{font-size:.93em}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody :is(.quota__head span,.qrow__task>span,.aip-axis,.aip-bar>span,.org-acct__cap span,.hqd em,.sb-next em,.org-acct__meta em,.org-role em,.tab__count,.lq-chip span,.lq-chip b,.msg__meta time,.hq-workflow-actions small,.lane__n,.msg>span,.sb-week em){font-size:12px;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody :is(.quick button,.lq-chip,.lq-search__count,.hq-workflow-actions button){font-size:13px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody :is(.org-role__t b,.msg__meta b,.tab,.lane__head h3,.v6-lanes button,.v6-lanes button :is(span,b)){font-size:14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .msg__bubble{font-size:15px;line-height:1.6}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .hqd{font-family:inherit}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody code{font-size:12px}
+/* 글자가 커진 만큼 칸을 넓힌다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .crew{grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr))}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+@media(min-width:761px){html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.quota__head,.qrow){grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) 72px 176px}}
+@media(max-width:760px){html.hq-shell56.hq-v5-active #hqWorkspaceBody .qrow{grid-template-columns:minmax(0,1fr) 176px}}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-acct__badges{grid-column:2/4;justify-content:flex-start}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-acct__id{grid-column:2/4}
+/* 회의실 빈 좌석 글씨가 탁자에 겹쳐 읽히지 않아 자리 표시만 남긴다(읽어 주기는 그대로) */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .meeting__seat.is-empty span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
