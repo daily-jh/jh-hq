@@ -18,6 +18,7 @@ html.hq-shell56.hq-v5-active{
  --v618-focus:#2f459e;--v618-primary:#2f459e;--v618-success:#0c7068;
  --shell-line:var(--g-sep);--shell-bg:var(--g-surface);--shell-accent:var(--g-pri-ink);--shell-accent-soft:var(--g-pri-soft);
  --look-face:url(../assets/plush-v3/characters/otter/profile/portrait/01.webp);
+ --led-screen:#161323;--led-edge:transparent;--led-on:#5ce880;--led-amber:#f0cc78;--led-amber-soft:#3d3432;--led-ink:#f4f2f9;--led-ink2:#b6b0c8;--led-key:#262333;--led-key-hover:#322f3d;
 }
 html.hq-shell56.hq-v5-active[data-theme=dark]{
  --g-ground:#13111c;--g-surface:#1d1a29;--g-fill:#2a2638;
@@ -33,6 +34,7 @@ html.hq-shell56.hq-v5-active[data-theme=dark]{
  --h-gold:#8f6410;--h-gold-soft:#3b2d10;--h-gold-ink:#f0cc78;
  --h-violet:#7757c9;--h-violet-soft:#31274f;--h-violet-ink:#cdbcff;
  --v618-focus:#b7c4ff;--v618-primary:#4a63cf;--v618-success:#86dccf;
+ --led-screen:#161323;--led-edge:#474259;--led-on:#5ce880;--led-amber:#f0cc78;--led-amber-soft:#3d3432;--led-ink:#f4f2f9;--led-ink2:#b6b0c8;--led-key:#262333;--led-key-hover:#322f3d;
 }
 html.hq-shell56.hq-v5-active body{background:var(--g-ground);letter-spacing:-.014em}
 
@@ -866,3 +868,46 @@ html.hq-shell56 #hqWorkspaceBody summary{min-height:32px}
  html.hq-shell56.hq-v5-active #hqWorkspaceBody .mcard2__del{min-width:36px}
  html.hq-shell56.hq-v5-active #hqWorkspaceBody .memo{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ── LED 띠 (V6.87, js/v6/home-board.js ledBand) ── 첫 화면 맨 위. 탁상시계처럼 시각과 세 숫자를 점 글자로 보인다.
+   점 글자는 숫자에만 쓰고 한글은 보통 글꼴. 색은 --led-* 만 쓴다(밝은·어두운 화면 모두 같은 기기 화면). */
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .home-hero .crew-weather{display:none}
+.home-led{display:flex;align-items:center;gap:16px;margin:0;padding:10px 10px 10px 22px;border-radius:var(--r-card);background:var(--led-screen);color:var(--led-ink);box-shadow:inset 0 0 0 1px var(--led-edge)}
+.led-say{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.led-now{flex:none;display:flex;align-items:center;gap:20px;min-width:0}
+.led-dots{display:block;width:auto;overflow:visible}
+.led-dots circle{fill:var(--led-on);opacity:.08}
+.led-dots circle.on{opacity:1}
+.led-clock .led-dots{height:42px}
+.led-day{display:grid;gap:2px;min-width:0}
+.led-day b{font-size:16px;font-weight:650;white-space:nowrap}
+.led-day small{font-size:13px;color:var(--led-ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.led-counts{flex:1;display:flex;justify-content:flex-end;gap:8px;min-width:0}
+.led-counts button{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px 0 16px;border:0;border-radius:var(--r-inner);background:var(--led-key);color:var(--led-ink);font:inherit;font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s var(--ux-ease,ease)}
+.led-counts button::after{content:'›';margin-left:2px;font-size:16px;color:var(--led-ink2)}
+.led-counts button:hover{background:var(--led-key-hover)}
+.led-counts button:focus-visible{outline:2px solid var(--led-ink);outline-offset:2px}
+.led-counts .led-dots{height:35px}
+.led-counts .is-late .led-dots circle{fill:var(--led-amber)}
+.led-counts em{padding:3px 8px;border-radius:999px;background:var(--led-amber-soft);color:var(--led-amber);font-size:12px;font-style:normal;font-weight:700}
+.home-led.is-off .led-counts .led-dots circle.on{opacity:.5}
+@media(prefers-reduced-motion:reduce){.led-counts button{transition:none}}
+/* 칸이 좁으면 두 줄: 위는 작은 시각과 날짜, 아래는 누르는 숫자 세 칸 */
+@container home (max-width:900px){
+ .home-led{flex-wrap:wrap;gap:8px;padding:10px 7px 7px}
+ .led-now{width:100%;gap:10px;padding:0 6px;box-sizing:border-box}
+ .led-clock .led-dots{height:24px}
+ .led-day{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:8px}
+ .led-day b{font-size:14px}
+ .led-day small{font-size:12px}
+ .led-counts{flex:none;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .led-counts button{justify-content:center;gap:8px;min-height:44px;padding:0 6px;font-size:14px}
+ .led-counts button::after,.led-counts em{display:none}
+ .led-counts .led-dots{height:20px}
+}
+/* AI 줄 상태: 내 차례(확인할 답)는 채운 청록 점, AI 차례(기다리는 답)는 속 빈 금색 고리. 둘 다 없으면 점을 두지 않는다. */
+.home-crew [data-turn] .home-t b::before{content:'';display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;vertical-align:1px;box-sizing:border-box}
+.home-crew [data-turn=me] .home-t b::before{background:var(--h-teal)}
+.home-crew [data-turn=ai] .home-t b::before{border:2px solid var(--h-gold-ink)}
+.home-s.is-check{padding:0 6px;border-radius:999px;background:var(--h-teal-soft);color:var(--h-teal-ink);font-weight:650}
+.home-s.is-wait{padding:0;border-radius:0;background:transparent;color:var(--h-gold-ink);font-weight:650}

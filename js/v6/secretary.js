@@ -1,5 +1,5 @@
 /* 오늘 화면의 비서 칸. 시키기 전에 챙길 일을 이미 온 비서실 글에서 찾아 보여 준다.
-   - 비서가 챙긴 일: 체험단 방문 전 준비와 다녀온 뒤 정리, 되물은 답, 하루 넘게 안 온 답.
+   - 비서가 챙긴 일: 체험단 방문 전 준비와 다녀온 뒤 정리, 확인할 답, 하루 넘게 안 온 답.
    - AI가 알아서 하는 일: 아리·피클이 비서실에 올린 '남은 예약' 목록과 다음 실행 시각.
    - 새로 맡길 수 있는 일, 피클 미니앱.
    AI를 부르지 않고 서버에 쓰지 않는다. 버튼은 초안만 넣고 지훈이 직접 보낸다. */
@@ -46,10 +46,10 @@ function visitItems(list,messages,newsFor,now){
     {label:'취소할래',to:'pickle2',text:v.name+' '+visitDay(v,now)+' 방문 취소하려고 해. 취소하기 전에 페널티부터 확인해 줘'}]});
  });return out;
 }
-/* 되물은 답은 사흘 안에 온 것만 먼저 꺼낸다. 더 지난 것은 맡긴 일에 그대로 있다. */
+/* 확인할 답은 사흘 안에 온 것이 있을 때 꺼낸다. 수는 맡긴 일·LED 띠와 같게 전체를 말하고, 최근 것이 일부면 따로 적는다. */
 function askItems(rows,now){
- var check=rows.filter(function(r){return r.lane==='check'&&now-Date.parse(r.at)<3*DAY;}),late=rows.filter(function(r){return r.late;}),out=[];
- if(check.length)out.push({id:'check-'+check.map(function(r){return r.id;}).join('-'),title:'AI가 되물은 답이 '+check.length+'건 있어요',sub:check[0].title.slice(0,60)+(check.length>1?' 외 '+(check.length-1)+'건':''),acts:[{label:'확인할 답 보기',lane:'check'}]});
+ var all=rows.filter(function(r){return r.lane==='check';}),check=all.filter(function(r){return now-Date.parse(r.at)<3*DAY;}),late=rows.filter(function(r){return r.late;}),out=[];
+ if(check.length)out.push({id:'check-'+check.map(function(r){return r.id;}).join('-'),title:'확인할 답이 '+all.length+'건 있어요',sub:(all.length>check.length?'최근 사흘 '+check.length+'건 · ':'')+check[0].title.slice(0,60)+(check.length>1&&all.length===check.length?' 외 '+(check.length-1)+'건':''),acts:[{label:'확인할 답 보기',lane:'check'}]});
  if(late.length)out.push({id:'late-'+late.map(function(r){return r.id;}).join('-'),title:'하루 넘게 답이 없는 일이 '+late.length+'건 있어요',sub:late[0].title.slice(0,60)+(late.length>1?' 외 '+(late.length-1)+'건':''),acts:[{label:'다시 부르기',again:late[0].id},{label:'모두 보기',lane:'wait'}]});
  return out;
 }
