@@ -169,6 +169,7 @@ function put(host,html){if(!host||host._html===html)return;host._html=html;host.
 function paint(){
  var d=root.document,A=root.HQAskCards;if(!d||!state||!bridge||!A)return;
  var known=bridge.known(),now=Date.now(),msgs=mergeMessages(office()?history:[],state.messages),cards=A.group(msgs,OWNER,root.HQWorkspace);
+ if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick);
  var note=!known?'<p class="own-note is-old" role="status">서버에 연결되지 않아 이 기기에 있는 예시 기록만 보여요.</p>':histError?'<p class="own-note is-old" role="status">지난 글을 읽지 못해 이미 받은 글에서만 보여요.</p>':'';
  rows=askRows(cards,{ask:A,status:bridge.status,hidden:bridge.hidden,skipped:bridge.skipped,now:now});
  put(d.getElementById('ownToday'),note+briefingHTML(brief=parseBriefing(msgs,now),checks(),now,known));
