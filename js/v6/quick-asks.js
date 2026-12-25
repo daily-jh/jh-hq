@@ -16,6 +16,7 @@ var PRESETS=[
  {id:'visited',label:'다녀왔어',to:'pickle2',text:'| 체험단 다녀왔어. 노션에 방문 완료로 바꾸고 원고 마감일 알려 줘',re:/다녀왔/},
  {id:'posted',label:'글 발행했어',to:'pickle1',text:'블로그에 체험단 글 발행했어. 확인해서 노션에 발행 완료랑 링크 넣어 줘',re:/발행(?:한|했)/},
  {id:'price',label:'최저가 비교',to:'muse',text:'| 최저가 비교해 줘',re:/(?:최저가|가격) ?비교/},
+ {id:'app',label:'미니앱 만들기',to:'pickle2',text:'| 미니앱으로 만들어 줘. 휴대폰에서 쓰기 편하게 만들고, 다 되면 여는 방법을 알려 줘',re:/미니 ?앱[^\n]{0,10}(?:만들|추가)/},
  {id:'survey',label:'설문·출석',to:'pickle1',text:'오늘 설문·출석·경품 응모 바로 실행해 줘',re:/설문·출석/}
 ];
 /* config/owners.json 에서 비서실 글로 깨울 수 있는(wake: office) AI의 낱말. 순서와 값이 같은지 테스트가 지킨다. */
@@ -44,8 +45,8 @@ function advise(text,selected,mentioned){
  return null;
 }
 function draftOf(text){var at=text.indexOf('|');return {text:text.replace('|',''),caret:at<0?text.length:at};}
-function chipsHTML(list,mine){
- return mine.map(function(m,i){return '<button type="button" class="is-mine" data-qa-mine="'+i+'">'+esc(m.text.length>14?m.text.slice(0,13)+'…':m.text)+'</button>';}).join('')+
+function chipsHTML(list,mine,care){
+ return (care?'<button type="button" class="is-main" data-qa-care>챙길 일 '+care+'건</button>':'')+mine.map(function(m,i){return '<button type="button" class="is-mine" data-qa-mine="'+i+'">'+esc(m.text.length>14?m.text.slice(0,13)+'…':m.text)+'</button>';}).join('')+
  list.map(function(p){return '<button type="button" data-qa="'+p.id+'" title="'+esc(name(p.to))+'에게">'+esc(p.label)+'</button>';}).join('');
 }
 function writingHTML(advice,saved){
@@ -53,21 +54,21 @@ function writingHTML(advice,saved){
  '<button type="button" data-qa-save>'+(saved?'저장한 말 빼기':'자주 쓰는 말로 저장')+'</button><button type="button" data-qa-clear>지우기</button>';
 }
 
-var bridge=null,messages=[];
+var bridge=null,messages=[],care=0;
 function mine(){try{var v=JSON.parse(root.localStorage.getItem(MINE_KEY)||'[]');return Array.isArray(v)?v.filter(function(m){return m&&typeof m.text==='string'&&Array.isArray(m.to);}):[];}catch(e){return [];}}
 function setMine(v){try{root.localStorage.setItem(MINE_KEY,JSON.stringify(v));return true;}catch(e){return false;}}
 function el(id){return root.document.getElementById(id);}
 function paint(){
  var host=el('hqQuick'),input=el('homeChatInput');if(!host||!input||!bridge)return;
  host.hidden=!bridge.canWrite();if(host.hidden)return;
- var t=input.value.trim(),html=t?writingHTML(advise(t,bridge.selected(),bridge.mentions(t).length>0),mine().some(function(m){return m.text===t;})):chipsHTML(order(messages,Date.now()),mine());
+ var t=input.value.trim(),html=t?writingHTML(advise(t,bridge.selected(),bridge.mentions(t).length>0),mine().some(function(m){return m.text===t;})):chipsHTML(order(messages,Date.now()),mine(),care);
  if(host._html===html)return;var had=host._html!=null&&host.classList.contains('is-writing')===!!t;host._html=html;host.classList.toggle('is-writing',!!t);host.innerHTML=html;if(!had)host.scrollLeft=0;
 }
 function fill(to,text){
  var d=draftOf(text),input=el('homeChatInput');if(input.value.trim())return;
  bridge.select(to);bridge.focus();input.value=d.text;input.setSelectionRange(d.caret,d.caret);input.scrollTop=0;input.dispatchEvent(new root.Event('input',{bubbles:true}));
 }
-function render(next,hooks){messages=next||[];bridge=hooks;paint();}
+function render(next,hooks,n){messages=next||[];care=n||0;bridge=hooks;paint();}
 function start(){
  var d=root.document,host=d&&el('hqQuick'),input=d&&el('homeChatInput');if(!host||!input||host.dataset.bound)return;host.dataset.bound='1';
  input.addEventListener('input',paint);
@@ -75,6 +76,7 @@ function start(){
  var sel=el('homeChatSelected');if(sel&&root.MutationObserver)new root.MutationObserver(paint).observe(sel,{childList:true,characterData:true,subtree:true});
  host.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('button');if(!b||!bridge||!bridge.canWrite())return;var t=input.value.trim();
+  if(b.hasAttribute('data-qa-care')){bridge.today();return;}
   if(b.dataset.qa){var p=PRESETS.filter(function(x){return x.id===b.dataset.qa;})[0];fill([p.to],p.text);return;}
   if(b.dataset.qaMine){var m=mine()[+b.dataset.qaMine];if(m)fill(m.to,m.text.replace(/\|/g,' '));return;}
   if(b.dataset.qaTo)bridge.select([b.dataset.qaTo]);
