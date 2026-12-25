@@ -1,0 +1,868 @@
+/* V7 화면 정리 — 마지막에 싣는 겉모습 층. 색·모양 값의 기준이다(DESIGN.md 2절 표와 같다).
+   원칙: 테두리 대신 여백과 면으로 나눈다. 상자 안에 상자를 두지 않는다. 색은 화면과 AI를 알아보게 할 때만 쓴다(맨 아래 "색" 절).
+   지도 그림·캐릭터·동선은 바꾸지 않고 지도를 담는 틀과 둘레 단추만 바꾼다. */
+html.hq-shell56.hq-v5-active{
+ --g-ground:#f1eff5;--g-surface:#fff;--g-fill:#f4f2f8;
+ --g-label:#1d1a2f;--g-label2:#5d5872;--g-sep:#e8e5ef;--g-sep2:#cfcadb;
+ --g-pri:#2f459e;--g-pri-soft:#e4e9fb;--g-pri-ink:#26387f;
+ --look-rail:#211c3a;
+ --g-glass:rgba(255,255,255,.88);--g-glass-solid:#fff;
+ --elev-1:none;--elev-2:0 8px 28px rgba(33,28,58,.16);
+ --h-blue:#2f459e;--h-blue-soft:#e4e9fb;--h-blue-ink:#26387f;
+ --h-orange:#b34a14;--h-orange-soft:#fdeadd;--h-orange-ink:#8a3708;
+ --h-teal:#0c7068;--h-teal-soft:#dbf2ee;--h-teal-ink:#0a5750;
+ --h-plum:#8b3474;--h-plum-soft:#f9e5f2;--h-plum-ink:#73285f;
+ --h-gold:#855a00;--h-gold-soft:#fbeecb;--h-gold-ink:#6c4800;
+ --h-violet:#6242ad;--h-violet-soft:#ece6fb;--h-violet-ink:#4d3191;
+ --r-card:24px;--r-inner:16px;--r-ctl:12px;
+ --v618-focus:#2f459e;--v618-primary:#2f459e;--v618-success:#0c7068;
+ --shell-line:var(--g-sep);--shell-bg:var(--g-surface);--shell-accent:var(--g-pri-ink);--shell-accent-soft:var(--g-pri-soft);
+ --look-face:url(../assets/plush-v3/characters/otter/profile/portrait/01.webp);
+}
+html.hq-shell56.hq-v5-active[data-theme=dark]{
+ --g-ground:#13111c;--g-surface:#1d1a29;--g-fill:#2a2638;
+ --g-label:#f4f2f9;--g-label2:#b6b0c8;--g-sep:#2e2a3d;--g-sep2:#474259;
+ --g-pri:#4a63cf;--g-pri-soft:#252d57;--g-pri-ink:#b7c4ff;
+ --look-rail:#0c0a14;
+ --g-glass:rgba(29,26,41,.9);--g-glass-solid:#1d1a29;
+ --elev-1:none;--elev-2:0 8px 28px rgba(0,0,0,.5);
+ --h-blue:#4a63cf;--h-blue-soft:#252d57;--h-blue-ink:#b7c4ff;
+ --h-orange:#b5531f;--h-orange-soft:#45281a;--h-orange-ink:#ffbf98;
+ --h-teal:#147a71;--h-teal-soft:#163c39;--h-teal-ink:#86dccf;
+ --h-plum:#a1478a;--h-plum-soft:#42203a;--h-plum-ink:#f3b0de;
+ --h-gold:#8f6410;--h-gold-soft:#3b2d10;--h-gold-ink:#f0cc78;
+ --h-violet:#7757c9;--h-violet-soft:#31274f;--h-violet-ink:#cdbcff;
+ --v618-focus:#b7c4ff;--v618-primary:#4a63cf;--v618-success:#86dccf;
+}
+html.hq-shell56.hq-v5-active body{background:var(--g-ground);letter-spacing:-.014em}
+
+/* ── 얼굴: 사무실 캐릭터가 답한 AI를 알려 준다 ── */
+[data-who=jihun]{--look-face:url(../assets/plush-v3/characters/jihun/profile/portrait/01.webp)}
+[data-who=pickle1]{--look-face:url(../assets/plush-v3/characters/pickle1/profile/portrait/01.webp)}
+[data-who=pickle2]{--look-face:url(../assets/plush-v3/characters/pickle2/profile/portrait/01.webp)}
+[data-who=claude]{--look-face:url(../assets/avatars/claude.png)}
+[data-who=gpt]{--look-face:url(../assets/plush-v3/characters/gpt/profile/portrait/01.webp)}
+[data-who=gemini]{--look-face:url(../assets/plush-v3/characters/gemini/profile/portrait/01.webp)}
+[data-who=notion]{--look-face:url(../assets/plush-v3/characters/notion/profile/portrait/01.webp)}
+[data-who=muse]{--look-face:url(../assets/plush-v3/characters/muse/profile/portrait/01.webp)}
+.hq-face,.hq-ask-ans[data-who]>header::before,.hq-ask-lines li[data-who]::before{content:"";flex:none;display:block;width:40px;height:40px;border-radius:50%;background:var(--g-fill) var(--look-face) center/cover no-repeat}
+.hq-face[data-who=""]{visibility:hidden}
+
+/* ── 메뉴: PC 왼쪽 세로 줄 ── */
+html.hq-shell56 .look-ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(min-width:761px){
+ html.hq-shell56.hq-v5-active{--shell-dock-h:0px;--look-nav:88px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice{left:var(--look-nav);--v54-dock-height:0px}
+ html.hq-shell56.hq-v5-active:not(.hq-shell-page) #hqSingleOffice{background:linear-gradient(var(--g-ground),var(--g-ground)) 0 0/calc(100% - var(--shell-chat-w)) 100% no-repeat}
+ html.hq-shell56.hq-v5-active .v54-work-dock{position:fixed;inset:0 auto 0 0;width:var(--look-nav);height:auto;flex-direction:column;align-items:stretch;gap:4px;padding:18px 8px 14px;border:0;background:var(--g-ground);-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12px;overflow:hidden auto;scrollbar-width:none}
+ html.hq-shell56.hq-v5-active .v54-dock-brand{min-width:0;align-items:center;margin-bottom:14px}
+ html.hq-shell56.hq-v5-active .v54-dock-brand strong{font-size:16px;font-weight:800;letter-spacing:-.03em}
+ html.hq-shell56.hq-v5-active .v54-dock-status{display:none}
+ html.hq-shell56.hq-v5-active .v54-dock-links{flex:0 0 auto;flex-direction:column;align-items:stretch;gap:4px;overflow:visible}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:auto;min-height:60px;margin:0;padding:8px 2px;border:0;border-radius:18px;background:transparent;color:var(--g-label2);font:600 12px/1.2 inherit;font-family:inherit;box-shadow:none}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn):hover{background:var(--g-sep);color:var(--g-label)}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button[aria-current=page],.v54-dock-more>summary[aria-current=page]){background:var(--g-surface);color:var(--g-pri-ink);font-weight:700}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{position:absolute;top:5px;left:calc(50% + 5px);margin:0;min-width:18px;padding:0 5px;box-sizing:border-box;line-height:18px;font-size:12px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock #harvestJump{margin-top:auto}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock .hq-theme-btn{min-height:44px}
+ /* 지도: 어두운 둘레를 없애고 바탕 위에 놓인 그림으로 보인다 */
+ html.hq-shell56.hq-v5-active #hqWorkspaceDialog[open],html.hq-shell56.hq-v5-active #hqShellTools{left:var(--look-nav)}
+ /* 질문창: 떠 있는 흰 판 */
+ html.hq-shell56.hq-v5-active:not(.hq-chat-max) #hqShellChat{top:12px;right:12px;bottom:12px;width:calc(var(--shell-chat-w) - 24px);border:0;border-radius:28px;overflow:hidden}
+}
+@media(min-width:761px) and (max-width:1100px){html.hq-shell56.hq-v5-active{--shell-chat-w:352px;--look-nav:76px}}
+html.hq-shell56.hq-v5-active #hqSingleOffice #v5MapViewport{background:var(--g-ground)}
+html.hq-shell56.hq-v5-active #v5Stage{background:transparent}
+@media(min-width:761px){html.hq-shell56.hq-v5-active #v5Stage :is(.v6-bg,.v5-art){border-radius:28px}}
+html.hq-shell56.hq-v5-active #hqSingleOffice :is(.v54-camera,.v6-shift-bar,.crew-weather,.hq-work-status){border:0;border-radius:20px;background:var(--g-glass);color:var(--g-label);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 2px 12px rgba(33,28,58,.10)}
+html.hq-shell56.hq-v5-active #hqSingleOffice .crew-weather small{color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqSingleOffice :is(.v54-camera,.v6-shift-bar) :is(button,select,summary,output){color:var(--g-label);background:transparent;border-color:transparent}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v54-camera button[aria-pressed=true]{background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-shift-bar .v6-gallery-open{background:var(--g-label);color:var(--g-surface)}
+html.hq-shell56.hq-v5-active #hqSingleOffice :is(.hq-work-doing,.hq-island-count){color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqSingleOffice #v5Stage{box-shadow:none}
+@media(min-width:761px){html.hq-shell56.hq-v5-active #hqSingleOffice :is(.crew-weather,.hq-work-status){top:20px!important}}
+html.hq-shell56.hq-v5-active #hqSingleOffice .hq-island-link{border:0;background:var(--g-fill);border-radius:12px}
+
+/* ── 페이지 틀 ── */
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{background:var(--g-ground);-webkit-backdrop-filter:none;backdrop-filter:none;padding:26px 24px 8px;max-width:960px;width:100%;margin-inline:auto;box-sizing:border-box}
+html.hq-shell56.hq-v5-active #hqWorkspaceTitle{font-size:26px;font-weight:800;letter-spacing:-.035em}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding:8px 24px 32px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody>.stage:not(#viewMap){max-width:912px;margin-inline:auto;border:0;box-shadow:none;width:100%;box-sizing:border-box}
+/* 닫기는 ✕ 하나. 모든 화면에 둔다. */
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:var(--g-sep);color:var(--g-label);font-size:0;position:relative}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn::before{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;transform:rotate(45deg)}
+/* 오늘·맡긴 일·결과함: 바깥 상자를 없애고 카드만 바탕에 놓는다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody>:is(#viewDaily,#viewAsks,#viewReports,#viewAireport,#viewCrew,#viewApproval,#viewQuota,#viewWork,#viewOrg,#viewMeeting,#viewMemo).stage{background:transparent;padding:0;border-radius:0}
+/* 안쪽 카드 한 벌: 흰 면, 테두리 없음 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-card,.own-list,.aip-card,.aip-kpi,.aip-m,.lane,.lib-group,.lib-card,.lib-tree,.lib-preview,.sb-kpi,.sb-week,.sb-area,.sb-msg,.memo__form,.mcard2,.crew-card,.ccard,.hqd-section,.taskadd,.org-chart,.org-detail,.feed){border:0;border-radius:var(--r-card);background:var(--g-surface);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{border:0;border-radius:var(--r-inner);background:var(--g-surface)}
+
+/* 단추: 기본은 옅은 면, 테두리 없음 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .btn:not(.btn--primary),
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-acts button,.own-acts .sec-open,.own-bar button,.own-moreb,.sb-btn,.aip-btn){border:0;border-radius:var(--r-ctl);background:var(--g-fill);color:var(--g-label);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .btn--primary{border:0;border-radius:var(--r-ctl);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border:1px solid transparent;border-radius:var(--r-ctl);background-color:var(--g-fill);color:var(--g-label);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{border-color:var(--v618-focus);background-color:var(--g-surface)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-acts button.is-main{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-acts button[data-sec-hide]{background:transparent;color:var(--g-label2);padding-inline:10px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-card :is(.own-tell,[data-own-tell]){background:var(--g-pri);color:#fff}
+html.hq-shell56.hq-v5-active :is(#hqWorkspaceBody,#hqShellChat,#hqShellTools) button:not(:disabled):active{transform:scale(.97)}
+
+/* 옛 화면들의 테두리·그러데이션·타자기 글꼴을 같은 한 벌로 맞춘다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-moreb{background:var(--g-surface)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{min-width:76px;padding:10px 16px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat__k{font-size:12px;letter-spacing:0;color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat__v{font-family:inherit;font-size:18px;font-weight:750;letter-spacing:-.02em}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(time,.tab__count,.lane__n,.qrow__amount,.qrow b,.quota__head,.quota__head span,.ccard dt,.hq-ranks p){font-family:inherit;letter-spacing:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.hq-ranks,.v617-audit,.hq-queue,.meeting__room,.meeting__log,.hq-meeting-session,.ldg-actorbar,.ldg-review-filters,.ldg-submit,.ldg-side,.quota,.hqd-card,.hqd-banner,.org-acct,.org-owner){border:0;border-radius:var(--r-inner);background:var(--g-surface);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.hqd-ss-tile,.hqd-ss-row,.meeting .note,.ldg-evidence-note,.ldg-side .note,.art,.usage6-quota-note,.org-role){border:0;border-radius:var(--r-ctl);background:var(--g-fill);color:var(--g-label);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.aip-empty,.ldg-empty,.hq-queue-empty,.org-detail__empty,.lib-empty){border:0;background:var(--g-fill)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.hqd-btn,.hqd-source-link,.hqd-ss-run,.org-open){border:0;border-radius:var(--r-ctl);background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .hqd-ss-run:not(:disabled){background:var(--g-pri);color:#fff}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.obadge,.badge,.hqd-badge){border:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard button{border:0;background:var(--g-fill);color:var(--g-label2);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard button.is-on{background:var(--g-pri-soft);color:var(--g-pri-ink);font-weight:700}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick button{min-width:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .quota .usage6-quota-note{background:var(--g-surface)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody summary::marker{color:var(--g-label2);font-size:.8em}
+/* AI 작업실 채팅 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody>#panel{border:0;box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel :is(.lq-search,.lq-search__field){border:0;background:transparent}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel .msg__bubble{border:0;border-radius:6px 18px 18px;background:var(--g-fill);color:var(--g-label);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel .msg b{border:0;background:transparent;color:var(--g-label);padding-inline:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel .msg__ava{border:0;border-radius:50%;overflow:hidden}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel #viewChat button:not(.send):not(.btn--primary){border:0;border-radius:999px;background:var(--g-fill);color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel #viewChat .lq-chip:is(.is-on,.is-active,[aria-pressed=true]){background:var(--g-label);color:var(--g-surface)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #panel #composer .send{border:0;border-radius:50%;background:var(--g-pri);color:#fff;box-shadow:none}
+
+/* ── 오늘 ── */
+.own-hero{display:flex;align-items:center;gap:18px;padding:6px 4px 14px;color:var(--g-label)}
+.own-hero .hq-face{width:76px;height:76px;background-color:var(--g-pri-soft)}
+.own-hero__d{margin:0 0 2px;font-size:15px;font-weight:600;color:var(--g-label2)}
+.own-hero h2 span{white-space:nowrap}
+.own-hero h2{margin:0;font-size:clamp(23px,2.3vw,30px);line-height:1.32;font-weight:800;letter-spacing:-.04em;text-wrap:balance}
+html.hq-shell56 #ownToday,html.hq-shell56 #ownAsks,html.hq-shell56 #ownResults{gap:14px}
+html.hq-shell56 .own-card{padding:22px 24px}
+html.hq-shell56 .own-card h2{font-size:18px;font-weight:750;letter-spacing:-.03em}
+html.hq-shell56 .own-card h2 small{margin-left:4px;font-size:18px;font-weight:750}
+html.hq-shell56 .own-card .own-lines b{font-size:16px;font-weight:650}
+html.hq-shell56 .own-card :is(.own-lines li,.own-checks li)+li,html.hq-shell56 .own-checks li+li label{border-top:0}
+html.hq-shell56 .sec-care .own-lines li+li{border-top:1px solid var(--g-sep)}
+html.hq-shell56 .sec-care .own-lines li{padding:16px 0}
+html.hq-shell56 .sec-care .own-lines li:last-child{padding-bottom:2px}
+html.hq-shell56 .own-checks input{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:0;border:2px solid var(--g-sep2);border-radius:50%;background:transparent center/14px no-repeat;cursor:pointer}
+html.hq-shell56 .own-checks input:checked{border-color:var(--g-pri);background-color:var(--g-pri);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E")}
+html.hq-shell56 .own-due{padding:2px 8px;border-radius:8px;font-weight:700}
+html.hq-shell56 .own-more>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;font-size:16px;font-weight:700}
+html.hq-shell56 .own-more>summary::-webkit-details-marker{display:none}
+html.hq-shell56 .own-more>summary small{grid-column:1}
+html.hq-shell56 .own-more>summary::after{content:"";grid-area:1/2/3/3;width:8px;height:8px;border:solid var(--g-label2);border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center}
+html.hq-shell56 .own-more[open]>summary::after{transform:rotate(225deg)}
+
+/* ── 맡긴 일 · 결과함 ── */
+html.hq-shell56 .own-chips{gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
+html.hq-shell56 .own-chips::-webkit-scrollbar{display:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-chips button{flex:none;min-height:40px;border:0;border-radius:999px;background:var(--g-surface);color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-chips button[aria-pressed=true]{background:var(--g-label);color:var(--g-surface)}
+html.hq-shell56 .own-list{padding:8px 0}
+html.hq-shell56 .own-row+.own-row{border-top:0}
+html.hq-shell56 .own-row>summary{grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 14px;align-items:center;margin:0 8px;padding:12px 14px;border-radius:var(--r-inner)}
+html.hq-shell56 .own-row>summary .hq-face{grid-area:1/1/3/2}
+html.hq-shell56 .own-row>summary .own-main{grid-area:1/2/3/3}
+html.hq-shell56 .own-row>summary .own-badge{grid-area:2/3;justify-self:end;margin-top:4px;padding:2px 9px;border-radius:999px;color:var(--g-label2);background:var(--g-fill)}
+html.hq-shell56 .own-row>summary time{grid-area:1/3;justify-self:end;font-variant-numeric:tabular-nums}
+html.hq-shell56 .own-list .own-row>summary .own-badge.is-check{background:var(--g-pri);color:#fff}
+html.hq-shell56 .own-list .own-row>summary .own-badge.is-got{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56 .own-main b{font-size:16px;font-weight:650;letter-spacing:-.02em}
+html.hq-shell56 .own-row[open]>summary{background:transparent}
+html.hq-shell56 .own-body{padding:0 24px 20px 76px}
+html.hq-shell56 .own-body section{padding:14px 16px;border-radius:var(--r-inner);background:var(--g-fill)}
+html.hq-shell56 .own-body section+section{border-top:0}
+html.hq-shell56 .own-text{font-size:15px}
+html.hq-shell56 .own-note{padding:12px 16px;border-radius:var(--r-inner);background:var(--g-surface)}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs{background:var(--g-sep);border-radius:14px}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs button{border-radius:11px;color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs.v618-indicator-ready::before{background:var(--g-surface);border-radius:11px}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs button[aria-selected=true]{background:var(--g-surface);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs.v618-indicator-ready button[aria-selected=true]{background:transparent;color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-find input{min-height:52px;border-radius:var(--r-inner);background:var(--g-surface);padding-inline:18px}
+
+/* ── 질문창 ── */
+html.hq-shell56.hq-v5-active #hqShellChat{background:var(--g-surface)}
+html.hq-shell56 #hqShellChat #homePersonalChat:not(.v620-wide){padding:16px 16px 12px;gap:6px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-head h2{font-size:20px;font-weight:800;letter-spacing:-.035em}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat .v65-max-btn{width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:var(--g-fill);color:var(--g-label);font-size:0}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat .v65-max-btn::before{content:"";width:18px;height:18px;display:block;margin:auto;background:currentColor;-webkit-mask:var(--look-max) center/contain no-repeat;mask:var(--look-max) center/contain no-repeat;--look-max:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'/%3E%3C/svg%3E")}
+html.hq-shell56.hq-chat-max #hqShellChat #homePersonalChat .v65-max-btn::before{--look-max:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatAccountMeta{display:none}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-personal-meta{font-size:12px;margin-top:-8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-room-link{align-self:flex-start;max-width:calc(100% - 72px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--g-label2);font-size:13px;text-decoration:none}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-room-link:hover{color:var(--g-label);text-decoration:underline}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-chat-options>summary{list-style:none;color:var(--g-label2);font-size:13px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-chat-options>summary::-webkit-details-marker{display:none}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-room-link:not([hidden])+.hq-chat-options{align-self:flex-end;margin-top:-30px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-bulk{border-radius:var(--r-inner);padding:8px 8px 8px 14px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-bulk .hq-bulk-open{background:var(--g-surface);color:var(--g-label);font-weight:600}
+/* 대화: 내 질문은 오른쪽 말풍선, 답은 얼굴과 글 */
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-card{padding:0 0 22px;margin:0 0 22px;border:0;border-bottom:1px solid var(--g-sep);border-radius:0;background:transparent;gap:10px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-card:last-child{border-bottom:0;margin-bottom:0;padding-bottom:8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-q{justify-content:flex-end;align-items:center;gap:8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-q>b{font-size:0;order:2}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-card.is-cancelled .hq-ask-q>b{font-size:12px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-status{margin:0;font-size:12px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-qtext{align-self:flex-end;max-width:88%;padding:11px 16px;border-radius:20px 20px 6px 20px;background:var(--g-pri);color:#fff;font-size:15px;font-weight:550;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-qtext a{color:inherit}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-card.is-cancelled .hq-ask-qtext{background:var(--g-fill);color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-answers{gap:14px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans{padding:0;background:transparent;border-radius:0}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]{padding-left:44px;position:relative}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header{align-items:center;min-height:32px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header::before{position:absolute;left:0;top:0;width:34px;height:34px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans header b{font-size:14px;font-weight:700}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans header time{margin-left:0;margin-right:auto}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans.is-wait header>span{margin-left:0;margin-right:auto}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans.is-mine{padding:12px 14px;border-radius:var(--r-inner);background:var(--g-pri-soft)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-body{font-size:15px;line-height:1.6}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines{padding:14px 16px;border-radius:var(--r-inner);background:var(--g-fill)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines>b{font-size:13px;color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines ul{gap:10px;margin-top:8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines li{position:relative;padding-left:32px;font-size:14px;line-height:1.55}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines li[data-who]::before{position:absolute;left:0;top:0;width:24px;height:24px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans header .hq-ask-okbtn{margin-left:0}
+/* 크게 펼친 질문창과 답 읽기 창 */
+html.hq-shell56.hq-v5-active #hqShellChat .v620-thread-index button{border:0;border-radius:var(--r-ctl);background:var(--g-fill)}
+html.hq-shell56.hq-v5-active #hqShellChat .v620-wide :is(#homeChatInput,#hqCommandPreview){border:0;border-radius:var(--r-inner);background:var(--g-fill);padding:12px 14px}
+html.hq-shell56.hq-v5-active #hqShellChat .v620-wide #hqCommandTools .u475-sh:not(.is-open){background:var(--g-fill);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqShellChat .v620-wide .hq-recipient-picker>summary{background:var(--g-fill)}
+html.hq-shell56.hq-v5-active .v65-reader{border:0;border-radius:var(--r-card)}
+html.hq-shell56.hq-v5-active .v65-reader .v65-reader-acts button{min-height:44px;border:0;border-radius:var(--r-ctl);background:var(--g-fill);color:var(--g-label);box-shadow:none}
+/* 진행 단계: 가는 막대 하나로 */
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-steps{gap:4px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-steps li{border-top-width:4px;border-top-style:solid;border-radius:2px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-steps li small{display:inline;margin-left:4px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-steps li.is-now{border-top-color:color-mix(in srgb,var(--g-pri) 45%,var(--g-sep))}
+html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-acts button,.hq-ask-mini,.hq-debate-chip){border:0;background:var(--g-fill);color:var(--g-label);font-weight:600}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts button[data-ask-sum]{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-tidy,.hq-ask-ans header) .hq-ask-mini{background:transparent;color:var(--g-label2);font-weight:500;padding-inline:8px}
+html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-tidy,.hq-ask-ans header) .hq-ask-mini:hover{background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-okbtn[aria-pressed=true]{color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-tidy{gap:0;margin-top:-4px}
+/* 자주 하는 일 */
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick{height:44px}
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick button{min-height:38px;border:0;border-radius:999px;background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick :is(.is-main,.is-mine){background:var(--g-pri-soft);color:var(--g-pri-ink)}
+/* 입력: 하나의 둥근 칸. 위는 글, 아래는 도구와 보내기 */
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:0 6px;align-items:center;padding:0;border:0;background:transparent}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm::before{content:"";grid-area:1/1/3/4;align-self:stretch;justify-self:stretch;border-radius:26px;background:var(--g-fill);box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .15s ease}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm:focus-within::before{box-shadow:inset 0 0 0 2px var(--v618-focus)}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatInput{grid-area:1/1/2/4;height:auto;min-height:60px;max-height:168px;margin-top:8px;padding:6px 18px 4px;border:0;background:transparent;box-shadow:none;outline:0;resize:none;field-sizing:content}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm>.hq-personal-routing{grid-area:2/2;min-width:0;padding-block:6px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-send{grid-area:2/3;align-self:center;padding:6px 7px 6px 0;width:auto;height:auto;display:block}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm>#homeChatRouteNote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools{display:contents}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475{grid-area:2/1;margin-left:7px;width:40px;height:40px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475-sh{top:auto;bottom:0;width:40px;height:40px;max-width:none;border-radius:20px;background:var(--g-surface);box-shadow:none;z-index:4}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475-sh.is-open{width:236px;height:182px;box-shadow:var(--elev-2)}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475-tg{height:40px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475-pi{left:9px;top:9px;width:22px;height:22px;background:transparent;color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475-pi svg{left:4px;top:4px;width:14px;height:14px;stroke-width:1.6}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandTools .u475-sh:not(.is-open) .u475-lb{opacity:0}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-command-meta{grid-area:3/2/4/4;justify-self:end;align-self:start;padding:5px 8px 0;font-size:12px;color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #hqCommandPreview{grid-area:3/1/4/4;border:0;padding:4px 10px 0;background:transparent;font-size:12px;color:var(--g-label2);justify-self:start;max-width:100%;box-sizing:border-box}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-personal-routing{display:flex;gap:6px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-recipient-picker{position:static;flex:0 1 auto}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm{position:relative}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-recipient-menu{bottom:calc(100% + 8px);left:0;right:0;max-height:min(320px,46dvh);padding:14px;border:0;border-radius:20px;background:var(--g-surface);box-shadow:var(--elev-2)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-checks{gap:8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-checks label{min-height:44px;box-sizing:border-box;padding:0 12px;border:0;border-radius:var(--r-ctl);background:var(--g-fill);color:var(--g-label);font-size:14px;font-weight:600}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-checks label:has(input:checked){background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-checks input{accent-color:var(--g-pri)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-menu select{min-height:44px;border:0;border-radius:var(--r-ctl);background-color:var(--g-fill);color:var(--g-label);font-size:14px}
+html.hq-shell56.hq-v5-active #hqShellChat #homeChatPickDone{min-height:44px;padding:0 18px;border:0;border-radius:var(--r-ctl);background:var(--g-pri);color:#fff;font-size:14px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-picker>summary{min-height:40px;box-sizing:border-box;padding:0 14px;border:0;border-radius:20px;background:var(--g-surface);color:var(--g-label);font-size:14px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-recipient-picker>summary>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-recipient-picker>summary>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.hq-shell56.hq-v5-active #hqShellChat #homeChatAll{min-height:40px;padding:0 12px;border:0;border-radius:20px;background:transparent;color:var(--g-label2);font-size:14px;box-shadow:none}
+html.hq-shell56.hq-v5-active #hqShellChat #homeChatAll[aria-pressed=true]{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat #homeChatSend.hq-v622-glass{background:var(--g-pri);box-shadow:none;text-shadow:none}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat #homeChatSend.hq-v622-glass .hq-v622-sheen{display:none}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat.v620-wide #homeChatSend.hq-v622-glass::before{content:none}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend.hq-v622-glass{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:0}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend.hq-v622-glass::before{inset:0;width:auto;height:auto;border-radius:0;z-index:0;background:#fff;-webkit-mask:var(--look-send) center/22px no-repeat;mask:var(--look-send) center/22px no-repeat;--look-send:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E")}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend[data-hq-action-state]::before{content:none}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend[data-hq-action-state]{font-size:0;display:grid;place-items:center}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend[data-hq-action-state]::after{margin:0;font-size:18px}
+
+/* ── 전체 메뉴 ── */
+html.hq-shell56.hq-v5-active #hqShellTools{padding:26px 24px 40px}
+html.hq-shell56.hq-v5-active #hqShellTools>*{max-width:912px;margin-inline:auto}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-head h2{font-weight:800;letter-spacing:-.035em}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group h3{font-size:15px;color:var(--g-label);font-weight:750}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{border:0;border-radius:20px;min-height:0;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-content:center;padding:16px;min-height:84px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti{grid-area:1/1/3/2;align-self:center;width:44px;height:44px;border:0;border-radius:14px;background:var(--g-fill);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti svg{width:24px;height:24px;stroke-width:1.8}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{grid-area:1/2;margin:0;align-self:end}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool small{grid-area:2/2;font-size:13px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool:hover{background:var(--g-surface)}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool:hover .ti{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqShellTools .u046 .u046-in{background:transparent;border:0;box-shadow:none}
+
+/* ── 폰 ── */
+html.hq-shell56.hq-v5-active #hqSingleOffice #v5Chat{border:0;border-radius:50%;background:var(--g-pri);box-shadow:var(--elev-2)}
+@media(max-width:760px){
+ html.hq-shell56.hq-v5-active .v54-work-dock{background:var(--g-ground);border:0}
+ html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{padding:10px 18px 8px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding:6px 14px 20px}
+ html.hq-shell56.hq-v5-active #hqShellTools{padding:14px 14px 28px}
+ .own-hero{gap:14px;padding:2px 4px 10px}.own-hero .hq-face{width:60px;height:60px}.own-hero__d{font-size:14px}
+ html.hq-shell56 .own-card{padding:20px 18px}
+ html.hq-shell56 .own-row>summary{margin:0 4px;padding:12px;gap:0 12px}
+ html.hq-shell56 .own-body{padding:0 16px 16px}
+ html.hq-shell56.hq-v5-active #hqShellChat .hq-shell-chat-close{border:0;border-radius:22px;background:var(--g-fill)}
+}
+@media(max-width:600px){
+ html.hq-shell56.hq-v5-active .v54-dock-status{display:none}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(#harvestJump,.v54-dock-more>summary,.hq-theme-btn){display:flex;align-items:center;justify-content:center;align-self:center;width:40px;height:40px;min-height:40px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--g-label);font-size:0;box-shadow:none}
+ html.hq-shell56.hq-v5-active #hqSingleOffice #harvestJump>span{font-size:19px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock .hq-theme-btn svg{width:22px;height:22px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock .v54-dock-more>summary[aria-current=page]{background:var(--g-surface);color:var(--g-pri-ink)}
+ html.hq-shell56.hq-v5-active .v54-dock-links{border:0;box-shadow:0 6px 24px rgba(33,28,58,.14)}
+ html.hq-shell56.hq-v5-active .v54-dock-links button[aria-current=page]{background:transparent;color:var(--g-pri-ink)}
+ html.hq-shell56.hq-v5-active .v54-dock-links button[aria-current=page] .hq-tab-ic{stroke-width:2.3}
+ /* 아래 메뉴 뒤로 화면이 이어지게 한다 */
+ html.hq-shell56.hq-v5-active #hqWorkspaceDialog[open]:not(:has(#panel #viewChat:not([hidden]))){bottom:0}
+ html.hq-shell56.hq-v5-active #hqWorkspaceDialog[open]:not(:has(#panel #viewChat:not([hidden]))) #hqWorkspaceBody{padding-bottom:calc(var(--shell-tabbar-h) + 16px)}
+ html.hq-shell56.hq-v5-active #hqShellTools{bottom:0;padding-bottom:calc(var(--shell-tabbar-h) + 24px)}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:minmax(0,1fr);gap:0;border-radius:var(--r-card);background:var(--g-surface);padding:6px 0;overflow:hidden}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{min-height:68px;padding:10px 16px;border-radius:0;background:transparent}
+}
+@media(prefers-reduced-motion:reduce){html.hq-shell56.hq-v5-active :is(#hqWorkspaceBody,#hqShellChat,#hqShellTools) button:active{transform:none}}
+
+/* ── 색 ── 사무실 그림의 저녁빛에서 뽑은 여섯 색. 화면마다, AI마다 제 색이 하나씩 있다.
+   화면이나 카드에 --g-pri 세 값을 갈아 끼우면 안쪽 단추·숫자·배지가 함께 바뀐다. */
+html.hq-shell56 :is(#hqWorkspaceDialog[data-shell-view=daily],.v54-dock-links [data-dock-view=daily],.hq-tool[data-tool=daily]){--g-pri:var(--h-orange);--g-pri-soft:var(--h-orange-soft);--g-pri-ink:var(--h-orange-ink)}
+html.hq-shell56 :is(#hqWorkspaceDialog[data-shell-view=asks],.v54-dock-links [data-dock-view=asks],.hq-tool[data-tool=asks],.own-card:has(.own-checks)){--g-pri:var(--h-teal);--g-pri-soft:var(--h-teal-soft);--g-pri-ink:var(--h-teal-ink)}
+html.hq-shell56 :is(#hqWorkspaceDialog[data-shell-view=reports],.v54-dock-links [data-dock-view=reports],.hq-tool[data-tool=reports]){--g-pri:var(--h-plum);--g-pri-soft:var(--h-plum-soft);--g-pri-ink:var(--h-plum-ink)}
+html.hq-shell56 :is([data-hue=blue],[data-who=gpt],[data-who=jihun]){--g-pri:var(--h-blue);--g-pri-soft:var(--h-blue-soft);--g-pri-ink:var(--h-blue-ink)}
+html.hq-shell56 :is([data-hue=orange],[data-who=claude]){--g-pri:var(--h-orange);--g-pri-soft:var(--h-orange-soft);--g-pri-ink:var(--h-orange-ink)}
+html.hq-shell56 :is([data-hue=teal],[data-who=muse]){--g-pri:var(--h-teal);--g-pri-soft:var(--h-teal-soft);--g-pri-ink:var(--h-teal-ink)}
+html.hq-shell56 :is([data-hue=plum],[data-who=pickle1]){--g-pri:var(--h-plum);--g-pri-soft:var(--h-plum-soft);--g-pri-ink:var(--h-plum-ink)}
+html.hq-shell56 :is([data-hue=gold],[data-who=pickle2],#harvestJump){--g-pri:var(--h-gold);--g-pri-soft:var(--h-gold-soft);--g-pri-ink:var(--h-gold-ink)}
+html.hq-shell56 :is([data-hue=violet],[data-who=gemini]){--g-pri:var(--h-violet);--g-pri-soft:var(--h-violet-soft);--g-pri-ink:var(--h-violet-ink)}
+html.hq-shell56 [data-who=notion]{--g-pri:var(--h-blue);--g-pri-soft:var(--g-sep);--g-pri-ink:var(--g-label)}
+.hq-face,.hq-ask-ans[data-who]>header::before,.hq-ask-lines li[data-who]::before{background-color:var(--g-pri-soft)}
+/* 메뉴: 짙은 먹보라 바탕에 화면마다 제 색 */
+html.hq-shell56.hq-v5-active .v54-work-dock{--g-ground:var(--look-rail)}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock{--rail-t:#c9c3dc;--rail-blue:#a9b8ff;--rail-orange:#ffb489;--rail-teal:#7fdccd;--rail-plum:#f2a6dc;--rail-gold:#f2cc74}
+@media(min-width:601px){
+ html.hq-shell56.hq-v5-active .v54-dock-brand strong{color:#fff}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn){color:var(--rail-t)}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn):hover{background:rgba(255,255,255,.1);color:#fff}
+ html.hq-shell56.hq-v5-active #hqSingleOffice#hqSingleOffice .v54-work-dock :is(.v54-dock-links button,.v54-dock-more>summary)[aria-current=page]{background:var(--g-pri);color:#fff}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :focus-visible{outline-color:#fff}
+}
+html.hq-shell56 .v54-dock-links [data-dock-view=personalChat]{--rail:var(--rail-blue)}
+html.hq-shell56 .v54-dock-links [data-dock-view=daily]{--rail:var(--rail-orange)}
+html.hq-shell56 .v54-dock-links [data-dock-view=asks]{--rail:var(--rail-teal)}
+html.hq-shell56 .v54-dock-links [data-dock-view=reports]{--rail:var(--rail-plum)}
+html.hq-shell56.hq-v5-active .v54-dock-links button .hq-tab-ic{color:var(--rail)}
+html.hq-shell56.hq-v5-active .v54-dock-links button[aria-current=page] .hq-tab-ic{color:#fff}
+/* 첫 문장: 사무실 창밖 노을 */
+.own-hero{position:relative;margin-bottom:2px;padding:22px 26px;border-radius:28px;background:linear-gradient(100deg,#2a2150 0%,#5a2c66 46%,#8f3a55 74%,#b4532c 100%);color:#fff}
+.own-hero .hq-face{background-color:rgba(255,255,255,.92)}
+.own-hero__d{color:#efe3f3}
+/* 선택한 칸은 그 화면 색 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-chips button[aria-pressed=true]{background:var(--g-pri);color:#fff}
+html.hq-shell56 .own-due{background:var(--h-blue-soft);color:var(--h-blue-ink)}
+html.hq-shell56 .own-due.is-near{background:var(--h-orange-soft);color:var(--h-orange-ink)}
+html.hq-shell56 .own-card h2 small{color:var(--g-pri-ink)}
+/* 답: AI마다 제 색 말풍선 */
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header b{color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>.hq-ask-body{padding:11px 15px;border-radius:6px 20px 20px;background:var(--g-pri-soft);color:var(--g-label)}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-steps{--g-pri:var(--h-teal);--g-pri-ink:var(--h-teal-ink)}
+/* 전체 메뉴: 묶음마다 색 */
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56 .hq-tool:is([data-tool=memo],[data-tool=quota],[data-tool=approval]){--g-pri-soft:var(--h-gold-soft);--g-pri-ink:var(--h-gold-ink)}
+html.hq-shell56 .hq-tool:is([data-tool=meeting],[data-tool=board],[data-tool=org],[data-tool=aireport]){--g-pri-soft:var(--h-violet-soft);--g-pri-ink:var(--h-violet-ink)}
+html.hq-shell56 .hq-tool:is([data-tool=crew],[data-tool=chat]){--g-pri-soft:var(--h-teal-soft);--g-pri-ink:var(--h-teal-ink)}
+html.hq-shell56 a.hq-tool[href*=notion]{--g-pri-soft:var(--h-plum-soft);--g-pri-ink:var(--h-plum-ink)}
+html.hq-shell56 a.hq-tool[href*=finance]{--g-pri-soft:var(--h-orange-soft);--g-pri-ink:var(--h-orange-ink)}
+
+/* ── 홈 판 (js/v6/home-board.js) ── */
+#hqHome{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;box-sizing:border-box;padding:20px 24px 28px;display:grid;grid-auto-rows:max-content;align-content:start;gap:14px;container:home/inline-size}
+html.hq-shell56 #hqHome{right:var(--shell-chat-w)}
+html.hq-shell-page #hqHome{visibility:hidden}
+#hqHome>*{min-width:0;width:100%;max-width:1040px;margin-inline:auto;box-sizing:border-box}
+.home-hero .own-hero{margin:0;padding-right:150px}
+.home-hero .own-hero .hq-face{width:64px;height:64px}
+.home-note:empty{display:none}
+.home-note .own-note{margin:0}
+.home-map{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r-card)}
+html.hq-shell56.hq-v5-active.look-home #hqSingleOffice #v5MapViewport{inset:0!important}
+html.look-home:not(.look-map-big) #hqSingleOffice #v5MapViewport{touch-action:pan-y;cursor:default;overflow:hidden;overscroll-behavior:auto}
+html.look-home:not(.look-map-big) #hqSingleOffice :is(.v54-camera,.v6-shift-bar,.hq-work-status){display:none}
+html.look-home:not(.look-map-big) #v5Stage :is(.v6-bg,.v5-art){border-radius:0}
+.home-size{position:absolute;right:12px;bottom:12px;z-index:1700;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--g-glass);color:var(--g-label);font:inherit;font-size:14px;font-weight:650;cursor:pointer;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html.look-map-big #hqHome{overflow:hidden;padding:0;display:block}
+html.look-map-big #hqHome>:not(.home-map){display:none}
+html.look-map-big .home-map{max-width:none!important;height:100%;aspect-ratio:auto;border-radius:0}
+html.look-map-big .home-size{bottom:auto;top:20px;left:20px;right:auto}
+.home-card{padding:20px 20px 16px;border-radius:var(--r-card);background:var(--g-surface);color:var(--g-label);box-sizing:border-box;min-width:0}
+.home-card header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.home-card h2{margin:0;font-size:17px;font-weight:750;letter-spacing:-.03em}
+.home-card h2 small{margin-left:3px;font-size:17px;color:var(--g-pri-ink)}
+.home-card h3{margin:12px 0 4px;font-size:13px;font-weight:650;color:var(--g-label2)}
+.home-card ul{list-style:none;margin:0;padding:0}
+.home-more{min-height:36px;margin:-6px -8px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--g-pri-ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.home-empty{margin:4px 0 8px;font-size:14px;line-height:1.6;color:var(--g-label2)}
+.home-t{display:grid;gap:1px;min-width:0;flex:1}
+.home-t :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-t b{font-size:15px;font-weight:650;letter-spacing:-.02em}
+.home-t small{font-size:13px;color:var(--g-label2)}
+#hqHome :is(button,a,input):focus-visible{outline:2px solid var(--v618-focus);outline-offset:-2px}
+.home-care li{display:flex;align-items:center;gap:12px;min-height:52px}
+.home-care li.is-check{min-height:44px}
+.home-care label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;font-size:15px;cursor:pointer}
+.home-care label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-care input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid var(--g-sep2);border-radius:50%;cursor:pointer}
+.home-act{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:var(--r-ctl);background:var(--g-pri-soft);color:var(--g-pri-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+#hqHome .own-due{flex:none;font-style:normal;font-size:12px;line-height:1.6;white-space:nowrap}
+.home-plan li{display:flex;align-items:baseline;gap:10px;padding:6px 0;font-size:15px;line-height:1.45}
+.home-plan li>span{min-width:0;overflow-wrap:anywhere}
+.home-plan li small{font-size:13px;color:var(--g-label2)}
+.home-lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.home-lanes button{display:grid;gap:1px;justify-items:start;padding:10px 12px;border:0;border-radius:14px;background:var(--g-fill);color:var(--g-label2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.home-lanes b{font-size:22px;line-height:1.2;font-weight:750;color:var(--g-label);font-variant-numeric:tabular-nums}
+.home-lanes button:first-child{background:var(--g-pri);color:#fff}
+.home-lanes button:first-child b{color:#fff}
+:is(.home-asks,.home-crew) li button{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin-inline:-8px;padding:6px 8px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+:is(.home-asks,.home-crew) li button:hover{background:var(--g-fill)}
+:is(.home-asks,.home-crew) .hq-face{width:36px;height:36px}
+.home-crew li button{padding-block:4px}
+.home-s{flex:none;font-size:12px;color:var(--g-label2);font-variant-numeric:tabular-nums}
+.home-s.is-wait{padding:3px 9px;border-radius:999px;background:var(--g-pri-soft);color:var(--g-pri-ink);font-weight:650}
+.home-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.home-tiles :is(a,button){display:grid;justify-items:center;gap:7px;padding:10px 2px;border:0;border-radius:14px;background:transparent;color:var(--g-label);font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.home-tiles :is(a,button):hover{background:var(--g-fill)}
+.home-tiles i{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--g-pri);color:#fff}
+.home-tiles svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-chips{display:flex;flex-wrap:wrap;gap:8px}
+.home-chips button{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--g-pri-soft);color:var(--g-pri-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.home-memo{display:flex;gap:8px;padding:7px;border-radius:20px;background:var(--g-surface)}
+#hqHome .home-memo input{background:transparent!important}
+.home-memo input{flex:1;min-width:0;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:transparent;color:var(--g-label);font:inherit;font-size:16px}
+.home-memo input::placeholder{color:var(--g-label2)}
+.home-memo button{min-height:44px;padding:0 18px;border:0;border-radius:14px;background:var(--h-gold-soft);color:var(--h-gold-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.home-rest{display:grid;gap:14px}
+/* 날씨는 첫 문장 오른쪽에 둔다 */
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .home-hero{position:relative}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{position:absolute;inset:auto!important;top:50%!important;right:24px!important;transform:translateY(-50%);display:grid;justify-items:end;gap:2px;margin:0;padding:0;max-width:none;background:transparent;color:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:right}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather strong{font-size:15px}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather small{color:#ffe9dd}
+@media(min-width:761px){.home-quick{display:none}}
+@container home (min-width:700px){.home-rest{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){
+ #hqHome{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);}
+ #hqHome>:is(.home-note,.home-hero,.home-rest){grid-column:1/-1}
+ #hqHome>.home-side{grid-column:2;grid-row:span 2}
+ #hqHome>:is(.home-map,.home-memo){grid-column:1}
+ #hqHome>.home-memo{align-self:start}
+ #hqHome>*{max-width:none}
+ .home-side .home-card{height:100%}
+}
+@media(min-width:1000px) and (max-width:1239px){.home-crew .home-t small{display:none}.home-crew .hq-face{width:30px!important;height:30px!important}}
+@media(max-width:999px){#hqHome>.home-side{order:2}#hqHome>.home-memo{order:1}#hqHome>.home-rest{order:1}}
+@media(max-width:760px){
+ #hqHome .home-hero .own-hero{padding-right:18px}
+ #hqHome{padding:4px 14px 20px;top:var(--v54-dock-height);gap:12px}
+ html.hq-shell56 #hqHome{right:0}
+ .home-hero .own-hero{padding:18px 18px}.home-hero .own-hero .hq-face{width:52px;height:52px}
+ .own-hero{border-radius:24px}
+}
+@media(max-width:600px){
+ #hqHome{padding-bottom:calc(var(--shell-tabbar-h) + 84px)}
+ html.look-map-big #hqHome{padding:0}
+ html.hq-shell56.hq-v5-active .v54-work-dock{--g-ground:initial;background:transparent}
+ html.hq-shell56.hq-v5-active .v54-dock-links{background:var(--look-rail)}
+ html.hq-shell56.hq-v5-active .v54-dock-links button{color:var(--rail-t)}
+ html.hq-shell56.hq-v5-active .v54-dock-links button[aria-current=page]{background:transparent;color:#fff}
+ html.hq-shell56.hq-v5-active .v54-dock-links button[aria-current=page] .hq-tab-ic{color:var(--rail)}
+}
+html.hq-shell56 #hqSingleOffice #v5Chat path:nth-child(2){fill:#ffd3b6;stroke:#8a3708}
+html.hq-shell56 #toast{background:var(--look-rail)!important;border-color:transparent}
+/* 작은 지도에서는 방 이름을 감추고 이름표를 줄인다. 크게 보면 모두 보인다. */
+html.look-home:not(.look-map-big) #v5Stage :is(.v5-team,.v6-zone-label,.v6-npc-tag,.v6-chip__status){display:none}
+html.look-home:not(.look-map-big) #v5Stage .v6-chip{font-size:12px;padding-block:2px}
+/* 칸이 좁으면 날씨를 날짜 줄 오른쪽으로 올린다 */
+@container home (max-width:560px){
+ .home-hero .own-hero.own-hero{padding:18px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{top:18px!important;right:18px!important;transform:none}
+ html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather strong{font-size:13px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather small{display:none}
+}
+/* 캐릭터를 눌렀을 때 뜨는 창 */
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick{border:0;border-radius:24px;padding:0 16px 16px;background:var(--g-surface);color:var(--g-label);box-shadow:var(--elev-2);font-family:inherit}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick__head{background:var(--g-surface);padding-top:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick__portrait{background:var(--g-pri-soft)}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick__jobs{border:0;background:var(--g-fill)}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick :is(.v6-pick__grid button,.v6-pick__auto,.v6-identity button){border:0;border-radius:var(--r-ctl);background:var(--g-fill);color:var(--g-label);font-weight:600}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick .v6-identity button{background:var(--g-pri-soft);color:var(--g-pri-ink)}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick .v6-pick__grid button[aria-pressed=true]{background:var(--g-pri);color:#fff}
+/* 서버 연결 안내가 뜨면 홈 판을 그 아래로 내린다 */
+html.hq-shell56.hq-conn-notice #hqHome{top:var(--hq-conn-notice-h)}
+@media(min-width:761px){html.hq-shell56 #hqSingleOffice .hq-conn-notice{right:var(--shell-chat-w);left:var(--look-nav)}}
+html.hq-shell56.hq-conn-notice{display:block;padding:0;border:0;background:var(--g-ground);box-shadow:none;animation:none}
+
+/* ── 글자 크기 ── 다섯 단으로 맞춘다.
+   26 화면 제목 · 18 칸 제목 · 16 줄 제목 · 15 본문 · 14 단추와 보조 본문 · 13 설명 · 12 시각과 배지. 12보다 작은 글자는 쓰지 않는다. */
+html.hq-shell56.hq-v5-active :is(#hqWorkspaceBody,#hqHome) :is(.own-card h2,.own-card h2 small,.home-card h2,.home-card h2 small,.sb-area h2,.hq-ranks h2,.card__head h2,.ldg-side__head h2,.hqd-section>h3,.hqd-section>h4){font-size:18px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-card .own-lines .own-t,.own-checks .own-t){font-size:15px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-chips button,.lib-tabs button,.lib-tabs button span,.own-chips button b,.aip-tabs button,.v618-tabs button){font-family:inherit;font-size:14px;font-weight:600}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-badge,.own-row time){font-size:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group h3{font-size:18px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{font-size:16px}
+html.hq-shell56.hq-v5-active #hqShellTools .u046-kbd{font-size:12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-notion-links :is(small,.btn,.hq-notion-label){font-size:13px}
+html.hq-shell56 #toast{font-size:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{font-family:inherit}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather strong{font-weight:700}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather small{font-size:12px;font-weight:500}
+html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-mini,#hqCommandPreview>summary,.hq-ask-meta,.hq-personal-meta){font-size:13px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick{font-size:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick :is(.v6-pick__grid button,.v6-pick__auto,.v6-identity button,.v6-pick__jobs){font-size:14px}
+html.hq-shell56.hq-v5-active #hqSingleOffice .v6-pick :is(small,.v6-session-picker){font-size:13px}
+@media(max-width:600px){
+ html.hq-shell56.hq-v5-active .v54-dock-links button{font-size:12px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{font-size:12px;min-width:18px;line-height:18px}
+}
+/* 옛 화면: 8~11px로 남아 있던 글자를 같은 단으로 올린다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody [class^=hqd-],html.hq-shell56.hq-v5-active #hqWorkspaceBody #dailyRoomBody{font-family:inherit}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.hqd-section,.hqd-card,.hqd-banner,.hqd-ss,.hqd-ss-row,.hqd-empty,.hqd-sub,.hqd-foot,.hqd-source,.hqd-banner b,.hqd-empty b,.sb-week em,.memo__hint,.sender,.mcard2__del,.mcard2__meta time,.ccard dt,.ccard__id i,.hq-ranks p,.hq-ranks__src,.hq-ranks__note,.hq-presence-label,.hq-ranks__empty,.meeting__table,.meeting__table span,.meeting__seat span,.meeting__seat,.meeting__room p,.meeting__roomhead span,.note,.agenda__empty,.quota__note,.quota__note b,.qrow__meta,.qrow__task,.qrow__name i,.usage6-quota-note,.ldg-src,.ldg-actorbar__hint,.ldg-actor,.ldg-actor span,.ldg-empty,.ldg-evidence-note,.ldg-submit summary i,.org-note,.org-note b,.org-legend,.org-acct__id i,.org-acct__meta,.org-acct__meta span,.org-owner__id i,.org-role em,.org-detail__empty,.lane__empty,.aip-empty,.aip-note,.lib-note,.lib-empty){font-size:13px;line-height:1.55}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.badge,.obadge,.hqd-badge,.qlegend,.qlegend span,.org-acct__st,.org-acct__cap,.org-acct__caps span,.org-role__s,.mcard2__meta time,.sb-week-a){font-size:12px;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.btn,.hqd-btn,.hqd-source-link,.hqd-ss-run,.org-open,.ccard__quick button,.ccard button,.mcard2__tx,.ccard dd,.memo__form .btn,.qrow__amount,.org-role__t,.meeting__roomhead b,.hq-meeting-session summary,.ldg-submit summary){font-size:14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.mcard2__meta b,.qrow__name b){font-size:14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.ccard__id b,.org-acct__id b,.org-owner__id b,.qrow__task b){font-size:16px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat__k{font-size:13px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody code{font-size:.93em}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody :is(.quota__head span,.qrow__task>span,.aip-axis,.aip-bar>span,.org-acct__cap span,.hqd em,.sb-next em,.org-acct__meta em,.org-role em,.tab__count,.lq-chip span,.lq-chip b,.msg__meta time,.hq-workflow-actions small,.lane__n,.msg>span,.sb-week em){font-size:12px;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody :is(.quick button,.lq-chip,.lq-search__count,.hq-workflow-actions button){font-size:13px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody :is(.org-role__t b,.msg__meta b,.tab,.lane__head h3,.v6-lanes button,.v6-lanes button :is(span,b)){font-size:14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .msg__bubble{font-size:15px;line-height:1.6}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .hqd{font-family:inherit}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody code{font-size:12px}
+/* 글자가 커진 만큼 칸을 넓힌다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .crew{grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr))}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+@media(min-width:761px){html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.quota__head,.qrow){grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) 72px 176px}}
+@media(max-width:760px){html.hq-shell56.hq-v5-active #hqWorkspaceBody .qrow{grid-template-columns:minmax(0,1fr) 176px}}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-acct__badges{grid-column:2/4;justify-content:flex-start}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-acct__id{grid-column:2/4}
+/* 회의실 빈 좌석 글씨가 탁자에 겹쳐 읽히지 않아 자리 표시만 남긴다(읽어 주기는 그대로) */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .meeting__seat.is-empty span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ── 공간 ── 글자 크기는 그대로 두고 여백·단추·겹친 머리줄만 줄인다.
+   단추는 36, 보내기만 40. 카드 안쪽 14, 카드 사이 10. */
+html.hq-shell56.hq-v5-active{--r-card:18px;--r-inner:12px;--r-ctl:10px}
+/* 메뉴 줄 */
+@media(min-width:601px){
+ html.hq-shell56.hq-v5-active{--look-nav:76px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock :is(.v54-dock-links button,#harvestJump,.v54-dock-more>summary,.hq-theme-btn){min-height:50px;gap:3px;padding:5px 2px;border-radius:12px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice .v54-work-dock .hq-theme-btn{min-height:38px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-ic{width:22px;height:22px}
+ html.hq-shell56.hq-v5-active .v54-dock-links .hq-tab-n{top:1px}
+}
+/* 첫 문장: 한 줄 */
+.own-hero{padding:9px 14px;border-radius:16px;gap:12px;margin:0}
+.own-hero .hq-face,.home-hero .own-hero .hq-face{width:38px;height:38px}
+.own-hero>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;min-width:0}
+.own-hero__d{margin:0;font-size:14px}
+.own-hero h2{font-size:20px;line-height:1.35}
+/* 홈 판: PC는 한 화면에 다 들어오게 여섯 칸 두 줄 */
+#hqHome{padding:12px 14px 14px;gap:10px}
+.home-card{padding:12px 14px 10px}
+.home-card header{margin-bottom:4px;min-height:26px}
+.home-more{min-height:32px}
+.home-card h2,.home-card h2 small{font-size:16px}
+.home-care li{min-height:42px;gap:10px}
+.home-care li.is-check,.home-care label{min-height:36px}
+.home-care input{width:20px;height:20px}
+.home-act{min-height:32px;padding:0 10px;font-size:13px}
+.home-plan li{padding:4px 0}
+.home-card h3{margin:6px 0 0}
+.home-lanes{gap:6px;margin-bottom:4px}
+.home-lanes button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 6px;border-radius:10px}
+.home-lanes b{font-size:16px}
+:is(.home-asks,.home-crew) li button{gap:10px;padding:4px 8px;border-radius:10px}
+:is(.home-asks,.home-crew) .hq-face{width:32px;height:32px}
+.home-memo{padding:4px;border-radius:14px}
+.home-memo input,.home-memo button{min-height:36px;border-radius:10px}
+.home-memo button{padding:0 14px}
+.home-size{right:8px;bottom:8px;min-height:32px;padding:0 12px;font-size:13px}
+/* AI 고르기: 한 줄 띠 */
+.home-crew{padding:6px}
+.home-crew header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-crew ul{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+#hqHome .home-crew li button{width:100%;margin:0;gap:8px;padding:5px 6px}
+#hqHome .home-crew .hq-face{width:32px!important;height:32px!important}
+.home-crew .home-t{display:block}
+.home-crew .home-t b{display:block;font-size:14px}
+.home-crew .home-t small{display:none}
+.home-crew li button{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;align-content:center}
+.home-crew .hq-face{grid-row:1/3}
+.home-s,.home-s.is-wait{grid-column:2;justify-self:start;white-space:nowrap}
+.home-s.is-wait{padding:0 6px}
+/* 바로가기: 가로 단추 */
+.home-links{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.home-links header{display:contents}
+.home-links h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-links .home-more{order:2;margin:0;white-space:nowrap}
+.home-tiles{flex:1;display:flex;flex-wrap:wrap;gap:2px}
+.home-tiles :is(a,button){display:flex;align-items:center;gap:6px;min-height:36px;padding:0 8px 0 4px;border-radius:10px;white-space:nowrap}
+.home-tiles i{width:26px;height:26px;border-radius:8px}
+.home-tiles svg{width:17px;height:17px}
+@media(min-width:1000px){
+ #hqHome{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #hqHome>.home-rest{display:contents}
+ #hqHome>.home-side{grid-column:1/-1;grid-row:auto}
+ #hqHome>.home-map{grid-column:1/6;aspect-ratio:4/3;align-self:start;max-width:none}
+ .home-care{grid-column:6/-1}
+ .home-plan{grid-column:1/7}
+ .home-asks{grid-column:7/-1}
+ #hqHome>.home-memo{grid-column:1/-1;order:2}
+ .home-links{grid-column:1/-1;order:3}
+ .home-asks,.home-plan{order:1}
+ #hqHome>:is(.home-note,.home-hero){order:-2}
+ #hqHome>.home-side{order:-1}
+}
+/* 페이지 틀 */
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{padding:12px 14px 4px;max-width:1100px;min-height:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceTitle{font-size:22px}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head>.btn{width:44px;height:36px;min-height:36px;border-radius:12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding:6px 14px 18px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody>.stage:not(#viewMap){max-width:1072px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.btn,.own-acts button,.own-acts .sec-open,.own-bar button,.own-moreb,.sb-btn,.aip-btn,.hqd-btn,.hqd-ss-run,.org-open){min-height:36px;height:auto;padding-block:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{display:flex;align-items:baseline;gap:8px;min-width:0;padding:6px 12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat__v{font-size:16px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stage__head{min-height:0;padding-block:0 8px}
+html.hq-shell56 #ownToday,html.hq-shell56 #ownAsks,html.hq-shell56 #ownResults{gap:10px}
+html.hq-shell56 .own-card{padding:12px 16px}
+html.hq-shell56 .own-card>header{min-height:0;margin-bottom:0}
+html.hq-shell56 .own-card h2,html.hq-shell56 .own-card h2 small{font-size:16px}
+html.hq-shell56 .own-card .own-lines b{font-size:15px}
+html.hq-shell56 .own-card .own-lines li{padding-block:4px}
+html.hq-shell56 .sec-care .own-lines li{padding:9px 0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-acts{margin-top:6px;gap:6px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-acts :is(button,.sec-open){min-height:34px;padding-inline:12px}
+html.hq-shell56 .own-checks label{min-height:36px}
+html.hq-shell56 .own-checks input{width:20px;height:20px}
+html.hq-shell56 .own-more>summary{font-size:15px;min-height:0}
+html.hq-shell56 .own-row>summary{grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;margin:0 6px;padding:7px 8px;min-height:0}
+html.hq-shell56 .own-row>summary .hq-face{width:34px;height:34px}
+html.hq-shell56 .own-main b{font-size:15px}
+html.hq-shell56 .own-list{padding:6px 0}
+html.hq-shell56 .own-row>summary .own-badge{margin-top:1px;padding:0 8px}
+html.hq-shell56 .own-body{padding:0 14px 12px 60px}
+html.hq-shell56 .own-body section{padding:10px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-chips button{min-height:34px;padding-block:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .own-find input{min-height:40px}
+html.hq-shell56 .own-find :is(label,.own-find__l){font-size:13px}
+@media(min-width:1000px){
+ html.hq-shell56 #ownToday{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+ html.hq-shell56 #ownToday>:is(.own-hero,.own-note){grid-column:1/-1}
+ html.hq-shell56 #ownToday>.sec-care{grid-row:span 2}
+}
+/* 상황판·일일수확 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-kpi{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-kpi b{font-size:22px;line-height:1.3}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.sb-week,.sb-area){padding:12px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-week li{min-height:34px;padding-block:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .sb-pct b{font-size:26px;line-height:1.2}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .hqd{gap:8px}
+/* 전체 메뉴 */
+html.hq-shell56.hq-v5-active #hqShellTools{padding:12px 14px 18px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-head p{display:none}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group{margin-top:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-group h3{margin:0 0 6px;font-size:14px;color:var(--g-label2)}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{min-height:52px;padding:6px 10px;gap:10px;border-radius:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti{width:34px;height:34px;border-radius:10px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool .ti svg{width:20px;height:20px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-search{min-height:40px}
+/* 질문창 */
+@media(min-width:761px){html.hq-shell56.hq-v5-active:not(.hq-chat-max) #hqShellChat{top:8px;right:8px;bottom:8px;width:calc(var(--shell-chat-w) - 16px);border-radius:18px}}
+html.hq-shell56 #hqShellChat #homePersonalChat:not(.v620-wide){padding:10px 12px 8px;gap:4px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-head h2{font-size:18px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat .v65-max-btn{width:34px;height:34px;min-height:34px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-meta{margin:-30px 48px 8px 88px;min-height:18px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-bulk{padding:3px 4px 3px 12px;min-height:36px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-card{padding-bottom:10px;margin-bottom:10px;gap:6px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-qtext{padding:7px 13px;border-radius:16px 16px 5px 16px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]{padding-left:36px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header{min-height:28px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>header::before{width:28px;height:28px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-ans[data-who]>.hq-ask-body{padding:8px 12px;border-radius:5px 16px 16px;line-height:1.5}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-answers{gap:8px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts{gap:4px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts button{min-height:32px;padding:0 9px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines{padding:9px 12px}
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-lines ul{gap:5px;margin-top:5px}
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick{height:36px}
+html.hq-shell56.hq-v5-active #hqShellChat #hqQuick button{min-height:32px;padding:0 11px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm::before{border-radius:18px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatInput{min-height:36px;margin-top:4px;padding:5px 14px 2px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatForm>.hq-personal-routing{padding-block:3px}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) .hq-personal-send{padding:3px 5px 4px 0}
+html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend{width:38px;height:38px;min-height:38px;min-width:38px}
+html.hq-shell56.hq-v5-active #hqShellChat :is(#homeChatAll,.hq-recipient-picker>summary){min-height:36px;padding-inline:11px}
+@media(max-width:760px){
+ #hqHome{padding:2px 10px 14px;gap:8px}
+ #hqHome .home-hero .own-hero{padding-right:14px}
+ #hqHome>.home-rest{display:contents}
+ #hqHome>.home-side{order:1}
+ .home-care{order:2}.home-plan{order:3}.home-asks{order:4}
+ #hqHome>.home-map{order:5;aspect-ratio:16/10}
+ #hqHome>.home-memo{order:6}.home-links{order:7}
+ .home-quick{order:1;padding:0;background:transparent}
+ .home-quick header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .home-chips{flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none}
+ .home-chips button{flex:none;min-height:36px;padding:0 13px}
+ .home-crew ul{display:flex;overflow-x:auto;scrollbar-width:none}
+ .home-crew li{flex:0 0 auto;min-width:98px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceDialog .hq-ws-head{padding:6px 12px 2px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody{padding-inline:8px}
+ html.hq-shell56.hq-v5-active #hqShellTools{padding-inline:10px}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:1fr 1fr;padding:4px 0}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{min-height:46px;padding:4px 8px}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool small{display:none}
+ html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{grid-row:1/3;align-self:center;font-size:15px}
+ html.hq-shell56 .own-main{display:contents}
+ html.hq-shell56 .own-row>summary .own-main b{grid-area:1/2/2/4}
+ html.hq-shell56 .own-row>summary .own-main small{grid-area:2/2/3/3;min-width:0}
+ html.hq-shell56 .own-row>summary time{grid-area:2/3}
+ html.hq-shell56 .own-row>summary .own-badge:not(.is-check){display:none}
+ html.hq-shell56 .own-row>summary:has(.own-badge.is-check) time{display:none}
+}
+/* 날씨는 한 줄 */
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{right:16px!important}
+html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather strong{font-size:14px}
+@container home (max-width:560px){
+ .home-hero .own-hero.own-hero{padding:9px 12px}
+ html.hq-shell56.hq-v5-active #hqSingleOffice #hqHome .crew-weather{top:10px!important;right:14px!important}
+}
+@media(max-width:760px){.own-hero h2{font-size:19px}}
+/* 결과함: 갈래와 찾기를 한 줄에 */
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs{min-height:0;padding:3px;border-radius:12px}
+html.hq-shell56.hq-v5-active #viewReports .lib-tabs button{min-height:34px;padding-block:0;border-radius:9px}
+html.hq-shell56.hq-v5-active #viewReports :is(.lib-note:has(+.lib-panel .own-find),.own-find>span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.hq-shell56.hq-v5-active #viewReports .own-find{padding:0;margin:0}
+html.hq-shell56.hq-v5-active #viewReports .lib-panel{margin-top:8px;padding-top:0}
+@media(min-width:1000px){
+ html.hq-shell56.hq-v5-active #viewReports .own-find{margin:-48px 0 0 356px}
+ html.hq-shell56.hq-v5-active #viewReports #ownResults>.own-hint:has(+.own-list){justify-self:end;align-self:flex-end;margin:-36px 6px 8px 0}
+}
+/* 버튼이 둘뿐이면 정리 단추를 같은 줄에 둔다 */
+html.hq-shell56.hq-v5-active #hqShellChat .hq-ask-acts:not(:has(button:nth-of-type(3)))+.hq-ask-tidy:not(:has(button:nth-of-type(4))){margin-top:-36px;align-self:flex-end;min-height:32px;align-items:center}
+/* 전체 메뉴: 제목과 찾기를 한 줄에, 칸은 넷 */
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-head h2{font-size:22px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool{row-gap:0;column-gap:10px;grid-template-columns:34px minmax(0,1fr)}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool b{font-size:15px}
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tool small{line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1000px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+html.hq-shell56.hq-v5-active #hqShellTools :is(.u046,.u046-field,.u046-in,.u046.is-closed .u046-pal){min-height:0;height:42px}
+/* 찾은 이름은 칸 아래에 떠서 보인다(자리를 밀지 않는다). */
+html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-head{position:relative;z-index:5}
+html.hq-shell56.hq-v5-active #hqShellTools .u046:not(.is-closed) .u046-pal{height:auto;max-height:340px;border-radius:21px;box-shadow:0 0 0 1px var(--g-sep),0 18px 40px rgba(29,26,47,.22);clip-path:none}
+html.hq-shell56.hq-v5-active #hqShellTools .u046-in{outline:none}
+html.hq-shell56.hq-v5-active #hqShellTools .u046-foot{height:34px;font-size:12px}
+html.hq-shell56.hq-v5-active #hqShellTools .u046-g{font-size:12px;letter-spacing:0}
+html.hq-shell56.hq-v5-active #hqShellTools .u046-op{min-height:42px;font-size:15px}
+/* 확인한 답도 다시 읽을 수 있게 글자는 흐리지 않는다. */
+html.hq-shell56 .hq-ask-ans.is-ok{opacity:1}
+html.hq-shell56 .hq-ask-ans.is-ok .hq-ask-body{color:var(--g-label2)}
+/* 채팅 안내와 크게 보기의 잔글씨 */
+html.hq-shell56 :is(#homeChatFeedback,.hq-recipient-menu>small,.hq-recipient-models label,.v65-reader-meta,.v65-reader-acts .btn){font-size:13px}
+html.hq-shell56 .v65-reader-body{font-size:16px}
+@media(max-width:760px){html.hq-shell56.hq-v5-active #hqShellTools .u046-kbd{display:none}}
+/* 옛 화면: 머리 숫자는 한 줄, 넓게 눕던 단추는 나란히 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{flex-direction:row;white-space:nowrap}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .stage__head .stats{gap:6px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .quota .usage6-quota-note{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .usage6-quota-note>:not(button){flex-basis:100%;margin:0}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .usage6-quota-note>button{flex:0 1 auto}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .qrow{padding-block:8px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .v617-audit{padding:4px 12px;margin-block:0 8px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.v617-audit,.hq-queue)>summary{min-height:32px;padding-block:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .hq-queue{margin-block:8px;padding-block:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-kpi{padding:8px 12px;border-radius:var(--r-inner)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-kpi b{font-size:20px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-card{padding:12px 14px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .aip-tabs button{min-height:38px;padding-block:6px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard{padding:10px 12px;gap:8px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick{grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .meeting__log .hq-empty{padding-block:10px}
+@media(min-width:1000px){
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-wrap{grid-template-columns:minmax(0,1fr) 250px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .org-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .stats{display:flex;flex-wrap:wrap}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .stat{flex:0 1 auto;padding:5px 10px;gap:6px}
+}
+@container home (max-width:720px){.home-crew ul{display:flex;overflow-x:auto;scrollbar-width:none}.home-crew li{flex:0 0 auto;min-width:112px}}
+@media(min-width:761px) and (max-width:999px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:1fr 1fr;gap:8px}}
+@media(min-width:1000px) and (max-width:1239px){html.hq-shell56.hq-v5-active #hqShellTools .hq-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 결과함 묶음 처리 바는 주 동작이라 44를 지킨다 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #viewReports .v615-batch button{min-height:44px}
+/* AI 작업실 채팅의 부르기 단추는 폰에서 한 줄에 다 들어온다 */
+@media(max-width:760px){html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .quick button{font-size:12px;padding-inline:3px;letter-spacing:-.03em}html.hq-shell56.hq-v5-active #hqWorkspaceBody .quick{gap:3px}}
+@media(max-width:340px){html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody#hqWorkspaceBody .quick button{padding-inline:0;letter-spacing:-.1em;border:0}}
+/* 손가락으로 누르는 화면은 36 밑으로 줄이지 않는다 */
+@media(max-width:760px),(pointer:coarse){
+ .home-act,.home-more,.home-size{min-height:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.own-acts button,.own-acts .sec-open,.own-chips button){min-height:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody#hqWorkspaceBody .lib-tabs button{min-height:36px}
+ html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-acts button,#hqQuick button){min-height:36px}
+ html.hq-shell56.hq-v5-active #hqShellChat #hqQuick{height:40px}
+ html.hq-shell56.hq-v5-active #hqShellChat #homePersonalChat:not(.v620-wide) #homeChatSend{width:44px;height:44px;min-width:44px;min-height:44px}
+}
+/* 폰: 맨 아래 칸이 아래 메뉴와 채팅 단추에 가리지 않게 한다 */
+@media(max-width:600px){
+ html:not(.look-map-big) #hqHome{padding-bottom:calc(var(--shell-tabbar-h) + 84px)}
+ html.look-map-big #hqHome{padding:0}
+ html.hq-shell56.hq-v5-active #hqShellTools{padding-bottom:calc(var(--shell-tabbar-h) + 24px)}
+}
+/* 결과함 · 보고서: 찾기·배지·시각이 9px 안팎으로 남아 있던 곳 */
+html.hq-shell56.hq-v5-active #viewReports :is(.ldg-search__field>span,.ldg-search__count,.ldg-source-note,.v615-batch__count,.v615-batch__scope,.v615-batch__note,.v615-batch__note span,.lchip,.rep__new,.rep__top time,.rep__meta,.rep__meta *){font-size:12px}
+html.hq-shell56 #homePersonalChat .hq-personal-route-note{font-size:12px}
+
+/* ── 디자인 검수(V6.84) ── */
+/* 빈 화면이던 시스템 작업실: 개편 업무 요약을 보인다 */
+html.hq-shell56 #hqWorkspaceDialog[data-shell-view=system] #hqWorkspaceIntro:not([hidden]){display:block!important;padding:4px 24px 24px;font-size:15px;color:var(--g-label)}
+html.hq-shell56 #hqWorkspaceIntro .hq-ws-summary>span{border:0;border-radius:14px;background:var(--g-surface)}
+html.hq-shell56 #hqWorkspaceIntro .note{border:0;background:transparent;padding-inline:0;font-size:13px;color:var(--g-label2)}
+/* 결과함: 같은 링크가 '노션' 갈래에 있으므로 위 줄은 뺀다 */
+html.hq-shell56 #hqWorkspaceDialog[data-shell-view=reports]:not(:has(#viewReports[data-lib-tab=notion]))>.hq-notion-links{display:none!important}
+/* 메모: 쓰는 칸을 넓게 */
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .memo{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody #memoInput{min-height:120px;font-size:16px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(#memoSender,.mcard2__del,#meetingInput,.ccard input){min-height:32px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .mcard2__del{min-width:32px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody .ccard__quick button{min-height:32px}
+html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(.tcard__name,.hq-quest-priority,.v6-ev,.aip-chip,.tcard summary){font-size:12px}
+html.hq-shell56 #hqCommandCount{color:var(--g-label2);opacity:1}
+/* 누르는 줄: 글자만 한 높이였던 곳 */
+html.hq-shell56 :is(.hq-ask-ans details>summary,.hq-chat-options>summary,#hqCommandPreview>summary){padding-block:4px}
+html.hq-shell56 #homeChatRoom{min-height:28px}
+html.hq-shell56 #hqWorkspaceBody summary{min-height:32px}
+@media(max-width:760px){
+ html.hq-shell56.hq-v5-active #hqShellChat :is(.hq-ask-mini,.hq-ask-okbtn,.hq-ask-read,.hq-bulk-open){min-height:36px}
+ html.hq-shell56 :is(.hq-ask-ans details>summary,.hq-chat-options>summary,#hqCommandPreview>summary){padding-block:8px}
+ html.hq-shell56 #homeChatRoom{min-height:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody :is(#memoSender,.mcard2__del,#meetingInput,.ccard input,.ccard__quick button,.hqd-source-link,summary){min-height:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .mcard2__del{min-width:36px}
+ html.hq-shell56.hq-v5-active #hqWorkspaceBody .memo{grid-template-columns:minmax(0,1fr)}
+}

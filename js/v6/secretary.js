@@ -134,5 +134,7 @@ function act(b){
  if(s.secApp){var p=APPS[+s.secApp];h.draft(['pickle2'],p?'"'+p.name+'" 미니앱 고쳐 줘. 바꿀 점: ':'새 미니앱 만들어 줘. 휴대폰에서 쓰기 편하게 만들고, 다 되면 여는 방법을 알려 줘. 필요한 기능: ');}
 }
 if(root.document)root.document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sec-act],[data-sec-hide],[data-sec-job],[data-sec-offer],[data-sec-refresh],[data-sec-app]');if(b)act(b);});
-return Object.freeze({parseVisit:parseVisit,visits:visits,visitItems:visitItems,askItems:askItems,parseWhen:parseWhen,parseJobs:parseJobs,nextRun:nextRun,jobRows:jobRows,evening:evening,OFFERS:OFFERS,APPS:APPS,REFRESH:REFRESH,build:build,render:render,careHTML:careHTML,jobsHTML:jobsHTML});
+/* 홈 판이 같은 목록을 다시 보여 줄 때 쓴다. */
+function snapshot(){return {items:last.items,rows:last.rows};}
+return Object.freeze({snapshot:snapshot,nextLabel:nextLabel,parseVisit:parseVisit,visits:visits,visitItems:visitItems,askItems:askItems,parseWhen:parseWhen,parseJobs:parseJobs,nextRun:nextRun,jobRows:jobRows,evening:evening,OFFERS:OFFERS,APPS:APPS,REFRESH:REFRESH,build:build,render:render,careHTML:careHTML,jobsHTML:jobsHTML});
 });

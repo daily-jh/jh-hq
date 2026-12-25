@@ -53,7 +53,7 @@ var pick='pickle2',hooks=null;
 function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function find(id){return MENU.filter(function(a){return a.id===id;})[0]||MENU[0];}
 function rowsHTML(a,kind,live){
- return '<ul class="own-lines">'+a[kind].map(function(f,i){return '<li><b>'+esc(f.label)+'</b>'+(f.done?' <small>해 본 일</small>':'')+'<small class="own-news">'+esc(f.does)+'</small>'+(kind==='app'?'<div class="own-acts"><button type="button" data-ai-copy="'+i+'">부탁말 복사</button></div>':live?'<div class="own-acts"><button type="button" class="is-main" data-ai-ask="'+i+'">맡기기</button></div>':'')+'</li>';}).join('')+'</ul>';
+ return '<ul class="own-lines">'+a[kind].map(function(f,i){return '<li class="sec-ai-row"><span class="own-t"><b>'+esc(f.label)+'</b>'+(f.done?' <em class="own-due">해 본 일</em>':'')+'<small class="own-news">'+esc(f.does)+'</small></span>'+(kind==='app'?'<div class="own-acts"><button type="button" data-ai-copy="'+i+'" aria-label="'+esc(f.label)+' 부탁말 복사">복사</button></div>':live?'<div class="own-acts"><button type="button" data-ai-ask="'+i+'" aria-label="'+esc(f.label)+' 맡기기">맡기기</button></div>':'')+'</li>';}).join('')+'</ul>';
 }
 function html(id,live){
  var a=find(id);
@@ -61,14 +61,14 @@ function html(id,live){
  (live?'<div class="own-acts"><button type="button" data-ai-propose>나한테 맞는 기능 제안받기</button></div>':'')+
  '<div class="own-chips sec-ai-who" role="group" aria-label="AI 고르기">'+MENU.map(function(x){return '<button type="button" data-ai-who="'+x.id+'" aria-pressed="'+(x===a)+'">'+x.name+'</button>';}).join('')+'</div>'+
  (a.ask.length?'<h3 class="sec-ai-h">비서실에서 바로 맡기기</h3>'+rowsHTML(a,'ask',live):'')+
- (a.app.length?'<h3 class="sec-ai-h">'+a.name+' 앱에서만 되는 일</h3>'+rowsHTML(a,'app',live)+'<div class="own-acts"><a class="sec-open" href="'+a.url+'" target="_blank" rel="noopener">'+a.name+' 앱 열기</a></div>':'')+
+ (a.app.length?'<h3 class="sec-ai-h">'+a.name+' 앱에서만 되는 일 <small>부탁말을 복사해 앱에 붙여 넣으세요</small></h3>'+rowsHTML(a,'app',live)+'<div class="own-acts"><a class="sec-open" href="'+a.url+'" target="_blank" rel="noopener">'+a.name+' 앱 열기</a></div>':'')+
  '<p class="own-hint">각 회사 안내에 나온 기능이에요. "해 본 일"이 아니면 처음에는 안 될 수도 있어요. 사례관리 자료와 개인정보는 넣지 마세요.</p></details>';
 }
 function render(live,h){hooks=h;return html(pick,live);}
 function act(b){
  var s=b.dataset,a=find(pick);
  if(s.aiWho){pick=find(s.aiWho).id;if(hooks)hooks.paint();var n=root.document.querySelector('[data-ai-who="'+pick+'"]');if(n)n.focus({preventScroll:true});return;}
- if(s.aiCopy!=null){var say=function(t){b.textContent=t;root.setTimeout(function(){b.textContent='부탁말 복사';},2000);};try{root.navigator.clipboard.writeText(a.app[+s.aiCopy].text).then(function(){say('복사했어요');},function(){say('복사하지 못했어요');});}catch(e){say('복사하지 못했어요');}return;}
+ if(s.aiCopy!=null){var say=function(t){b.textContent=t;root.setTimeout(function(){b.textContent='복사';},2000);};try{root.navigator.clipboard.writeText(a.app[+s.aiCopy].text).then(function(){say('됐어요');},function(){say('안 돼요');});}catch(e){say('안 돼요');}return;}
  if(!hooks)return;
  if(b.hasAttribute('data-ai-propose'))hooks.draft(PROPOSE.to,PROPOSE.text);
  else if(s.aiAsk!=null)hooks.draft([a.id],a.ask[+s.aiAsk].text);

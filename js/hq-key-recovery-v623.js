@@ -29,7 +29,9 @@
   function measure() {
     if (!dock || !dock.isConnected) dock = d.querySelector('#hqSingleOffice .v54-work-dock');
     if (!viewport || !viewport.isConnected) viewport = d.getElementById('v5MapViewport');
-    return dock ? Math.round(dock.getBoundingClientRect().bottom) : 0;
+    /* 왼쪽 세로 메뉴(PC)는 위를 차지하지 않으므로 맨 위에 붙인다. */
+    var r = dock ? dock.getBoundingClientRect() : null;
+    return r && r.width > r.height ? Math.round(r.bottom) : 0;
   }
 
   function setShifted(on, height) {

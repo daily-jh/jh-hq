@@ -8,7 +8,7 @@ function start(){var html=d.documentElement;if(!html.classList.contains('hq-shel
  var scrim=d.createElement('div');scrim.id='hqShellScrim';scrim.setAttribute('aria-hidden','true');d.body.append(scrim);
  var close=function(){html.classList.remove('hq-shell-chat-open');};
  scrim.addEventListener('click',close);
- d.addEventListener('keydown',function(e){if(e.key==='Escape'&&html.classList.contains('hq-shell-chat-open')&&small()){e.preventDefault();close();}});
+ d.addEventListener('keydown',function(e){if(e.key==='Escape'&&html.classList.contains('hq-shell-chat-open')&&small()&&!d.querySelector('dialog[open]:not(#hqWorkspaceDialog)')){e.preventDefault();close();}});
  var wasOpen=false,back=null;
  new root.MutationObserver(function(){var open=html.classList.contains('hq-shell-chat-open');if(open===wasOpen)return;wasOpen=open;var chat=d.getElementById('hqShellChat');
   if(chat)chat.setAttribute('aria-modal',open&&small()?'true':'false');

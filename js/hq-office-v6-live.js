@@ -90,7 +90,8 @@
     var leftEdge = Math.max(hr.left, vx) + 8, rightEdge = Math.min(hr.right, vx + vw) - 8;
     var topEdge = Math.max(hr.top, vy) + 8, bottomEdge = Math.min(hr.bottom, vy + vh) - 12;
     var dock = host.querySelector('.v54-work-dock');
-    if (dock && dock.getClientRects().length) topEdge = Math.max(topEdge, dock.getBoundingClientRect().bottom + 8);
+    var dr = dock && dock.getClientRects().length ? dock.getBoundingClientRect() : null;
+    if (dr && dr.width > dr.height) topEdge = Math.max(topEdge, dr.bottom + 8); /* 왼쪽 세로 메뉴는 위를 가리지 않는다 */
     var mobile = vw <= 600, width = Math.max(0, Math.min(mobile ? 420 : 300, rightEdge - leftEdge));
     var maxHeight = Math.max(0, bottomEdge - topEdge);
     box.style.width = width + 'px'; box.style.maxHeight = maxHeight + 'px';
