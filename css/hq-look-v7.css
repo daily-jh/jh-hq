@@ -961,3 +961,13 @@ html[data-theme=dark] .home-notice{box-sizing:border-box;border-bottom:1px solid
 .conn-note button{border:1px solid var(--g-sep2);background:transparent;color:var(--g-label)}
 .conn-note button:hover{border-color:var(--g-label)}
 #sbRoot .sb-msg [data-conn-open]{margin-left:8px}
+/* V6.92 기능 검수(2026-12-26): 결과함 '보고서' 갈래가 예전 색 상자(파란 띠, 보라·초록·주황 딱지, 둥근 칸)로 남아 있던 것을 V7 규칙에 맞춘다.
+   칸은 상자가 아니라 줄 사이 가는 선, 갈래 딱지는 글자, '안 읽음'은 지훈이 확인할 것이라 자두색 글자 하나. */
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog #viewReports .rep{border:0;border-bottom:1px solid var(--g-sep);border-radius:0;background:transparent;box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog #viewReports .rep.is-unread{border-color:var(--g-sep);box-shadow:none}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog #viewReports .rep.is-unread .rep__title{font-weight:700}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog #viewReports .lchip{padding:0;border:0;border-radius:0;background:transparent;color:var(--g-label2);font-size:12px;font-weight:600}
+html.hq-shell56.hq-v5-active #hqWorkspaceDialog #viewReports .rep__new{padding:0;border-radius:0;background:transparent;color:var(--g-accent);font-size:12px;font-weight:700}
+/* '안 읽음' 단추: 고른 표시는 숫자와 겹치던 ✓ 대신 갈래처럼 검은 밑줄. */
+html.hq-shell56.hq-v5-active #viewReports .stat--toggle::after{content:none}
+html.hq-shell56.hq-v5-active #viewReports .stat--toggle[aria-pressed=true]{background:transparent;box-shadow:inset 0 -2px var(--g-label)}
