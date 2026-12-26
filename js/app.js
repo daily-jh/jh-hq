@@ -560,7 +560,7 @@
     return doc;
   }
 
-  var sceneLiveMode=null;function refreshConnectionView(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&serverDataKnown();if(sceneLiveMode!==live){sceneLiveMode=live;if(state){if(HQDB.getMode()==='office_api'){if(live)syncOfficeSender();else applyReadonlyGuard(null);}renderFloor();renderStats();renderBoard();renderWorkStats();renderMeeting();renderHomeFocus();renderCounts();renderWorkspaceOverview();renderHomeChat();renderActivity();renderCrew();}}}
+  var sceneLiveMode=null;function refreshConnectionView(st){renderStatus(st);var live=HQDB.getMode()==='office_api'&&serverDataKnown();if(sceneLiveMode!==live){sceneLiveMode=live;if(state){if(HQDB.getMode()==='office_api'){if(live)syncOfficeSender();else applyReadonlyGuard(verifiedIdentity());}renderFloor();renderStats();renderBoard();renderWorkStats();renderMeeting();renderHomeFocus();renderCounts();renderWorkspaceOverview();renderHomeChat();renderActivity();renderCrew();}}}
   function startClock() {
     function tick() {
       var d = new Date(Date.now()+9*3600000);
@@ -1021,11 +1021,12 @@
     var cards=window.HQAskCards?(showAcks?HQAskCards.group(allMessages,OWNER_ID,HQWorkspace):jobCards).slice(-100):null;
     syncOfficeJobs(jobCards);renderAskBulk(jobCards);
     var html=cards?renderAskCards(cards):messages.map(function(m){var who=findMember(m.authorId),me=m.authorId===OWNER_ID;return '<article class="hq-personal-msg'+(me?' is-me':'')+'" data-personal-id="'+esc(m.id)+'"><header><b>'+esc(me?'나':who?who.name:String(m.authorId||'비서실'))+'</b><time>'+esc(HQCollab.dayKey(m.at)+' '+fmtTime(m.at))+'</time></header><div>'+renderText(HQWorkspace.personalText(m.text))+'</div></article>';}).join('')||'<p class="hq-personal-empty">'+(serverDataKnown()?'개인 업무 대화가 없습니다.':'대화 데이터 미확인 · 연결 설정을 확인하세요.')+'</p>';
+    if(HQDB.getMode()==='local'&&window.HQConnectCard){html=HQConnectCard.chatHTML();var bulk=$('#homeAskBulk');if(bulk)bulk.hidden=true;}
     if(log._html!==html){log._html=html;log.innerHTML=html;log.querySelectorAll('[data-ask-fold]').forEach(function(d){if(askFoldOpen[d.dataset.askFold])d.open=true;});if(near||!log._ready)log.scrollTop=log.scrollHeight;log._ready=true;}
     /* 맨 끝을 보고 있었다면 칸 높이가 바뀌어도(빠른 부탁 단추, 폰 채팅 열기) 끝을 계속 보인다. */
     if(!log._stick&&window.ResizeObserver){var atEnd=true,seenHeight=log.clientHeight;log.addEventListener('scroll',function(){if(log.clientHeight&&log.clientHeight===seenHeight)atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<24;},{passive:true});log._stick=new ResizeObserver(function(){seenHeight=log.clientHeight;if(atEnd&&log.clientHeight)log.scrollTop=log.scrollHeight;});}
     if(log._stick&&log._stickHtml!==html){log._stickHtml=html;log._stick.disconnect();log._stick.observe(log);Array.prototype.slice.call(log.children,-6).forEach(function(n){log._stick.observe(n);});}
-    var room=$('#homeChatRoom');if(room){var others=state.messages.filter(workspaceFilter('system')).length;room.hidden=!others;room.textContent='AI끼리 나눈 대화 '+others+'건은 AI 작업실에 있어요 →';}
+    var room=$('#homeChatRoom');if(room){var others=HQDB.getMode()==='local'?0:state.messages.filter(workspaceFilter('system')).length;room.hidden=!others;room.textContent='AI끼리 나눈 대화 '+others+'건은 AI 작업실에 있어요 →';}
   }
   function askName(id){return NICK[id]||memberName(id);}
   function memberName(id){var who=findMember(id);return who?who.regName||who.name:(HQWorkspace.personalTargets[id]?HQWorkspace.personalTargets[id].label.replace(' · 기본 담당',''):String(id||'비서실'));}
@@ -1147,6 +1148,10 @@
   }
   function focusHomeChat(draft){if(window.HQSingleOffice&&HQSingleOffice.isActive()){if(!HQWorkspace.isOpen()||HQWorkspace.active()!=='personalChat')HQWorkspace.open('personalChat','personal');}else if(HQWorkspace.isOpen())HQWorkspace.close();var layout=$('#layout');if(layout&&layout.classList.contains('is-expand')){$('#expandBtn').click();}var input=$('#homeChatInput');if(!input)return;if(draft&&readOnlyBlocked()){var feedback=$('#homeChatFeedback');if(feedback)feedback.textContent='읽기 전용 · 역할 전용 키로 연결하면 확인 요청을 보낼 수 있습니다.';input.scrollIntoView({block:'nearest'});return;}if(draft){if(input.value.trim()&&input.value.trim()!==draft){toast('기존 개인 채팅 초안을 먼저 확인해 주세요.');}else input.value=draft;}input.scrollIntoView({block:'nearest'});input.focus({preventScroll:true});}
   var homeModelChoices={};
+  /* 쓰던 글은 이 기기에 둔다. 폰에서 앱이 다시 열려도 이어 쓸 수 있다. */
+  var HOME_DRAFT_KEY='hq-home-draft-v1',draftTimer=0;
+  function saveHomeDraft(){clearTimeout(draftTimer);var input=$('#homeChatInput');if(!input)return;try{if(input.value.trim())localStorage.setItem(HOME_DRAFT_KEY,JSON.stringify({text:input.value,ids:homeAccounts()}));else localStorage.removeItem(HOME_DRAFT_KEY);}catch(e){}}
+  function restoreHomeDraft(){var input=$('#homeChatInput'),v=null;try{v=JSON.parse(localStorage.getItem(HOME_DRAFT_KEY)||'null');}catch(e){}if(!input||input.value||!v||typeof v.text!=='string'||!v.text.trim())return;input.value=v.text.slice(0,1900);var ids=Array.isArray(v.ids)?v.ids.filter(function(k){return !!HQWorkspace.personalAccounts[k];}):[];if(ids.length)setHomeAccounts(ids);input.dispatchEvent(new Event('input',{bubbles:true}));}
   function homeAccounts(){return Array.from(document.querySelectorAll('[data-home-account]:checked')).map(function(n){return n.dataset.homeAccount;});}
   // 전체 = 바로 부를 수 있는 AI 전원. 뮤즈는 따로 골라야 한다.
   function isBroadcast(ids){return HQWorkspace.broadcastAccounts.every(function(k){return ids.includes(k);});}
@@ -1166,16 +1171,19 @@
   function aiPayload(text){var s=String(text||'').trim();if(/^\[#[0-9A-Za-z._:-]+/.test(s))return s;var c=aiWaitingCard();if(c)return aiReplyLabel(c.id)+s;return '[개인 업무] '+s;}
   function actingAsAI(){return HQDB.getMode()==='office_api'&&ui.actorId&&ui.actorId!==OWNER_ID&&!!findMember(ui.actorId);}
   function sendHomeChat(){var input=$('#homeChatInput'),button=$('#homeChatSend'),status=$('#homeChatFeedback');if(!state||!input||!input.value.trim()||officeSending)return;if(readOnlyBlocked()){status.textContent='읽기 전용 연결입니다. 역할 전용 키로 연결해 주세요.';return;}var original=input.value.trim(),payload;
-    if(actingAsAI()){payload=aiPayload(original);if(payload.length>2000){status.textContent='메시지는 2,000자 이내로 입력해 주세요.';return;}submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?askName(ui.actorId)+' 이름으로 답을 올렸습니다.':'전송 실패 · '+msg;}});return;}
+    /* 연결되지 않은 기기에서는 저장한 척하지 않는다. 쓴 글은 그대로 두고 연결 칸을 보여 준다. */
+    if(HQDB.getMode()==='local'){saveHomeDraft();status.textContent='아직 보내지 않았어요. 서버에 연결하면 바로 보낼 수 있어요. 쓴 글은 그대로 있어요.';if(window.HQConnectCard)HQConnectCard.focus();return;}
+    if(HQDB.getMode()==='office_api'&&!serverDataKnown()){saveHomeDraft();status.textContent='서버와 잠시 끊겨서 보내지 않았어요. 쓴 글은 그대로 있어요. 다시 연결되면 보내기를 눌러 주세요.';HQDB.refreshOffice();return;}
+    if(actingAsAI()){payload=aiPayload(original);if(payload.length>2000){status.textContent='메시지는 2,000자 이내로 입력해 주세요.';return;}submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){status.textContent=ok?askName(ui.actorId)+' 이름으로 답을 올렸습니다.':msg;}});return;}
     if(HQDB.getMode()==='office_api'&&window.HQAskCards){var debate;try{debate=HQAskCards.debateCommand(original);}catch(err){status.textContent=err.message;return;}
       if(debate){payload='[개인 업무] '+debate.topic;if(payload.length>2000){status.textContent='2,000자 이내로 입력해 주세요.';return;}
         submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,
           followUp:function(msg){return HQWorkspace.personalMultiPayload(HQAskCards.debateDraft({id:msg.id},debate.order),debate.order);},
-          onResult:function(ok,msg){status.textContent=ok?(msg||'토론을 열었어요. 최대 6번 안에 한 명이 결론으로 정리해요.'):'전송 실패 · '+msg;}});return;}}
+          onResult:function(ok,msg){status.textContent=ok?(msg||'토론을 열었어요. 최대 6번 안에 한 명이 결론으로 정리해요.'):msg;}});return;}}
     var named=HQWorkspace.mentionedAccounts(original),sentTo=named.length?named:homeAccounts();
     try{payload=HQWorkspace.personalMultiPayload(original,homeTargetIds());}catch(err){status.textContent=err.message;return;}
-    if(HQDB.getMode()==='office_api'){submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){if(ok)rememberHomeAccounts(sentTo,original);status.textContent=ok?sentTo.map(askName).join('·')+'에게 보냈어요. 답이 오면 여기에 보여요.':'전송 실패 · '+msg;}});return;}
-    commit(function(s){s.messages.push({id:'msg_'+uid(),authorId:OWNER_ID,text:payload,at:nowIso(),room:'lounge'});});input.value='';status.textContent='로컬 데모에 저장했습니다. 실제 비서에게 전송되지 않았습니다.';
+    if(HQDB.getMode()==='office_api'){submitOfficeChat(input,'lounge',button,{scope:'personal',payload:payload,onResult:function(ok,msg){if(ok)rememberHomeAccounts(sentTo,original);status.textContent=ok?sentTo.map(askName).join('·')+'에게 보냈어요. 답이 오면 여기에 보여요.':msg;}});return;}
+    commit(function(s){s.messages.push({id:'msg_'+uid(),authorId:OWNER_ID,text:payload,at:nowIso(),room:'lounge'});});input.value='';status.textContent='이 저장소에 남겼어요. AI에게는 전달되지 않아요.';
   }
   function renderChat() {
     if (!el.chatScroll) return;
@@ -1462,6 +1470,9 @@
     renderHomeChatRoute();
     // 입력한 @멘션을 담당 비서 체크에 바로 반영: 멘션이 있으면 멘션한 비서만 체크된다.
     $('#homeChatInput').addEventListener('input',function(){if(!HQWorkspace.mentionedAccounts)return;var want=HQWorkspace.mentionedAccounts(this.value),cur=homeAccounts();if(want.length&&(want.length!==cur.length||want.some(function(k){return cur.indexOf(k)<0;})))setHomeAccounts(want);});
+    $('#homeChatInput').addEventListener('input',function(){clearTimeout(draftTimer);draftTimer=setTimeout(saveHomeDraft,400);});
+    window.addEventListener('pagehide',saveHomeDraft);document.addEventListener('visibilitychange',function(){if(document.hidden)saveHomeDraft();});
+    restoreHomeDraft();
     $('#homeChatInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendHomeChat();}});
     $('#homeChatLog').addEventListener('click',onAskAction);
     $('#homeChatLog').addEventListener('toggle',onAskFold,true);
@@ -1489,6 +1500,7 @@
       openSettings: function () { openDbDialog(); },
       openKeyEditor: function () { openDbDialog({ focusKey: true }); },
       retry: function () { return HQDB.refreshOffice(); },
+      connectWithKey: function (key, say) { var c = HQDB.getConfig(); c.mode = 'office_api'; c.office = { baseUrl: (c.office && c.office.baseUrl) || window.HQConnectCard.SERVER, key: String(key || '').trim(), pollMs: (c.office && c.office.pollMs) || 5000 }; return connectWith(c, say); },
       disconnect: function () { HQDB.useLocal(); renderStatus(HQDB.getStatus()); syncOfficeSender(); renderFloor(); toast('서버 연결을 해제하고 로컬 데모로 바꿨습니다. 저장된 키는 설정창에서 지울 수 있습니다.'); }
     };
     /* 읽기 전용 배지·배너 — 누르면 [AWS 비서실 서버] 설정창으로 바로 이동 */
@@ -1758,9 +1770,13 @@
   /* ── 읽기 전용(공용키) UX 가드 ─────────────────────────────────
      서버가 확인한 신원이 legacy 이거나 쓰기 권한이 없으면 배지·잠금을 걸고,
      쓰기 경로에서는 서버 호출 전에 막아 '눌렀는데 나중에 토스트' 혼란을 없엔다. */
+  /* 이미 확인한 신원은 잠깐 끊겨도 유지한다. 쓰던 글과 입력칸이 사라지지 않게 한다.
+     키가 거절되거나(401·403) 다른 서버로 바꾸면 버리고 처음처럼 다시 확인한다. */
+  var verified=null;
+  function verifiedIdentity(){return verified&&verified.gen===HQDB.getConnectionGeneration()&&(HQDB.getStatus()||{}).action!=='rekey'?verified.identity:null;}
   function applyReadonlyGuard(identity) {
     if (!window.HQReadonlyGuard) return null;
-    var st=window.HQReadonlyGuard.apply(document,identity,HQDB.getMode());var note=$('#homeChatStatus');if(note)note.textContent=st.readOnly?st.label:HQDB.getMode()==='office_api'?(identity&&identity.canWrite?'서버 연결됨':'인증 확인 중'):'로컬 데모 · 실제 전송 없음';
+    var st=window.HQReadonlyGuard.apply(document,identity,HQDB.getMode());var note=$('#homeChatStatus');if(note)note.textContent=st.readOnly?st.label:HQDB.getMode()==='office_api'?(identity&&identity.canWrite?(serverDataKnown()?'서버 연결됨':'다시 연결하는 중'):'인증 확인 중'):'서버 연결 전';
     /* legacy 는 발신자를 고를 수 있으면 정상 로그인처럼 보인다 — 선택 자체를 잠근다 */
     if(st&&st.readOnly&&el.senderSelect)el.senderSelect.disabled=true;renderHomeChatRoute();if(state){renderBoard();}
     return st;
@@ -1781,11 +1797,12 @@
     }
     /* 신원 확인 전에는 발신자를 잠근다 — 공용키인데 '지훈'으로 열려 정상 로그인처럼 보이던 함정 */
     el.senderSelect.disabled = true;
-    applyReadonlyGuard(null);
+    applyReadonlyGuard(verifiedIdentity());
     if(!serverDataKnown())return;
     var cfg = JSON.stringify(HQDB.getConfig().office || {});
     HQDB.officeIdentity().then(function(identity){
       if (HQDB.getMode() !== 'office_api' || !serverDataKnown() || cfg !== JSON.stringify(HQDB.getConfig().office || {})) return;
+      verified={gen:HQDB.getConnectionGeneration(),identity:identity};
       var st = applyReadonlyGuard(identity);
       if (st && st.readOnly) return;   /* 읽기 전용은 발신자 선택도 잠근 채 둔다 */
       if (identity && identity.actor && findMember(identity.actor) && !findMember(identity.actor).scenePlaceholder) {
@@ -1796,12 +1813,19 @@
         return;
       }
       applyReadonlyGuard(null);el.senderSelect.disabled=true;
-    }).catch(function(){if(HQDB.getMode()==='office_api'&&cfg===JSON.stringify(HQDB.getConfig().office||{}))applyReadonlyGuard(null);});
+    }).catch(function(){if(HQDB.getMode()==='office_api'&&cfg===JSON.stringify(HQDB.getConfig().office||{}))applyReadonlyGuard(verifiedIdentity());});
   }
   function currentSender() {
     return findMember(el.senderSelect.value) || state.members[0];
   }
   var officeSending = false;
+  /* 보내기 실패를 할 일 중심으로 말한다. 서버에 들어갔는지 모르는 실패와 확실한 거절을 나눈다. */
+  function sendFailText(e){
+    var s=Number(e&&e.status)||0,m=String(e&&e.message||e);
+    if(s===401||s===403)return '이 키로는 보낼 수 없어요. 연결 설정에서 키를 확인해 주세요.';
+    if(/중복 방지를 위해/.test(m))return '보내졌는지 확인하지 못했어요. 대화에 이 글이 없으면 다시 보내 주세요.';
+    return m;
+  }
   function submitOfficeChat(input,room,button,options) {
     options=options||{};
     if (officeSending || !input.value.trim()) return;
@@ -1821,6 +1845,7 @@
       if(button)button.dataset.hqActionState='success';
       if(options.onResult)options.onResult(true,warn);
       if(input.value.trim()===original)input.value='';
+      if(input===$('#homeChatInput'))saveHomeDraft();
       if (input === el.chatInput) { autosize(); hideMentionPop(); }
       if (!state.messages.some(function(m){return String(m.id)===String(msg.id);})) state.messages.push(msg);
       if (second && !state.messages.some(function(m){return String(m.id)===String(second.id);})) state.messages.push(second);
@@ -1830,7 +1855,7 @@
       renderAll();
       toast('서버 저장 완료 · 메시지 #' + msg.id);
     }).catch(function(e){
-      if(sendingScope===currentAuditScope()){if(button)button.dataset.hqActionState='error';if(options.onResult)options.onResult(false,String(e&&e.message||e));toast(String(e&&e.message||e));}
+      if(sendingScope===currentAuditScope()){if(button)button.dataset.hqActionState='error';var why=sendFailText(e);if(options.onResult)options.onResult(false,why);toast(why);}
     }).finally(function(){
       officeSending=false;
       if(button){button.removeAttribute('aria-busy');button.disabled=!!(window.HQReadonlyGuard&&HQReadonlyGuard.isReadOnly());if(sendingScope!==currentAuditScope()||button.dataset.hqActionState==='pending')delete button.dataset.hqActionState;var outcome=button.dataset.hqActionState;setTimeout(function(){if(button.dataset.hqActionState===outcome&&button.getAttribute('aria-busy')!=='true')delete button.dataset.hqActionState;},1800);}
@@ -2288,16 +2313,17 @@
     }).then(function () { $('#testBtn').disabled = false; });
   }
 
-  function applyConnection() {
-    var cfg = collectDbForm();
-    var bad = validateDb(cfg);
-    if (bad) { dbStatusLine('err', bad); return; }
+  function applyConnection() { return connectWith(collectDbForm(), dbStatusLine); }
+  /* 설정창과 연결 칸(js/v6/connect-card.js)이 같은 길로 연결한다. say(종류, 문구, 옵션) */
+  function connectWith(cfg, say) {
+    var bad = validateDb(cfg), done = false;
+    if (bad) { say('err', bad); return Promise.resolve(false); }
 
     $('#applyBtn').disabled = true;
-    dbStatusLine('wait', '연결하고 데이터를 동기화하는 중…');
+    say('wait', '연결하고 데이터를 동기화하는 중…');
     sceneConnectionChanging=true;renderFloor();
-    HQDB.apply(cfg).then(function (r) {
-      if (!r.ok) { dbStatusLine('err', '적용 실패 · ' + r.error, { rekey: /x-api-key|401|403|키/.test(String(r.error || '')) }); return; }
+    return HQDB.apply(cfg).then(function (r) {
+      if (!r.ok) { say('err', '적용 실패 · ' + r.error, { rekey: /x-api-key|401|403|키/.test(String(r.error || '')) }); return; }
       if (r.doc && r.doc.members) {
         if (cfg.mode === 'office_api') {
           state = normalize(clone(r.doc));   // 서버가 원본 — 로컬 시드를 섞지 않는다
@@ -2308,7 +2334,8 @@
       }
       sceneConnectionChanging=false;
       return (cfg.mode==='office_api'?Promise.resolve():HQDB.save(state)).then(function () {
-        el.dbDialog.close();
+        done = true;
+        if (el.dbDialog.open) el.dbDialog.close();
         renderAll();
         syncOfficeSender();
         if(window.HQReceipts)HQReceipts.close();
@@ -2321,8 +2348,8 @@
           : '실시간 DB에 연결했습니다');
       });
     }).catch(function (e) {
-      dbStatusLine('err', '적용 실패 · ' + e.message);
-    }).then(function () { sceneConnectionChanging=false;renderFloor();$('#applyBtn').disabled = false; });
+      say('err', '적용 실패 · ' + e.message);
+    }).then(function () { sceneConnectionChanging=false;renderFloor();$('#applyBtn').disabled = false; return done; });
   }
 
   function resetDemo() {
@@ -2808,17 +2835,9 @@
     if (memos) return memos;
     try {
       var raw = localStorage.getItem(MEMO_KEY);
-      if (raw === null) {
-        // 처음 열었을 때만 예시 메모를 넣어 둔다(이후에는 사용자가 지우고 쓴 것만 남는다).
-        memos = [
-          { id: 'memo_seed_1', authorId: 'pickle1', at: new Date(Date.now() - 52 * 60000).toISOString(), text: '회의는 대회의실 탭에서 소집하시면 전원이 자동으로 착석합니다. 회의록은 회의실 메시지에 그대로 쌓입니다.' },
-          { id: 'memo_seed_2', authorId: 'pickle2', at: new Date(Date.now() - 21 * 60000).toISOString(), text: '체험단 신청 상한은 주 10건 내외 유지 — 좋은 건만 골라 넘깁니다. 업무는 작업실 보드에서 옮겨 주세요.' }
-        ];
-        saveMemosLocal();
-        return memos;
-      }
-      var list = JSON.parse(raw);
-      memos = Array.isArray(list) ? list.filter(function (x) { return x && x.text; }) : [];
+      /* 예전에 자동으로 넣던 예시 메모 두 개는 AI가 쓴 글처럼 보여서 뺀다. 지훈이 쓴 메모만 남긴다. */
+      var list = JSON.parse(raw || '[]');
+      memos = Array.isArray(list) ? list.filter(function (x) { return x && x.text && !/^memo_seed_[12]$/.test(x.id); }) : [];
     } catch (e) { memos = []; }
     return memos;
   }
