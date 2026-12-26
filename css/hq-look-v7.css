@@ -769,7 +769,7 @@ html:not(.look-map-big) .home-map{height:300px}
  html.hq-shell56 #hqHome{top:var(--v54-dock-height);right:0}
  #hqHome>:is(.home-rest,.home-side,.home-memo){margin-inline:12px}
  /* V6.93: 폰에서도 지도 전체가 보이게 4:3(지훈이 고른 안). 위쪽 이름표가 잘리지 않는다. */
- html:not(.look-map-big) .home-map{height:auto;aspect-ratio:4/3}
+  html:not(.look-map-big) .home-map{height:auto;aspect-ratio:4/3;align-self:start}
  .home-cap{padding:40px 12px 12px}
  .home-cap h2{font-size:22px}
  .home-crew ul{gap:10px 7px}
