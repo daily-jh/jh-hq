@@ -37,10 +37,10 @@ function dueWaits(sections,at){
 function parseOne(m,now){
  var sections=[],cur=null;
  String(m.text).split('\n').forEach(function(l){var h=/^\s*■\s*(.+)$/.exec(l);if(h){cur={title:h[1].trim(),lines:[]};sections.push(cur);return;}
-  if(cur&&l.trim()&&!/^사례관리·개인정보 원문은/.test(l.trim()))cur.lines.push(l.trim());});
+  if(cur&&l.trim()&&!/^사례관리·개인정보.*원문은.*않았/.test(l.trim()))cur.lines.push(l.trim());});
  var w=sections.filter(function(s){return /확인 대기/.test(s.title);})[0],plan=sections.filter(function(s){return /일정/.test(s.title);})[0];
  var first=plan,pulled=w?[]:dueWaits(sections,m.at);
- if(plan)plan={title:plan.title,lines:plan.lines.filter(function(l){return !pulled.length||!dRe.test(l);}).reduce(function(a,l){return a.concat(l.split(/(?:,|\s·)\s+(?=\d{1,2}\/\d{1,2}(?!\d))/));},[])};
+ if(plan)plan={title:plan.title,lines:plan.lines.filter(function(l){return !pulled.length||!dRe.test(l);}).reduce(function(a,l){return a.concat(l.split(/(?:,|\s[·/])\s+(?=\d{1,2}\/\d{1,2}(?!\d))/));},[])};
  return {id:String(m.id),at:m.at,today:kst(m.at).slice(0,10)===kst(new Date(now).toISOString()).slice(0,10),
   waits:w?splitWaits(w.lines):pulled,plan:plan||null,rest:sections.filter(function(s){return s!==w&&s!==first;})};
 }
@@ -56,7 +56,9 @@ function due(text,at,now){
  var base=kst(at).slice(0,10),n=kst(new Date(now).toISOString()),t=String(text||''),d=null,m=/(?:^|[^\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/.exec(t),hm=t.match(/(?:^|[^\d:])([01]?\d|2[0-3]):[0-5]\d(?![\d:])/g);if(!base||!n)return null;
  if(m&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31){d=Date.UTC(+base.slice(0,4),+m[1]-1,+m[2]);var gap=d-Date.parse(base);if(gap<-180*DAY)d=Date.UTC(+base.slice(0,4)+1,+m[1]-1,+m[2]);else if(gap>180*DAY)d=Date.UTC(+base.slice(0,4)-1,+m[1]-1,+m[2]);}
  else if(/내일/.test(t))d=Date.parse(base)+DAY;else if(/오늘/.test(t)||hm)d=Date.parse(base);
- if(d==null)return null;
+ if(d==null||/일정 없음\s*$/.test(t))return null;
+ /* 날짜 없이 적힌 시각이 브리핑보다 이르면 마감이 아니라 이미 있었던 일의 시각이다. */
+ if(!m&&!/오늘|내일/.test(t)&&hm&&hm[0].replace(/[^\d:]/g,'').padStart(5,'0')<kst(at).slice(11,16))return null;
  var left=Math.round((d-Date.parse(n.slice(0,10)))/DAY),end=hm?hm.slice(0,2).pop().replace(/[^\d:]/g,''):'';if(end.length===4)end='0'+end;
  if(left<0||(left===0&&end&&end<n.slice(11,16)))return {left:left,label:'지남',past:true};
  return {left:left,label:left===0?'오늘':left===1?'내일':'D-'+left,past:false};
@@ -185,8 +187,9 @@ function loadHistory(before){
 function put(host,html){if(!host||host._html===html)return;host._html=html;host.innerHTML=html;Array.prototype.forEach.call(host.querySelectorAll('[data-own-open]'),function(n){if(opened[n.dataset.ownOpen])n.open=true;});}
 function paint(){
  var d=root.document,A=root.HQAskCards;if(!d||!state||!bridge||!A)return;
- var known=bridge.known(),now=Date.now(),msgs=mergeMessages(office()?history:[],state.messages),cards=A.group(msgs,OWNER,root.HQWorkspace);
- var note=!known?'<p class="own-note is-old" role="status">서버에 연결되지 않아 이 기기에 있는 예시 기록만 보여요.</p>':histError?'<p class="own-note is-old" role="status">지난 글을 읽지 못해 이미 받은 글에서만 보여요.</p>':'';
+ /* 연결 전 기기의 예시 글은 진짜 기록처럼 보이므로 여기서는 쓰지 않는다. */
+ var known=bridge.known(),now=Date.now(),msgs=office()?mergeMessages(history,state.messages):[],cards=A.group(msgs,OWNER,root.HQWorkspace);
+ var local=!office(),note=!known?(local&&root.HQConnectCard?root.HQConnectCard.noteHTML():'<p class="own-note is-old" role="status">'+(msgs.length?'서버와 잠시 끊겨서 마지막으로 받은 기록을 보여요. 다시 연결되면 저절로 바뀌어요.':'서버에 연결하지 못했어요. 다시 연결되면 저절로 보여요.')+'</p>'):histError?'<p class="own-note is-old" role="status">지난 글을 읽지 못해 이미 받은 글에서만 보여요.</p>':'';
  rows=askRows(cards,{ask:A,status:bridge.status,hidden:bridge.hidden,skipped:bridge.skipped,now:now});
  brief=parseBriefing(msgs,now);var done=checks(),sec=root.HQSecretary?root.HQSecretary.render({messages:msgs,briefs:planLines(msgs),rows:rows,now:now,live:known,newsFor:newsFor,when:when,
   hooks:{draft:bridge.draft,again:again,paint:paint,lane:function(l){lane=l;undo=[];paint();bridge.open('asks');}}}):{count:0,top:'',bottom:''};

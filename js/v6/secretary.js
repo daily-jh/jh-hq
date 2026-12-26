@@ -15,7 +15,7 @@ function josa(word,a,b){var c=String(word).charCodeAt(String(word).length-1)-0xA
 /* ── 체험단 방문 ── */
 var visitRe=/체험단|슈퍼멤버스|방문 ?확정|예약 ?(?:완료|확정|예정)/,jobLine=/자동 스케줄/;
 /* 브리핑 일정 줄 하나에 여러 날짜가 쉼표나 가운뎃점으로 이어지면 날짜 앞에서 나눈다. */
-function pieces(line){return String(line).replace(/^\s*[-•]\s*/,'').split(/(?:,|\s·)\s+(?=\d{1,2}\/\d{1,2}(?!\d))/);}
+function pieces(line){return String(line).replace(/^\s*[-•]\s*/,'').split(/(?:,|\s[·/])\s+(?=\d{1,2}\/\d{1,2}(?!\d))/);}
 function parseVisit(text,briefAt){
  if(!visitRe.test(text)||jobLine.test(text)||/^(?:\[마감\]|D-)/.test(text))return null;
  var hm=/(\d{1,2}):(\d{2})(?:\s*~\s*(\d{1,2}):(\d{2}))?/.exec(text);if(!hm)return null;
@@ -52,6 +52,23 @@ function askItems(rows,now){
  if(check.length)out.push({id:'check-'+check.map(function(r){return r.id;}).join('-'),title:'확인할 답이 '+all.length+'건 있어요',sub:(all.length>check.length?'최근 사흘 '+check.length+'건 · ':'')+check[0].title.slice(0,60)+(check.length>1&&all.length===check.length?' 외 '+(check.length-1)+'건':''),acts:[{label:'확인할 답 보기',lane:'check'}]});
  if(late.length)out.push({id:'late-'+late.map(function(r){return r.id;}).join('-'),title:'하루 넘게 답이 없는 일이 '+late.length+'건 있어요',sub:late[0].title.slice(0,60)+(late.length>1?' 외 '+(late.length-1)+'건':''),acts:[{label:'다시 부르기',again:late[0].id},{label:'모두 보기',lane:'wait'}]});
  return out;
+}
+
+/* ── AI가 AI들에게 도움을 청한 글 ──
+   자동 응답은 지훈의 글에만 깨어나므로, AI가 @전체로 청한 글에는 대개 한두 명만 답한다.
+   사흘 안의 글 중 지훈이 아직 이어 부르지 않은 것을 꺼내, 바로 답하는 AI에게 넘길 초안을 만든다. */
+var HELPERS=['claude','gemini'],AI={pickle1:'아리',pickle2:'피클',claude:'클로',gemini:'제미',gpt:'이음',notion:'노티',muse:'뮤즈'};
+function helpItems(messages,now){
+ var out=[];messages.forEach(function(m){
+  if(!AI[m.authorId]||now-Date.parse(m.at)>3*DAY)return;
+  var text=String(m.text||'').trim(),h=/^\[([^\]\n]*요청[^\]\n]*@전체[^\]\n]*)\]\s*(.*)/.exec(text);if(!h)return;
+  var ref=new RegExp('#'+m.id+'(?!\\d)'),later=messages.filter(function(x){return Number(x.id)>Number(m.id)&&ref.test(String(x.text||'').split('\n')[0]);});
+  if(later.some(function(x){return x.authorId==='jihun';}))return;
+  var got=Object.keys(AI).filter(function(k){return k!==m.authorId&&later.some(function(x){return x.authorId===k&&/^\[#/.test(String(x.text).trim());});}),to=HELPERS.filter(function(k){return k!==m.authorId&&got.indexOf(k)<0;});if(!to.length)return;
+  var title=(h[2]||'도움 요청').replace(/@/g,'').trim(),body=text.slice(h[0].length).replace(/@/g,'').trim();
+  out.push({id:'help-'+m.id,title:josa(AI[m.authorId],'이','가')+' AI들에게 도움을 청했어요',sub:title.slice(0,60)+' · '+(got.length?got.map(function(k){return AI[k];}).join(', ')+'만 답함':'아직 답 없음'),acts:[
+   {label:'함께 하기',to:to,text:'[회신 #'+m.id+'] '+josa(AI[m.authorId],'이','가')+' 청한 일에 의견을 내 줘. 먼저 나온 답과 겹치지 않게, 내가 할 일 순서로 정리해 줘.\n\n요청: '+title+(body?'\n'+(body.length>1000?body.slice(0,999)+'…':body):'')}]});
+ });return out.slice(-2);
 }
 
 /* ── AI가 알아서 하는 일 ── */
@@ -117,7 +134,7 @@ var last={items:[],rows:[],hooks:null};
 function jobsNow(messages){var saved=read(JOBS_KEY),found=parseJobs(messages),out={};Object.keys(WHO).forEach(function(k){var f=found[k],s=saved[k];var v=f&&(!s||String(f.at)>=String(s.at))?f:s;if(v&&Array.isArray(v.list))out[k]=v;});if(JSON.stringify(out)!==JSON.stringify(saved))write(JOBS_KEY,out);return out;}
 /* ctx: {messages, briefs:[{at,lines}], rows, now, live, newsFor, when, hooks} */
 function build(ctx){
- return visitItems(visits(ctx.briefs),ctx.messages,ctx.newsFor,ctx.now).concat(askItems(ctx.rows,ctx.now));
+ return helpItems(ctx.messages,ctx.now).concat(visitItems(visits(ctx.briefs),ctx.messages,ctx.newsFor,ctx.now),askItems(ctx.rows,ctx.now));
 }
 function render(ctx){
  var hide=read(HIDE_KEY),jobs=jobsNow(ctx.live?ctx.messages:[]),items=build(ctx).filter(function(i){return !hide[i.id];}),ev=evening(ctx.messages,ctx.briefs.length?ctx.briefs[ctx.briefs.length-1].at:'');
@@ -127,7 +144,7 @@ function render(ctx){
 function act(b){
  var h=last.hooks,s=b.dataset;if(!h)return;
  if(s.secHide){var v=read(HIDE_KEY),keep={};Object.keys(v).slice(-60).forEach(function(k){keep[k]=1;});keep[s.secHide]=1;write(HIDE_KEY,keep);h.paint();return;}
- if(s.secAct){var it=last.items.filter(function(x){return x.id===s.secAct;})[0],a=it&&it.acts[+s.i];if(!a)return;if(a.lane)h.lane(a.lane);else if(a.again)h.again(a.again);else h.draft([a.to],a.text);return;}
+ if(s.secAct){var it=last.items.filter(function(x){return x.id===s.secAct;})[0],a=it&&it.acts[+s.i];if(!a)return;if(a.lane)h.lane(a.lane);else if(a.again)h.again(a.again);else h.draft([].concat(a.to),a.text);return;}
  if(s.secJob){var r=last.rows[+s.i];if(r)h.draft([r.who],s.secJob==='run'?'"'+r.name+'" 지금 한 번 실행하고 결과 알려 줘':'"'+r.name+'" 예약('+r.when.label+')은 다시 켜 달라고 할 때까지 쉬게 해 줘');return;}
  if(s.secOffer){var o=OFFERS.filter(function(x){return x.id===s.secOffer;})[0];if(o)h.draft([o.to],o.text);return;}
  if(b.hasAttribute('data-sec-refresh')){h.draft(['pickle1','pickle2'],REFRESH);return;}
@@ -136,5 +153,5 @@ function act(b){
 if(root.document)root.document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sec-act],[data-sec-hide],[data-sec-job],[data-sec-offer],[data-sec-refresh],[data-sec-app]');if(b)act(b);});
 /* 홈 판이 같은 목록을 다시 보여 줄 때 쓴다. */
 function snapshot(){return {items:last.items,rows:last.rows};}
-return Object.freeze({snapshot:snapshot,nextLabel:nextLabel,parseVisit:parseVisit,visits:visits,visitItems:visitItems,askItems:askItems,parseWhen:parseWhen,parseJobs:parseJobs,nextRun:nextRun,jobRows:jobRows,evening:evening,OFFERS:OFFERS,APPS:APPS,REFRESH:REFRESH,build:build,render:render,careHTML:careHTML,jobsHTML:jobsHTML});
+return Object.freeze({snapshot:snapshot,nextLabel:nextLabel,parseVisit:parseVisit,visits:visits,visitItems:visitItems,helpItems:helpItems,askItems:askItems,parseWhen:parseWhen,parseJobs:parseJobs,nextRun:nextRun,jobRows:jobRows,evening:evening,OFFERS:OFFERS,APPS:APPS,REFRESH:REFRESH,build:build,render:render,careHTML:careHTML,jobsHTML:jobsHTML});
 });

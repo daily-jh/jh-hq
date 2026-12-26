@@ -1,0 +1,17 @@
+/* 연결 칸(js/v6/connect-card.js). 색과 간격은 css/hq-look-v7.css 의 값을 쓴다. */
+.conn-note{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.conn-note button,.conn-card button[type=submit]{flex:none;min-height:36px;padding:0 16px;border:0;border-radius:0;background:var(--g-pri);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.conn-card{display:grid;gap:12px;max-width:420px;margin:24px auto;padding:0 4px;color:var(--g-label);font-size:14px;line-height:1.55}
+.conn-card h3{margin:0;padding-bottom:8px;border-bottom:1px solid var(--g-label);font-size:17px}
+.conn-card p{margin:0;color:var(--g-label2);word-break:keep-all}
+.conn-card label{display:grid;gap:4px;font-size:12px;font-weight:700}
+/* 16px 아래면 아이폰이 입력할 때 화면을 확대한다. */
+.conn-card input[data-conn-key]{width:100%;height:44px;padding:0 12px;border:1px solid var(--g-sep2);border-radius:0;background:var(--g-ground);color:var(--g-label);font-size:16px}
+.conn-card button[type=submit]{min-height:44px;font-size:15px}
+.conn-card button[type=submit]:disabled{opacity:.5}
+.conn-card .conn-user{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.conn-card .conn-say:empty{display:none}
+.conn-card .conn-say{color:var(--g-label);font-weight:700}
+.conn-card summary{min-height:32px;cursor:pointer;font-size:13px}
+.conn-card .conn-more{justify-self:start;min-height:32px;padding:0;border:0;background:transparent;color:var(--g-label2);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.conn-copy{margin-top:8px}
