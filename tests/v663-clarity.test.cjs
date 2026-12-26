@@ -87,7 +87,7 @@ test('V6.63 카드 단계 버튼은 키보드 초점이 들어와도 보인다',
 test('V6.63 두 상황판 화면은 새 캐시버스트로 모듈을 부른다', () => {
   for (const f of ['index.html', 'board.html']) {
     const h = read(f);
-    assert.equal(h.split('js/v6/status-board.js?v=663-week-late').length - 1, 1, f);
+    assert.equal(h.split('js/v6/status-board.js?v=690-audit').length - 1, 1, f);
     assert.equal(h.split('css/v6-status-board.css?v=663-week-late').length - 1, 1, f);
   }
 });

@@ -107,7 +107,7 @@ function start(){
   d.getElementById('sbCfg').addEventListener('submit',function(e){e.preventDefault();var b=d.getElementById('sbBase').value.trim().replace(/\/+$/,''),k=d.getElementById('sbKey').value.trim(),er=d.getElementById('sbCfgErr');
    if(!/^https:\/\//.test(b)){er.textContent='서버 주소는 https:// 로 시작해야 해요.';return;}if(!k){er.textContent='키를 입력해 주세요.';return;}
    try{var cf=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}');cf.mode=cf.mode&&cf.mode!=='local'?cf.mode:'office_api';cf.office=Object.assign({pollMs:5000},cf.office||{},{baseUrl:b,key:k});root.localStorage.setItem('pickle-hq:config:v1',JSON.stringify(cf));}catch(x){er.textContent='이 브라우저에 저장할 수 없어요.';return;}load(true);});}
- function load(force){var c=config();if(!c){keyForm('<b>이 브라우저에 서버 연결 정보가 없어요.</b><br>사무실 설정에 쓰는 서버 주소와 공용키를 넣으면 이 브라우저에 저장돼요.');return;}
+ function load(force){var c=config();if(!c){if(root.HQConnectCard){msg('서버에 연결되면 노션 할 일이 여기에 보여요. <button type="button" class="sb-btn" data-conn-open>연결하기</button>');return;}keyForm('<b>이 브라우저에 서버 연결 정보가 없어요.</b><br>사무실 설정에 쓰는 서버 주소와 공용키를 넣으면 이 브라우저에 저장돼요.');return;}
   btn.disabled=true;sync.textContent='불러오는 중…';
   root.fetch(c.base+'/api/notion/board'+(force?'?refresh=1':''),{headers:{'x-api-key':c.key}}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j};});}).then(function(x){
    if(!x.ok){sync.textContent='';var code=x.status;

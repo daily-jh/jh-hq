@@ -141,7 +141,7 @@ function pickHTML(key,opts,on){
  return '<div class="own-picks" role="group" aria-label="답 고르기">'+opts.map(function(o){return '<button type="button" data-own-pick="'+esc(key)+'" data-v="'+esc(o)+'" aria-pressed="'+(o===said)+'">'+esc(o)+'</button>';}).join('')+'<input type="text" maxlength="200" data-own-free="'+esc(key)+'" value="'+esc(free)+'" placeholder="직접 쓰기" aria-label="답 직접 쓰기" autocomplete="off"></div>';
 }
 function briefingHTML(b,done,now,live){
- if(!b)return '<section class="own-card"><h2>아침 브리핑</h2><p class="own-empty">받은 글 안에 아침 브리핑이 없어요. 아리가 올리면 여기에 보여요.</p></section>';
+ if(!b)return '<section class="own-card"><h2>아침 브리핑</h2><p class="own-empty">'+(live===false?'서버에 연결되면 보여요.':'받은 글 안에 아침 브리핑이 없어요. 아리가 올리면 여기에 보여요.')+'</p></section>';
  var news=b.news||{},left=b.waits.filter(function(w,i){return !done[b.id+':'+i];}).length;
  return (b.today?'':'<p class="own-note is-old" role="status">오늘 브리핑이 아직 없어요. '+esc(when(b.at,now))+'에 온 브리핑을 보여 드려요.</p>')+
  '<section class="own-card"><header><h2>확인할 일 <small>'+left+'건</small></h2><span>아리 브리핑 · '+esc(when(b.at,now))+'</span></header>'+
