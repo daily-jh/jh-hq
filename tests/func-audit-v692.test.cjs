@@ -27,8 +27,8 @@ test('결과함 보고서 줄은 상자·색 딱지 없이, 안 읽음은 자두
  assert.match(css,/#viewReports \.stat--toggle::after\{content:none\}/);});
 
 test('바꾼 파일의 캐시 값을 올렸다',()=>{
- const html=read('index.html');for(const s of ['css/hq-look-v7.css?v=693-map','js/v6/owner-pages.js?v=692-func','js/hq-shell-v56.js?v=692-func'])assert.ok(html.includes(s),s);});
+ const html=read('index.html');for(const s of ['css/hq-look-v7.css?v=694-mapfix','js/v6/owner-pages.js?v=692-func','js/hq-shell-v56.js?v=692-func'])assert.ok(html.includes(s),s);});
 
 test('V6.93 폰 첫 화면 지도 칸은 4:3이라 지도 전체가 보인다',()=>{
  const css=read('css/hq-look-v7.css');assert.doesNotMatch(css,/\.home-map\{height:216px\}/);
- assert.match(css,/@media\(max-width:760px\)\{[\s\S]{0,400}html:not\(\.look-map-big\) \.home-map\{height:auto;aspect-ratio:4\/3\}/);});
+ assert.match(css,/@media\(max-width:760px\)\{[\s\S]{0,400}html:not\(\.look-map-big\) \.home-map\{height:auto;aspect-ratio:4\/3;align-self:start\}/);});
