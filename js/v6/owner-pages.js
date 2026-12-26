@@ -124,7 +124,7 @@ function face(id){return '<i class="hq-face" data-who="'+esc(NAMES[id]?id:'')+'"
 /* 오늘 화면 첫 문장: 날짜와 챙길 일·확인할 일 수. */
 function heroHTML(now,care,left,off){
  var t=new Date(now+9*3600000),parts=[];if(care)parts.push('<span>챙길 일 '+care+'건</span>');if(left)parts.push('<span>확인할 일 '+left+'건</span>');
- return '<section class="own-hero">'+face('pickle1')+'<div><p class="own-hero__d">'+(t.getUTCMonth()+1)+'월 '+t.getUTCDate()+'일 '+'일월화수목금토'[t.getUTCDay()]+'요일</p><h2>'+(parts.length?parts.join(', ')+'이 <span>있어요</span>':off?'서버에 연결되면 챙길 일을 보여 드려요':'지금 챙길 일이 없어요')+'</h2></div></section>';
+ return '<section class="own-hero"><div><p class="own-hero__d">'+(t.getUTCMonth()+1)+'월 '+t.getUTCDate()+'일 '+'일월화수목금토'[t.getUTCDay()]+'요일</p><h2>'+(parts.length?parts.join(', ')+'이 <span>있어요</span>':off?'서버에 연결되면 챙길 일을 보여 드려요':'지금 챙길 일이 없어요')+'</h2></div></section>';
 }
 function dueHTML(d){return d?'<em class="own-due'+(d.past?' is-past':d.left<=1?' is-near':'')+'">'+d.label+'</em>':'';}
 function newsHTML(n,now){return n?'<small class="own-news'+(n.off?' is-off':'')+'">브리핑 뒤 소식 · '+esc(name(n.who))+' '+esc(when(n.at,now))+'<br>'+rich(n.text)+'</small>':'';}
@@ -193,7 +193,7 @@ function paint(){
  var left=brief&&brief.today?brief.waits.filter(function(w,i){return !done[brief.id+':'+i];}).length:0;
  put(d.getElementById('ownToday'),note+heroHTML(now,known?sec.count:0,left,!known)+sec.top+briefingHTML(brief,done,now,known)+sec.bottom);
  if(root.HQHomeBoard){var S=root.HQSecretary,snap=S?S.snapshot():{items:[],rows:[]},Q=root.HQQuickAsks;
-  root.HQHomeBoard.render({note:note,hero:heroHTML(now,known?sec.count:0,left,!known),now:now,live:known,items:snap.items,jobs:snap.rows,brief:brief,done:done,rows:rows,messages:msgs,presets:Q&&bridge.quick&&bridge.quick.canWrite()?Q.order(msgs,now):[],due:due,when:when,clock:S?S.nextLabel:String,
+  root.HQHomeBoard.render({note:note,now:now,live:known,items:snap.items,jobs:snap.rows,brief:brief,done:done,rows:rows,messages:msgs,presets:Q&&bridge.quick&&bridge.quick.canWrite()?Q.order(msgs,now):[],due:due,when:when,clock:S?S.nextLabel:String,
    hooks:{lane:function(l){lane=l;undo=[];paint();bridge.open('asks');},pick:function(id){if(!bridge.quick)return;bridge.quick.select([id]);bridge.quick.focus();}}});}
  if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick,known?sec.count+dueNow(brief,done,now):0);
  put(d.getElementById('ownAsks'),note+asksHTML(rows,lane,now,known,undo.length));
