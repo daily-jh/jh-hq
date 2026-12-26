@@ -8,6 +8,7 @@
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQOwnerPages=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var OWNER='jihun',HISTORY=500,DAY=86400000;
+var Picks=root.HQPicks||(typeof require==='function'?require('./answer-picks.js'):null);
 var NAMES={pickle1:'아리',pickle2:'피클',claude:'클로',gemini:'제미',gpt:'이음',notion:'노티',muse:'뮤즈',jihun:'지훈'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function name(id){return NAMES[id]||String(id||'비서실');}
@@ -78,7 +79,11 @@ function newsFor(text,later){
 }
 /* 지난 브리핑에서 이미 체크한 일이 다시 올라왔는지. 자동으로 체크하지는 않고 알려만 준다. */
 function doneBefore(text,b,done){var ks=keys(text),flat=function(t){return String(t).replace(/\s+/g,'');};return (b.before||[]).some(function(p){return p.waits.some(function(w,i){return !!done[p.id+':'+i]&&(flat(w)===flat(text)||ks.length>0&&keys(w).join()===ks.join());});});}
-function doneDraft(b,done){return '아침 브리핑(#'+b.id+') 확인할 일 중 끝낸 일이에요. 노션 할 일과 일정에 반영해 주세요.\n'+b.waits.filter(function(w,i){return done[b.id+':'+i];}).map(function(w){return '- '+w;}).join('\n');}
+/* done 값은 체크만 하면 1, 답을 골랐으면 그 글이다. 답을 함께 보내야 아리가 되묻지 않고 기록한다. */
+function doneDraft(b,done){
+ var asked=false,list=b.waits.map(function(w,i){var v=done[b.id+':'+i];if(!v)return '';if(typeof v==='string'){asked=true;return '- '+w+': '+v;}return '- '+w+': 끝냄';}).filter(Boolean);
+ return '아침 브리핑(#'+b.id+') 확인할 일의 결과예요. 노션 할 일과 일정에 반영해 주세요.'+(asked?' 적힌 답대로만 기록하고, 결제·신청·취소는 하지 마세요.':'')+'\n'+list.join('\n');
+}
 
 /* ── 맡긴 일 ── */
 /* 답 안에서 지훈에게 되묻거나 결정을 부탁한 표현. 추정이므로 화면에서는 '확인할 답'이라고만 부른다. */
@@ -87,7 +92,7 @@ var needRe=/(?:알려|골라|정해|선택해|말씀해|확인해|보내|회신�
 var tailRe=/진행하려면 뮤즈 앱에서 승인해 주세요\.?|\*다음을 사용하여 보냄\*\s*Muse/g;
 function needsOwner(text){return String(text||'').replace(tailRe,'').split('\n').map(function(l){return l.trim();}).filter(Boolean).slice(-2).some(function(l){return needRe.test(l);});}
 /* 질문 제목: 슬랙 표시와 앞쪽 부름말은 뺀다. */
-function cleanTitle(text){return String(text||'').replace(/^\s*\[슬랙\]\s*/,'').replace(/^(?:\s*@[^\s@]+)+\s*/,'').replace(/\s+/g,' ').trim();}
+function cleanTitle(text){return String(text||'').replace(/^\s*\[슬랙\]\s*/,'').replace(/^(?:\s*@[^\s@]+)+\s*/,'').replace(/^\[회신 #\d+\]\s*/,'').replace(/\s+/g,' ').trim();}
 /* 사람마다 '마지막으로 부른 글'이 '마지막 답'보다 뒤면 기다리는 중. 같은 AI를 다시 부른 추가 질문도 센다. */
 function people(c,asked,callOnly,fail){
  var req=new Map(),ans=new Map(),seqs=c.entries.concat(c.summary?[c.summary]:[]).slice().sort(function(a,b){return a.seq-b.seq;});
@@ -99,11 +104,11 @@ function askRows(cards,opts){
  var A=opts.ask;
  return (cards||[]).filter(function(c){return c.question;}).map(function(c){
   var state=opts.status(c),off=!!c.cancelled||opts.hidden(c),who=people(c,A.asked,A.CALL_ONLY,A.isFailText).map(function(p){return p.s==='wait'&&opts.skipped(c.id,p.id)?{id:p.id,s:'skip'}:p;}),wait=off||state!=='active'?[]:who.filter(function(p){return p.s==='wait';}).map(function(p){return p.id;});
-  var all=c.entries.concat(c.summary?[c.summary]:[]).sort(function(a,b){return a.seq-b.seq;}),lastE=all[all.length-1]||null,answers=all.filter(function(e){return (e.kind==='answer'||e.kind==='summary')&&!A.isFailText(e.text);}),last=answers[answers.length-1]||null;
-  var lane=off||state==='done'||state==='hold'?'done':wait.length?'wait':!last?'wait':lastE&&lastE===last&&needsOwner(last.text)?'check':'got';
-  var called=lane==='wait'&&!wait.length;
-  return {id:c.id,lane:lane,badge:off?'취소':state==='hold'?'보류':state==='done'?'완료':lane==='wait'?(called?'직접 불러야 함':'기다리는 중'):lane==='check'?'확인할 답':'답 받음',
-   title:cleanTitle(c.text)||'(내용 없음)',asked:c.asked,people:who,waiting:wait,late:wait.length>0&&opts.now-Date.parse(all.filter(function(e){return e.kind!=='answer'&&e.kind!=='summary';}).reduce(function(at,e){return e.message.at;},c.question.at))>DAY,
+  var all=c.entries.concat(c.summary?[c.summary]:[]).sort(function(a,b){return a.seq-b.seq;}),lastE=all[all.length-1]||null,answers=all.filter(function(e){return (e.kind==='answer'||e.kind==='summary')&&!A.isFailText(e.text);}),last=answers[answers.length-1]||null,failed=off?[]:who.filter(function(p){return p.s==='fail';}).map(function(p){return p.id;}),qs=lastE&&lastE===last?Picks.questions(last.text):[];
+  var lane=off||state==='done'||state==='hold'?'done':wait.length?'wait':!last?'wait':lastE&&lastE===last&&(qs.length||needsOwner(last.text))?'check':'got';
+  var stuck=lane==='wait'&&!wait.length&&failed.length>0,called=lane==='wait'&&!wait.length&&!stuck;
+  return {id:c.id,lane:lane,badge:off?'취소':state==='hold'?'보류':state==='done'?'완료':lane==='wait'?(stuck?'답 못 받음':called?'직접 불러야 함':'기다리는 중'):lane==='check'?'확인할 답':'답 받음',
+   title:cleanTitle(c.text)||'(내용 없음)',asked:c.asked,people:who,waiting:wait,failed:failed,stuck:stuck,qs:lane==='check'?qs:[],body:String(c.text||''),late:wait.length>0&&opts.now-Date.parse(all.filter(function(e){return e.kind!=='answer'&&e.kind!=='summary';}).reduce(function(at,e){return e.message.at;},c.question.at))>DAY,
    at:lastE?lastE.message.at:c.question.at,askedAt:c.question.at,last:last,entries:all,line:last?A.firstLine(last.text):''};
  }).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
 }
@@ -130,12 +135,17 @@ function heroHTML(now,care,left,off){
 }
 function dueHTML(d){return d?'<em class="own-due'+(d.past?' is-past':d.left<=1?' is-near':'')+'">'+d.label+'</em>':'';}
 function newsHTML(n,now){return n?'<small class="own-news'+(n.off?' is-off':'')+'">브리핑 뒤 소식 · '+esc(name(n.who))+' '+esc(when(n.at,now))+'<br>'+rich(n.text)+'</small>':'';}
+/* 물음마다 고를 답과 직접 쓰는 칸. on 은 지금 고른 답이다. */
+function pickHTML(key,opts,on){
+ if(!opts)return '';var said=typeof on==='string'?on:'',free=said&&opts.indexOf(said)<0?said:'';
+ return '<div class="own-picks" role="group" aria-label="답 고르기">'+opts.map(function(o){return '<button type="button" data-own-pick="'+esc(key)+'" data-v="'+esc(o)+'" aria-pressed="'+(o===said)+'">'+esc(o)+'</button>';}).join('')+'<input type="text" maxlength="200" data-own-free="'+esc(key)+'" value="'+esc(free)+'" placeholder="직접 쓰기" aria-label="답 직접 쓰기" autocomplete="off"></div>';
+}
 function briefingHTML(b,done,now,live){
  if(!b)return '<section class="own-card"><h2>아침 브리핑</h2><p class="own-empty">받은 글 안에 아침 브리핑이 없어요. 아리가 올리면 여기에 보여요.</p></section>';
  var news=b.news||{},left=b.waits.filter(function(w,i){return !done[b.id+':'+i];}).length;
  return (b.today?'':'<p class="own-note is-old" role="status">오늘 브리핑이 아직 없어요. '+esc(when(b.at,now))+'에 온 브리핑을 보여 드려요.</p>')+
  '<section class="own-card"><header><h2>확인할 일 <small>'+left+'건</small></h2><span>아리 브리핑 · '+esc(when(b.at,now))+'</span></header>'+
- (b.waits.length?'<ul class="own-checks">'+b.waits.map(function(w,i){var k=b.id+':'+i,on=!!done[k];return '<li><label class="'+(on?'is-on':'')+'"><input type="checkbox" data-own-check="'+esc(k)+'"'+(on?' checked':'')+'><span class="own-what"><span class="own-t">'+dueHTML(due(w,b.at,now))+rich(w)+'</span>'+(!on&&doneBefore(w,b,done)?'<small class="own-news">지난 브리핑에서 체크한 일이에요</small>':'')+newsHTML(news[w],now)+'</span></label></li>';}).join('')+'</ul><p class="own-hint">체크는 이 기기에만 남아요. 노션에 반영하려면 아리에게 알려 주세요.</p>'+(live&&left<b.waits.length?'<div class="own-acts"><button type="button" class="is-main" data-own-tell>끝낸 일 '+(b.waits.length-left)+'건 아리에게 알리기</button></div>':''):'<p class="own-empty">브리핑에 확인할 일이 없어요.</p>')+'</section>'+
+ (b.waits.length?'<ul class="own-checks">'+b.waits.map(function(w,i){var k=b.id+':'+i,on=!!done[k];return '<li><label class="'+(on?'is-on':'')+'"><input type="checkbox" data-own-check="'+esc(k)+'"'+(on?' checked':'')+'><span class="own-what"><span class="own-t">'+dueHTML(due(w,b.at,now))+rich(w)+'</span>'+(!on&&doneBefore(w,b,done)?'<small class="own-news">지난 브리핑에서 체크한 일이에요</small>':'')+newsHTML(news[w],now)+'</span></label>'+pickHTML(k,Picks.choices(w),done[k])+'</li>';}).join('')+'</ul><p class="own-hint">체크와 답은 이 기기에만 남아요. 노션에 반영하려면 아리에게 알려 주세요.</p>'+(live&&left<b.waits.length?'<div class="own-acts"><button type="button" class="is-main" data-own-tell>확인한 일 '+(b.waits.length-left)+'건 아리에게 알리기</button></div>':''):'<p class="own-empty">브리핑에 확인할 일이 없어요.</p>')+'</section>'+
  (b.plan?'<section class="own-card"><header><h2>'+esc(b.plan.title)+'</h2></header><ul class="own-lines">'+b.plan.lines.map(function(l){var d=due(l,b.at,now);return '<li'+(d&&d.past?' class="is-past"':'')+'><span class="own-t">'+dueHTML(d)+rich(l.replace(/^[-•]\s*/,''))+'</span>'+newsHTML(news[l],now)+'</li>';}).join('')+'</ul></section>':'')+
  (b.rest.length?'<details class="own-card own-more" data-own-open="brief-rest"><summary>브리핑 나머지 보기 <small>'+esc(b.rest.map(function(s){return s.title;}).join(', '))+'</small></summary>'+b.rest.map(function(s){return '<h3>'+esc(s.title)+'</h3><ul class="own-lines">'+s.lines.map(function(l){return '<li>'+rich(l.replace(/^[-•]\s*/,''))+'</li>';}).join('')+'</ul>';}).join('')+'</details>':'');
 }
@@ -145,17 +155,21 @@ var PEOPLE=[['got','답함'],['wait','기다리는 중'],['fail','답을 만들�
 function peopleHTML(list){return list.length?'<p class="own-people">'+PEOPLE.map(function(k){var v=list.filter(function(p){return p.s===k[0];});return v.length?'<span class="is-'+k[0]+'">'+k[1]+' <b>'+esc(v.map(function(p){return name(p.id);}).join(', '))+'</b></span>':'';}).join('')+'</p>':'';}
 /* 되묻지 않은 답이 이틀 넘게 그대로면 한꺼번에 끝낼 수 있게 한다. */
 function oldGot(rows,now){return rows.filter(function(r){return r.lane==='got'&&now-Date.parse(r.at)>2*DAY;}).map(function(r){return r.id;});}
-function asksHTML(rows,lane,now,live,undo){
+/* AI가 번호로 되물은 답이면 물음마다 고르고 한 번에 보낸다. */
+function qsHTML(r,replies){
+ return '<section class="own-qs"><header><b>'+esc(name(r.last.message.authorId))+'의 물음 '+r.qs.length+'개</b></header><ol>'+r.qs.map(function(q,i){var k='q:'+r.last.message.id+':'+i;return '<li><span class="own-t">'+esc(q.label)+'</span>'+(q.ask?'<small class="own-news">'+esc(q.ask)+'</small>':'')+pickHTML(k,q.opts,replies[k])+'</li>';}).join('')+'</ol><div class="own-acts"><button type="button" class="is-main" data-own-act="reply" data-id="'+esc(r.id)+'">고른 답 보내기 준비</button></div></section>';
+}
+function asksHTML(rows,lane,now,live,undo,replies){
  var n={all:0,check:0,wait:0,got:0,done:0};rows.forEach(function(r){n[r.lane]++;if(r.lane!=='done')n.all++;});
  var list=rows.filter(function(r){return lane==='all'?r.lane!=='done':r.lane===lane;});if(lane==='all'){var order={check:0,wait:1,got:2};list=list.slice().sort(function(a,b){return order[a.lane]-order[b.lane];});}
  var old=lane==='got'||lane==='all'?oldGot(rows,now):[];
  return '<div class="own-chips" role="group" aria-label="맡긴 일 상태">'+LANES.map(function(l){return '<button type="button" data-own-lane="'+l[0]+'" aria-pressed="'+(l[0]===lane)+'">'+l[1]+' <b>'+n[l[0]]+'</b></button>';}).join('')+'</div>'+
  (undo?'<p class="own-note own-bar" role="status"><span>'+undo+'건을 완료로 정리했어요.</span><button type="button" data-own-undo>되돌리기</button></p>':old.length?'<p class="own-note own-bar"><span>답을 받고 이틀 넘게 지난 일이 '+old.length+'건 있어요.</span><button type="button" data-own-tidy>모두 완료로 정리</button></p>':'')+
  (list.length?'<div class="own-list">'+list.map(function(r){
-  var sub=r.waiting.length?r.waiting.map(name).join(', ')+' 답 기다리는 중'+(r.late?' · 하루 넘음':''):r.last?name(r.last.message.authorId)+': '+r.line:'직접 불러야 답하는 AI예요';
+  var sub=r.waiting.length?r.waiting.map(name).join(', ')+' 답 기다리는 중'+(r.late?' · 하루 넘음':''):r.stuck?r.failed.map(name).join(', ')+' 답을 만들지 못했어요':r.last?name(r.last.message.authorId)+': '+r.line:'직접 불러야 답하는 AI예요';
   return '<details class="own-row" data-own-open="ask-'+esc(r.id)+'"><summary>'+face(r.last?r.last.message.authorId:(r.people[0]||{}).id)+'<span class="own-badge is-'+r.lane+'">'+esc(r.badge)+'</span><span class="own-main"><b>'+esc(r.title.length>110?r.title.slice(0,109)+'…':r.title)+'</b><small'+(r.late?' class="is-late"':'')+'>'+esc(sub)+'</small></span><time>'+esc(when(r.at,now))+'</time></summary><div class="own-body">'+peopleHTML(r.people)+
    r.entries.map(function(e){var mine=e.kind!=='answer'&&e.kind!=='summary';return '<section class="'+(mine?'is-mine':'')+'"><header><b>'+esc(mine?'내가 이어서 쓴 글':name(e.message.authorId))+'</b><time>'+esc(when(e.message.at,now))+'</time></header><div class="own-text">'+rich(e.text)+'</div></section>';}).join('')+
-   '<div class="own-acts">'+(live&&r.lane!=='done'?'<button type="button" class="is-main" data-own-act="follow" data-id="'+esc(r.id)+'">이어서 묻기</button>'+(r.waiting.length?'<button type="button" data-own-act="again" data-id="'+esc(r.id)+'">다시 부르기</button>':''):'')+
+   (live&&r.qs.length?qsHTML(r,replies||{}):'')+'<div class="own-acts">'+(live&&r.lane!=='done'?'<button type="button"'+(r.qs.length?'':' class="is-main"')+' data-own-act="follow" data-id="'+esc(r.id)+'">이어서 묻기</button>'+(r.waiting.length||r.stuck?'<button type="button" data-own-act="again" data-id="'+esc(r.id)+'">다시 부르기</button>':''):'')+
    (r.badge==='취소'?'':'<button type="button" data-own-act="'+(r.lane==='done'?'active':'done')+'" data-id="'+esc(r.id)+'">'+(r.lane==='done'?'다시 진행':'완료')+'</button>')+'</div></div></details>';}).join('')+'</div>':'<p class="own-empty">'+EMPTY[lane]+'</p>');
 }
 function resultsHTML(rows,ui,now,kept,older){
@@ -166,10 +180,11 @@ function resultsHTML(rows,ui,now,kept,older){
  (older&&ui.who!=='keep'?'<button type="button" class="own-moreb" data-own-older'+(older==='busy'?' disabled':'')+'>'+(older==='busy'?'불러오는 중':'더 지난 글까지 찾기')+'</button>':'');
 }
 
-var bridge=null,state=null,history=[],histAt=0,histBusy=false,histError=false,lane='all',ui={q:'',who:'',max:30},opened={},rows=[],results=[],brief=null,floor=0,undo=[];
+var bridge=null,state=null,history=[],histAt=0,histBusy=false,histError=false,lane='all',ui={q:'',who:'',max:30},opened={},rows=[],results=[],brief=null,floor=0,undo=[],replies={},shut={};
 var CHECK_KEY='hq-brief-checks-v1',KEEP_KEY='hq-kept-results-v1';
 function checks(){try{return JSON.parse(root.localStorage.getItem(CHECK_KEY)||'{}')||{};}catch(e){return {};}}
-function setCheck(k,on){var v=checks(),keep={};Object.keys(v).slice(-60).forEach(function(x){keep[x]=v[x];});if(on)keep[k]=1;else delete keep[k];try{root.localStorage.setItem(CHECK_KEY,JSON.stringify(keep));}catch(e){}}
+/* on: 참이면 체크, 글이면 고른 답, 거짓이면 지움 */
+function setCheck(k,on){var v=checks(),keep={};Object.keys(v).slice(-60).forEach(function(x){keep[x]=v[x];});if(on)keep[k]=typeof on==='string'?on.slice(0,200):1;else delete keep[k];try{root.localStorage.setItem(CHECK_KEY,JSON.stringify(keep));}catch(e){}}
 function kept(){try{return JSON.parse(root.localStorage.getItem(KEEP_KEY)||'{}')||{};}catch(e){return {};}}
 function toggleKeep(row){var v=kept();if(v[row.id])delete v[row.id];else v[row.id]=row;try{root.localStorage.setItem(KEEP_KEY,JSON.stringify(v));return true;}catch(e){return false;}}
 function office(){try{var c=JSON.parse(root.localStorage.getItem('pickle-hq:config:v1')||'{}'),o=c.office||{};return c.mode==='office_api'&&o.baseUrl&&o.key?{base:String(o.baseUrl).replace(/\/+$/,''),key:String(o.key)}:null;}catch(e){return null;}}
@@ -184,14 +199,15 @@ function loadHistory(before){
   history=mergeMessages(history,list.filter(function(m){return m&&m.id!=null;}).map(function(m){return {id:String(m.id),authorId:String(m.sender||'system'),text:String(m.text||''),at:m.created_at,room:m.room||'',mentions:m.mentions||[]};}));histError=false;
  }).catch(function(){histError=true;}).then(function(){histBusy=false;paint();});
 }
-function put(host,html){if(!host||host._html===html)return;host._html=html;host.innerHTML=html;Array.prototype.forEach.call(host.querySelectorAll('[data-own-open]'),function(n){if(opened[n.dataset.ownOpen])n.open=true;});}
+function put(host,html){if(!host||host._html===html)return;var a=root.document.activeElement;if(a&&a.matches('[data-own-free]')&&host.contains(a))return;host._html=html;host.innerHTML=html;Array.prototype.forEach.call(host.querySelectorAll('[data-own-open]'),function(n){if(opened[n.dataset.ownOpen])n.open=true;});}
 function paint(){
  var d=root.document,A=root.HQAskCards;if(!d||!state||!bridge||!A)return;
  /* 연결 전 기기의 예시 글은 진짜 기록처럼 보이므로 여기서는 쓰지 않는다. */
  var known=bridge.known(),now=Date.now(),msgs=office()?mergeMessages(history,state.messages):[],cards=A.group(msgs,OWNER,root.HQWorkspace);
  var local=!office(),note=!known?(local&&root.HQConnectCard?root.HQConnectCard.noteHTML():'<p class="own-note is-old" role="status">'+(msgs.length?'서버와 잠시 끊겨서 마지막으로 받은 기록을 보여요. 다시 연결되면 저절로 바뀌어요.':'서버에 연결하지 못했어요. 다시 연결되면 저절로 보여요.')+'</p>'):histError?'<p class="own-note is-old" role="status">지난 글을 읽지 못해 이미 받은 글에서만 보여요.</p>':'';
+ shut=Picks.closed(msgs,now);
  rows=askRows(cards,{ask:A,status:bridge.status,hidden:bridge.hidden,skipped:bridge.skipped,now:now});
- brief=parseBriefing(msgs,now);var done=checks(),sec=root.HQSecretary?root.HQSecretary.render({messages:msgs,briefs:planLines(msgs),rows:rows,now:now,live:known,newsFor:newsFor,when:when,
+ brief=parseBriefing(msgs,now);var done=checks(),sec=root.HQSecretary?root.HQSecretary.render({messages:msgs,briefs:planLines(msgs),rows:rows,now:now,live:known,newsFor:newsFor,when:when,shut:shut,
   hooks:{draft:bridge.draft,again:again,paint:paint,lane:function(l){lane=l;undo=[];paint();bridge.open('asks');}}}):{count:0,top:'',bottom:''};
  var left=brief&&brief.today?brief.waits.filter(function(w,i){return !done[brief.id+':'+i];}).length:0;
  put(d.getElementById('ownToday'),note+heroHTML(now,known?sec.count:0,left,!known)+sec.top+briefingHTML(brief,done,now,known)+sec.bottom);
@@ -199,7 +215,7 @@ function paint(){
   root.HQHomeBoard.render({note:note,now:now,live:known,items:snap.items,jobs:snap.rows,brief:brief,done:done,rows:rows,messages:msgs,presets:Q&&bridge.quick&&bridge.quick.canWrite()?Q.order(msgs,now):[],due:due,when:when,clock:S?S.nextLabel:String,
    hooks:{lane:function(l){lane=l;undo=[];paint();bridge.open('asks');},pick:function(id){if(!bridge.quick)return;bridge.quick.select([id]);bridge.quick.focus();}}});}
  if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick,known?sec.count+dueNow(brief,done,now):0);
- put(d.getElementById('ownAsks'),note+asksHTML(rows,lane,now,known,undo.length));
+ put(d.getElementById('ownAsks'),note+asksHTML(rows,lane,now,known,undo.length,replies));
  put(d.getElementById('ownResults'),note+resultsHTML(results=resultRows(msgs,A,cards),ui,now,kept(),office()&&floor>0?(histBusy?'busy':'more'):''));
  var n=rows.filter(function(r){return r.lane==='check';}).length;
  Array.prototype.forEach.call(d.querySelectorAll('.v54-dock-links [data-dock-view="asks"]'),function(b){var s=b.querySelector('.hq-tab-n');if(!s){s=d.createElement('span');s.className='hq-tab-n';b.append(s);}if(s.textContent!==String(n))s.textContent=String(n);s.hidden=!n;b.setAttribute('aria-label',n?'맡긴 일, 확인할 답 '+n+'건':'맡긴 일');});
@@ -208,16 +224,31 @@ function paint(){
 function planLines(msgs){return msgs.filter(isBriefing).slice(-4).map(function(m){var b=parseOne(m,Date.now());return {at:m.at,lines:b.plan?b.plan.lines:[]};});}
 /* 오늘까지이고 아직 체크하지 않은 확인할 일. 어제 브리핑이면 세지 않는다. */
 function dueNow(b,done,now){return !b||!b.today?0:b.waits.filter(function(w,i){var d=due(w,b.at,now);return !done[b.id+':'+i]&&d&&d.left===0;}).length;}
-function again(id){var r=rows.filter(function(x){return x.id===id;})[0];if(r)bridge.draft(r.waiting,'[회신 #'+r.id+'] 아직 답이 없어서 다시 물어봐요. '+r.title.slice(0,300));}
+/* 답을 만들지 못한 AI는 이유를 피해 다시 부른다: 한도에 걸린 AI는 빼고, 제미에게는 가린 글을 보낸다.
+   쓸 수 있는 AI가 없으면 to 가 빈다. */
+function retry(r,closed){
+ var body=r.body.replace(/^\s*\[(?:슬랙|개인 업무)\]\s*/,'').replace(/^(?:\s*@[^\s@]+)+\s*/,'').replace(/^\[회신 #\d+\]\s*/,'').replace(/@/g,'').trim();
+ if(body.length>1200)body=body.slice(0,1199)+'…';
+ var to=r.failed.filter(function(id){return !closed[id]&&!(id==='gemini'&&Picks.geminiRefuses(body));});
+ if(!to.length)['gemini','claude'].some(function(id){if(r.failed.indexOf(id)>=0||closed[id]||(id==='gemini'&&Picks.geminiRefuses(body)))return false;to=[id];return true;});
+ return {to:to,text:'[회신 #'+r.id+'] 앞에서 답을 받지 못해 다시 부탁해.\n\n'+(to.indexOf('gemini')>=0?Picks.forGemini(body):body)};
+}
+function again(id){
+ var r=rows.filter(function(x){return x.id===id;})[0];if(!r)return;
+ if(!r.stuck){bridge.draft(r.waiting,'[회신 #'+r.id+'] 아직 답이 없어서 다시 물어봐요. '+r.title.slice(0,300));return;}
+ var t=retry(r,shut);if(t.to.length)bridge.draft(t.to,t.text);else if(bridge.quick)bridge.quick.say('지금 다시 부를 수 있는 AI가 없어요. 한도가 다시 열린 뒤 눌러 주세요.');
+}
 function render(next,hooks){state=next;bridge=hooks;loadHistory();paint();}
 function start(){
  var d=root.document;if(!d||d.documentElement.dataset.ownPages)return;d.documentElement.dataset.ownPages='1';
  d.addEventListener('toggle',function(e){var k=e.target.dataset&&e.target.dataset.ownOpen;if(k)opened[k]=e.target.open;},true);
  d.addEventListener('change',function(e){var k=e.target.dataset&&e.target.dataset.ownCheck;if(!k)return;setCheck(k,e.target.checked);paint();var again=d.querySelector('[data-own-check="'+k+'"]');if(again)again.focus({preventScroll:true});});
- d.addEventListener('input',function(e){if(e.target.id!=='ownFind')return;ui.q=e.target.value;ui.max=30;paint();});
+ d.addEventListener('input',function(e){var fk=e.target.dataset&&e.target.dataset.ownFree;if(fk){setAnswer(fk,e.target.value.trim());return;}if(e.target.id!=='ownFind')return;ui.q=e.target.value;ui.max=30;paint();});
+ d.addEventListener('focusout',function(e){if(e.target.dataset&&e.target.dataset.ownFree)root.setTimeout(paint,150);});
  d.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-own-lane],[data-own-who],[data-own-more],[data-own-act],[data-own-tell],[data-own-tidy],[data-own-undo],[data-own-keep],[data-own-copy],[data-own-older]');if(!b||!bridge)return;var sel=null;
-  if(b.dataset.ownLane){lane=b.dataset.ownLane;undo=[];sel='[data-own-lane="'+lane+'"]';}
+  var b=e.target.closest&&e.target.closest('[data-own-pick],[data-own-lane],[data-own-who],[data-own-more],[data-own-act],[data-own-tell],[data-own-tidy],[data-own-undo],[data-own-keep],[data-own-copy],[data-own-older]');if(!b||!bridge)return;var sel=null;
+  if(b.dataset.ownPick){var pk=b.dataset.ownPick,pv=b.dataset.v;setAnswer(pk,b.getAttribute('aria-pressed')==='true'?'':pv);sel='[data-own-pick="'+pk+'"][data-v="'+root.CSS.escape(pv)+'"]';}
+  else if(b.dataset.ownLane){lane=b.dataset.ownLane;undo=[];sel='[data-own-lane="'+lane+'"]';}
   else if(b.hasAttribute('data-own-who')){ui.who=b.dataset.ownWho;ui.max=30;sel='[data-own-who="'+ui.who+'"]';}
   else if(b.hasAttribute('data-own-more'))ui.max+=30;
   else if(b.hasAttribute('data-own-older')){loadHistory(floor);sel='[data-own-older]';}
@@ -230,11 +261,14 @@ function start(){
    if(!toggleKeep(row)){b.textContent='저장 공간이 부족해요';return;}sel='[data-own-keep="'+rid+'"]';}
   else{var r=rows.filter(function(x){return x.id===b.dataset.id;})[0],act=b.dataset.ownAct;if(!r)return;
    if(act==='follow')bridge.draft(r.last?[String(r.last.message.authorId)]:r.asked,'[회신 #'+r.id+'] ');
+   else if(act==='reply')bridge.draft([String(r.last.message.authorId)],Picks.answerDraft(r.id,r.qs,r.qs.map(function(q,i){return replies['q:'+r.last.message.id+':'+i];})));
    else if(act==='again')again(r.id);
    else bridge.setState(r.id,act);
    return;}
   paint();var back2=sel&&d.querySelector(sel);if(back2)back2.focus({preventScroll:true});});
 }
+/* 확인할 일의 답은 체크와 함께 기기에 남기고, 되물음의 답은 보낼 때까지만 둔다. */
+function setAnswer(k,v){if(k.slice(0,2)==='q:'){if(v)replies[k]=v;else delete replies[k];}else setCheck(k,v);}
 if(root.document)start();
-return Object.freeze({heroHTML:heroHTML,parseBriefing:parseBriefing,due:due,doneBefore:doneBefore,dueNow:dueNow,newsFor:newsFor,planLines:planLines,when:when,doneDraft:doneDraft,oldGot:oldGot,askRows:askRows,resultRows:resultRows,filterResults:filterResults,mergeMessages:mergeMessages,needsOwner:needsOwner,rich:rich,briefingHTML:briefingHTML,asksHTML:asksHTML,resultsHTML:resultsHTML,render:render});
+return Object.freeze({heroHTML:heroHTML,parseBriefing:parseBriefing,due:due,doneBefore:doneBefore,dueNow:dueNow,newsFor:newsFor,planLines:planLines,when:when,doneDraft:doneDraft,oldGot:oldGot,askRows:askRows,retry:retry,resultRows:resultRows,filterResults:filterResults,mergeMessages:mergeMessages,needsOwner:needsOwner,rich:rich,briefingHTML:briefingHTML,asksHTML:asksHTML,resultsHTML:resultsHTML,render:render});
 });

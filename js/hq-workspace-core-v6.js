@@ -358,7 +358,7 @@ function debateCommand(text,ws){
 function isSummaryLabel(text){var h=/^(?:\[[^\]\n]{0,160}\]|\([^)\n]{0,160}\))/.exec(String(text||'').trim());return !!(h&&/종합/.test(h[0]));}
 // V6.72 카드 맨 위 요약과 단계. AI를 새로 부르지 않고 이미 온 글에서만 뽑는다.
 // 자동응답기가 실패·한도 안내로 남긴 글(responder-core failText / cap notice)은 의견으로 세지 않는다.
-var failRe=/^(?:지금은 답을 만들지 못했어요|오늘 .{1,20} 자동응답 한도\()/;
+var failRe=/^(?:지금은 답을 만들지 못했어요|개인정보로 보이는 내용이 있어 Gemini로 보내지 않았어요|오늘 .{1,20} 자동응답 한도\()/;
 function isFailText(text){return failRe.test(String(text||'').trim());}
 var LINE_MAX=90;
 function firstLine(text){
