@@ -74,8 +74,8 @@ test('브리핑 뒤 소식은 같은 이름을 말한 구절만 붙이고, 다�
 test('지난 브리핑에서 체크한 일은 알려만 주고, 끝낸 일은 아리에게 보낼 초안이 된다',()=>{start();
  const a=m('pickle1',brief('1) 파랑국수집 후기 등록(12/25) 2) 요금 확인'),'2026-12-22T20:42:00Z'),c=m('pickle1',brief('1) 파랑국수집 후기 확인 2) 요금 확인'),'2026-12-23T20:42:00Z'),b=P.parseBriefing([a,c],NOW);
  assert.equal(P.doneBefore(b.waits[0],b,{[a.id+':0']:1}),true);assert.equal(P.doneBefore(b.waits[1],b,{[a.id+':0']:1}),false);
- const done={[c.id+':1']:1};assert.match(P.doneDraft(b,done),new RegExp('#'+c.id));assert.match(P.doneDraft(b,done),/\n- 요금 확인$/);
- assert.match(P.briefingHTML(b,done,NOW,true),/data-own-tell>끝낸 일 1건/);assert.doesNotMatch(P.briefingHTML(b,done,NOW,false),/data-own-tell/);assert.doesNotMatch(P.briefingHTML(b,{},NOW,true),/data-own-tell/);});
+ const done={[c.id+':1']:1};assert.match(P.doneDraft(b,done),new RegExp('#'+c.id));assert.match(P.doneDraft(b,done),/\n- 요금 확인: 끝냄$/);
+ assert.match(P.briefingHTML(b,done,NOW,true),/data-own-tell>확인한 일 1건/);assert.doesNotMatch(P.briefingHTML(b,done,NOW,false),/data-own-tell/);assert.doesNotMatch(P.briefingHTML(b,{},NOW,true),/data-own-tell/);});
 
 test('AI마다 답했는지 보여 주고, 뮤즈의 고정 안내는 되묻는 말로 보지 않는다',()=>{start();
  const q=m('jihun','[개인 업무] @피클 @뮤즈 @이음 비교'),r=rows([q,m('pickle2','[#'+q.id+' · 피클2] 정리했습니다.')])[0];
