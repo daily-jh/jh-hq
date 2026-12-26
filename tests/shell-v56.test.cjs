@@ -43,7 +43,7 @@ test('unconfirmed counts never become zero and menu destinations remain reachabl
  assert.match(S.toolGroups({},[]).flatMap(x=>x.items).find(i=>i.id==='approval').sub,/미확인/);
  const items=g.flatMap(x=>x.items),keys=items.map(x=>x.id||x.href);
  assert.equal(new Set(keys).size,keys.length);
- for(const x of items.filter(x=>x.id))assert.equal(S.viewFromHash(S.hashFor(x.id,x.scope||'personal')),x.id);
+ for(const x of items.filter(x=>x.id&&x.id!=='connect'))assert.equal(S.viewFromHash(S.hashFor(x.id,x.scope||'personal')),x.id); // 연결 설정은 화면이 아니라 설정창을 연다
 });
 
 // ── V6.46: 라우트 이름과 화면 이름이 어긋나지 않는다 ─────────────────
