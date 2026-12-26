@@ -30,4 +30,4 @@ test('색은 자두색 하나: 채팅 단추 그림과 일일수확 그림에 �
  assert.match(css,/\.conn-note button\{border:1px solid var\(--g-sep2\);background:transparent;color:var\(--g-label\)\}/);});
 
 test('바꾼 파일의 캐시 값을 올렸다',()=>{
- const html=read('index.html');for(const s of ['css/hq-look-v7.css?v=692-func','js/v6/home-board.js?v=690-audit','js/v6/secretary.js?v=691-audit','js/v6/owner-pages.js?v=692-func','js/v6/status-board.js?v=690-audit'])assert.ok(html.includes(s),s);});
+ const html=read('index.html');for(const s of ['css/hq-look-v7.css?v=693-map','js/v6/home-board.js?v=690-audit','js/v6/secretary.js?v=691-audit','js/v6/owner-pages.js?v=692-func','js/v6/status-board.js?v=690-audit'])assert.ok(html.includes(s),s);});
