@@ -451,6 +451,9 @@ async def main():
             await page320.wait_for_function("window.HQWorkspace && typeof HQWorkspace.open==='function'",timeout=30000)
             await page320.evaluate("HQWorkspace.open('daily','personal')")
             await page320.locator("#viewDaily").wait_for(state="visible")
+            # V6.90: 연결 전 기기에는 연결 단추 한 줄만 보이므로, 폼은 '연결 키 변경'으로 연다.
+            await page320.locator("#sbRoot [data-conn-open]").wait_for(state="visible",timeout=20000)
+            await page320.click("#sbKeyEdit")
             await page320.locator("#sbCfg").wait_for(state="visible",timeout=20000)
             form=await page320.evaluate("""() => { const f=document.getElementById('sbCfg'),msg=document.querySelector('#sbRoot .sb-msg');
               const r=(e)=>{const q=e.getBoundingClientRect(); return {left:Math.round(q.left),right:Math.round(q.right),w:Math.round(q.width)};};

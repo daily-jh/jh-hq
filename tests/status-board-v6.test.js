@@ -90,7 +90,7 @@ test('V6.57 띠가 쓰는 클래스는 모두 CSS에 있다',()=>{
  assert.match(css,/\.sb-week-d\.is-late/);
  assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?\.sb-week ul\{grid-template-columns:1fr\}/,'폰에서는 한 줄로');
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8')+fs.readFileSync(path.join(__dirname,'..','board.html'),'utf8');
- assert.equal(html.split('js/v6/status-board.js?v=663-week-late').length-1,2,'두 화면 모두 새 캐시버스트로 부른다');
+ assert.equal(html.split('js/v6/status-board.js?v=690-audit').length-1,2,'두 화면 모두 새 캐시버스트로 부른다');
  assert.equal(html.split('css/v6-status-board.css?v=663-week-late').length-1,2);
 });
 
@@ -176,7 +176,7 @@ test('V6.58 새 클래스는 CSS에 있고 두 화면에 검색창과 새 캐시
   const h=fs.readFileSync(path.join(__dirname,'..',f),'utf8');
   assert.equal(h.split('id="sbFind"').length-1,1,f+' 검색창 하나');
   assert.equal(h.split('id="sbFindCount"').length-1,1,f+' 결과 건수 하나');
-  assert.equal(h.split('js/v6/status-board.js?v=663-week-late').length-1,1,f+' 스크립트 캐시버스트');
+  assert.equal(h.split('js/v6/status-board.js?v=690-audit').length-1,1,f+' 스크립트 캐시버스트');
   assert.equal(h.split('css/v6-status-board.css?v=663-week-late').length-1,1,f+' 스타일 캐시버스트');
  }
 });

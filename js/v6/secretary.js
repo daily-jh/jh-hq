@@ -116,7 +116,7 @@ function evening(messages,briefAt){var m=messages.filter(function(x){return x.au
 /* 비서실 메시지 감시 예약을 쉬게 하면 AI를 부를 수 없게 되므로 그 줄에는 버튼을 두지 않는다. */
 function btn(attrs,label,main){return '<button type="button"'+(main?' class="is-main"':'')+' '+attrs+'>'+esc(label)+'</button>';}
 function careHTML(items,live){
- return '<section class="own-card sec-care"><header><h2>비서가 챙긴 일 <small>'+items.length+'건</small></h2></header>'+(items.length?'<ul class="own-lines">'+items.map(function(it){return '<li><b>'+esc(it.title)+'</b><small class="own-news">'+esc(it.sub)+'</small><div class="own-acts">'+it.acts.map(function(a,i){return a.to&&!live?'':btn('data-sec-act="'+esc(it.id)+'" data-i="'+i+'"',a.label,i===0);}).join('')+btn('data-sec-hide="'+esc(it.id)+'"','넘기기')+'</div></li>';}).join('')+'</ul>':'<p class="own-empty">지금 따로 챙길 일이 없어요.</p>')+'</section>';
+ return '<section class="own-card sec-care"><header><h2>비서가 챙긴 일'+(items.length?' <small>'+items.length+'건</small>':'')+'</h2></header>'+(items.length?'<ul class="own-lines">'+items.map(function(it){return '<li><b>'+esc(it.title)+'</b><small class="own-news">'+esc(it.sub)+'</small><div class="own-acts">'+it.acts.map(function(a,i){return a.to&&!live?'':btn('data-sec-act="'+esc(it.id)+'" data-i="'+i+'"',a.label,i===0);}).join('')+btn('data-sec-hide="'+esc(it.id)+'"','넘기기')+'</div></li>';}).join('')+'</ul>':'<p class="own-empty">'+(live?'지금 따로 챙길 일이 없어요.':'서버에 연결되면 보여요.')+'</p>')+'</section>';
 }
 function jobsHTML(jobs,now,live,when){
  var rows=jobRows(jobs,now),known=Object.keys(jobs),offers=OFFERS.filter(function(o){return !rows.some(function(r){return o.has.test(r.name);});}),next=rows.filter(function(r){return r.next!=null;})[0];
