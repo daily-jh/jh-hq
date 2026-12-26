@@ -9,7 +9,7 @@ var NAMES={pickle1:'아리',pickle2:'피클',claude:'클로',gemini:'제미',gpt
 var DOES={pickle1:'일정·브리핑',pickle2:'체험단·미니앱',claude:'글·개발',gemini:'검색·정리',gpt:'문서·기획',notion:'노션 정리',muse:'가격 비교'};
 var LINKS=[
  {go:'memo',label:'메모'},{go:'harvest',label:'일일수확'},{go:'meeting',label:'회의실'},
- {href:'https://daily-jh.github.io/travel-planner/',blank:true,label:'여행 플래너'},{href:'personal-platforms.html#finance',label:'주식 대시보드'},{go:'quota',scope:'system',label:'AI 한도'}
+ {href:'https://daily-jh.github.io/travel-planner/',blank:true,label:'여행 플래너'},{href:'https://daily-jh.github.io/brew-recipes/',blank:true,label:'브루 레시피'},{href:'personal-platforms.html#finance',label:'주식 대시보드'},{go:'quota',scope:'system',label:'AI 한도'}
 ];
 var OFF='서버에 연결되면 보여요.';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
