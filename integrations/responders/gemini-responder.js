@@ -36,7 +36,9 @@ const PII = [
   /\b(sk-|AIza|ghp_|xox[bp]-)\S{8,}/,              // secrets
   /주민(등록)?번호|계좌|비밀번호|카드번호|여권|사례관리|내담자|대상자|환자|진단명|병명|상담\s*기록|주소지|생년월일|신용정보/,
 ];
-const hasPII = t => PII.some(re => re.test(String(t || '')));
+// A full date such as 2026-12-25 looks like an account number to the pattern above; it is not personal data.
+const DATE = /(?<![\d-])20\d{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])(?![\d-])/g;
+const hasPII = t => { const s = String(t || '').replace(DATE, ' '); return PII.some(re => re.test(s)); };
 
 const SYSTEM = `너는 '피클 합동 비서실(AI Office HQ)' 서버에서 도는 Gemini 자동응답 봇이야. 역할은 빠른 답변·간단한 질의·짧은 초안.
 멤버(부르는 이름): 대표 지훈(jihun), 아리(pickle1), 피클(pickle2), 클로(claude), 이음(gpt), 제미(gemini), 노티(notion). 각자 맡은 일은 [업무 담당표]에 있어.

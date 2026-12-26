@@ -101,3 +101,13 @@ html.hq-shell56 .own-more .sec-ai-who{margin-top:10px;flex-wrap:wrap;gap:4px}
 .sec-ai-row .own-t{min-width:0}
 .sec-ai-row .own-due{margin:0 0 0 4px}
 .own-card li.sec-ai-row .own-acts{flex:none;margin-top:0}
+/* 물음에 고르는 답 — js/v6/answer-picks.js */
+.own-picks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.own-checks .own-picks{padding-left:30px}
+.own-picks button{min-height:32px;padding:0 11px;border:1px solid var(--g-sep2);border-radius:0;background:transparent;color:var(--g-label);font:inherit;font-size:13px;cursor:pointer}
+.own-picks button:hover{border-color:var(--g-label)}
+.own-picks button[aria-pressed=true]{border-color:var(--g-label);background:var(--g-label);color:var(--g-ground)}
+html.hq-shell56 .own-picks input[type=text]{flex:1 1 120px;min-width:100px;max-width:260px;height:32px;min-height:32px;margin:0;padding:0 4px;box-sizing:border-box;border:0;border-bottom:1px solid var(--g-sep2);border-radius:0;background:transparent;color:var(--g-label);font:inherit;font-size:14px}
+.own-qs ol{margin:0;padding-left:22px}
+.own-qs .own-picks{margin-top:6px}
+@media(max-width:760px){.own-picks button,html.hq-shell56 .own-picks input[type=text]{min-height:36px;height:36px}html.hq-shell56 .own-picks input[type=text]{font-size:16px}}

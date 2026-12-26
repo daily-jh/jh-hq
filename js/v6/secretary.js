@@ -6,6 +6,7 @@
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQSecretary=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 var DAY=86400000,KST=9*3600000,JOBS_KEY='hq-ai-jobs-v1',HIDE_KEY='hq-care-hide-v1',WD='일월화수목금토';
+var Picks=root.HQPicks||(typeof require==='function'?require('./answer-picks.js'):null);
 var WHO={pickle1:'아리',pickle2:'피클'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function two(n){return (n<10?'0':'')+n;}
@@ -47,10 +48,13 @@ function visitItems(list,messages,newsFor,now){
  });return out;
 }
 /* 확인할 답은 사흘 안에 온 것이 있을 때 꺼낸다. 수는 맡긴 일·LED 띠와 같게 전체를 말하고, 최근 것이 일부면 따로 적는다. */
-function askItems(rows,now){
+function askItems(rows,now,shut){
  var all=rows.filter(function(r){return r.lane==='check';}),check=all.filter(function(r){return now-Date.parse(r.at)<3*DAY;}),late=rows.filter(function(r){return r.late;}),out=[];
  if(check.length)out.push({id:'check-'+check.map(function(r){return r.id;}).join('-'),title:'확인할 답이 '+all.length+'건 있어요',sub:(all.length>check.length?'최근 사흘 '+check.length+'건 · ':'')+check[0].title.slice(0,60)+(check.length>1&&all.length===check.length?' 외 '+(check.length-1)+'건':''),acts:[{label:'확인할 답 보기',lane:'check'}]});
  if(late.length)out.push({id:'late-'+late.map(function(r){return r.id;}).join('-'),title:'하루 넘게 답이 없는 일이 '+late.length+'건 있어요',sub:late[0].title.slice(0,60)+(late.length>1?' 외 '+(late.length-1)+'건':''),acts:[{label:'다시 부르기',again:late[0].id},{label:'모두 보기',lane:'wait'}]});
+ rows.filter(function(r){return r.stuck&&now-Date.parse(r.at)<3*DAY;}).slice(0,2).forEach(function(r){
+  var wait=r.failed.filter(function(id){return shut&&shut[id];});
+  out.push({id:'stuck-'+r.id+'-'+r.failed.length+'-'+wait.length,title:r.failed.map(function(id){return AI[id]||id;}).join(', ')+'에게 답을 못 받은 일이 있어요',sub:r.title.slice(0,60)+wait.map(function(id){return ' · '+josa(AI[id],'은','는')+' '+nextLabel(shut[id],now)+'에 다시 열려요';}).join(''),acts:[{label:'다시 부탁하기',again:r.id}]});});
  return out;
 }
 
@@ -58,16 +62,16 @@ function askItems(rows,now){
    자동 응답은 지훈의 글에만 깨어나므로, AI가 @전체로 청한 글에는 대개 한두 명만 답한다.
    사흘 안의 글 중 지훈이 아직 이어 부르지 않은 것을 꺼내, 바로 답하는 AI에게 넘길 초안을 만든다. */
 var HELPERS=['claude','gemini'],AI={pickle1:'아리',pickle2:'피클',claude:'클로',gemini:'제미',gpt:'이음',notion:'노티',muse:'뮤즈'};
-function helpItems(messages,now){
+function helpItems(messages,now,shut){
  var out=[];messages.forEach(function(m){
   if(!AI[m.authorId]||now-Date.parse(m.at)>3*DAY)return;
   var text=String(m.text||'').trim(),h=/^\[([^\]\n]*요청[^\]\n]*@전체[^\]\n]*)\]\s*(.*)/.exec(text);if(!h)return;
   var ref=new RegExp('#'+m.id+'(?!\\d)'),later=messages.filter(function(x){return Number(x.id)>Number(m.id)&&ref.test(String(x.text||'').split('\n')[0]);});
   if(later.some(function(x){return x.authorId==='jihun';}))return;
-  var got=Object.keys(AI).filter(function(k){return k!==m.authorId&&later.some(function(x){return x.authorId===k&&/^\[#/.test(String(x.text).trim());});}),to=HELPERS.filter(function(k){return k!==m.authorId&&got.indexOf(k)<0;});if(!to.length)return;
+  var got=Object.keys(AI).filter(function(k){return k!==m.authorId&&later.some(function(x){return x.authorId===k&&/^\[#/.test(String(x.text).trim());});}),to=HELPERS.filter(function(k){return k!==m.authorId&&got.indexOf(k)<0&&!(shut&&shut[k])&&!(k==='gemini'&&Picks.geminiRefuses(text));});if(!to.length)return;
   var title=(h[2]||'도움 요청').replace(/@/g,'').trim(),body=text.slice(h[0].length).replace(/@/g,'').trim();
   out.push({id:'help-'+m.id,title:josa(AI[m.authorId],'이','가')+' AI들에게 도움을 청했어요',sub:title.slice(0,60)+' · '+(got.length?got.map(function(k){return AI[k];}).join(', ')+'만 답함':'아직 답 없음'),acts:[
-   {label:'함께 하기',to:to,text:'[회신 #'+m.id+'] '+josa(AI[m.authorId],'이','가')+' 청한 일에 의견을 내 줘. 먼저 나온 답과 겹치지 않게, 내가 할 일 순서로 정리해 줘.\n\n요청: '+title+(body?'\n'+(body.length>1000?body.slice(0,999)+'…':body):'')}]});
+   {label:'함께 하기',to:to,text:(to.indexOf('gemini')>=0?Picks.forGemini:String)('[회신 #'+m.id+'] '+josa(AI[m.authorId],'이','가')+' 청한 일에 의견을 내 줘. 먼저 나온 답과 겹치지 않게, 내가 할 일 순서로 정리해 줘.\n\n요청: '+title+(body?'\n'+(body.length>1000?body.slice(0,999)+'…':body):''))}]});
  });return out.slice(-2);
 }
 
@@ -134,7 +138,7 @@ var last={items:[],rows:[],hooks:null};
 function jobsNow(messages){var saved=read(JOBS_KEY),found=parseJobs(messages),out={};Object.keys(WHO).forEach(function(k){var f=found[k],s=saved[k];var v=f&&(!s||String(f.at)>=String(s.at))?f:s;if(v&&Array.isArray(v.list))out[k]=v;});if(JSON.stringify(out)!==JSON.stringify(saved))write(JOBS_KEY,out);return out;}
 /* ctx: {messages, briefs:[{at,lines}], rows, now, live, newsFor, when, hooks} */
 function build(ctx){
- return helpItems(ctx.messages,ctx.now).concat(visitItems(visits(ctx.briefs),ctx.messages,ctx.newsFor,ctx.now),askItems(ctx.rows,ctx.now));
+ return helpItems(ctx.messages,ctx.now,ctx.shut).concat(visitItems(visits(ctx.briefs),ctx.messages,ctx.newsFor,ctx.now),askItems(ctx.rows,ctx.now,ctx.shut));
 }
 function render(ctx){
  var hide=read(HIDE_KEY),jobs=jobsNow(ctx.live?ctx.messages:[]),items=build(ctx).filter(function(i){return !hide[i.id];}),ev=evening(ctx.messages,ctx.briefs.length?ctx.briefs[ctx.briefs.length-1].at:'');
