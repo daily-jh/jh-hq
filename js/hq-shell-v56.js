@@ -114,6 +114,8 @@ function start(){
    if(toolsOn){e.preventDefault();toolsOn=false;sync();if(moreSummary)moreSummary.focus({preventScroll:true});}
   }
  });
+ /* V6.92: 폰 아래 메뉴의 '내 비서'는 다른 화면이나 전체 메뉴가 열려 있으면 먼저 첫 화면으로 돌아간다. 첫 화면에서 한 번 더 누르면 채팅이 열린다. */
+ shell.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.v54-dock-links [data-dock-view="personalChat"]');if(!b||!small()||!(base.isOpen()||toolsOn))return;e.preventDefault();e.stopImmediatePropagation();toolsOn=false;html.classList.remove('hq-shell-chat-open');if(base.isOpen())base.close();sync();},true);
  var initial=routeFromHash(root.location.hash);if(initial.name!=='personalChat'||initial.scope!=='personal')root.setTimeout(function(){go(initial);},0);
  fromHistory=true;sync();fromHistory=false;
 }
