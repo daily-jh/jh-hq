@@ -1,5 +1,5 @@
 /* 첫 화면(내 비서)의 홈 판. 왼쪽에 사무실 그림과 AI, 오른쪽에 오늘 필요한 것을 모은다.
-   - 지금 챙길 것 · 다음 일정 · 맡긴 일 · AI 비서 · 바로가기 · 빠른 부탁(폰) · 메모
+   - 지금 챙길 것 · 다음 일정 · 맡긴 일 · 오늘의 커피(coffee.js) · AI 비서 · 바로가기 · 빠른 부탁(폰) · 메모
    오늘·맡긴 일 화면이 이미 정리한 값만 다시 보여 준다. AI를 부르지 않고 서버에 쓰지 않는다.
    지도는 원래 것을 그대로 옮겨 담고, '크게 보기'를 누르면 예전처럼 화면을 채운다. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.HQHomeBoard=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
@@ -67,7 +67,7 @@ function linksCard(){
 function quickCard(x){
  return x.presets&&x.presets.length?card('quick','빠른 부탁','','<div class="home-chips">'+x.presets.slice(0,6).map(function(p){return '<button type="button" data-home-ask="'+esc(p.id)+'">'+esc(p.label)+'</button>';}).join('')+'</div>'):'';
 }
-function boardHTML(x){return {side:crewCard(x)+linksCard(),rest:quickCard(x)+careCard(x)+asksCard(x)+planCard(x)};}
+function boardHTML(x){return {side:crewCard(x)+(x.coffee||'')+linksCard(),rest:quickCard(x)+careCard(x)+asksCard(x)+planCard(x)};}
 
 var d=root.document,html=d&&d.documentElement,host=null,parts={},hooks=null;
 function put(n,h){if(n._html===h)return;var had=n.contains(d.activeElement)&&d.activeElement,key=had&&Array.prototype.map.call(had.attributes,function(a){return /^data-/.test(a.name)?'['+a.name+'="'+root.CSS.escape(a.value)+'"]':'';}).join('');n._html=h;n.innerHTML=h;var back=key&&n.querySelector(key);if(back)back.focus({preventScroll:true});}

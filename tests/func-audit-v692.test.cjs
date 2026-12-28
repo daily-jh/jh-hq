@@ -27,7 +27,7 @@ test('결과함 보고서 줄은 상자·색 딱지 없이, 안 읽음은 자두
  assert.match(css,/#viewReports \.stat--toggle::after\{content:none\}/);});
 
 test('바꾼 파일의 캐시 값을 올렸다',()=>{
- const html=read('index.html');for(const s of ['css/hq-look-v7.css?v=695-maph','js/v6/owner-pages.js?v=692-func','js/hq-shell-v56.js?v=692-func'])assert.ok(html.includes(s),s);});
+ const html=read('index.html');for(const s of ['css/hq-look-v7.css?v=696-coffee','js/v6/owner-pages.js?v=696-coffee','js/hq-shell-v56.js?v=692-func'])assert.ok(html.includes(s),s);});
 
 test('V6.95 폰 첫 화면 지도 칸은 높이를 칸 폭의 3/4로 직접 줘서 지도 전체가 보이고 아래 칸을 덮지 않는다',()=>{
  const css=read('css/hq-look-v7.css');assert.doesNotMatch(css,/\.home-map\{height:216px\}/);

@@ -688,8 +688,9 @@ html.hq-shell56 #hqHome{right:var(--shell-chat-w)}
 .home-card header::before{content:"";order:1;flex:1;height:1px;background:var(--g-label)}
 .home-card h2{order:0;margin:0;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .home-more{order:2;min-height:28px;padding:0;border:0;background:transparent;color:var(--g-label2);font:inherit;font-size:12px;font-weight:500;line-height:28px;white-space:nowrap}
+a.home-more{display:inline-flex;align-items:center;text-decoration:none}
 button.home-more{cursor:pointer}
-button.home-more:hover{color:var(--g-label);text-decoration:underline;text-underline-offset:3px}
+:is(button,a).home-more:hover{color:var(--g-label);text-decoration:underline;text-underline-offset:3px}
 html.hq-shell56.hq-v5-active #hqHome .home-card h2{font-size:16px}
 .home-card ul{list-style:none;margin:0;padding:0}
 .home-empty{margin:4px 0 8px;font-size:14px;line-height:1.6;color:var(--g-label2)}
@@ -722,6 +723,15 @@ html.hq-shell56.hq-v5-active #hqHome .home-card h2{font-size:16px}
 .home-plan li{display:flex;align-items:baseline;gap:10px;padding:4px 0;font-size:13px;line-height:1.45}
 .home-plan li>span{min-width:0;overflow-wrap:anywhere}
 .home-plan li small{font-size:12px;color:var(--g-label2)}
+/* 오늘의 커피: 왼쪽 단의 남는 자리에 두 줄로 */
+.home-coffee header{min-height:24px;margin-bottom:0}
+.home-coffee li{padding:0}
+.home-coffee+.home-links{margin-top:0}
+html.hq-shell56.hq-v5-active #hqHome .home-coffee .own-due{min-width:50px}
+.home-coffee li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-coffee li b{font-weight:600}.home-coffee li b.is-near{color:var(--g-accent)}
+.home-coffee .home-empty{margin:0;font-size:13px}
+@media(max-width:760px){.home-coffee{margin-top:14px}.home-coffee header{min-height:28px}.home-coffee li{padding:4px 0}.home-coffee li>span{white-space:normal}}
 /* AI: 상품 칸처럼 그림, 이름, 때. 딱지는 확인할 답(자두색)과 기다리는 답(검정)뿐이다. */
 .home-crew ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}
 .home-crew li button{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -761,7 +771,8 @@ html:not(.look-map-big) #hqHome>.home-map{margin-top:-14px}
 html:not(.look-map-big) .home-map{height:300px}
 @media(min-width:1240px){
  html:not(.look-map-big) #hqHome{grid-template-columns:minmax(0,48fr) minmax(0,52fr);grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"note note" "map rest" "side rest" "memo rest" ". rest";column-gap:24px;padding-bottom:12px}
- html:not(.look-map-big) .home-map{height:auto;aspect-ratio:4/3;align-self:start}
+ /* V6.96: 폰(V6.95)과 같은 까닭으로 높이를 직접 준다. 비율로 두면 왼쪽 단이 화면보다 길 때 그림이 아래 칸을 덮는다. */
+ html:not(.look-map-big) .home-map{height:calc((100cqi - 24px)*.36);align-self:start}
  #hqHome>:is(.home-side,.home-memo){margin-right:0}
  #hqHome>.home-rest{margin-left:0;align-content:start}
 }
