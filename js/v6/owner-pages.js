@@ -212,7 +212,7 @@ function paint(){
  var left=brief&&brief.today?brief.waits.filter(function(w,i){return !done[brief.id+':'+i];}).length:0;
  put(d.getElementById('ownToday'),note+heroHTML(now,known?sec.count:0,left,!known)+sec.top+briefingHTML(brief,done,now,known)+sec.bottom);
  if(root.HQHomeBoard){var S=root.HQSecretary,snap=S?S.snapshot():{items:[],rows:[]},Q=root.HQQuickAsks;
-  root.HQHomeBoard.render({note:note,now:now,live:known,items:snap.items,jobs:snap.rows,brief:brief,done:done,rows:rows,messages:msgs,presets:Q&&bridge.quick&&bridge.quick.canWrite()?Q.order(msgs,now):[],due:due,when:when,clock:S?S.nextLabel:String,
+  root.HQHomeBoard.render({note:note,now:now,live:known,items:snap.items,jobs:snap.rows,brief:brief,done:done,rows:rows,messages:msgs,presets:Q&&bridge.quick&&bridge.quick.canWrite()?Q.order(msgs,now):[],due:due,when:when,clock:S?S.nextLabel:String,coffee:root.HQCoffee?root.HQCoffee.card(now,known,paint):'',
    hooks:{lane:function(l){lane=l;undo=[];paint();bridge.open('asks');},pick:function(id){if(!bridge.quick)return;bridge.quick.select([id]);bridge.quick.focus();}}});}
  if(root.HQQuickAsks&&bridge.quick)root.HQQuickAsks.render(msgs,bridge.quick,known?sec.count+dueNow(brief,done,now):0);
  put(d.getElementById('ownAsks'),note+asksHTML(rows,lane,now,known,undo.length,replies));
